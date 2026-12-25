@@ -3,7 +3,7 @@ import base64, json, re
 from collections import defaultdict, deque
 from gsc_build import Build, LINK, walk
 from gsc_place import place
-from gsc_rom import TOWN, ROUTE, CAVE, DUNGEON, GATE
+from gsc_rom import TOWN, CAVE, DUNGEON, GATE
 from gsc_track import flagkey, fightkey, giftkey
 from gsc_week import RADIO, weekdays
 from gsc_reach import OPP, Walk

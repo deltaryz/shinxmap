@@ -1,0 +1,160 @@
+/* shinxmap, 5 of 9: the data beside or below an open map, as HTML text. With the tracker off no checkbox and no data-row is written at all. */
+'use strict';
+/* ---------- tables ---------- */
+const mon = e => `<div${opts.on ? cls('own' + dexOf(e[0]), 'mon') : ' class="mon"'}><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small>${dexCheck(e[0])}</div>`;
+/* checkboxes. With the tracker off all of these return nothing. */
+const cls = (k, c = '') => { const l = [c, has(k) ? 'done' : '', back2(k) ? 'was' : ''].filter(Boolean).join(' '); return ` data-row="${k}"${l ? ` class="${l}"` : ''}`; };
+const tick = (k, name, text = '') => !opts.on || !k ? '' : `<label class="ck"><input type="checkbox" data-k="${esc(k)}" aria-label="${esc(name)}"${has(k) ? ' checked' : ''}>${text ? `<span>${text}</span>` : ''}</label>`;
+const dexCheck = n => { const i = dexOf(n), s = plain(species(n)); return opts.on && i ? `<div class="dex">${tick('seen' + i, 'Seen ' + s, 'Seen')}${tick('own' + i, 'Caught ' + s, 'Caught')}</div>` : ''; };
+const allDone = n => `<p class="note all">All done (${n})</p>`;
+/* a list without its hidden rows: rows is [key, html] */
+const listed = (rows, wrap = h => h) => { const left = rows.filter(q => !hidden(q[0])); return left.length || !rows.length ? wrap(left.map(q => q[1]).join('')) : allDone(rows.length); };
+const mons = l => listed(l.map(e => ['own' + dexOf(e[0]), mon(e)]));
+/* one wild table: [encounter rate, rows] */
+const table = ([rate, l] = [0, []]) => `<div class="cols"><div>${rate ? `<p class="rate">rate ${rate}${GEN2 ? '%' : ''}</p>` : ''}${l.length ? mons(l) : '<p class="note">None</p>'}</div></div>`;
+const team = p => p.map(p => `<div class="pk"><b>${rich(p[0])}</b> L${p[1]}${p[3] ? ` <em>holds ${esc(p[3])}</em>` : ''}<ul>${p[2].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+/* rematches: r2:<key>, r3:<key> ... beside the key of the first battle. They have checkboxes but no part in any total. */
+const again = t => t.k ? (t.re || []).filter(q => q.t === 'Phone rematch').map((q, i) => `r${i + 2}:${t.k}`) : [];
+const rowKey = t => t.k ? [t.k, ...again(t)].join('|') : t.k;
+// Rival starter -> the player's original choice, not the rival's evolution.
+const playerStarter = q => ({Totodile: 'Chikorita', Croconaw: 'Chikorita', Feraligatr: 'Chikorita', Chikorita: 'Cyndaquil', Bayleef: 'Cyndaquil', Meganium: 'Cyndaquil', Cyndaquil: 'Totodile', Quilava: 'Totodile', Typhlosion: 'Totodile'})[plain(q.p[q.p.length - 1][0])];
+const teamAt = {};                                          // which team of a trainer is open
+function teams(m, t) {                                      // one team at a time, with a switch when there are more
+  const l = [{p: t.p || [], n: t.n, t: t.th}, ...(t.re || [])]; if (l.length === 1) return team(l[0].p);
+  const id = `${G.key}-${m.id}-${t.id}`, kind = l[1].t, keys = [t.k, ...again(t)];
+  const phone = kind === 'Phone rematch', name = (q, i) => kind === 'Depends on your starter' ? playerStarter(q) : kind === 'The second grunt' ? `Grunt ${i + 1}` : phone ? i ? `Rematch ${i}` : 'First' : t.th ? q.t : `Team ${i + 1}`;
+  const next = opts.on && phone && t.k ? Math.max(0, keys.findIndex(k => !has(k))) : 0, at = Math.min(teamAt[id] === undefined ? next : teamAt[id], l.length - 1);   // tracking: the first battle left
+  const short = phone && l.length > 3;
+  const boxes = opts.on && phone && t.k ? `<div class="again">${keys.map((k, i) => tick(k, `#${t.id} ${plain(trainerName(t))}, ${i ? 'rematch ' + i : 'first battle'}`, i + 1)).join('')}</div>` : '';
+  return `${boxes}${kind === 'Depends on your starter' ? '<p class="note">Player’s starter</p>' : ''}${radios(' teams', kind === 'Depends on your starter' ? 'Player’s starter' : 'Team', `name="team-${id}" data-team="${id}"`, l.map((q, i) => ({v: i, on: i === at, say: name(q, i), text: short ? i + 1 : t.th ? q.t.split(' ').pop() : name(q, i)})))}${l.map((q, i) => `<div data-party="${i}"${i === at ? '' : ' hidden'}>${t.th ? `<h5>${esc(q.t)}</h5>` : ''}${q.n && q.n !== t.n ? `<h5>${esc(q.n)}</h5>` : ''}${team(q.p)}</div>`).join('')}`;
+}
+/* a row of choices: options are {v: value, text, on: chosen, say: spoken name when the text is only a letter or a number} */
+const radios = (cls, label, attrs, options) => `<div class="days${cls}" role="radiogroup" aria-label="${label}">${options.map(o => `<label><input type="radio" ${attrs} value="${o.v}"${o.say ? ` aria-label="${o.say}"` : ''}${o.on ? ' checked' : ''}><span${o.say ? ' aria-hidden="true"' : ''}>${o.text}</span></label>`).join('')}</div>`;
+const HOURS = ['Morning', 'Day', 'Night'];
+/* variants of one table (time of day, rod, swarm, tree) share one row of radio buttons; the choice is kept in opts.v and holds on every map.
+   data: what each option would show, null when it does not exist here. Equal data everywhere: shown once, no row. */
+const VARIANTS = {time: ['Time of day', HOURS], rod: ['Rod', ['Old Rod', 'Good Rod', 'Super Rod']], swarm: ['Swarm', ['No swarm', 'Swarm']], tree: ['Tree', ['Rare', 'Good', 'Bad']]};
+const hourNow = () => { const h = new Date().getHours(); return h >= 4 && h < 10 ? 0 : h >= 10 && h < 18 ? 1 : 2; };
+function variants(id, kind, data, show) {
+  const [label, names] = VARIANTS[kind], keys = data.map(d => JSON.stringify(d)), here = names.map((n, i) => i).filter(i => data[i] != null);
+  if (!here.length) return '';
+  if (here.every(i => keys[i] === keys[here[0]])) return (kind === 'rod' ? `<h4>${here.map(i => names[i]).join(', ')}</h4>` : '') + show(here[0]);
+  const v = opts.v[kind], want = Number.isInteger(v) ? v : kind === 'time' ? hourNow() : 0, at = here.includes(want) ? want : here.filter(i => i < want).pop() ?? here[0];
+  return radios(' pick', label, `name="${kind}-${id}" data-pick="${kind}"`, here.map(i => ({v: i, on: i === at, text: (kind === 'tree' ? tier(i) : '') + names[i]}))) + show(at);
+}
+const byTime = (e, id, key) => variants(id, 'time', HOURS.map((n, i) => e[key] && e[key][i]), i => table(e[key][i]));
+function gen2Wild(m, h) {
+  const e = m.e, sec = (id, name, html, note) => h.push(`<section data-s="${id}"><h3>${name}</h3>${note ? `<p class="note">${note}</p>` : ''}${html}</section>`);
+  if (m.dark) h.push('<section><p class="note">Pitch dark until you use Flash. Colors here are the ones Flash gives.</p></section>');
+  if (e.bug) sec('bug', 'Bug-Catching Contest', table([0, e.bug]), 'Tuesday, Thursday and Saturday.');
+  const SWARM = '<p class="note">After a phone call about it, for the rest of the day.</p>';
+  const swarm = (id, normal, key, show) => variants(id, 'swarm', [e[normal], e[key]], i => (i ? SWARM : '') + show(i ? key : normal));
+  if (e.g || e.sg) sec('grass', m.cave ? 'Wild Pok\u00e9mon' : 'Grass', swarm('grass', 'g', 'sg', k => byTime(e, 'grass', k)));
+  if (e.s || e.ss) sec('surf', 'Surfing', swarm('surf', 's', 'ss', k => table(e[k])));
+  const rod = (k, i) => { const at = [0, 0, 1].map(t => e[k][i] && [0, e[k][i][t]]); return variants('fish', 'time', at, t => table(at[t])); };      // fish know only day and night
+  if (e.r || e.sr) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => e[k][i]), i => rod(k, i))), 'Something bites about half the time.');
+  if (e.tree) sec('tree', 'Headbutt trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, e.tree[j]]), i => `<p class="note">Something falls out ${['80%', '50%', '10%'][i]} of the time.</p>${table([0, e.tree[i ? 0 : 1]])}`), 'Which trees are rare depends on your Trainer ID.');
+  if (e.rock) sec('rock', 'Rock Smash', table([0, e.rock[0]]), 'A broken rock hides something 40% of the time.');
+  if (e.roam) sec('roam', 'Roaming', `<p>${e.roam.join(', ')} at level 40, once they are released from Burned Tower.</p>${opts.on ? listed(e.roam.map(n => ['own' + dexOf(n), `<div${cls('own' + dexOf(n), 'mon')}><b>${n}</b>${dexCheck(n)}</div>`]), h => `<div class="cols">${h}</div>`) : ''}`);
+}
+const item = (k, name, at, html, to) => { const b = `<button type="button" ${to ? `data-go="${to}"` : `data-at="${at}"`}>${html}</button>`; return opts.on && k ? `<span${cls(k, 'it')}>${tick(k, name)}${b}</span>` : b; };
+/* what depends on the day of the week; maps with a lot of it get one radio button per day */
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+let today = null;
+function weekRows(m, day) {
+  return listed(m.wk.filter(w => day === undefined || w.d.includes(day)).map(w => [w.k, `<div${opts.on && w.k ? cls(w.k, 'wk') : ' class="wk"'}>${day === undefined ? `<b>${w.d.map(d => DAYS[d]).join(', ')}${w.w ? ', ' + w.w : ''}</b>` : w.w ? `<b>${w.w[0].toUpperCase() + w.w.slice(1)}</b>` : ''}<div class="items xt">${item(w.k, w.t, w.at.join(), esc(w.t), w.to)}</div>${w.l ? `<ul>${w.l.map(l => `<li>${esc(l[0])}<span>\u00a5${l[1]}</span></li>`).join('')}</ul>` : ''}</div>`])) || '<p class="note">Nothing</p>';
+}
+function week(m) {
+  if (!m.wkr) return `<section data-s="week"><h3>Day of the week</h3>${weekRows(m)}</section>`;
+  if (today === null) today = new Date().getDay();
+  return `<section data-s="week"><h3>Day of the week</h3>${radios('', 'Day', 'name="day"', DAYS.map((d, i) => ({v: i, on: i === today, say: d, text: d[0]})))}<div id="day">${weekRows(m, today)}</div></section>`;
+}
+/* ---------- shops, trades, gifts, overworld Pokemon, what can be missed ---------- */
+const mark = (m, k) => m.mi[k] ? missIcon(...m.mi[k]) : '';
+const missLine = q => q ? `<p class="miss">${missIcon(q[0])}${esc(q[1])}</p>` : '';
+/* rows: [key, name]. One line per reason; names only when a list has more than one */
+function missNote(m, rows) {
+  const by = new Map(); for (const [k, n] of rows) if (m.mi[k] && !hidden(k)) { const t = m.mi[k].join('|'); by.set(t, [...(by.get(t) || []), n]); }
+  return [...by].map(([t, l]) => { const [kind, text] = t.split('|'); return missLine([kind, by.size > 1 ? `${[...new Set(l)].join(', ')}: ${text[0].toLowerCase()}${text.slice(1)}` : text]); }).join('');
+}
+const dexRow = n => opts.on ? `<div class="mon"><b>${rich(species(n))}</b>${dexCheck(n)}</div>` : '';
+function shopList(m) {
+  const cost = (q, n) => q.c ? `${n} ${q.c}` : `\u00a5${n}`;
+  return `<section data-s="shops"><h3>Shops</h3><div class="shops">${m.sh.map((q, i) => `<div class="shop" id="s${i}"><header><button type="button" data-at="${q.at}">${q.t}</button>${q.w ? `<span>${esc(q.w)}</span>` : ''}</header>${missLine(q.mi)}<ul>${q.l.map(([n, p, l, note]) => `<li><b>${l ? `${rich(species(n))} L${l}` : esc(itemName(n))}${note ? `<small>${esc(note)}</small>` : ''}</b><span>${cost(q, p)}</span>${l ? dexCheck(n) : ''}</li>`).join('')}</ul></div>`).join('')}</div></section>`;
+}
+const STAT = GEN2 ? ['HP', 'Attack', 'Defense', 'Speed', 'Sp. Atk', 'Sp. Def'] : ['HP', 'Attack', 'Defense', 'Speed', 'Special'];
+const stats = n => `<p class="ty"><b>${rich(species(n))}</b> ${G.st[n][1].join(', ')}</p><dl class="st" aria-label="Base stats">${G.st[n][0].map((v, i) => `<div><dt>${STAT[i]}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+const entry = (k, id, c, html) => `<article class="tr${c && ' ' + c}${has(k) ? ' done' : ''}${back2(k) ? ' was' : ''}"${opts.on && k ? ` data-row="${esc(k)}"` : ''} id="${id}">${html}</article>`;
+const tradeList = m => `<section data-s="trades"><h3>Trades</h3>${listed(m.td.map((t, i) => { const say = `Gives ${species(t.get)}, wants ${species(t.want)}`; return [t.k, entry(t.k, 'd' + i, 'swap', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show this trade on the map">${signIcon('trade')}</button><b>${rich(say)}</b>${tick(t.k, 'Trade: ' + plain(say))}</header>${missLine(m.mi[t.k])}${stats(t.get)}${t.evo ? stats(t.evo) : ''}<ul class="facts">${[`Nickname ${t.nick}`, ...t.f].map(x => `<li>${esc(x)}</li>`).join('')}</ul>${dexCheck(t.get)}${t.evo ? dexRow(t.evo) : ''}`)]; }))}</section>`;
+function pmList(m, gift) {
+  const l = m.pm.map((p, i) => [p, i]).filter(([p]) => (p.t === 'gift') === gift), traps = l.filter(([p]) => p.h === TRAP);
+  const row = ([p, i]) => { const n = species(p.n); return hidden(p.k) ? null : entry(p.k, 'p' + i, gift ? 'mon1 gift' : 'mon1', `<header><button type="button" data-at="${p.x},${p.y}">${rich(n)} L${p.l}</button>${p.h ? `<span>${esc(p.h)}</span>` : ''}${tick(p.k, plain(n))}</header>${missLine(m.mi[p.k])}${p.sp ? opts.on ? p.sp.map(dexRow).join('') : `<p class="note">${p.sp.map(rich).join(', ')}</p>` : p.t === 'battle' ? '' : dexCheck(p.n)}`); };
+  const rows = l.filter(q => !traps.includes(q)).map(row), left = rows.filter(q => q !== null), h = [left.length || !rows.length ? left.join('') : allDone(rows.length)];
+  if (traps.length) h.push(`<h4>Floor traps</h4>${missLine(m.mi[traps[0][0].k])}${listed(traps.map(([p, i]) => [p.k, `<span class="trap" id="p${i}">${item(p.k, `${p.n}, floor trap ${p.x},${p.y}`, `${p.x},${p.y}`, `${rich(species(p.n))} L${p.l}`)}</span>`]), q => `<div class="items ow">${q}</div>`)}${[...new Set(traps.map(([p]) => p.n))].map(dexRow).join('')}`);
+  return `<section data-s="${gift ? 'gifts' : 'overworld'}"><h3>${gift ? 'Gift Pok\u00e9mon' : 'Overworld Pok\u00e9mon'}</h3><div class="trs">${h.join('')}</div></section>`;
+}
+function extras(m) {
+  const row = (i, j) => { const K = m.xk[j], [k, x, y, n] = i, t = `${k === 'tree' ? 'Tree' : 'Gift'}: ${itemName(n)}`; return [K, item(K, t, `${x},${y}`, rich(t) + mark(m, K))]; };
+  const weekly = new Set((m.wk || []).map(w => w.k)), list = m.xt.map((i, j) => [i, j]).filter(([, j]) => !weekly.has(m.xk[j])), any = k => list.some(([i]) => i[0] === k);      // weekday gifts have their own section
+  if (!list.length) return '';
+  return `<section data-s="extra"><h3>${any('tree') ? any('item') ? 'Trees and gifts' : 'Trees' : 'Gifts'}</h3>${missNote(m, list.map(([i, j]) => [m.xk[j], itemName(i[3])]))}${listed(list.map(q => row(...q)), h => `<div class="items xt">${h}</div>`)}</section>`;
+}
+function renderInfo(m) {
+  const e = m.e, h = [], key = [];
+  if (m.m.some(k => k.c.length && k.k !== 'edge' && k.k !== 'hole')) key.push(['#ffd23f', 'door or warp']);
+  if (m.m.some(k => k.k === 'edge')) key.push(['#ff5fa2', 'map edge']);
+  if (m.m.some(k => k.k === 'hole')) key.push(['#ff5fa2', 'hole']);
+  if (m.tr.length) key.push(['#ff7800', m.tr.some(t => t.s) ? 'trainer and sight line' : 'trainer']);
+  if (m.td.length) key.push([, 'trade', signIcon('trade')]);
+  if (m.sh.length) key.push([, 'shop', signIcon('shop')]);
+  if (m.hl.length) key.push([, 'Healer', signIcon('heal')]);
+  if (m.vi.length) key.push(['#5a96ff', 'item']);
+  if (m.hi.length) key.push(['#ff3b3b', 'hidden item']);
+  for (const k of new Set(m.xt.map(i => XT[i[0]].join('|')))) key.push(k.split('|'));
+  for (const t of ['gift', 'wild']) if (m.pm.some(p => (p.t === 'gift') === (t === 'gift'))) key.push([PM[t][0], PM[t][2]]);
+  if (m.tr.some(t => t.fl)) key.push([FLY, 'Trainer Fly tile', 'full']);
+  if (opts.hb && m.hb && myId() !== null) for (const t of TIERS) key.push([, t[0].toLowerCase() + ' tree', tierIcon(t[2])]);
+  for (const k of ['gone', 'one']) if ([...Object.values(m.mi), ...m.sh.map(q => q.mi)].some(q => q && q[0] === k)) key.push([, MISS[k][2], missIcon(k)]);
+  h.push(`<p class="key">${key.map(k => `<span>${k[2] && k[2] !== 'full' ? k[2] : `<i style="border-color:${k[0]}${k[2] ? `;background-color:${k[0]}` : ''}"></i>`}${k[1]}</span>`).join('')}</p>`);
+
+  if (GEN2) gen2Wild(m, h); else {
+  if (e.g[1].length) h.push(`<section data-s="grass"><h3>${m.t === 0 || m.t === 3 || m.t === 23 ? 'Grass' : 'Wild Pok\u00e9mon'}</h3>${table(e.g)}</section>`);
+  if (e.s[1].length) h.push(`<section data-s="surf"><h3>Surfing</h3>${table(e.s)}</section>`);
+  if (m.water || e.r.length) {
+    const rods = [m.water ? G.rods.old : null, m.water ? G.rods.good : null, e.r.length ? e.r : null];
+    h.push(`<section data-s="fish"><h3>Fishing</h3>${variants('fish', 'rod', rods, i => table([0, rods[i]]))}</section>`);
+  }
+  }
+
+  const items = (l, ks, c) => listed(l.map((i, j) => [ks[j], item(ks[j], itemName(i[2]), `${i[0]},${i[1]}`, esc(itemName(i[2])) + mark(m, ks[j]))]), h => `<div class="items ${c}">${h}</div>`), notes = (l, ks) => missNote(m, l.map((i, j) => [ks[j], itemName(i[2])]));
+  if (m.vi.length) h.push(`<section data-s="items"><h3>Items</h3>${notes(m.vi, m.vk)}${items(m.vi, m.vk, '')}</section>`);
+  if (m.hi.length) h.push(`<section data-s="hidden"><h3>Hidden items</h3>${notes(m.hi, m.hk)}${items(m.hi, m.hk, 'hid')}</section>`);
+  if (m.tr.length) {
+    h.push(`<section data-s="trainers"><h3>Trainers</h3>${missNote(m, m.tr.map(t => [t.k, '#' + t.id]))}` + listed(m.tr.map(t => [rowKey(t),
+      entry(rowKey(t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${mark(m, t.k)}${again(t).length ? '' : tick(t.k, `#${t.id} ${plain(trainerName(t))}`)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}"><i></i>Trainer Fly tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}` +
+      teams(m, t))]), h => `<div class="trs">${h}</div>`) + '</section>');
+  }
+  if (m.sh.length) h.push(shopList(m));
+  if (m.td.length) h.push(tradeList(m));
+  if (m.pm.some(p => p.t === 'gift')) h.push(pmList(m, true));
+  if (m.pm.some(p => p.t !== 'gift')) h.push(pmList(m, false));
+  if (m.xt.length) h.push(extras(m));
+  if (m.wk) h.push(week(m));
+
+  h.push('<section data-s="ways"><h3>Exits</h3><div class="ways">' + m.m.map((k, i) =>
+    `<div>${k.n ? `<p>${esc(k.n)}</p>` : k.k === 'lift' ? '<p>Elevator</p>' : ''}<div class="to">${k.d.map((d, j) => `<button type="button" class="${k.k}" data-way="${i},${j}"><i></i>${esc(G.maps[d[0]].n)}</button>`).join('')}</div></div>`).join('') + '</div></section>');
+  $('info').innerHTML = `<nav class="toc" aria-label="On this map"></nav>${opts.on ? '<div id="prog"></div>' : ''}` + h.join('');
+  const toc = $('info').firstChild;
+  for (const s of $('info').querySelectorAll('section[data-s]')) {   // from what was really rendered
+    const t = s.querySelector('h3'), b = document.createElement('button'); t.tabIndex = -1; b.type = 'button'; b.dataset.to = s.dataset.s; b.textContent = t.textContent; toc.append(b);
+  }
+  progress(m);
+}
+function progress(m) {
+  if (!opts.on || !$('prog')) return;
+  const n = mineGone(m), out = [];
+  for (const [l, one, many] of [[things(m), 'item', 'items'], [fights(m), 'trainer', 'trainers'], [mine(m), 'Pok\u00e9mon caught', 'Pok\u00e9mon caught']]) if (l.length) { const [a, b] = some(l); out.push(`${a} of ${b} ${b === 1 ? one : many}`); }
+  $('prog').innerHTML = `<p><b>${SAVES[G.game]}</b> ${out.join(', ') || (m.sh.some(q => q.l.some(l => l[2])) ? 'prizes are not counted' : 'nothing to track here')}</p>${broken ? `<p class="warn">${NOSAVE}</p>` : ''}${opts.hide && n ? `<button type="button" id="reveal" aria-pressed="${reveal}">${reveal ? 'Hide' : 'Show'} completed items (${n})</button>` : ''}`;
+}
+const NOSAVE = 'This browser is not saving. Progress is lost when you close the page.';
+const mineGone = m => { const w = monsOf(m, false).map(i => 'own' + i), row = new Map(m.tr.map(t => [t.k, rowKey(t)])); return [...placed(m), ...w].filter(k => isGone(row.get(k) || k)).length; };

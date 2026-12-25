@@ -2,7 +2,7 @@
 (rematches, gifts, standing Pokemon, scripted warps) from the decomp text, whose build is byte-identical to the ROM."""
 import re
 from collections import defaultdict
-from gsc_rom import Rom, TOWN, ROUTE
+from gsc_rom import Rom
 
 TXT = {0xE0: "'", 0xE1: 'Pk', 0xE2: 'Mn', 0xE3: '-', 0xE6: '?', 0xE7: '!', 0xE8: '.', 0xE9: '&', 0xEA: '\u00e9', 0xEF: '\u2642', 0xF5: '\u2640', 0x7F: ' ', 0xF3: '/', 0x54: 'Pok\u00e9',
        0xD0: "'d", 0xD1: "'l", 0xD2: "'m", 0xD3: "'r", 0xD4: "'s", 0xD5: "'t", 0xD6: "'v", 0x4A: 'PkMn'}

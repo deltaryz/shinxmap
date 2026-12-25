@@ -3,7 +3,7 @@
 
 Looks at all warps, connections, elevator tables, hole tables and scripts of ALL ids, including the unreached ones.
 """
-import json, re, sys
+import re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from extract import Game, LAST_MAP

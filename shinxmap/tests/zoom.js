@@ -58,11 +58,11 @@ const L = require('./lib.js'), {ok} = L, [, , eng, form, gen, ratio, hd] = proce
     await dense('local', den); await map('local'); await buttons('local', q('local')); await turn('local');
     await p.evaluate(() => { document.querySelector('#close').click(); }); await wait(700);
   }
+  ok(!s.errors.length, 'no script errors', s.errors.slice(0, 3)); await s.end();
   if (phone && dpr === 3 && !hd) for (const z of [.75, .85, 1, 1.5]) {                  // Safari's page zoom: the ratio stays 3, the page gets wider or narrower
-    const c = await s.br.newContext({viewport: {width: Math.round(375 / z), height: Math.round(629 / z)}, screen: {width: 375, height: 629}, deviceScaleFactor: 3, hasTouch: true, isMobile: true, userAgent: await p.evaluate(() => navigator.userAgent)}), g = await c.newPage();
-    await g.goto(s.url); await g.waitForFunction(() => window.kanto && kanto.game); await g.waitForTimeout(500); const r = await g.evaluate(() => [kanto.region.d, kanto.region.s * kanto.region.d, innerWidth, screen.width]), box = await g.evaluate(() => ['#search'].map(q => parseFloat(getComputedStyle(document.querySelector(q)).fontSize))); await c.close();
+    const c = await L.start(eng, {viewport: {width: Math.round(375 / z), height: Math.round(629 / z)}}, 3, gen + '/index.html'), g = c.page; await g.waitForTimeout(500); const r = await g.evaluate(() => [kanto.region.d, kanto.region.s * kanto.region.d, innerWidth, screen.width]), box = await g.evaluate(() => ['#search'].map(q => parseFloat(getComputedStyle(document.querySelector(q)).fontSize))); await c.end();
     ok(box.every(b => b * z >= 16 || z >= 1 && b === 16), `page zoom ${z}: text boxes draw at 16 px or more`, box);
     ok(Math.abs(3 * z / r[0] - (3 * z > 4 ? 4 : 2)) < 1e-6 && whole(r[1]), `page zoom ${z}: one canvas pixel is ${3 * z > 4 ? 4 : 2} screen pixels wide, exactly`, r);
   }
-  ok(!s.errors.length, 'no script errors', s.errors.slice(0, 3)); await s.end(); L.done();
+  L.done();
 })().catch(e => { console.log('FAIL ' + e); process.exit(1); });

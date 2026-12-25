@@ -3,7 +3,6 @@
 Markers with a note: the border is really closed over its whole length, and the place the note names really is the way: with it the player gets
 from one map to the other without a third outdoor map, without it he does not."""
 import json, sys
-from collections import deque
 from pathlib import Path
 H = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(H))
 import gen1_reach, gsc_build, gsc_reach

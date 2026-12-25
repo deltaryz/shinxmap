@@ -1,7 +1,7 @@
 # shinxmap: notes for agents
 
 Interactive map reference for Pokemon Gen 1 and Gen 2, live at https://wendy.monster/shinxmap/. Owner: delta.
-Read `shinxmap/README.md` for how the code works. This file is what the code does not tell you.
+Read `shinxmap/README.md` for the files and commands, `shinxmap/notes/details.md` for data formats and game rules. This file is what the code does not tell you.
 
 ## Folders
 - `shinxmap/`: source, build scripts, tests. `shinxmap/site/` is the finished build.
@@ -16,6 +16,12 @@ Read `shinxmap/README.md` for how the code works. This file is what the code doe
 - Small tweaks are hotfixed live by Wendy and then sent to the running task as a correction.
 - The host does not serve index.html for subfolders: link to `gen1/index.html`, not `gen1/`.
 - Every change to a js, css or image file needs a new `?v=` in all three html files.
+
+## Traps in the code
+- The scripts in `site/shared/` share one global scope and load in a fixed order (README). A new file needs a script tag in both `gen1/index.html` and `gen2/index.html`.
+- `kanto.idle` tells the tests that nothing moves: a new animation has to end in it.
+- The media query for the wide layout is in `app.css` and as `wide` in `nav.js`; `drawFocus()` in `draw.js` repeats the `--drop` shadow. Change both.
+- Storage keys and the keys of checked entries are never renamed, renumbered or reused.
 
 ## Design rules from delta
 - It is a map reference: what and where, not how. Labels, at most one short line of text. No tutorials.
@@ -33,7 +39,8 @@ Read `shinxmap/README.md` for how the code works. This file is what the code doe
 ## Before saying it is done
 - Phone (375 wide, WebKit) and desktop, both gens, no script errors, at least one map opened and closed.
 - Tracker changes: tick, untick, reload, hide completed, backup and restore, and that no other game changed.
-- One browser lane at a time in the worker sandbox (3 GB, 256 processes).
+- The worker sandbox has 3 GB and 256 threads: two browsers at most (`tests/suite.js` keeps to that). Leftover browsers use up the threads, and then WebKit "crashes" on a new page.
+- `tests/last_run.txt` is written by `suite.js` only, never by hand.
 - Look at the screenshots, do not only take them. Say what was not tested; nothing here runs on a real iPhone.
 
 ## Later, not now

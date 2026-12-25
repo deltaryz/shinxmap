@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Build shinxmap/site/ data and fonts. Usage: python3 build.py   (Gen 1 and Gen 2; needs pillow, numpy, fonttools, brotli)
 
-Writes site/data/rb.json, site/data/y.json, site/fonts/*.woff2 and shinxmap/build_report.json.
-index.html, app.css and app.js in site/ are hand-written and left alone.
+Writes site/gen1/data/*.json, site/gen2/data/*.json, site/shared/fonts/*.woff2 and build_report.json.
+The html, css and js files in site/ are hand-written and left alone.
 """
 import base64, json, re, sys
 from collections import deque
-import numpy as np
 from extract import (A, R, W, Game, HERE, ROOT, FIRST_INDOOR, NUM_CITY_MAPS)
 from gen1_reach import Walk
 from gen1_track import Keys, fly_tiles
@@ -14,7 +13,7 @@ from gen1_moves import fix_party, tables  # after extract, which puts the old to
 from gen1_more import More
 
 SITE = HERE / 'site/gen1'
-VERSION = '2.4.1'
+VERSION = '2.4.2'
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 hexc = lambda c: '%02x%02x%02x' % tuple(c)
 c5 = lambda v: hexc(A._c(v & 31, v >> 5 & 31, v >> 10 & 31))

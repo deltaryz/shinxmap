@@ -15,7 +15,7 @@ sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 files = sorted(p for p in S.rglob('*') if p.is_file()); sums = dict(reversed(l.split('  ./')) for l in (X / 'SHA256SUMS').read_text().splitlines())
 ok({str(p.relative_to(S)): sha(p) for p in files} == sums, 'SHA256SUMS is exactly site/', len(files))
 version = json.loads((X / 'build_report.json').read_text())['version']; pages = [S / 'index.html', S / 'gen1/index.html', S / 'gen2/index.html']
-stamps = {v for p in pages for v in re.findall(r'\?v=(\d+\.[\d.]+)', p.read_text())} | set(re.findall(r"const VERSION = '([\d.]+)'", (S / 'shared/app.js').read_text())) | set(re.findall(r"^VERSION = '([\d.]+)'", (X / 'build.py').read_text(), re.M)) | set(re.findall(r'^# shinxmap ([\d.]+)', (X / 'README.md').read_text()))
+stamps = {v for p in pages for v in re.findall(r'\?v=(\d+\.[\d.]+)', p.read_text())} | set(re.findall(r"const VERSION = '([\d.]+)'", (S / 'shared/store.js').read_text())) | set(re.findall(r"^VERSION = '([\d.]+)'", (X / 'build.py').read_text(), re.M)) | set(re.findall(r'^# shinxmap ([\d.]+)', (X / 'README.md').read_text()))
 ok(stamps == {version}, 'one version everywhere', version)
 for p in pages:
     t = p.read_text(); refs = [r.split('?')[0].split('#')[0] for r in re.findall(r'(?:href|src)="([^"]+)"', t)]
@@ -31,7 +31,8 @@ ok(not any(re.fullmatch(r'icon-180\w*\.png', p.name) and p.name != 'icon-180d.pn
 ok({p.suffix for p in files} <= {'.html', '.js', '.css', '.json', '.png', '.woff2'}, 'only web files, no ROM and no save')
 ok(not [p for p in X.rglob('core.*')], 'no crash dumps')
 last = [l.split(' | ') for l in (X / 'tests/last_run.txt').read_text().splitlines() if ' | ' in l]
-ok(len(last) >= 60 and all(l[1] == 'exit 0' and l[4] == 'fail 0' and l[3] != 'pass 0' for l in last), 'last browser runs', f'{len(last)} runs, {sum(int(l[3].split()[1]) for l in last)} assertions')
+want = json.loads(subprocess.run(['node', '-e', f'console.log(JSON.stringify(require({json.dumps(str(X / "tests/suite.js"))}).RELEASE))'], capture_output=True, text=True, check=True).stdout); ran = {l[0].replace('.js ', ' ') for l in last}
+ok(set(want) <= ran and all(l[1] == 'exit 0' and l[4] == 'fail 0' and l[3] != 'pass 0' for l in last), 'every browser test of a release ran and passed', f'{len(last)} runs, {sum(int(l[3].split()[1]) for l in last)} assertions')
 
 R = W / 'saves_ref'
 if R.exists():

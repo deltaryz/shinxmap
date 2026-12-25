@@ -53,7 +53,7 @@ const [A, B, V1, V2, MAP] = G1 ? ['red', 'blue', 'red', 'yellow', 'Route 25'] : 
   // backup, erase, restore
   const all = {}; for (const g of [A, B, T3]) all[g] = (await saved(g)).sort().join();
   await p.evaluate(() => document.querySelector('#close').click()); await p.waitForTimeout(300); await options();
-  const [d] = await Promise.all([p.waitForEvent('download'), tap('#bSave')]), file = require('fs').readFileSync(await d.path(), 'utf8'); ok(/^shinxmap-\d{4}-\d\d-\d\d\.json$/.test(d.suggestedFilename()) && JSON.parse(file).v === 1, 'download', d.suggestedFilename());
+  const [d] = await Promise.all([p.waitForEvent('download'), tap('#bSave')]), file = await L.fileText(d); ok(/^shinxmap-\d{4}-\d\d-\d\d\.json$/.test(d.suggestedFilename()) && JSON.parse(file).v === 1, 'download', d.suggestedFilename());
   await p.evaluate(() => { window.clip = null; try { Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async t => { window.clip = t; }}}); } catch (e) { window.clip = String(e); } }); await tap('#bCopy'); ok(await p.evaluate(() => window.clip) === file, 'copy gives the same text', await text('#bSaid'));
   const N = {red: 'Red', gold: 'Gold'}[A], O = {blue: 'Blue', silver: 'Silver'}[B]; ok((await text('#wipe summary')) === 'Reset ' + N && !await p.locator('#wGo').isVisible(), 'reset is folded away and names the game');
   await tap('#wipe summary'); ok(await p.locator('#wGo').isDisabled(), 'reset needs the name typed'); await p.locator('#wText').fill(O); ok(await p.locator('#wGo').isDisabled(), 'another name does not do'); await p.locator('#wText').fill(N); await tap('#wGo');

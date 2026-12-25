@@ -5,7 +5,7 @@ trainer still walks up once the menu is closed (so he was already in sight). Tra
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from extract import A, Game, ROOT, OUTSIDE_TILESETS
+from extract import A, Game, ROOT
 from gen1_track import FACE, Keys, fly_tiles
 from pyboy import PyBoy
 ver, symf, work = sys.argv[1:4]; ONLY = sys.argv[4:]

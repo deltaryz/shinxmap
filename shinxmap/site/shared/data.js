@@ -1,0 +1,69 @@
+/* shinxmap, 2 of 9: the map data of one game (see build.py for the format) and how its names are written. */
+'use strict';
+/* ---------- data ---------- */
+let G = null, scheme = 'sgb', tapped = -1e3;
+
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+function prepare(d) {
+  for (const m of Object.values(d.maps)) { for (const k of ['sh', 'td', 'pm', 'hl', 'xt', 'xk']) m[k] = m[k] || []; m.mi = m.mi || {}; m.rp = m.rp || []; }
+  for (const m of Object.values(d.maps)) if (m.vk) { const ok = m.vi.map(i => i[2] !== 'NO_ITEM'); m.vk = m.vk.filter((_, i) => ok[i]); m.vi = m.vi.filter((_, i) => ok[i]); }   // Blue's House: Daisy and the map on the table
+  for (const t of Object.values(d.tilesets)) {
+    const blocks = bytes(t.b), gfx = bytes(t.g), pal = t.p ? bytes(t.p) : null, n = blocks.length / 16;
+    const px = new Uint8Array(n * 1024);                   // colour index 0-3 for every block pixel
+    for (let b = 0; b < n; b++) for (let i = 0; i < 16; i++) {
+      const g = blocks[b * 16 + i] * 16, hue = pal ? pal[b * 16 + i] << 2 : 0, ox = (i & 3) * 8, oy = (i >> 2) * 8;
+      for (let y = 0; y < 8; y++) {
+        const lo = gfx[g + y * 2], hi = gfx[g + y * 2 + 1];
+        for (let x = 0; x < 8; x++)
+          px[b * 1024 + (oy + y) * 32 + ox + x] = hue | (hi >> (7 - x) & 1) << 1 | (lo >> (7 - x) & 1);
+      }
+    }
+    t.px = px; t.n = n; t.lv = {};
+  }
+  d.list = [];
+  for (const [id, m] of Object.entries(d.maps)) {
+    m.id = +id; m.blk = bytes(m.b); m.b = null;
+    m.pw = m.w * 32; m.ph = m.h * 32;
+    m.tr.forEach((t, i) => t.id = i + 1);
+    for (const k of m.m) k.from = m.id;
+    d.list.push(m);
+  }
+  for (const [id, p] of Object.entries(d.region)) { d.maps[id].rx = p[0] * 32; d.maps[id].ry = p[1] * 32; }
+  return d;
+}
+
+/* One file can hold two games with the same maps. Each game gets its own map objects, with its own wild tables, prizes and
+   Pokemon only; blocks, tiles and everything else heavy is shared. Nothing further down has to ask which version it is. */
+function only(d, game) {
+  const mine = l => l.filter(q => !q.v || q.v === game), maps = {};
+  for (const [id, m] of Object.entries(d.maps)) maps[id] = {...m, e: m.e[game], pm: mine(m.pm), sh: mine(m.sh)};
+  return {...d, game, maps, list: d.list.map(m => maps[m.id])};
+}
+const files = {}, games = {};
+async function load(game) {
+  const f = FILE[game];
+  if (!files[f]) {
+    files[f] = fetch(`data/${f}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(prepare);
+    files[f].catch(() => { files[f] = null; });
+  }
+  const d = await files[f]; return games[game] || (games[game] = only(d, game));
+}
+
+/* ---------- words ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const MALE = '<svg class="sx" viewBox="0 0 12 12" role="img" aria-label="male"><circle cx="4.6" cy="7.4" r="3.2"/><path d="M7 5l3.6-3.6M7.6 1.2h3.2v3.2"/></svg>';
+const FEMALE = '<svg class="sx" viewBox="0 0 12 12" role="img" aria-label="female"><circle cx="6" cy="4.2" r="3.2"/><path d="M6 7.4v4.2M4 9.6h4"/></svg>';
+const rich = s => esc(s).replace(/\u2642/g, MALE).replace(/\u2640/g, FEMALE);
+const plain = s => s.replace(/\u2642/g, ' (male)').replace(/\u2640/g, ' (female)');
+const title = s => s.replace(/_/g, ' ').toLowerCase().replace(/(^|[^a-z'])([a-z])/g, (_, a, b) => a + b.toUpperCase());
+const SPECIES = {NIDORAN_M: 'Nidoran\u2642', NIDORAN_F: 'Nidoran\u2640', MR_MIME: 'Mr. Mime', FARFETCHD: "Farfetch'd"};
+const species = n => SPECIES[n] || title(n);
+const itemName = n => /^[A-Z0-9_]+$/.test(n) ? title(n).replace(/^(Pp|Hp) /, x => x.toUpperCase()).replace('Poke ', 'Pok\u00e9 ').replace(/^X (\w)/, 'X $1') : n;
+const trainerName = t => t.n ? `${t.c} ${t.n}` : t.c;
+const isTown = m => GEN2 ? !!m.town && !/^Route /.test(m.n) : m.id < 11;
+const XT = {tree: ['#5fd08a', 'berry or apricorn tree'], item: ['#5fd08a', 'gift']};
+const PM = {gift: ['#5fd08a', '#1d5a34', 'gift Pok\u00e9mon'], wild: ['#b98cff', '#5b2f94', 'overworld Pok\u00e9mon'], battle: ['#b98cff', '#5b2f94', 'overworld Pok\u00e9mon']}, TRAP = 'Floor trap';
+const names = k => k.d.map(d => G.maps[d[0]].n);
+const VERB = {warp: 'To', lift: 'Elevator to', edge: 'Walk to', hole: 'Fall to', script: 'To'};
+const markLabel = k => k.d.length > 1 ? (k.k === 'lift' ? `Elevator: ${k.d.length} floors` : `${k.d.length} destinations`) : `${VERB[k.k]} ${names(k)[0]}`;

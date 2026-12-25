@@ -3,21 +3,26 @@ const http = require('http'), fs = require('fs'), path = require('path'), pw = r
 const SITE = process.env.SITE || path.join(__dirname, '../site'), SHOTS = path.join(__dirname, 'shots');
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png'};
 exports.SHOTS = SHOTS;
-exports.start = async (engine = 'webkit', phone = true, dpr = 3, at = 'gen1/index.html', desk = 1) => {
+// phone: true, or an object with other context settings
+exports.start = async (engine = 'webkit', phone = true, dpr = 3, at = 'gen1/index.html', desk = 1, site = SITE) => {
   const sent = [];
   const srv = http.createServer((q, r) => {
     const p = decodeURIComponent(q.url.split('?')[0]);
-    const f = path.join(SITE, p.replace(/^\/shinxmap\//, '/') + (p === '/shinxmap/' ? 'index.html' : ''));
+    const f = path.join(site, p.replace(/^\/shinxmap\//, '/') + (p === '/shinxmap/' ? 'index.html' : ''));
     if (!p.startsWith('/shinxmap/') || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
     const b = fs.readFileSync(f); sent.push([p, b.length]);
     r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream'}); r.end(b);
   });
   await new Promise(r => srv.listen(0, r));
   const base = `http://127.0.0.1:${srv.address().port}`, url = base + '/shinxmap/' + at;
-  const br = await pw[engine].launch();
-  const ctx = await br.newContext(phone ? {viewport: {width: 375, height: 629}, deviceScaleFactor: dpr, hasTouch: true, isMobile: true,
-    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'} : {viewport: {width: 1280, height: 800}, deviceScaleFactor: desk});
-  const page = await ctx.newPage(), errors = [], external = [];
+  const br = process.env.BROWSER_WS ? await pw[engine].connect(process.env.BROWSER_WS) : await pw[engine].launch();
+  const ctx = await br.newContext(phone ? {screen: {width: 375, height: 629}, viewport: {width: 375, height: 629}, deviceScaleFactor: dpr, hasTouch: true, isMobile: true,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1', ...phone} : {viewport: {width: 1280, height: 800}, deviceScaleFactor: desk});
+  const page = await ctx.newPage(), sleep = page.waitForTimeout.bind(page), errors = [], external = [];
+  // a wait of 100 ms or more ends as soon as nothing on the page moves or waits to be drawn (kanto.idle); page.sleep() waits the full time
+  page.sleep = sleep;
+  page.waitForTimeout = t => t < 100 ? sleep(t) : page.evaluate(t => new Promise(done => { const t0 = performance.now(); let calm = 0; const look = () => { calm = window.kanto && kanto.idle ? calm + 1 : 0; calm > 2 || performance.now() - t0 >= t ? done() : setTimeout(look, 16); }; look(); }), t).catch(() => sleep(t));
+  const media = page.emulateMedia.bind(page); page.emulateMedia = async o => { await media(o); if (o.reducedMotion) await page.waitForFunction(q => matchMedia(`(prefers-reduced-motion: ${q})`).matches, o.reducedMotion); };      // in force before the test goes on
   page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/willReadFrequently/.test(m.text()))  // that one is caused by the test reading pixels
       errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e)));
@@ -30,3 +35,5 @@ exports.start = async (engine = 'webkit', phone = true, dpr = 3, at = 'gen1/inde
 let fails = 0;
 exports.ok = (c, m, x) => { console.log((c ? 'PASS ' : 'FAIL ') + m + (x === undefined ? '' : '  [' + (typeof x === 'string' ? x : JSON.stringify(x)) + ']')); if (!c) fails++; };
 exports.done = () => { console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0); };
+exports.fileBytes = async d => { const f = path.join(require('os').tmpdir(), `down-${process.pid}-${Date.now()}`); await d.saveAs(f); const b = fs.readFileSync(f); fs.unlinkSync(f); return b; };      // a download, also from the shared browser of suite.js
+exports.fileText = async d => (await exports.fileBytes(d)).toString();

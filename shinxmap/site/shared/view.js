@@ -1,0 +1,303 @@
+/* shinxmap, 3 of 9: map pixels, zoom steps and the View class, one pannable canvas. There are two: the region and the open map. */
+'use strict';
+/* ---------- pixels: blocks -> chunks, at full size and shrunk by 2, 4, 8 and 16 ---------- */
+const palKey = m => scheme === 'sgb' ? m.sgb : scheme === 'gbc' ? m.gbc : m.nite ? 'NITE' : 'ALL';
+
+function blockPixels(ts, pal, level) {
+  const t = G.tilesets[ts], key = scheme + pal + level;
+  if (t.lv[key]) return t.lv[key];
+  const rgb = G.palettes[scheme][pal].map(h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)));
+  const mask = rgb.length - 1, size = 32 >> level, f = 1 << level, out = new Uint32Array(t.n * size * size);
+  for (let b = 0; b < t.n; b++) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    let r = 0, g = 0, l = 0;
+    for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) {
+      const c = rgb[t.px[b * 1024 + (y * f + j) * 32 + x * f + i] & mask]; r += c[0]; g += c[1]; l += c[2];
+    }
+    const n = f * f;
+    out[(b * size + y) * size + x] = (0xff000000 | Math.round(l / n) << 16 | Math.round(g / n) << 8 | Math.round(r / n)) >>> 0;
+  }
+  return t.lv[key] = out;
+}
+
+const chunks = new Map();
+let chunkPx = 0;
+function chunk(m, level, cx, cy) {
+  const key = `${G.key}|${scheme}|${m.id}|${level}|${cx}|${cy}`;
+  let c = chunks.get(key);
+  if (c) { chunks.delete(key); chunks.set(key, c); return c; }
+  const size = 32 >> level, per = CHUNK / size, x0 = cx * per, y0 = cy * per;
+  const w = Math.min(per, m.w - x0), h = Math.min(per, m.h - y0), W = w * size;
+  const src = blockPixels(m.t, palKey(m), level);
+  c = document.createElement('canvas'); c.width = W; c.height = h * size;
+  const ctx = c.getContext('2d'), img = ctx.createImageData(W, h * size), dst = new Uint32Array(img.data.buffer);
+  for (let by = 0; by < h; by++) for (let bx = 0; bx < w; bx++) {
+    let s = m.blk[(y0 + by) * m.w + x0 + bx] * size * size, d = by * size * W + bx * size;
+    for (let y = 0; y < size; y++, s += size, d += W) dst.set(src.subarray(s, s + size), d);
+  }
+  ctx.putImageData(img, 0, 0);
+  chunks.set(key, c); chunkPx += W * h * size;
+  return c;
+}
+function trimChunks() {                                     // after a frame, drop least recently used canvases
+  for (const [k, c] of chunks) {
+    if (chunkPx <= CACHE_PX) break;
+    chunkPx -= c.width * c.height; c.width = c.height = 0; chunks.delete(k);
+  }
+}
+
+/* canvas pixels per CSS pixel. Dense screens (2x, 3x) get half of what they could show, unless "Retina resolution" is on: a quarter of the pixels to draw */
+const dense = () => (window.devicePixelRatio || 1) >= 2;
+/* real pixels per CSS pixel. Safari on iPhone keeps devicePixelRatio at 3 whatever page zoom is set, but the page gets wider or narrower */
+function pageZoom() {   // Safari's aA zoom on iPhone, which devicePixelRatio leaves out. clientWidth, because innerWidth also shrinks when the page is pinched
+  const w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
+  if (!/iPhone/.test(navigator.userAgent) || !w) return 1;
+  const side = w > h ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), z = side / w;
+  return [.5, .75, .85, 1, 1.15, 1.25, 1.5, 1.75, 2, 2.5, 3].find(q => Math.abs(z / q - 1) < .01) || (z > .4 && z < 3.1 ? z : 1);   // Safari's own steps: the width is rounded
+}
+function realRatio() {
+  const r = (window.devicePixelRatio || 1) * pageZoom();
+  return r > 4 ? r / 2 : r;
+}
+const density = () => { const r = realRatio(); return dense() && !opts.hd ? r / 2 : r; };
+
+/* zoom steps, in canvas pixels per map pixel: 1/16, 1/8, 1/4, 1/2, 1, 2, 3 ... Every rest position is one of them, so map pixels are always even. */
+const whole = k => k >= 1 ? Math.abs(k - Math.round(k)) < 1e-6 : [2, 4, 8, 16].some(n => Math.abs(k * n - 1) < 1e-6);
+const floorStep = k => k >= 1 ? Math.floor(k + 1e-6) : Math.max(1 / 16, 2 ** Math.floor(Math.log2(k) + 1e-6));
+const nearest = k => { const a = floorStep(k), b = a >= 1 ? a + 1 : a * 2; return k / a < b / k ? a : b; };
+const stepUp = k => { const a = floorStep(k); return a < 1 ? a * 2 : Math.max(a + 1, Math.round(a * 1.5)); };
+const stepDown = k => { const a = floorStep(k); return a < k - 1e-6 ? a : a <= 1 ? Math.max(1 / 16, a / 2) : Math.min(a - 1, Math.round(a / 1.5)); };
+
+/* ---------- a pannable, zoomable canvas; used by the region and by the modal ---------- */
+class View {
+  constructor(canvas, opt) {
+    this.c = canvas; this.ctx = canvas.getContext('2d', {alpha: false}); this.o = opt;
+    this.x = this.y = 0; this.s = 1; this.w = this.h = 0; this.maps = []; this.marks = [];
+    this.fitted = false;                                    // after the Fit button: the exact scale at which everything fits, the one rest between two steps
+    this.W = this.H = 1; this.pts = new Map(); this.hover = null; this.press = null; this.v = null;
+    canvas.addEventListener('pointerdown', e => this.down(e));
+    canvas.addEventListener('pointermove', e => this.move(e));
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, e => this.up(e, t));
+    canvas.addEventListener('pointerleave', () => this.setHover(null));
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    // Safari sends a click after the finger lifts; by then a sheet may be under it. Stop it here, and see ghost guard below.
+    canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, {passive: false});
+    canvas.addEventListener('wheel', e => {
+      if (opt.wheelNeedsCtrl && opt.wheelNeedsCtrl() && !e.ctrlKey && !e.metaKey) return;
+      e.preventDefault(); this.stop();
+      const t = performance.now(), turn = -clamp(e.deltaY * (e.deltaMode ? 40 : 1), -120, 120) * (e.ctrlKey ? .01 : .0022), w = this.turn || {};
+      const sum = t - w.t < 250 && w.sum * turn > 0 ? w.sum + turn : turn; this.turn = {t, sum, last: w.last || 0};
+      if (Math.abs(sum) > .2 && t - this.turn.last > 110) { this.turn.sum = 0; this.turn.last = t; this.step(e.offsetX, e.offsetY, sum); }
+      opt.touched && opt.touched();
+    }, {passive: false});
+  }
+  resize(w, h) {
+    const d = density();
+    if (!w || !h) return;
+    if (w !== this.w || h !== this.h || d !== this.d) {
+      this.w = w; this.h = h; this.d = d;
+      this.c.width = Math.ceil(w * d - .01); this.c.height = Math.ceil(h * d - .01);
+      this.c.style.width = this.c.width / d + 'px'; this.c.style.height = this.c.height / d + 'px';   // exact, or some pixels come out wider than others
+    }
+    if (!this.anim && !this.pts.size && !this.easing) { if (this.fitted) return this.center(this.W / 2, this.H / 2, 0, true); this.s = this.snapped(this.s); }
+    this.clamp(); this.dirty();
+  }
+  pad() { return this.o.pad ? this.o.pad() : [0, 0, 0, 0]; }
+  fitScale() { const [t, r, b, l] = this.pad(); return Math.min((this.w - l - r) / this.W, (this.h - t - b) / this.H); }
+  /* smallest and largest scale. Fit may go below the smallest step when even that is too large (Johto and Kanto on a phone) */
+  limits() { const d = this.d || 1, fit = this.fitScale(), lo = floorStep(Math.min(fit, this.o.max) * d) / d; return [fit < lo && (this.fitted || this.s < lo) ? fit : lo, Math.max(lo * d, nearest(this.o.max * d)) / d]; }
+  snapped(s) { return clamp(nearest(s * this.d) / this.d, ...this.limits()); }
+  clamp() {
+    const [lo, hi] = this.limits(), [t, r, b, l] = this.pad();
+    this.s = clamp(this.s, lo, hi);
+    const ax = (size, view, a, z, p) => {
+      const vis = view - a - z;
+      if (size * this.s <= vis + .5) return -(a + (vis - size * this.s) / 2) / this.s;
+      return clamp(p, -a / this.s, size - (view - z) / this.s);
+    };
+    this.x = ax(this.W, this.w, l, r, this.x); this.y = ax(this.H, this.h, t, b, this.y);
+    this.o.moved && this.o.moved(this);
+  }
+  center(x, y, s, fit = false) { this.easing = null; this.fitted = fit; this.place(x, y, fit ? this.fitScale() : this.snapped(s)); }
+  place(x, y, s) {                                          // may be between two steps, for animations only
+    const [t, r, b, l] = this.pad(); this.s = clamp(s, ...this.limits());
+    this.x = x - (l + (this.w - l - r) / 2) / this.s; this.y = y - (t + (this.h - t - b) / 2) / this.s;
+    this.clamp(); this.dirty();
+  }
+  view() { return [...this.mid(), this.s, this.fitted]; }   // for center()
+  mid() { const [t, r, b, l] = this.pad(); return [this.x + (l + (this.w - l - r) / 2) / this.s, this.y + (t + (this.h - t - b) / 2) / this.s]; }
+  fly(x, y, s, fit = false) {
+    this.stop(); this.easing = null; this.fitted = fit; s = fit ? clamp(this.fitScale(), ...this.limits()) : this.snapped(s);
+    if (calm.matches) return this.center(x, y, s, fit);
+    const [x0, y0] = this.mid(), s0 = this.s, t0 = performance.now(), run = {};
+    this.anim = run;
+    const step = now => {
+      if (this.anim !== run) return;
+      const k = clamp((now - t0) / 420, 0, 1), e = 1 - Math.pow(1 - k, 3);
+      if (k === 1) { this.anim = null; return this.center(x, y, s, fit); }
+      this.place(x0 + (x - x0) * e, y0 + (y - y0) * e, s0 * Math.pow(s / s0, e)); requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  stop() { const was = !!this.anim; this.anim = null; return was; }
+  zoomAt(px, py, f) {
+    const [lo, hi] = this.limits(), wx = this.x + px / this.s, wy = this.y + py / this.s; this.fitted = false;
+    this.s = clamp(this.s * f, lo, hi); this.x = wx - px / this.s; this.y = wy - py / this.s;
+    this.clamp(); this.dirty();
+  }
+  /* ease to a step around a point; a finger may keep panning meanwhile */
+  settle(px, py, s) {
+    s = this.snapped(s); if (calm.matches) { this.easing = null; return this.zoomAt(px, py, s / this.s); }
+    const run = this.easing = {s}, s0 = this.s, t0 = performance.now(), go = now => {
+      if (this.easing !== run) return;
+      const k = clamp((now - t0) / 140, 0, 1); this.zoomAt(px, py, s0 * Math.pow(s / s0, 1 - (1 - k) ** 2) / this.s);
+      if (k < 1) requestAnimationFrame(go); else { this.easing = null; this.s = s; this.clamp(); this.dirty(); }
+    };
+    requestAnimationFrame(go);
+  }
+  step(px, py, way) { if (way < 0 && this.s * this.d < 1 / 16 - 1e-6) return; const k = (this.easing ? this.easing.s : this.s) * this.d; this.settle(px, py, (way > 0 ? stepUp(k) : stepDown(k)) / this.d); }
+  release() {                                               // after a pinch: the step it was heading for
+    if (!this.pinch) return; const {k, x, y} = this.pinch, now = this.s * this.d; this.pinch = null; let to = nearest(now);
+    if (Math.abs(to - k) < 1e-6) to = now > k * 1.12 ? stepUp(k) : now < k / 1.12 ? stepDown(k) : k;
+    this.settle(x, y, to / this.d);
+  }
+  button(z) {
+    this.stop();
+    if (z === 'fit') return this.fly(this.W / 2, this.H / 2, 0, true);
+    if (z === 'out' && this.s * this.d < 1 / 16 - 1e-6) return;
+    const [x, y] = this.mid(); this.fly(x, y, (z === 'in' ? stepUp : stepDown)(this.s * this.d) / this.d);
+  }
+
+  /* gestures: one finger pans, two pinch, a still short press is a tap */
+  down(e) {
+    if (e.pointerType === 'mouse' && e.button) return;
+    const gliding = this.stop();
+    try { this.c.setPointerCapture(e.pointerId); } catch (err) { /* synthetic event */ }
+    const p = {x: e.offsetX, y: e.offsetY, sx: e.offsetX, sy: e.offsetY};
+    if (!this.pts.size) { this.g = {t: e.timeStamp, tap: !gliding, touch: e.pointerType !== 'mouse'}; this.v = null; }
+    else this.g.tap = false;
+    this.pts.set(e.pointerId, p);
+    if (this.g.tap && this.o.pressable) { this.press = this.pick(p.x, p.y, this.g.touch); this.dirty(); }
+    this.setHover(null);
+  }
+  move(e) {
+    const p = this.pts.get(e.pointerId);
+    if (!p) { if (e.pointerType === 'mouse') this.setHover(this.pick(e.offsetX, e.offsetY, false), e); return; }
+    const all = [...this.pts.values()], two = all.length > 1 && all.slice(0, 2);
+    const before = two && [(two[0].x + two[1].x) / 2, (two[0].y + two[1].y) / 2, Math.hypot(two[0].x - two[1].x, two[0].y - two[1].y)];
+    const dx = e.offsetX - p.x, dy = e.offsetY - p.y;
+    p.x = e.offsetX; p.y = e.offsetY;
+    if (this.g.tap && Math.hypot(p.x - p.sx, p.y - p.sy) > (this.g.touch ? 9 : 4)) { this.g.tap = false; this.press = null; }
+    if (two) {
+      const mx = (two[0].x + two[1].x) / 2, my = (two[0].y + two[1].y) / 2, dist = Math.hypot(two[0].x - two[1].x, two[0].y - two[1].y);
+      this.x -= (mx - before[0]) / this.s; this.y -= (my - before[1]) / this.s;
+      if (!this.pinch) { this.pinch = {k: floorStep(nearest(this.s * this.d))}; this.easing = null; }
+      if (before[2] > 8) this.zoomAt(mx, my, dist / before[2]); this.pinch.x = mx; this.pinch.y = my;
+      this.o.touched && this.o.touched();
+    } else if (!this.g.tap) {
+      this.x -= dx / this.s; this.y -= dy / this.s; this.clamp();
+      const v = this.v || (this.v = {trail: []}); v.trail.push([p.x, p.y, e.timeStamp]); while (v.trail.length > 2 && e.timeStamp - v.trail[0][2] > 90) v.trail.shift();
+      this.c.style.cursor = 'grabbing'; this.o.touched && this.o.touched();
+    }
+    this.dirty();
+  }
+  up(e, type) {
+    if (!this.pts.has(e.pointerId)) return;
+    const p = this.pts.get(e.pointerId); this.pts.delete(e.pointerId);
+    if (this.pts.size < 2) this.release();
+    if (this.pts.size) return;
+    const {tap, t, touch} = this.g; this.press = null; this.c.style.cursor = ''; this.dirty();
+    if (type !== 'pointerup') return;
+    if (tap) { if (e.timeStamp - t < 700) { const hit = this.pick(p.x, p.y, touch); if (hit) { tapped = performance.now(); this.o.tap(hit); } } return; }
+    // speed over the last 90 ms, not between two events: on a slow frame those can be 1 ms and many pixels apart
+    if (!this.v || calm.matches) return; const l = this.v.trail, a = l[0], z = l[l.length - 1], dt = Math.max(16, z[2] - a[2]), cap = Math.min(1, 5 / (Math.hypot(z[0] - a[0], z[1] - a[1]) / dt || 1));
+    this.v = {x: (z[0] - a[0]) / dt * cap, y: (z[1] - a[1]) / dt * cap};
+    if (e.timeStamp - z[2] < 60 && Math.hypot(this.v.x, this.v.y) > .15) this.glide();
+  }
+  glide() {
+    const run = {}; let last = performance.now(), {x, y} = this.v; this.anim = run;
+    const step = now => {
+      if (this.anim !== run) return;
+      const dt = clamp(now - last, 0, 40); last = Math.max(last, now);      // a frame's time can be before the finger lifted; going back in time would throw the map
+      this.x -= x * dt / this.s; this.y -= y * dt / this.s; this.clamp(); this.dirty();
+      const f = Math.pow(.995, dt); x *= f; y *= f;
+      if (Math.hypot(x, y) > .03) requestAnimationFrame(step); else this.anim = null;
+    };
+    requestAnimationFrame(step);
+  }
+  setHover(h, e) {
+    if ((h && h.key) !== (this.hover && this.hover.key)) { this.hover = h; this.dirty(); }
+    if (!this.pts.size) this.c.style.cursor = h ? 'pointer' : '';
+    const tip = $('tip');
+    if (!h || !e || !h.label) { tip.hidden = true; return; }
+    tip.textContent = h.label; tip.hidden = false;
+    tip.style.left = clamp(e.clientX + 14, 6, innerWidth - tip.offsetWidth - 6) + 'px';
+    tip.style.top = clamp(e.clientY + 18, 6, innerHeight - tip.offsetHeight - 6) + 'px';
+  }
+
+  /* what is under this point: nearest marker within reach, then trainer, then area */
+  shows(k) { return opts.all || this.near(k); }
+  near(k) { return !this.o.region || this.s * CELL >= (k.k === 'edge' ? 10 : 6); }
+  markPos(k) {
+    const m = G.maps[k.from], ox = this.o.region ? m.rx : 0, oy = this.o.region ? m.ry : 0;
+    let x = 0, y = 0; for (const c of k.c) { x += c[0] + .5; y += c[1] + .5; }
+    return [(ox + x / k.c.length * CELL - this.x) * this.s, (oy + y / k.c.length * CELL - this.y) * this.s];
+  }
+  pick(px, py, touch) {
+    let best = null, bd = 1e9;
+    const cell = CELL * this.s, r = clamp(cell * .45, 7, 13), reach = touch ? 20 : 3;
+    if (!(touch && this.o.region)) for (const k of this.marks) {      // a finger on the overworld always means the place, never a door in it
+      if (!this.near(k)) continue;
+      const m = G.maps[k.from], ox = this.o.region ? m.rx : 0, oy = this.o.region ? m.ry : 0;
+      const [cx, cy] = this.markPos(k);
+      let d = Math.hypot(px - cx, py - cy) - r;
+      for (const c of k.c) {
+        const x = (ox + c[0] * CELL - this.x) * this.s, y = (oy + c[1] * CELL - this.y) * this.s;
+        d = Math.min(d, Math.hypot(Math.max(x - px, 0, px - x - cell), Math.max(y - py, 0, py - y - cell)));
+      }
+      d = Math.max(d, 0) + Math.hypot(px - cx, py - cy) * 1e-3;
+      if (d < bd) { bd = d; best = k; }
+    }
+    const wx = this.x + px / this.s, wy = this.y + py / this.s;
+    if (!this.o.region) {                                   // trainers, trades, shops and Pokemon get the same finger-sized reach as doors
+      let near = null, nd = 1e9;
+      for (const q of entries(this.maps[0])) {
+        if (hidden(q.k)) continue;
+        const x = (q.x * CELL - this.x) * this.s, y = (q.y * CELL - this.y) * this.s;
+        const d = Math.hypot(Math.max(x - px, 0, px - x - cell), Math.max(y - py, 0, py - y - cell)) + Math.hypot(px - x - cell / 2, py - y - cell / 2) * 1e-3;
+        if (d < nd) { nd = d; near = q; }
+      }
+      if (near && nd <= reach && nd < bd) return {key: near.el, entry: near.el, label: near.label};
+    }
+    if (this.o.region && opts.all && !touch) {              // everything is shown: name what is under the mouse, a click still opens the place
+      const t = thingAt(this, px, py, reach); if (t && t.d < bd) return t;
+    }
+    if (best && bd <= reach) return {key: 'm' + best.from + ':' + G.maps[best.from].m.indexOf(best), mark: best, label: markLabel(best)};
+    if (this.o.region) for (const m of this.maps)
+      if (wx >= m.rx && wy >= m.ry && wx < m.rx + m.pw && wy < m.ry + m.ph) return {key: 'a' + m.id, area: m, label: m.n, spot: [wx - m.rx, wy - m.ry]};
+    return null;
+  }
+
+  dirty() { if (!this.q) { this.q = true; requestAnimationFrame(now => { this.q = false; this.draw(now); }); } }
+  draw(now) {
+    if (!G || !this.w || !this.maps.length || (this.o.hidden && this.o.hidden())) return;
+    const {ctx, d, s} = this, k = s * d;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#1b1026'; ctx.fillRect(0, 0, this.c.width, this.c.height);
+    const level = clamp(Math.round(-Math.log2(k)), 0, 4), span = CHUNK << level;
+    ctx.imageSmoothingEnabled = !whole(k);                  // only on the way from one step to the next
+    for (const m of this.maps) {
+      const ox = (this.o.region ? m.rx : 0) - this.x, oy = (this.o.region ? m.ry : 0) - this.y;
+      if (ox * s > this.w || oy * s > this.h || (ox + m.pw) * s < 0 || (oy + m.ph) * s < 0) continue;
+      for (let cy = Math.max(0, Math.floor(-oy / span)); cy * span < m.ph && (oy + cy * span) * s < this.h; cy++)
+        for (let cx = Math.max(0, Math.floor(-ox / span)); cx * span < m.pw && (ox + cx * span) * s < this.w; cx++) {
+          const x0 = Math.round((ox + cx * span) * k), y0 = Math.round((oy + cy * span) * k);
+          const x1 = Math.round((ox + Math.min(m.pw, (cx + 1) * span)) * k), y1 = Math.round((oy + Math.min(m.ph, (cy + 1) * span)) * k);
+          ctx.drawImage(chunk(m, level, cx, cy), x0, y0, x1 - x0, y1 - y0);
+        }
+    }
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    this.o.region ? drawRegionOverlay(this, ctx, now) : drawMapOverlay(this, ctx, now);
+    drawFocus(this, ctx, now);
+    trimChunks();
+  }
+}
