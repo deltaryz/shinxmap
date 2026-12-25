@@ -398,25 +398,20 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #wipe summary{display:flex;align-items:center;min-height:44px;color:var(--muted);font-size:14px;cursor:pointer}
 #wGo{color:#ff8a8a}
 
-/* ---- front page. The Shinx is one more letter, as tall as h and p together; --s: whole screen pixels per pixel of the title art ---- */
+/* ---- front page. The Shinx is one more letter, as tall as h and p together; --s: size of one pixel of the title art, 1/64 of the width of the buttons, so the logo has the same proportions on every screen ---- */
 .land{position:static;height:auto;min-height:100%;overflow:auto}
-.land main{max-width:440px;margin:0 auto;padding:calc(var(--st) + 40px) 20px calc(var(--sb) + 40px)}
-.land h1{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 24px;filter:drop-shadow(4px 4px 2px rgba(0,0,0,.75))}
-.land h1 img{display:block;flex:none;width:43px;height:44px}
-.land h1 .word{--s:5;width:calc(50px*var(--s));height:calc(8px*var(--s))}
+.land main{--s:calc((min(100vw,440px) - 40px)/64);max-width:440px;margin:0 auto;padding:calc(var(--st) + 40px) 20px calc(var(--sb) + 40px)}
+.land h1{display:flex;align-items:center;justify-content:space-between;margin:0 0 24px;filter:drop-shadow(calc(.4*var(--s)) calc(.4*var(--s)) calc(.2*var(--s)) rgba(0,0,0,.75))}
+.land h1 img{display:block;flex:none;width:calc(8.6*var(--s));height:calc(8.8*var(--s))}
+.land h1 .word{width:calc(50*var(--s));height:calc(8*var(--s))}
 .game{display:flex;margin-top:12px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background-color:var(--panel)}
 .game a{flex:1;display:flex;align-items:center;padding:16px 12px;color:var(--text);text-decoration:none}
 .game a b{display:block;font:700 17px/1.2 Grotesk,Inter,sans-serif;color:var(--yellow)}
 .game a:focus-visible,.game .file:focus-within{outline-offset:-3px}
 .game .file{flex:none;padding:0 12px;border-left:1px solid var(--line);background-color:#211233;font-weight:600;font-size:14px;cursor:pointer}
 #say:not(:empty){margin-top:14px;color:var(--warn)}
-@media (max-width:349px){.land h1 .word{--s:4}}
-@media (min-width:410px) and (max-width:679px){.land h1 .word{--s:6}}
 @media (min-width:680px){
-  .land main{max-width:680px}
-  .land h1{gap:14px}
-  .land h1 img{width:86px;height:88px}
-  .land h1 .word{--s:10}
+  .land main{--s:10px;max-width:680px}
   .game a{padding:16px}
   .game a b{font-size:22px}
   .game .file{padding:0 20px;font-size:15px}
