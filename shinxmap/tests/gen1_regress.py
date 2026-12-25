@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Gen 1 data against regionmap v1.1.0: only the requested changes may differ. 2.0: Yellow's palettes and special movesets. 2.1.0: the places of map edge
-markers. 2.3.0: standing Pokemon moved from the trainers (tr) to the overworld Pokemon (pm); every rival has all his teams. Prints every changed team and edge."""
+markers. 2.3.0: standing Pokemon moved from the trainers (tr) to the overworld Pokemon (pm); every rival has all his teams.
+2.4.34 (tests/audit): moves, indoor Super Game Boy colors of Red and Blue, coins on the Game Corner's floor, Jessie & James, wording of ways by script. Prints every changed team and edge."""
 import json, sys
 from pathlib import Path
 H = Path(__file__).resolve().parent.parent; bad = []; EXTRA = ('k', 'fl', 'th', 're')
@@ -9,14 +10,17 @@ for k in ('rb', 'y'):
     for t in a:
         if t not in ('maps', 'palettes') and a[t] != b[t]: bad.append((k, t))
     for s in ('gray', 'green', 'gbc') + (('sgb',) if k == 'rb' else ()):
-        if a['palettes'][s] != b['palettes'][s]: bad.append((k, 'palette', s))
+        if any(a['palettes'][s].get(q, v) != v for q, v in b['palettes'][s].items()): bad.append((k, 'palette', s))
     if a['maps'].keys() != b['maps'].keys(): bad.append((k, 'maps'))
     for m, A in a['maps'].items():
         B = b['maps'][m]
         for f in A:
             if A[f] == B[f]: continue
-            if f == 'sgb' and k == 'y': pals.add((A[f], B[f])); continue
-            if f == 'm' and len(A[f]) == len(B[f]) and all(x == y or x['k'] == y['k'] == 'edge' and {**x, 'c': 0, 'd': x['d'][0][0]} == {**y, 'c': 0, 'd': y['d'][0][0]} for x, y in zip(A[f], B[f])):
+            if f == 'sgb': pals.add((A[f], B[f])); continue
+            if f == 'hi' and A['n'] == 'Game Corner' and B[f][:len(A[f])] == A[f] and all(x[2].endswith(' Coins') for x in B[f][len(A[f]):]): continue
+            if f == 'vi' and [[*x[:2], x[2].replace('-', ' ')] for x in B[f]] == A[f]: continue
+            if f == 'm' and [{**x, 'n': 0} for x in A[f]] == [{**x, 'n': 0} for x in B[f]]: continue
+            if f == 'm' and len(A[f]) == len(B[f]) and all(x == y or x['k'] == y['k'] == 'edge' and {**x, 'c': 0, 'd': x['d'][0][0]} == {**{q: v for q, v in y.items() if q != 'n'}, 'c': 0, 'd': y['d'][0][0]} for x, y in zip(A[f], B[f])):
                 for x, y in zip(A[f], B[f]):
                     if x != y: print(k, A['n'], y['dir'], 'edge', x['c'][0], '->', y['c'][0])
                 continue
@@ -40,7 +44,8 @@ for k in ('rb', 'y'):
                     elif x.get('p') and [p[:2] for p in x['p']] not in teams: bad.append((k, m, 'rival team', x))
                 elif x.get('p') != y.get('p'): n += 1; print(k, A['n'], x['c'], '|', '; '.join(f'{p[0]}: {", ".join(p[2])} -> {", ".join(q[2])}' for p, q in zip(x['p'], y['p']) if p != q))
             for y in left:
+                if k == 'y' and y.get('n') == 'Jessie & James': continue
                 rivals += 1
                 if y['c'] != 'RIVAL': bad.append((k, m, 'new trainer', y))
-    print('==', k, n, 'teams changed;', moved, 'standing Pokemon moved;', rivals, 'rival battles; Yellow SGB remaps:', sorted(pals))
+    print('==', k, n, 'teams changed;', moved, 'standing Pokemon moved;', rivals, 'rival battles; SGB remaps:', sorted(pals))
 print('FAIL' if bad else 'PASS only the requested changes differ', bad[:5]); sys.exit(bool(bad))

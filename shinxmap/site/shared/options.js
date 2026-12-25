@@ -3,7 +3,7 @@
 function hbBox() {
   if (!GEN2 || !G) return;
   const on = opts.hb && !!cur && !!(cur.hb && cur.hb.length); $('hbBox').hidden = !on; if (!on) return;      // over the open map, when it has trees
-  $('hbBox').innerHTML = myId() === null ? 'Enter your Trainer ID in the options.' : TIERS.map((t, i) => `<span>${tierIcon(t[2])}${t[0]} ${['80%', '50%', '10%'][i]}</span>`).join('');
+  $('hbBox').innerHTML = myId() === null ? 'Enter the Trainer ID in the options.' : TIERS.map((t, i) => `<span>${tierIcon(t[2])}${t[0]} ${['80%', '50%', '10%'][i]}</span>`).join('');
 }
 
 /* ---------- options ---------- */

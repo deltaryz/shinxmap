@@ -39,8 +39,10 @@ function prepare(d) {
 /* One file can hold two games with the same maps. Each game gets its own map objects, with its own wild tables, prizes and
    Pokemon only; blocks, tiles and everything else heavy is shared. Nothing further down has to ask which version it is. */
 function only(d, game) {
-  const mine = l => l.filter(q => !q.v || q.v === game), maps = {};
-  for (const [id, m] of Object.entries(d.maps)) maps[id] = {...m, e: m.e[game], pm: mine(m.pm), sh: mine(m.sh)};
+  const mine = l => l.filter(q => !q.v || q.v === game), here = m => m.xt.map(i => !i[4] || i[4] === game), maps = {};
+  for (const [id, m] of Object.entries(d.maps)) {
+    const ok = here(m); maps[id] = {...m, e: m.e[game], pm: mine(m.pm), sh: mine(m.sh), xt: m.xt.filter((_, i) => ok[i]), xk: m.xk.filter((_, i) => ok[i])};
+  }
   return {...d, game, maps, list: d.list.map(m => maps[m.id])};
 }
 const files = {}, games = {};
@@ -64,11 +66,12 @@ const plain = s => s.replace(/\u2642/g, ' (male)').replace(/\u2640/g, ' (female)
 const title = s => s.replace(/_/g, ' ').toLowerCase().replace(/(^|[^a-z'])([a-z])/g, (_, a, b) => a + b.toUpperCase());
 const SPECIES = {NIDORAN_M: 'Nidoran\u2642', NIDORAN_F: 'Nidoran\u2640', MR_MIME: 'Mr. Mime', FARFETCHD: "Farfetch'd"};
 const species = n => SPECIES[n] || title(n);
-const itemName = n => /^[A-Z0-9_]+$/.test(n) ? title(n).replace(/^(Pp|Hp) /, x => x.toUpperCase()).replace('Poke ', 'Pok\u00e9 ').replace(/^X (\w)/, 'X $1') : n;
+const itemName = n => /^[A-Z0-9_]+$/.test(n) ? title(n).replace(/^(Pp|Hp) /, x => x.toUpperCase()).replace('Poke ', 'Pok\u00e9 ').replace(/^Guard Spec$/, 'Guard Spec.').replace('Thunder Stone', 'Thunderstone').replace(/^X (\w)/, 'X $1') : n;
 const trainerName = t => t.n ? `${t.c} ${t.n}` : t.c;
 const isTown = m => GEN2 ? !!m.town && !/^Route /.test(m.n) : m.id < 11;
 const XT = {tree: ['#5fd08a', 'berry or apricorn tree'], item: ['#5fd08a', 'gift']};
 const PM = {gift: ['#5fd08a', '#1d5a34', 'gift Pok\u00e9mon'], wild: ['#b98cff', '#5b2f94', 'overworld Pok\u00e9mon'], battle: ['#b98cff', '#5b2f94', 'overworld Pok\u00e9mon']}, TRAP = 'Floor trap';
+const ratePct = r => `${GEN2 ? r : +(r / 2.56).toFixed(1)}%`;      // Gen 1 keeps the encounter rate out of 256, as the game does
 const names = k => k.d.map(d => G.maps[d[0]].n);
 const VERB = {warp: 'To', lift: 'Elevator to', edge: 'Walk to', hole: 'Fall to', script: 'To'};
 const markLabel = k => k.d.length > 1 ? (k.k === 'lift' ? `Elevator: ${k.d.length} floors` : `${k.d.length} destinations`) : `${VERB[k.k]} ${names(k)[0]}`;

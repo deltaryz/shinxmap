@@ -32,7 +32,7 @@ $('compClose').onclick = closePane; $('comp').addEventListener('click', e => { i
 /* ---------- where things are, for the game on screen ---------- */
 function spots() {                                          // key -> [{m, x, y, n: name as HTML, el: its entry in the data of the map, hid, of: i, t or pm}]. One flag can be two things: the Executive and his Basement Key
   if (G.spots) return G.spots;
-  const out = {}, off = (master.off[G.game] || []).map(q => q.join('|')), add = (m, of, k, x, y, n, el, hid) => { if (k && !off.includes(`${n}|${m.c}`)) (out[k] = out[k] || []).push({m, x, y, n, el, hid, of}); };
+  const out = {}, add = (m, of, k, x, y, n, el, hid) => { if (k) (out[k] = out[k] || []).push({m, x, y, n, el, hid, of}); };
   for (const m of G.list) {
     m.vi.forEach((i, j) => add(m, 'i', m.vk[j], i[0], i[1], esc(itemName(i[2]))));
     m.hi.forEach((i, j) => add(m, 'i', m.hk[j], i[0], i[1], esc(itemName(i[2])), '', true));

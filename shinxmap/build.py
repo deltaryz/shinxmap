@@ -13,7 +13,7 @@ from gen1_moves import fix_party, tables  # after extract, which puts the old to
 from gen1_more import More
 
 SITE = HERE / 'site/gen1'
-VERSION = '2.4.33'
+VERSION = '2.4.34'
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 hexc = lambda c: '%02x%02x%02x' % tuple(c)
 c5 = lambda v: hexc(A._c(v & 31, v >> 5 & 31, v >> 10 & 31))
@@ -209,7 +209,7 @@ NAMES = {re.sub('[^A-Z_]', '', n.upper().replace('\u2642', '_M').replace('\u2640
 
 
 def items(fn, g, m):
-    return [[x, y, n] for y, x, n in fn(g.rom, m, cfg=g.cfg)]
+    return [[x, y, n.replace('Double Edge', 'Double-Edge')] for y, x, n in fn(g.rom, m, cfg=g.cfg)]
 
 
 def export(key, g, versions):
@@ -229,11 +229,11 @@ def export(key, g, versions):
         last = par[m][0] if m in par else None
         if last is not None and g.last[m] and last not in g.last[m]:
             last = sorted(g.last[m])[0]
-        sgb = overworld_pal(g, m, last) if key == 'y' else A.get_sgb_palette_name(m, M['tsid'])
+        sgb = overworld_pal(g, m, last)
         out['maps'][m] = dict(n=g.name(m), w=h['width_blocks'], h=h['height_blocks'], t=M['tsid'], b=b64(flat), sgb=sgb,
                               gbc=overworld_pal(g, m, last) if key == 'y' else 'BLUE', up=par.get(m), m=mk[m],
                               e={v: wild(v, m, crates[v]) for v in versions}, water=g.has_water(m),
-                              vi=items(A.get_visible_items_for_map, g, m), hi=items(A.get_hidden_items_for_map, g, m),
+                              vi=items(A.get_visible_items_for_map, g, m), hi=items(A.get_hidden_items_for_map, g, m) + X.coins(m),
                               tr=X.rivals(m, X.statics(m, trainers(g, m, K)), party, cls))
         o = out['maps'][m]; o['vk'] = [K.visible(m, *i[:2]) for i in o['vi']]; o['hk'] = [K.buried(m, *i[:2]) for i in o['hi']]; X.finish(m, o)
     for t, bl in sorted(used.items()):

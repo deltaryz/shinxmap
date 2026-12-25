@@ -13,7 +13,7 @@ const mons = l => listed(l.map(e => ['own' + dexOf(e[0]), mon(e)]));
 /* one wild table: [encounter rate, rows]. The rate belongs under the section title, above any tabs, so table() only notes it and rateLine() writes it. */
 let shownRate = 0;
 const table = ([rate, l] = [0, []]) => { shownRate = rate; return `<div class="cols"><div>${l.length ? mons(l) : ''}</div></div>`; };
-const rateLine = html => (shownRate ? `<p class="note">Rate ${shownRate}${GEN2 ? '%' : ''}</p>` : '') + html;
+const rateLine = html => (shownRate ? `<p class="note">Rate ${ratePct(shownRate)}</p>` : '') + html;
 const team = p => p.map(p => `<div class="pk"><b>${rich(p[0])}</b> L${p[1]}${p[3] ? ` <em>holds ${esc(p[3])}</em>` : ''}<ul>${p[2].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
 /* rematches: r2:<key>, r3:<key> ... beside the key of the first battle. They have checkboxes but no part in any total. */
 const again = t => t.k ? (t.re || []).filter(q => q.t === 'Phone rematch').map((q, i) => `r${i + 2}:${t.k}`) : [];
@@ -57,7 +57,7 @@ function gen2Wild(m, h) {
   if (e.s || e.ss) sec('surf', 'Surfing', rateLine(swarm('surf', 's', 'ss', k => table(e[k]))));
   const rod = (k, i) => { const at = [0, 0, 1].map(t => e[k][i] && [0, e[k][i][t]]); return variants('fish', 'time', at, t => table(at[t])); };      // fish know only day and night
   if (e.r || e.sr) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => e[k][i]), i => rod(k, i))), 'Something bites 50% of the time.');
-  if (e.tree) sec('tree', 'Headbutt trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, e.tree[j]]), i => `<p class="note">Something falls out ${['80%', '50%', '10%'][i]} of the time.</p>${table([0, e.tree[i ? 0 : 1]])}`), 'Which trees are rare depends on your Trainer ID.');
+  if (e.tree) sec('tree', 'Headbutt trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, e.tree[j]]), i => `<p class="note">Something falls out ${['80%', '50%', '10%'][i]} of the time.</p>${table([0, e.tree[i ? 0 : 1]])}`), 'Which trees are rare depends on the Trainer ID.');
   if (e.rock) sec('rock', 'Rock Smash', table([0, e.rock[0]]), 'A broken rock hides something 40% of the time.');
   if (e.roam) sec('roam', 'Roaming', `<p>${e.roam.join(', ')} at level 40, once they are released from Burned Tower.</p>${opts.on ? listed(e.roam.map(n => ['own' + dexOf(n), `<div${cls('own' + dexOf(n), 'mon')}><b>${n}</b>${dexCheck(n)}</div>`]), h => `<div class="cols">${h}</div>`) : ''}`);
 }

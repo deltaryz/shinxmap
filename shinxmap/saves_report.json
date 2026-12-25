@@ -178,6 +178,12 @@
    "x:GOLDENROD_UNDERGROUND_SWITCH_ROOM_ENTRANCES:battle:RIVAL1": "no flag",
    "x:ILEX_FOREST:static:CELEBI": "no flag",
    "x:INDIGO_PLATEAU_POKECENTER_1F:battle:RIVAL2": "no flag",
+   "x:KURTS_HOUSE:item:FAST_BALL": "no flag",
+   "x:KURTS_HOUSE:item:FRIEND_BALL": "no flag",
+   "x:KURTS_HOUSE:item:HEAVY_BALL": "no flag",
+   "x:KURTS_HOUSE:item:LEVEL_BALL": "no flag",
+   "x:KURTS_HOUSE:item:LOVE_BALL": "no flag",
+   "x:KURTS_HOUSE:item:MOON_BALL": "no flag",
    "x:LAKE_OF_RAGE_MAGIKARP_HOUSE:item:ELIXER": "no flag",
    "x:MR_POKEMONS_HOUSE:item:EXP_SHARE": "no flag",
    "x:NATIONAL_PARK:item:NUGGET": "no flag",
@@ -321,7 +327,7 @@
    },
    {
     "key": "e296",
-    "name": "Poke Flute",
+    "name": "Pok\u00e9 Flute",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
@@ -370,133 +376,133 @@
    },
    {
     "key": "e118",
-    "name": "TM34 (Brock)",
+    "name": "TM34 Bide (Brock)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e190",
-    "name": "TM11 (Misty)",
+    "name": "TM11 BubbleBeam (Misty)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e358",
-    "name": "TM24 (Lt. Surge)",
+    "name": "TM24 Thunderbolt (Lt. Surge)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e424",
-    "name": "TM21 (Erika)",
+    "name": "TM21 Mega Drain (Erika)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e600",
-    "name": "TM06 (Koga)",
+    "name": "TM06 Toxic (Koga)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e864",
-    "name": "TM46 (Sabrina)",
+    "name": "TM46 Psywave (Sabrina)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e664",
-    "name": "TM38 (Blaine)",
+    "name": "TM38 Fire Blast (Blaine)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e80",
-    "name": "TM27 (Giovanni)",
+    "name": "TM27 Fissure (Giovanni)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e384",
-    "name": "TM41",
+    "name": "TM41 Softboiled",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e399",
-    "name": "TM18",
+    "name": "TM18 Counter",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e396",
-    "name": "TM13",
+    "name": "TM13 Ice Beam",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e397",
-    "name": "TM48",
+    "name": "TM48 Rock Slide",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e398",
-    "name": "TM49",
+    "name": "TM49 Tri Attack",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e727",
-    "name": "TM35",
+    "name": "TM35 Metronome",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e832",
-    "name": "TM31",
+    "name": "TM31 Mimic",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e944",
-    "name": "TM29",
+    "name": "TM29 Psychic",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e1152",
-    "name": "TM39",
+    "name": "TM39 Swift",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e1791",
-    "name": "TM36",
+    "name": "TM36 Selfdestruct",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e41",
-    "name": "TM42",
+    "name": "TM42 Dream Eater",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
@@ -645,7 +651,7 @@
    },
    {
     "key": "e296",
-    "name": "Poke Flute",
+    "name": "Pok\u00e9 Flute",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
@@ -694,133 +700,133 @@
    },
    {
     "key": "e118",
-    "name": "TM34 (Brock)",
+    "name": "TM34 Bide (Brock)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e190",
-    "name": "TM11 (Misty)",
+    "name": "TM11 BubbleBeam (Misty)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e358",
-    "name": "TM24 (Lt. Surge)",
+    "name": "TM24 Thunderbolt (Lt. Surge)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e424",
-    "name": "TM21 (Erika)",
+    "name": "TM21 Mega Drain (Erika)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e600",
-    "name": "TM06 (Koga)",
+    "name": "TM06 Toxic (Koga)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e864",
-    "name": "TM46 (Sabrina)",
+    "name": "TM46 Psywave (Sabrina)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e664",
-    "name": "TM38 (Blaine)",
+    "name": "TM38 Fire Blast (Blaine)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e80",
-    "name": "TM27 (Giovanni)",
+    "name": "TM27 Fissure (Giovanni)",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e384",
-    "name": "TM41",
+    "name": "TM41 Softboiled",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e399",
-    "name": "TM18",
+    "name": "TM18 Counter",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e396",
-    "name": "TM13",
+    "name": "TM13 Ice Beam",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e397",
-    "name": "TM48",
+    "name": "TM48 Rock Slide",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e398",
-    "name": "TM49",
+    "name": "TM49 Tri Attack",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e727",
-    "name": "TM35",
+    "name": "TM35 Metronome",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e832",
-    "name": "TM31",
+    "name": "TM31 Mimic",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e944",
-    "name": "TM29",
+    "name": "TM29 Psychic",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e1152",
-    "name": "TM39",
+    "name": "TM39 Swift",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e1791",
-    "name": "TM36",
+    "name": "TM36 Selfdestruct",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
    },
    {
     "key": "e41",
-    "name": "TM42",
+    "name": "TM42 Dream Eater",
     "map": "",
     "reason": "handed over by a person: no checkbox on the site",
     "after_import": "yes"
@@ -1138,7 +1144,7 @@
    {
     "key": "e210",
     "name": "Lost Item",
-    "map": "Pokemon Fan Club",
+    "map": "Pok\u00e9mon Fan Club",
     "reason": "key item",
     "after_import": "yes"
    },
@@ -1726,6 +1732,48 @@
     "after_import": "yes"
    },
    {
+    "key": "x:KURTS_HOUSE:item:LEVEL_BALL",
+    "name": "Level Ball",
+    "map": "Kurt's House",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:KURTS_HOUSE:item:MOON_BALL",
+    "name": "Moon Ball",
+    "map": "Kurt's House",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:KURTS_HOUSE:item:FRIEND_BALL",
+    "name": "Friend Ball",
+    "map": "Kurt's House",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:KURTS_HOUSE:item:FAST_BALL",
+    "name": "Fast Ball",
+    "map": "Kurt's House",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:KURTS_HOUSE:item:HEAVY_BALL",
+    "name": "Heavy Ball",
+    "map": "Kurt's House",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:KURTS_HOUSE:item:LOVE_BALL",
+    "name": "Love Ball",
+    "map": "Kurt's House",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
     "key": "x:LAKE_OF_RAGE_MAGIKARP_HOUSE:item:ELIXER",
     "name": "Elixer",
     "map": "Lake of Rage Magikarp House",
@@ -1770,7 +1818,7 @@
    {
     "key": "e210",
     "name": "Lost Item",
-    "map": "Pokemon Fan Club",
+    "map": "Pok\u00e9mon Fan Club",
     "reason": "key item",
     "after_import": "yes"
    },

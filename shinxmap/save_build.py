@@ -72,9 +72,9 @@ def tally(items, trainers, tell, hof, why, only_ticked=(), gifts=(), never=()):
 GIFTS = {  # flag: item, person or place. Read in scripts/*.asm; TM28 has no flag of its own, the thief leaves when he has handed it over
     'EVENT_GOT_OAKS_PARCEL': "Oak's Parcel", 'EVENT_GOT_TOWN_MAP': 'Town Map', 'EVENT_GOT_POTION_SAMPLE': 'Potion (Route 1)', 'EVENT_GOT_NUGGET': 'Nugget (Nugget Bridge)',
     'EVENT_GOT_SS_TICKET': 'S.S. Ticket', 'EVENT_GOT_BIKE_VOUCHER': 'Bike Voucher', 'EVENT_GOT_BICYCLE': 'Bicycle', 'EVENT_GOT_OLD_AMBER': 'Old Amber', 'EVENT_GOT_COIN_CASE': 'Coin Case', 'EVENT_GOT_ITEMFINDER': 'Itemfinder',
-    'EVENT_GOT_EXP_ALL': 'Exp.All', 'EVENT_GOT_POKE_FLUTE': 'Poke Flute', 'EVENT_GOT_MASTER_BALL': 'Master Ball', 'EVENT_GOT_HM01': 'HM01 Cut', 'EVENT_GOT_HM02': 'HM02 Fly', 'EVENT_GOT_HM03': 'HM03 Surf', 'EVENT_GOT_HM04': 'HM04 Strength', 'EVENT_GOT_HM05': 'HM05 Flash',
-    'EVENT_GOT_TM34': 'TM34 (Brock)', 'EVENT_GOT_TM11': 'TM11 (Misty)', 'EVENT_GOT_TM24': 'TM24 (Lt. Surge)', 'EVENT_GOT_TM21': 'TM21 (Erika)', 'EVENT_GOT_TM06': 'TM06 (Koga)', 'EVENT_GOT_TM46': 'TM46 (Sabrina)', 'EVENT_GOT_TM38': 'TM38 (Blaine)', 'EVENT_GOT_TM27': 'TM27 (Giovanni)',
-    'EVENT_GOT_TM41': 'TM41', 'EVENT_GOT_TM18': 'TM18', 'EVENT_GOT_TM13': 'TM13', 'EVENT_GOT_TM48': 'TM48', 'EVENT_GOT_TM49': 'TM49', 'EVENT_GOT_TM35': 'TM35', 'EVENT_GOT_TM31': 'TM31', 'EVENT_GOT_TM29': 'TM29', 'EVENT_GOT_TM39': 'TM39', 'EVENT_GOT_TM36': 'TM36', 'EVENT_GOT_TM42': 'TM42'}
+    'EVENT_GOT_EXP_ALL': 'Exp.All', 'EVENT_GOT_POKE_FLUTE': 'Pok\u00e9 Flute', 'EVENT_GOT_MASTER_BALL': 'Master Ball', 'EVENT_GOT_HM01': 'HM01 Cut', 'EVENT_GOT_HM02': 'HM02 Fly', 'EVENT_GOT_HM03': 'HM03 Surf', 'EVENT_GOT_HM04': 'HM04 Strength', 'EVENT_GOT_HM05': 'HM05 Flash',
+    'EVENT_GOT_TM34': 'TM34 Bide (Brock)', 'EVENT_GOT_TM11': 'TM11 BubbleBeam (Misty)', 'EVENT_GOT_TM24': 'TM24 Thunderbolt (Lt. Surge)', 'EVENT_GOT_TM21': 'TM21 Mega Drain (Erika)', 'EVENT_GOT_TM06': 'TM06 Toxic (Koga)', 'EVENT_GOT_TM46': 'TM46 Psywave (Sabrina)', 'EVENT_GOT_TM38': 'TM38 Fire Blast (Blaine)', 'EVENT_GOT_TM27': 'TM27 Fissure (Giovanni)',
+    'EVENT_GOT_TM41': 'TM41 Softboiled', 'EVENT_GOT_TM18': 'TM18 Counter', 'EVENT_GOT_TM13': 'TM13 Ice Beam', 'EVENT_GOT_TM48': 'TM48 Rock Slide', 'EVENT_GOT_TM49': 'TM49 Tri Attack', 'EVENT_GOT_TM35': 'TM35 Metronome', 'EVENT_GOT_TM31': 'TM31 Mimic', 'EVENT_GOT_TM29': 'TM29 Psychic', 'EVENT_GOT_TM39': 'TM39 Swift', 'EVENT_GOT_TM36': 'TM36 Selfdestruct', 'EVENT_GOT_TM42': 'TM42 Dream Eater'}
 KEY1 = {'SILPH_SCOPE', 'LIFT_KEY', 'CARD_KEY', 'SECRET_KEY', 'GOLD_TEETH'}
 
 

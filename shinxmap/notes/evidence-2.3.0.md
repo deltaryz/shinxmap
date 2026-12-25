@@ -11,10 +11,10 @@ Made by `tests/evidence.py` from `build_report.json`. Paths are inside the named
 | OAKS_LAB | CHARMANDER, SQUIRTLE, BULBASAUR | one | Choose one of the three | scripts/OaksLab.asm: BIT_GOT_STARTER is set after one choice |
 | FIGHTING_DOJO | HITMONLEE, HITMONCHAN | one | Choose Hitmonlee or Hitmonchan | scripts/FightingDojo.asm: CheckEitherEventSet EVENT_GOT_HITMONLEE, EVENT_GOT_HITMONCHAN |
 | CINNABAR_LAB_FOSSIL_ROOM | OMANYTE, KABUTO | one | Only from the fossil taken in Mt Moon | scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject |
-| ROUTE_12 | SNORLAX | gone | Gone after the battle, even if the player runs | scripts/Route12.asm: HideObject, EVENT_BEAT_ROUTE12_SNORLAX set unless you black out |
-| ROUTE_16 | SNORLAX | gone | Gone after the battle, even if the player runs | scripts/Route16.asm: HideObject, EVENT_BEAT_ROUTE16_SNORLAX set unless you black out |
+| ROUTE_12 | SNORLAX | gone | Gone after the battle, whatever the result | scripts/Route12.asm: HideObject before the battle, so it is gone after a loss too |
+| ROUTE_16 | SNORLAX | gone | Gone after the battle, whatever the result | scripts/Route16.asm: HideObject before the battle, so it is gone after a loss too |
 | MT_MOON_B2F | DOME FOSSIL, HELIX FOSSIL | one | Choose one fossil | scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject |
-| OAKS_LAB | 5 POKE BALLS | gone | After your rival on Route 22, only while the player owns one species and no Poké Balls | scripts/OaksLab.asm OaksLabOak1Text: wPokedexOwned cp 2, IsItemInBag POKE_BALL, EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE |
+| OAKS_LAB | 5 POKE BALLS | gone | After the rival on Route 22, only while the player owns one species and no Poké Balls | scripts/OaksLab.asm OaksLabOak1Text: wPokedexOwned cp 2, IsItemInBag POKE_BALL, EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE |
 | ROUTE_22 | RIVAL | gone | Gone after beating Brock | scripts/PewterGym.asm: HideObject TOGGLE_ROUTE_22_RIVAL_1, ResetEvents EVENT_1ST_ROUTE22_RIVAL_BATTLE |
 | VIRIDIAN_GYM | COOLTRAINER♂ x3, BLACKBELT x3, TAMER x2 | gone | No battle after beating Giovanni | scripts/ViridianGym.asm: the win sets the beaten flag of every trainer there |
 | PEWTER_GYM | JR.TRAINER♂ | gone | No battle after beating Brock | scripts/PewterGym.asm: the win sets the beaten flag of every trainer there |
@@ -170,10 +170,10 @@ Heals that are not healers:
 |---|---|---|---|---|
 | FIGHTING_DOJO | HITMONLEE, HITMONCHAN | one | Choose Hitmonlee or Hitmonchan | scripts/FightingDojo.asm: CheckEitherEventSet EVENT_GOT_HITMONLEE, EVENT_GOT_HITMONCHAN |
 | CINNABAR_LAB_FOSSIL_ROOM | OMANYTE, KABUTO | one | Only from the fossil taken in Mt Moon | scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject |
-| ROUTE_12 | SNORLAX | gone | Gone after the battle, even if the player runs | scripts/Route12.asm: HideObject, EVENT_BEAT_ROUTE12_SNORLAX set unless you black out |
-| ROUTE_16 | SNORLAX | gone | Gone after the battle, even if the player runs | scripts/Route16.asm: HideObject, EVENT_BEAT_ROUTE16_SNORLAX set unless you black out |
+| ROUTE_12 | SNORLAX | gone | Gone after the battle, whatever the result | scripts/Route12.asm: HideObject before the battle, so it is gone after a loss too |
+| ROUTE_16 | SNORLAX | gone | Gone after the battle, whatever the result | scripts/Route16.asm: HideObject before the battle, so it is gone after a loss too |
 | MT_MOON_B2F | DOME FOSSIL, HELIX FOSSIL | one | Choose one fossil | scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject |
-| OAKS_LAB | 5 POKE BALLS | gone | After your rival on Route 22, only while the player owns one species and no Poké Balls | scripts/OaksLab.asm OaksLabOak1Text: wPokedexOwned cp 2, IsItemInBag POKE_BALL, EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE |
+| OAKS_LAB | 5 POKE BALLS | gone | After the rival on Route 22, only while the player owns one species and no Poké Balls | scripts/OaksLab.asm OaksLabOak1Text: wPokedexOwned cp 2, IsItemInBag POKE_BALL, EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE |
 | ROUTE_22 | RIVAL | gone | Gone after beating Brock | scripts/PewterGym.asm: HideObject TOGGLE_ROUTE_22_RIVAL_1, ResetEvents EVENT_1ST_ROUTE22_RIVAL_BATTLE |
 | VIRIDIAN_GYM | COOLTRAINER♂ x3, BLACKBELT x3, TAMER x2 | gone | No battle after beating Giovanni | scripts/ViridianGym.asm: the win sets the beaten flag of every trainer there |
 | PEWTER_GYM | JR.TRAINER♂ | gone | No battle after beating Brock | scripts/PewterGym.asm: the win sets the beaten flag of every trainer there |
@@ -321,18 +321,18 @@ Heals that are not healers:
 
 ## Gold and Silver (pokegold)
 
-### Missable: 126
+### Missable: 136
 
 | Map | What | Kind | Line on the page | Evidence |
 |---|---|---|---|---|
 | MAHOGANY_MART_1F | MART_MAHOGANY_1 | gone | Gone after the Rocket hideout is cleared | maps/MahoganyMart1F.asm: the seller goes with EVENT_TEAM_ROCKET_BASE_POPULATION |
 | MAHOGANY_TOWN | RAGECANDYBAR | gone | Gone after the Rocket hideout is cleared | maps/MahoganyTown.asm: EVENT_CLEARED_ROCKET_HIDEOUT ends the sale |
 | TEAM_ROCKET_BASE_B2F | ELECTRODE x3 | gone | Gone once caught or beaten | maps/TeamRocketBaseB2F.asm: the object disappears after the battle |
-| WHIRL_ISLAND_LUGIA_CHAMBER | LUGIA | gone | Gone after the battle, even if the player runs | maps/WhirlIslandLugiaChamber.asm: EVENT_FOUGHT_LUGIA is set before the battle |
+| WHIRL_ISLAND_LUGIA_CHAMBER | LUGIA | gone | Gone after the battle, whatever the result | maps/WhirlIslandLugiaChamber.asm: EVENT_FOUGHT_LUGIA is set before the battle |
 | LAKE_OF_RAGE | GYARADOS | gone | Gone after the battle unless the player loses | maps/LakeOfRage.asm: the object disappears after the battle |
-| ROUTE_36 | SUDOWOODO | gone | Gone after the battle unless the player runs | maps/Route36.asm: disappear ROUTE36_WEIRD_TREE unless the battle ends in DRAW |
-| VERMILION_CITY | SNORLAX | gone | Gone after the battle, even if the player runs | maps/VermilionCity.asm: disappear, then EVENT_FOUGHT_SNORLAX |
-| TIN_TOWER_ROOF | HO_OH | gone | Gone after the battle, even if the player runs | maps/TinTowerRoof.asm: EVENT_FOUGHT_HO_OH is set before the battle |
+| ROUTE_36 | SUDOWOODO | gone | Gone after the battle, whatever the result | maps/Route36.asm: disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too |
+| VERMILION_CITY | SNORLAX | gone | Gone after the battle, whatever the result | maps/VermilionCity.asm: disappear, then EVENT_FOUGHT_SNORLAX |
+| TIN_TOWER_ROOF | HO_OH | gone | Gone after the battle, whatever the result | maps/TinTowerRoof.asm: EVENT_FOUGHT_HO_OH is set before the battle |
 | ELMS_LAB | CYNDAQUIL, TOTODILE, CHIKORITA | one | Choose one of the three | maps/ElmsLab.asm: the other balls answer EVENT_GOT_A_POKEMON_FROM_ELM |
 | TEAM_ROCKET_BASE_B1F | KOFFING | gone | Gone after the battle unless the player loses | maps/TeamRocketBaseB1F.asm ExplodingTrap1: EVENT_EXPLODING_TRAP after the battle |
 | TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Gone after the battle unless the player loses | maps/TeamRocketBaseB1F.asm ExplodingTrap2: EVENT_EXPLODING_TRAP after the battle |
@@ -360,6 +360,11 @@ Heals that are not healers:
 | AZALEA_GYM | Bug Catcher Al | gone | No battle after beating Bugsy | maps/AzaleaGym.asm: the Leader's script sets EVENT_BEAT_BUG_CATCHER_AL |
 | AZALEA_GYM | Bug Catcher Josh | gone | No battle after beating Bugsy | maps/AzaleaGym.asm: the Leader's script sets EVENT_BEAT_BUG_CATCHER_JOSH |
 | AZALEA_GYM | Twins Amy & May x2 | gone | No battle after beating Bugsy | maps/AzaleaGym.asm: the Leader's script sets EVENT_BEAT_TWINS_AMY_AND_MAY |
+| BLACKTHORN_GYM_1F | Cooltrainer Mike | gone | No battle after beating Clair | maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERM_MIKE |
+| BLACKTHORN_GYM_1F | Cooltrainer Paul | gone | No battle after beating Clair | maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERM_PAUL |
+| BLACKTHORN_GYM_1F | Cooltrainer Lola | gone | No battle after beating Clair | maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERF_LOLA |
+| BLACKTHORN_GYM_2F | Cooltrainer Cody | gone | No battle after beating Clair | maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERM_CODY |
+| BLACKTHORN_GYM_2F | Cooltrainer Fran | gone | No battle after beating Clair | maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERF_FRAN |
 | BURNED_TOWER_1F | Rival | gone | Gone after the rival battle in the Goldenrod Underground | maps/GoldenrodUndergroundSwitchRoomEntrances.asm: setevent EVENT_RIVAL_BURNED_TOWER |
 | CELADON_GYM | Lass Michelle | gone | No battle after beating Erika | maps/CeladonGym.asm: the Leader's script sets EVENT_BEAT_LASS_MICHELLE |
 | CELADON_GYM | Picnicker Tanya | gone | No battle after beating Erika | maps/CeladonGym.asm: the Leader's script sets EVENT_BEAT_PICNICKER_TANYA |
@@ -376,10 +381,14 @@ Heals that are not healers:
 | ECRUTEAK_GYM | Sage Ping | gone | No battle after beating Morty | maps/EcruteakGym.asm: the Leader's script sets EVENT_BEAT_SAGE_PING |
 | ECRUTEAK_GYM | Medium Martha | gone | No battle after beating Morty | maps/EcruteakGym.asm: the Leader's script sets EVENT_BEAT_MEDIUM_MARTHA |
 | ECRUTEAK_GYM | Medium Grace | gone | No battle after beating Morty | maps/EcruteakGym.asm: the Leader's script sets EVENT_BEAT_MEDIUM_GRACE |
-| FAST_SHIP_B1F | Picnicker Debra, Juggler Fritz | gone | Only on the first S.S. Aqua trip | maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship |
+| FAST_SHIP_B1F | Sailor Jeff, Picnicker Debra, Juggler Fritz | gone | Only on the first S.S. Aqua trip | maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship |
 | FAST_SHIP_CABINS_NNW_NNE_NE | Hiker Noland | gone | Only on the first S.S. Aqua trip | maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship |
 | FAST_SHIP_CABINS_SE_SSE_CAPTAINS_CABIN | PokéFan Colin, Twins Meg & Peg x2 | gone | Only on the first S.S. Aqua trip | maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship |
 | FAST_SHIP_CABINS_SW_SSW_NW | Firebreather Lyle | gone | Only on the first S.S. Aqua trip | maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship |
+| FUCHSIA_GYM | Lass Alice | gone | No battle after beating Janine | maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_LASS_ALICE |
+| FUCHSIA_GYM | Lass Linda | gone | No battle after beating Janine | maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_LASS_LINDA |
+| FUCHSIA_GYM | Picnicker Cindy | gone | No battle after beating Janine | maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_PICNICKER_CINDY |
+| FUCHSIA_GYM | Camper Barry | gone | No battle after beating Janine | maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_CAMPER_BARRY |
 | GOLDENROD_GYM | Lass Carrie | gone | No battle after beating Whitney | maps/GoldenrodGym.asm: the Leader's script sets EVENT_BEAT_LASS_CARRIE |
 | GOLDENROD_GYM | Lass Bridget | gone | No battle after beating Whitney | maps/GoldenrodGym.asm: the Leader's script sets EVENT_BEAT_LASS_BRIDGET |
 | GOLDENROD_GYM | Beauty Victoria | gone | No battle after beating Whitney | maps/GoldenrodGym.asm: the Leader's script sets EVENT_BEAT_BEAUTY_VICTORIA |
@@ -556,7 +565,7 @@ Heals that are not healers:
 
 ## Crystal (pokecrystal)
 
-### Missable: 130
+### Missable: 140
 
 | Map | What | Kind | Line on the page | Evidence |
 |---|---|---|---|---|
@@ -564,12 +573,12 @@ Heals that are not healers:
 | MAHOGANY_TOWN | RAGECANDYBAR | gone | Gone after the Rocket hideout is cleared | maps/MahoganyTown.asm: EVENT_CLEARED_ROCKET_HIDEOUT ends the sale |
 | TIN_TOWER_1F | SUICUNE | gone | Gone after the battle, whatever the result | maps/TinTower1F.asm: EVENT_FOUGHT_SUICUNE |
 | TEAM_ROCKET_BASE_B2F | ELECTRODE x3 | gone | Gone once caught or beaten | maps/TeamRocketBaseB2F.asm: the object disappears after the battle |
-| ILEX_FOREST | CELEBI | gone | Gone after the battle, caught or not | maps/IlexForest.asm: the GS Ball is used up before the battle |
-| WHIRL_ISLAND_LUGIA_CHAMBER | LUGIA | gone | Gone after the battle, even if the player runs | maps/WhirlIslandLugiaChamber.asm: EVENT_FOUGHT_LUGIA is set before the battle |
+| ILEX_FOREST | CELEBI | gone | Gone after the battle, whatever the result | maps/IlexForest.asm: the GS Ball is used up before the battle |
+| WHIRL_ISLAND_LUGIA_CHAMBER | LUGIA | gone | Gone after the battle, whatever the result | maps/WhirlIslandLugiaChamber.asm: EVENT_FOUGHT_LUGIA is set before the battle |
 | LAKE_OF_RAGE | GYARADOS | gone | Gone after the battle unless the player loses | maps/LakeOfRage.asm: the object disappears after the battle |
-| ROUTE_36 | SUDOWOODO | gone | Gone after the battle unless the player runs | maps/Route36.asm: disappear ROUTE36_WEIRD_TREE unless the battle ends in DRAW |
-| VERMILION_CITY | SNORLAX | gone | Gone after the battle, even if the player runs | maps/VermilionCity.asm: disappear, then EVENT_FOUGHT_SNORLAX |
-| TIN_TOWER_ROOF | HO_OH | gone | Gone after the battle, even if the player runs | maps/TinTowerRoof.asm: EVENT_FOUGHT_HO_OH is set before the battle |
+| ROUTE_36 | SUDOWOODO | gone | Gone after the battle, whatever the result | maps/Route36.asm: disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too |
+| VERMILION_CITY | SNORLAX | gone | Gone after the battle, whatever the result | maps/VermilionCity.asm: disappear, then EVENT_FOUGHT_SNORLAX |
+| TIN_TOWER_ROOF | HO_OH | gone | Gone after the battle, whatever the result | maps/TinTowerRoof.asm: EVENT_FOUGHT_HO_OH is set before the battle |
 | ELMS_LAB | CYNDAQUIL, TOTODILE, CHIKORITA | one | Choose one of the three | maps/ElmsLab.asm: the other balls answer EVENT_GOT_A_POKEMON_FROM_ELM |
 | TEAM_ROCKET_BASE_B1F | KOFFING | gone | Gone after the battle unless the player loses | maps/TeamRocketBaseB1F.asm ExplodingTrap1: EVENT_EXPLODING_TRAP after the battle |
 | TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Gone after the battle unless the player loses | maps/TeamRocketBaseB1F.asm ExplodingTrap2: EVENT_EXPLODING_TRAP after the battle |
@@ -598,6 +607,11 @@ Heals that are not healers:
 | AZALEA_GYM | Bug Catcher Al | gone | No battle after beating Bugsy | maps/AzaleaGym.asm: the Leader's script sets EVENT_BEAT_BUG_CATCHER_AL |
 | AZALEA_GYM | Bug Catcher Josh | gone | No battle after beating Bugsy | maps/AzaleaGym.asm: the Leader's script sets EVENT_BEAT_BUG_CATCHER_JOSH |
 | AZALEA_GYM | Twins Amy & May x2 | gone | No battle after beating Bugsy | maps/AzaleaGym.asm: the Leader's script sets EVENT_BEAT_TWINS_AMY_AND_MAY |
+| BLACKTHORN_GYM_1F | Cooltrainer Mike | gone | No battle after beating Clair | maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERM_MIKE |
+| BLACKTHORN_GYM_1F | Cooltrainer Paul | gone | No battle after beating Clair | maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERM_PAUL |
+| BLACKTHORN_GYM_1F | Cooltrainer Lola | gone | No battle after beating Clair | maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERF_LOLA |
+| BLACKTHORN_GYM_2F | Cooltrainer Cody | gone | No battle after beating Clair | maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERM_CODY |
+| BLACKTHORN_GYM_2F | Cooltrainer Fran | gone | No battle after beating Clair | maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERF_FRAN |
 | CELADON_GYM | Lass Michelle | gone | No battle after beating Erika | maps/CeladonGym.asm: the Leader's script sets EVENT_BEAT_LASS_MICHELLE |
 | CELADON_GYM | Picnicker Tanya | gone | No battle after beating Erika | maps/CeladonGym.asm: the Leader's script sets EVENT_BEAT_PICNICKER_TANYA |
 | CELADON_GYM | Beauty Julia | gone | No battle after beating Erika | maps/CeladonGym.asm: the Leader's script sets EVENT_BEAT_BEAUTY_JULIA |
@@ -613,10 +627,14 @@ Heals that are not healers:
 | ECRUTEAK_GYM | Sage Ping | gone | No battle after beating Morty | maps/EcruteakGym.asm: the Leader's script sets EVENT_BEAT_SAGE_PING |
 | ECRUTEAK_GYM | Medium Martha | gone | No battle after beating Morty | maps/EcruteakGym.asm: the Leader's script sets EVENT_BEAT_MEDIUM_MARTHA |
 | ECRUTEAK_GYM | Medium Grace | gone | No battle after beating Morty | maps/EcruteakGym.asm: the Leader's script sets EVENT_BEAT_MEDIUM_GRACE |
-| FAST_SHIP_B1F | Picnicker Debra, Juggler Fritz | gone | Only on the first S.S. Aqua trip | maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship |
+| FAST_SHIP_B1F | Sailor Jeff, Picnicker Debra, Juggler Fritz | gone | Only on the first S.S. Aqua trip | maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship |
 | FAST_SHIP_CABINS_NNW_NNE_NE | Hiker Noland | gone | Only on the first S.S. Aqua trip | maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship |
 | FAST_SHIP_CABINS_SE_SSE_CAPTAINS_CABIN | PokéFan Colin, Twins Meg & Peg x2 | gone | Only on the first S.S. Aqua trip | maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship |
 | FAST_SHIP_CABINS_SW_SSW_NW | Firebreather Lyle | gone | Only on the first S.S. Aqua trip | maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship |
+| FUCHSIA_GYM | Lass Alice | gone | No battle after beating Janine | maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_LASS_ALICE |
+| FUCHSIA_GYM | Lass Linda | gone | No battle after beating Janine | maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_LASS_LINDA |
+| FUCHSIA_GYM | Picnicker Cindy | gone | No battle after beating Janine | maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_PICNICKER_CINDY |
+| FUCHSIA_GYM | Camper Barry | gone | No battle after beating Janine | maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_CAMPER_BARRY |
 | GOLDENROD_GYM | Lass Carrie | gone | No battle after beating Whitney | maps/GoldenrodGym.asm: the Leader's script sets EVENT_BEAT_LASS_CARRIE |
 | GOLDENROD_GYM | Lass Bridget | gone | No battle after beating Whitney | maps/GoldenrodGym.asm: the Leader's script sets EVENT_BEAT_LASS_BRIDGET |
 | GOLDENROD_GYM | Beauty Victoria | gone | No battle after beating Whitney | maps/GoldenrodGym.asm: the Leader's script sets EVENT_BEAT_BEAUTY_VICTORIA |

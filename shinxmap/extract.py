@@ -151,7 +151,7 @@ class Game:
                 t = pick(i)
                 if t:
                     self.holes[I[src]].append((x, y, I[t], *land[I[t], i]))
-        # Mr. Fuji on Pokemon Tower 7F walks you to his house
+        # Mr. Fuji on Pokemon Tower 7F walks the player to his house
         s = self._script('PokemonTower7F')
         assert re.search(r'ld a, MR_FUJIS_HOUSE\s+ldh \[hWarpDestinationMap\], a\s+ld a, \$1\s+ld \[wDestinationWarpID\], a', s)
         self._in_rom(I['POKEMON_TOWER_7F'], bytes((0x3E, I['MR_FUJIS_HOUSE'], 0xE0)), 'tower warp')
@@ -160,7 +160,7 @@ class Game:
         assert any((o['x'], o['y']) == (fx, fy) for o in self.maps[I['POKEMON_TOWER_7F']]['objs'])
         wx, wy = self.maps[I['MR_FUJIS_HOUSE']]['warps'][1][:2]
         self.extra[I['POKEMON_TOWER_7F']].append(dict(x=fx, y=fy, k='script', d=[(I['MR_FUJIS_HOUSE'], wx, wy)],
-                                                      n='Talk to Mr. Fuji and he takes you to his house'))
+                                                      n='Mr. Fuji takes the player to his house'))
         # Cable Club attendants (text script TX_SCRIPT_CABLE_CLUB_RECEPTIONIST = $F6)
         self.cable = []
         tc, co = I['TRADE_CENTER'], I['COLOSSEUM']
@@ -173,16 +173,16 @@ class Game:
                                       n='Cable Club attendant (needs a linked second Game Boy)'))
         for m in (tc, co):
             self.extra[m].append(dict(x=None, y=None, k='script', d=[(c, x, y + 2) for c, x, y in self.cable],
-                                      n='Turn off or reset to leave; you continue at the Pokecenter where you saved'))
+                                      n='After a reset, back at the Pokecenter with the save'))
         # Safari Zone: running out of steps or balls ejects you to the gate
         gate = I['SAFARI_ZONE_GATE']
         gx, gy = self.maps[gate]['warps'][3][:2]
         for n in ('CENTER', 'EAST', 'NORTH', 'WEST', 'CENTER_REST_HOUSE', 'SECRET_HOUSE', 'WEST_REST_HOUSE',
                   'EAST_REST_HOUSE', 'NORTH_REST_HOUSE'):
             self.extra[I['SAFARI_ZONE_' + n]].append(dict(x=None, y=None, k='script', d=[(gate, gx, gy)],
-                                                          n='When your steps or Safari Balls run out'))
+                                                          n='When the steps or Safari Balls run out'))
         self.extra[I['HALL_OF_FAME']].append(dict(x=None, y=None, k='script', d=[(0, 5, 6)],
-                                                  n='After the credits, Continue starts you here'))
+                                                  n='After the credits, Continue starts here'))
         # maps whose script pins wLastMap on entry
         for f in (self.src / 'scripts').glob('*.asm'):
             t = f.read_text()

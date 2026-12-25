@@ -31,7 +31,7 @@ class More:
     def ev(self, n): return f'e{self.K.ev[n]}'
     def tg(self, n): return f'o{self.K.tg[n]}'
     def mon(self, c): return self.names[c]
-    def item(self, c): return f"TM{self.tm.index(c[3:]) + 1:02} {re.sub('_M$', '', c[3:]).replace('_', ' ').title()}" if c.startswith('TM_') else c
+    def item(self, c): return f"TM{self.tm.index(c[3:]) + 1:02} {re.sub('_M$', '', c[3:]).replace('_', ' ').title().replace('Double Edge', 'Double-Edge')}" if c.startswith('TM_') else c
     def miss(self, m, k, kind, text, proof, what=''):
         old = self.data[m]['mi'].get(k); assert old is None or old == [kind, text], (m, k, old)
         self.data[m]['mi'][k] = [kind, text]; self.log['missable'].append([self.g.const[m], k, what, kind, text, proof])
@@ -125,7 +125,7 @@ class More:
         self.log['scripted_battles_left_out'] = [[x, 'the old man shows how to catch' if x == 'ViridianCity' else 'story scene, Oak catches it'] for x in sorted(ow - {'Route12', 'Route16', 'PokemonTower6F'})]
         for r in ('12', '16'):
             t = T['Route' + r]; e = f'EVENT_BEAT_ROUTE{r}_SNORLAX'; assert re.search(r'ld a, SNORLAX\n\s*ld \[wCurOpponent\], a\n\s*ld a, 30', t) and f'SetEvent {e}' in t and f'TOGGLE_ROUTE_{r}_SNORLAX' in t
-            m = self.put('ROUTE_' + r, 'wild', spot('Route' + r, f'TEXT_ROUTE{r}_SNORLAX'), 'SNORLAX', 30, self.ev(e), 'Pok\u00e9 Flute'); self.miss(m, self.ev(e), 'gone', 'Gone after the battle, even if the player runs', f'scripts/Route{r}.asm: HideObject, {e} set unless you black out', 'SNORLAX')
+            m = self.put('ROUTE_' + r, 'wild', spot('Route' + r, f'TEXT_ROUTE{r}_SNORLAX'), 'SNORLAX', 30, self.ev(e), 'Pok\u00e9 Flute'); self.miss(m, self.ev(e), 'gone', 'Gone after the battle, whatever the result', f'scripts/Route{r}.asm: HideObject before the battle, so it is gone after a loss too', 'SNORLAX')
         t = T['PokemonTower6F']; assert re.search(r'ld a, RESTLESS_SOUL\n\s*ld \[wCurOpponent\], a\n\s*ld a, 30', t); x, y = map(int, re.search(r'dbmapcoord\s+(\d+),\s*(\d+)', t).groups())
         self.put('POKEMON_TOWER_6F', 'battle', [x, y], 'MAROWAK', 30, self.ev('EVENT_BEAT_GHOST_MAROWAK'), "The ghost, can't be caught")
 
@@ -153,6 +153,13 @@ class More:
                 self.data[m]['hl'] += at; self.log['healers'].append(row + [at])
         assert len(self.log['healers']) == 15 and len(self.log['not_healers']) == 1, self.log['healers']
 
+    # ---- Game Corner: coins on the floor, found like hidden items
+    def coins(self, m):
+        if self.g.const[m] != 'GAME_CORNER': return []
+        l = [[int(x), int(y), int(n)] for x, y, n in re.findall(r'hidden_event\s+(\d+),\s*(\d+), HiddenCoins, COIN ?\+ ?(\d+)', self.rd('data/events/hidden_events.asm'))]
+        t = (self.full / 'engine/events/hidden_items.asm').read_text(); assert re.search(r'cp 40\n\s*jr z, \.bcd20', t) and len(l) == 12, l
+        return [[x, y, f'{20 if n == 40 else n} Coins'] for x, y, n in l]      # the one worth 40 pays 20: the game jumps to the wrong amount
+
     # ---- items people hand over, only where brief 4 needs them: coins, fossils, Oak's Poke Balls
     def give(self, m, at, name, k): self.data[m]['xt'].append(['item', *at, name]); self.data[m]['xk'].append(k)
     def gifts(self):
@@ -165,7 +172,7 @@ class More:
             assert f'SetEvent EVENT_GOT_{c}_FOSSIL' in T['MtMoonB2F']; k = self.ev(f'EVENT_GOT_{c}_FOSSIL'); self.give(m, self.at('MtMoonB2F', f'TEXT_MTMOONB2F_{c}_FOSSIL'), f'{c.title()} Fossil', k); self.miss(m, k, 'one', 'Choose one fossil', 'scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject', f'{c} FOSSIL')
         o = I['OAKS_LAB']; b = self.block('OaksLab', 'OaksLabOak1Text'); assert re.search(r'cp 2\s*\n\s*jr c', b) and 'IsItemInBag' in b and 'EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE' in b
         k = self.ev('EVENT_GOT_POKEBALLS_FROM_OAK'); self.give(o, self.at('OaksLab', 'TEXT_OAKSLAB_OAK1'), '5 Pok\u00e9 Balls', k)
-        self.miss(o, k, 'gone', 'After your rival on Route 22, only while the player owns one species and no Pok\u00e9 Balls', 'scripts/OaksLab.asm OaksLabOak1Text: wPokedexOwned cp 2, IsItemInBag POKE_BALL, EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE', '5 POKE BALLS')
+        self.miss(o, k, 'gone', 'After the rival on Route 22, only while the player owns one species and no Pok\u00e9 Balls', 'scripts/OaksLab.asm OaksLabOak1Text: wPokedexOwned cp 2, IsItemInBag POKE_BALL, EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE', '5 POKE BALLS')
 
     # ---- rivals: most stand on the map without a trainer class, the script picks the team
     def rivals(self, m, tr, party, cls):
@@ -180,10 +187,15 @@ class More:
             if text is None: r = next(r for r in tr if r['c'].startswith('RIVAL'))
             else: x, y = self.at(lab, text); r = dict(x=x, y=y, mv=255, dr=255, s=None, k=self.ev(ev[0])); assert re.search(rf'SetEvent(ReuseHL)? {ev[0]}', self.text[lab]); tr.append(r)
             r['c'], r['p'] = 'RIVAL', teams[0]
-            if len(teams) == 3:                                 # his starter beats yours; Yellow: his Eevee depends on how the first two battles went
+            if len(teams) == 3:                                 # his starter beats the player's; Yellow: his Eevee depends on how the first two battles went
                 last = [t[-1][0] for t in teams]; head = [f'His Eevee is {n}' for n in ('Jolteon', 'Flareon', 'Vaporeon')] if Y else [f'Player chose {n}' for n in ('Charmander', 'Squirtle', 'Bulbasaur')]
                 assert all(n.split()[-1] == l for n, l in zip(head, last)) or 'Eevee' in last if Y else [x[0] for x in last] in (['S', 'B', 'C'], ['W', 'I', 'C'], ['B', 'V', 'C']), (c, last)
                 r['th'] = head[0]; r['re'] = [dict(t=h, c='RIVAL', p=p) for h, p in zip(head[1:], teams[1:])]
+        duo = {'MT_MOON_B2F': ('MtMoonB2F', 42, 'EVENT_BEAT_MT_MOON_3_JESSIE_JAMES'), 'ROCKET_HIDEOUT_B4F': ('RocketHideoutB4F', 43, 'EVENT_BEAT_ROCKET_HIDEOUT_4_JESSIE_JAMES'),
+               'POKEMON_TOWER_7F': ('PokemonTower7F', 44, 'EVENT_BEAT_POKEMONTOWER_7_JESSIE_JAMES'), 'SILPH_CO_11F': ('SilphCo11F', 45, 'EVENT_BEAT_SILPH_CO_11F_JESSIE_JAMES')}.get(c) if Y else None
+        if duo:                                                 # one battle for the two, started by the script when the player walks past
+            lab, n, ev = duo; assert re.search(rf'ld a, OPP_ROCKET\n\s*ld \[wCurOpponent\], a\n\s*ld a, \${n:x}\n', self.text[lab]) and re.search(rf'SetEvent(ReuseHL)? {ev}\b', self.text[lab]), duo
+            x, y = self.at(lab, f'TEXT_{lab.upper()}_JESSIE'); tr.append(dict(x=x, y=y, mv=255, dr=255, s=None, k=self.ev(ev), c='ROCKET', n='Jessie & James', p=[[p['species'], p['level'], p['moves']] for p in party(m, cls['ROCKET'], n)]))
         if c == 'ROUTE_22':
             t = self.text['PewterGym']; assert re.search(r'TOGGLE_ROUTE_22_RIVAL_1\n.*\n\s*predef HideObject', t) and 'ResetEvents EVENT_1ST_ROUTE22_RIVAL_BATTLE' in t
             self.miss(m, self.ev('EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE'), 'gone', 'Gone after beating Brock', 'scripts/PewterGym.asm: HideObject TOGGLE_ROUTE_22_RIVAL_1, ResetEvents EVENT_1ST_ROUTE22_RIVAL_BATTLE', 'RIVAL')

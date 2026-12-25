@@ -5,6 +5,8 @@ from gsc_extract import Gsc
 from gsc_place import place
 from gsc_rom import lz, TOWN, ROUTE, INDOOR, CAVE, ENV5, GATE, DUNGEON
 
+WHY = {'INDIGO_PLATEAU_POKECENTER_1F': 'Teleport, any time', 'ROUTE_35_NATIONAL_PARK_GATE': 'Bug-Catching Contest', 'ROUTE_36_NATIONAL_PARK_GATE': 'Bug-Catching Contest',
+       **dict.fromkeys(('OLIVINE_PORT', 'VERMILION_PORT', 'FAST_SHIP_1F'), 'S.S. Aqua'), 'BATTLE_TOWER_BATTLE_ROOM': 'After the battles'}
 LINK = {'TRADE_CENTER', 'COLOSSEUM', 'TIME_CAPSULE'}
 rgb = lambda v: tuple(((v >> s & 31) << 3 | (v >> s & 31) >> 2) for s in (0, 5, 10))
 hexc = lambda v: '%02x%02x%02x' % rgb(v)
@@ -60,7 +62,7 @@ class Build(Gsc):
         text = '\n'.join(l for b in self.asm[m].values() for l in b)
         for d, x, y in dict.fromkeys(re.findall(r'^warp(?:facing\s+\w+,)?\s+(\w+),\s*(\d+),\s*(\d+)', text, re.M)):
             if d == 'NONE': continue
-            add((find(rf'warp(?:facing\s+\w+,)?\s+{d}\b') or [None])[0], [(d, int(x), int(y))], 'Taken there by the story')
+            add((find(rf'warp(?:facing\s+\w+,)?\s+{d}\b') or [None])[0], [(d, int(x), int(y))], WHY.get(m, 'Taken there by the story'))
         for a in [k for k in L if k['k'] == 'script' and k['c']]:     # one sailor, two harbours: one marker that asks
             for b in [k for k in L if k is not a and k['k'] == 'script' and k['c'] == a['c'] and L.index(k) > L.index(a)] if a in L else []: a['d'] += b['d']; L.remove(b)
         if 'special MagnetTrain' in text:

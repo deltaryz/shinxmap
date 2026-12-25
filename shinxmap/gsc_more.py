@@ -8,17 +8,17 @@ import re
 from gsc_track import event_ids
 
 OW = {  # map: species -> (how, kind of loss, text, proof)
-    ('ROUTE_36', 'SUDOWOODO'): ('SquirtBottle', 'Gone after the battle unless the player runs', 'disappear ROUTE36_WEIRD_TREE unless the battle ends in DRAW'),
+    ('ROUTE_36', 'SUDOWOODO'): ('SquirtBottle', 'Gone after the battle, whatever the result', 'disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too'),
     ('LAKE_OF_RAGE', 'GYARADOS'): ('Always shiny, leaves a Red Scale', 'Gone after the battle unless the player loses', 'the object disappears after the battle'),
-    ('VERMILION_CITY', 'SNORLAX'): ('Pok\u00e9 Flute radio channel', 'Gone after the battle, even if the player runs', 'disappear, then EVENT_FOUGHT_SNORLAX'),
-    ('TIN_TOWER_ROOF', 'HO_OH'): ('Rainbow Wing', 'Gone after the battle, even if the player runs', 'EVENT_FOUGHT_HO_OH is set before the battle'),
-    ('WHIRL_ISLAND_LUGIA_CHAMBER', 'LUGIA'): ('Silver Wing', 'Gone after the battle, even if the player runs', 'EVENT_FOUGHT_LUGIA is set before the battle'),
+    ('VERMILION_CITY', 'SNORLAX'): ('Pok\u00e9 Flute radio channel', 'Gone after the battle, whatever the result', 'disappear, then EVENT_FOUGHT_SNORLAX'),
+    ('TIN_TOWER_ROOF', 'HO_OH'): ('Rainbow Wing', 'Gone after the battle, whatever the result', 'EVENT_FOUGHT_HO_OH is set before the battle'),
+    ('WHIRL_ISLAND_LUGIA_CHAMBER', 'LUGIA'): ('Silver Wing', 'Gone after the battle, whatever the result', 'EVENT_FOUGHT_LUGIA is set before the battle'),
     ('TIN_TOWER_1F', 'SUICUNE'): ('Clear Bell', 'Gone after the battle, whatever the result', 'EVENT_FOUGHT_SUICUNE'),
-    ('ILEX_FOREST', 'CELEBI'): ('', 'Gone after the battle, caught or not', 'the GS Ball is used up before the battle'),
+    ('ILEX_FOREST', 'CELEBI'): ('', 'Gone after the battle, whatever the result', 'the GS Ball is used up before the battle'),
     ('TEAM_ROCKET_BASE_B2F', 'ELECTRODE'): ('', 'Gone once caught or beaten', 'the object disappears after the battle'),
     ('UNION_CAVE_B2F', 'LAPRAS'): ('Fridays, comes back every week', None, None)}
 GIFT = {'EEVEE': 'After meeting Bill in Ecruteak', 'TYROGUE': 'After Black Belt Kiyo', 'SPEAROW': 'Holds mail', 'TOGEPI': 'Egg, after Falkner', 'DRATINI': 'Knows ExtremeSpeed if every answer is right', 'CYNDAQUIL': 'Starter', 'TOTODILE': 'Starter', 'CHIKORITA': 'Starter'}
-LEAD = dict(VIOLET_GYM='Falkner', AZALEA_GYM='Bugsy', GOLDENROD_GYM='Whitney', ECRUTEAK_GYM='Morty', CIANWOOD_GYM='Chuck', MAHOGANY_GYM='Pryce', BLACKTHORN_GYM='Clair', PEWTER_GYM='Brock', CERULEAN_GYM='Misty',
+LEAD = dict(VIOLET_GYM='Falkner', AZALEA_GYM='Bugsy', GOLDENROD_GYM='Whitney', ECRUTEAK_GYM='Morty', CIANWOOD_GYM='Chuck', MAHOGANY_GYM='Pryce', BLACKTHORN_GYM_1F='Clair', BLACKTHORN_GYM_2F='Clair', FUCHSIA_GYM='Janine', PEWTER_GYM='Brock', CERULEAN_GYM='Misty',
             VERMILION_GYM='Lt.Surge', CELADON_GYM='Erika', SAFFRON_GYM='Sabrina')
 
 ONCE = {'x:MR_POKEMONS_HOUSE:item:EXP_SHARE', 'x:ELMS_LAB:item:POTION', 'x:ELMS_LAB:item:POKE_BALL', 'x:AZALEA_TOWN:item:GS_BALL'}
@@ -169,9 +169,10 @@ class More:
             here = [o for o in M['objs'] if (o['x'], o['y']) == (r['x'], r['y'])]; own = [o for o in here if o['type'] == 2 and r['k'] == f"e{int.from_bytes(g.rom[o['script']:o['script'] + 2], 'little')}"]
             assert own or len(here) < 2 or not any(o['type'] == 2 for o in here), (m, r['k'], here); return (own or here or [None])[-1]
         if m in LEAD:
-            off = {f'e{ev[n]}' for b in g.asm[m].values() if len(s := re.findall(r'^setevent (EVENT_BEAT_\w+)', '\n'.join(b), re.M)) for n in s}
-            hit = [r for r in tr if r['k'] in off and (o := who(r)) and o['type'] == 2]; assert hit and len(hit) == len(tr) - 1, (m, len(hit), [(r['c'], r['n']) for r in tr if r not in hit])
-            for r in hit: self.miss(m, r['k'], 'gone', f"No battle after beating {LEAD[m].replace('.S', '. S')}", f"maps/{L}.asm: the Leader's script sets {evn[r['k']]}", f"{r['c']} {r.get('n', '')}")
+            boss = LEAD[m].split('.')[0].upper()               # Clair stands on 1F and beats 2F too; Janine's trainers look like her and talk before they fight
+            off = {f'e{ev[n]}' for b in g.asm[m.replace('_2F', '_1F')].values() if len(s := re.findall(r'^setevent (EVENT_BEAT_\w+)', '\n'.join(b), re.M)) > 1 and any(q.endswith('_' + boss) or boss[:2] == 'LT' and 'LTSURGE' in q for q in s) for n in s}
+            hit = [r for r in tr if r['k'] in off and evn[r['k']].split('_', 2)[2] not in (boss, 'LTSURGE')]; assert hit and len(hit) == len(tr) - (m != 'BLACKTHORN_GYM_2F'), (m, len(hit), off, [(r['c'], r['n']) for r in tr if r not in hit])
+            for r in hit: self.miss(m, r['k'], 'gone', f"No battle after beating {LEAD[m].replace('.S', '. S')}", f"maps/{L.replace('2F', '1F')}.asm: the Leader's script sets {evn[r['k']]}", f"{r['c']} {r.get('n', '')}")
         for flag, text, proof in (('EVENT_SLOWPOKE_WELL_ROCKETS', 'Gone after the last Rocket in the well', 'maps/SlowpokeWellB1F.asm TrainerGruntM1: disappear for all four'), ('EVENT_TEAM_ROCKET_BASE_POPULATION', 'Gone after the Rocket hideout is cleared', 'maps/TeamRocketBaseB2F.asm: everyone goes with EVENT_TEAM_ROCKET_BASE_POPULATION'),
                                   ('EVENT_RADIO_TOWER_ROCKET_TAKEOVER', 'Gone after the Radio Tower is cleared', 'maps/RadioTower5F.asm RadioTower5FRocketBossScript: setevent EVENT_RADIO_TOWER_ROCKET_TAKEOVER'), ('EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP', 'Only on the first S.S. Aqua trip', 'maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship'),
                                   ('EVENT_WISE_TRIOS_ROOM_WISE_TRIO_2', 'Gone after battling Suicune', 'maps/WiseTriosRoom.asm WiseTriosRoomWiseTrioCallback: EVENT_FOUGHT_SUICUNE')):

@@ -50,7 +50,15 @@ On top of the list and in the completion pane, only with the tracker on. The lis
 - One flag can be two rows: the Executive in Radio Tower 5F and his Basement Key.
 - The filter goes by what was done when it was set, so a ticked row stays. With "Hide completed items" it starts on Missing.
 - No `content-visibility` on the rows: WebKit left them blank.
-- Known gaps in the map data, worked around in `comp_build.py`: `c.json` has none of Kurt's apricorn balls, `gs.json` has both wings in Pewter City and Radio Tower 5F for both games.
+- `gs.json` holds both wings in Pewter City and Radio Tower 5F; the fifth field of their `xt` row names the game (`only()` in `data.js` and `comp_build.py` read it).
+
+## Data audit (2.4.34)
+`tests/audit/` reads all six ROMs with code of its own (`rom1.py`, `rom2.py`: tables, script bytecode, a small Z80 tracer) and compares every value of the site's JSON. Decompilations give only names and addresses. `labels.js` compares what the page says with the JSON. All three exit 1 on a difference; what differs for a reason stands beside its reason in `KEEP`, `NOT_GIFT` and the comments.
+- Gen 1 trainer moves follow `WriteMonMoves`: a move the Pokemon knows is not taught again. LoneMoves counts the Pokemon from 0.
+- `Rate` on the page is a percentage in both generations. The Gen 1 JSON keeps the game's number out of 256.
+- Hidden coins of the Game Corner stand with the hidden items, keys `c0` to `c11`. The spot worth 40 pays 20, a jump to the wrong line in the game.
+- Yellow: Jessie & James are one battle per place, class ROCKET, numbers 42 to 45, drawn at Jessie. Their squares ask only for their own flag, so they are never missable.
+- Red and Blue's Super Game Boy colors indoors are those of the last town, as in Yellow.
 
 ## Save import
 `shared/sav.js` reads bytes and returns a description; it knows no DOM and never writes. It and `fzstd.js` (fzstd 0.1.1, MIT) load when the first file is chosen. The file stays in the browser. Formats go by content, not by name. The name only preselects Red or Blue, Gold or Silver.

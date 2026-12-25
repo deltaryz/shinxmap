@@ -1,12 +1,12 @@
 {
- "version": "2.4.33",
+ "version": "2.4.34",
  "maps": {
   "rb": 222,
   "y": 223
  },
  "bytes": {
-  "rb": 328967,
-  "y": 313509
+  "rb": 328661,
+  "y": 314121
  },
  "unreached": {
   "rb": {
@@ -661,16 +661,16 @@
      "e1167",
      "SNORLAX",
      "gone",
-     "Gone after the battle, even if the player runs",
-     "scripts/Route12.asm: HideObject, EVENT_BEAT_ROUTE12_SNORLAX set unless you black out"
+     "Gone after the battle, whatever the result",
+     "scripts/Route12.asm: HideObject before the battle, so it is gone after a loss too"
     ],
     [
      "ROUTE_16",
      "e1225",
      "SNORLAX",
      "gone",
-     "Gone after the battle, even if the player runs",
-     "scripts/Route16.asm: HideObject, EVENT_BEAT_ROUTE16_SNORLAX set unless you black out"
+     "Gone after the battle, whatever the result",
+     "scripts/Route16.asm: HideObject before the battle, so it is gone after a loss too"
     ],
     [
      "MT_MOON_B2F",
@@ -693,7 +693,7 @@
      "e36",
      "5 POKE BALLS",
      "gone",
-     "After your rival on Route 22, only while the player owns one species and no Pok\u00e9 Balls",
+     "After the rival on Route 22, only while the player owns one species and no Pok\u00e9 Balls",
      "scripts/OaksLab.asm OaksLabOak1Text: wPokedexOwned cp 2, IsItemInBag POKE_BALL, EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE"
     ],
     [
@@ -2167,16 +2167,16 @@
      "e1167",
      "SNORLAX",
      "gone",
-     "Gone after the battle, even if the player runs",
-     "scripts/Route12.asm: HideObject, EVENT_BEAT_ROUTE12_SNORLAX set unless you black out"
+     "Gone after the battle, whatever the result",
+     "scripts/Route12.asm: HideObject before the battle, so it is gone after a loss too"
     ],
     [
      "ROUTE_16",
      "e1225",
      "SNORLAX",
      "gone",
-     "Gone after the battle, even if the player runs",
-     "scripts/Route16.asm: HideObject, EVENT_BEAT_ROUTE16_SNORLAX set unless you black out"
+     "Gone after the battle, whatever the result",
+     "scripts/Route16.asm: HideObject before the battle, so it is gone after a loss too"
     ],
     [
      "MT_MOON_B2F",
@@ -2199,7 +2199,7 @@
      "e36",
      "5 POKE BALLS",
      "gone",
-     "After your rival on Route 22, only while the player owns one species and no Pok\u00e9 Balls",
+     "After the rival on Route 22, only while the player owns one species and no Pok\u00e9 Balls",
      "scripts/OaksLab.asm OaksLabOak1Text: wPokedexOwned cp 2, IsItemInBag POKE_BALL, EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE"
     ],
     [
@@ -4527,7 +4527,7 @@
  "gen2": {
   "gs": {
    "maps": 355,
-   "bytes": 657502,
+   "bytes": 657928,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",
@@ -5977,7 +5977,7 @@
       "e792",
       "LUGIA",
       "gone",
-      "Gone after the battle, even if the player runs",
+      "Gone after the battle, whatever the result",
       "maps/WhirlIslandLugiaChamber.asm: EVENT_FOUGHT_LUGIA is set before the battle"
      ],
      [
@@ -5993,15 +5993,15 @@
       "e42",
       "SUDOWOODO",
       "gone",
-      "Gone after the battle unless the player runs",
-      "maps/Route36.asm: disappear ROUTE36_WEIRD_TREE unless the battle ends in DRAW"
+      "Gone after the battle, whatever the result",
+      "maps/Route36.asm: disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too"
      ],
      [
       "VERMILION_CITY",
       "e1872",
       "SNORLAX",
       "gone",
-      "Gone after the battle, even if the player runs",
+      "Gone after the battle, whatever the result",
       "maps/VermilionCity.asm: disappear, then EVENT_FOUGHT_SNORLAX"
      ],
      [
@@ -6009,7 +6009,7 @@
       "e791",
       "HO_OH",
       "gone",
-      "Gone after the battle, even if the player runs",
+      "Gone after the battle, whatever the result",
       "maps/TinTowerRoof.asm: EVENT_FOUGHT_HO_OH is set before the battle"
      ],
      [
@@ -6253,6 +6253,46 @@
       "maps/AzaleaGym.asm: the Leader's script sets EVENT_BEAT_TWINS_AMY_AND_MAY"
      ],
      [
+      "BLACKTHORN_GYM_1F",
+      "e1356",
+      "Cooltrainer Mike",
+      "gone",
+      "No battle after beating Clair",
+      "maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERM_MIKE"
+     ],
+     [
+      "BLACKTHORN_GYM_1F",
+      "e1354",
+      "Cooltrainer Paul",
+      "gone",
+      "No battle after beating Clair",
+      "maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERM_PAUL"
+     ],
+     [
+      "BLACKTHORN_GYM_1F",
+      "e1374",
+      "Cooltrainer Lola",
+      "gone",
+      "No battle after beating Clair",
+      "maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERF_LOLA"
+     ],
+     [
+      "BLACKTHORN_GYM_2F",
+      "e1355",
+      "Cooltrainer Cody",
+      "gone",
+      "No battle after beating Clair",
+      "maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERM_CODY"
+     ],
+     [
+      "BLACKTHORN_GYM_2F",
+      "e1373",
+      "Cooltrainer Fran",
+      "gone",
+      "No battle after beating Clair",
+      "maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERF_FRAN"
+     ],
+     [
       "BURNED_TOWER_1F",
       "x:BURNED_TOWER_1F:battle:RIVAL1",
       "Rival",
@@ -6451,6 +6491,38 @@
       "gone",
       "Only on the first S.S. Aqua trip",
       "maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship"
+     ],
+     [
+      "FUCHSIA_GYM",
+      "e1303",
+      "Lass Alice",
+      "gone",
+      "No battle after beating Janine",
+      "maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_LASS_ALICE"
+     ],
+     [
+      "FUCHSIA_GYM",
+      "e1306",
+      "Lass Linda",
+      "gone",
+      "No battle after beating Janine",
+      "maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_LASS_LINDA"
+     ],
+     [
+      "FUCHSIA_GYM",
+      "e1154",
+      "Picnicker Cindy",
+      "gone",
+      "No battle after beating Janine",
+      "maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_PICNICKER_CINDY"
+     ],
+     [
+      "FUCHSIA_GYM",
+      "e1054",
+      "Camper Barry",
+      "gone",
+      "No battle after beating Janine",
+      "maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_CAMPER_BARRY"
      ],
      [
       "GOLDENROD_GYM",
@@ -6992,7 +7064,7 @@
   },
   "c": {
    "maps": 372,
-   "bytes": 650684,
+   "bytes": 651618,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",
@@ -8785,7 +8857,7 @@
       "x:ILEX_FOREST:static:CELEBI",
       "CELEBI",
       "gone",
-      "Gone after the battle, caught or not",
+      "Gone after the battle, whatever the result",
       "maps/IlexForest.asm: the GS Ball is used up before the battle"
      ],
      [
@@ -8793,7 +8865,7 @@
       "e792",
       "LUGIA",
       "gone",
-      "Gone after the battle, even if the player runs",
+      "Gone after the battle, whatever the result",
       "maps/WhirlIslandLugiaChamber.asm: EVENT_FOUGHT_LUGIA is set before the battle"
      ],
      [
@@ -8809,15 +8881,15 @@
       "e42",
       "SUDOWOODO",
       "gone",
-      "Gone after the battle unless the player runs",
-      "maps/Route36.asm: disappear ROUTE36_WEIRD_TREE unless the battle ends in DRAW"
+      "Gone after the battle, whatever the result",
+      "maps/Route36.asm: disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too"
      ],
      [
       "VERMILION_CITY",
       "e1872",
       "SNORLAX",
       "gone",
-      "Gone after the battle, even if the player runs",
+      "Gone after the battle, whatever the result",
       "maps/VermilionCity.asm: disappear, then EVENT_FOUGHT_SNORLAX"
      ],
      [
@@ -8825,7 +8897,7 @@
       "e791",
       "HO_OH",
       "gone",
-      "Gone after the battle, even if the player runs",
+      "Gone after the battle, whatever the result",
       "maps/TinTowerRoof.asm: EVENT_FOUGHT_HO_OH is set before the battle"
      ],
      [
@@ -9077,6 +9149,46 @@
       "maps/AzaleaGym.asm: the Leader's script sets EVENT_BEAT_TWINS_AMY_AND_MAY"
      ],
      [
+      "BLACKTHORN_GYM_1F",
+      "e1356",
+      "Cooltrainer Mike",
+      "gone",
+      "No battle after beating Clair",
+      "maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERM_MIKE"
+     ],
+     [
+      "BLACKTHORN_GYM_1F",
+      "e1354",
+      "Cooltrainer Paul",
+      "gone",
+      "No battle after beating Clair",
+      "maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERM_PAUL"
+     ],
+     [
+      "BLACKTHORN_GYM_1F",
+      "e1374",
+      "Cooltrainer Lola",
+      "gone",
+      "No battle after beating Clair",
+      "maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERF_LOLA"
+     ],
+     [
+      "BLACKTHORN_GYM_2F",
+      "e1355",
+      "Cooltrainer Cody",
+      "gone",
+      "No battle after beating Clair",
+      "maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERM_CODY"
+     ],
+     [
+      "BLACKTHORN_GYM_2F",
+      "e1373",
+      "Cooltrainer Fran",
+      "gone",
+      "No battle after beating Clair",
+      "maps/BlackthornGym1F.asm: the Leader's script sets EVENT_BEAT_COOLTRAINERF_FRAN"
+     ],
+     [
       "CELADON_GYM",
       "e1309",
       "Lass Michelle",
@@ -9267,6 +9379,38 @@
       "gone",
       "Only on the first S.S. Aqua trip",
       "maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship"
+     ],
+     [
+      "FUCHSIA_GYM",
+      "e1303",
+      "Lass Alice",
+      "gone",
+      "No battle after beating Janine",
+      "maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_LASS_ALICE"
+     ],
+     [
+      "FUCHSIA_GYM",
+      "e1306",
+      "Lass Linda",
+      "gone",
+      "No battle after beating Janine",
+      "maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_LASS_LINDA"
+     ],
+     [
+      "FUCHSIA_GYM",
+      "e1154",
+      "Picnicker Cindy",
+      "gone",
+      "No battle after beating Janine",
+      "maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_PICNICKER_CINDY"
+     ],
+     [
+      "FUCHSIA_GYM",
+      "e1054",
+      "Camper Barry",
+      "gone",
+      "No battle after beating Janine",
+      "maps/FuchsiaGym.asm: the Leader's script sets EVENT_BEAT_CAMPER_BARRY"
      ],
      [
       "GOLDENROD_GYM",
@@ -9816,6 +9960,12 @@
     "x:GOLDENROD_UNDERGROUND_SWITCH_ROOM_ENTRANCES:battle:RIVAL1",
     "x:ILEX_FOREST:static:CELEBI",
     "x:INDIGO_PLATEAU_POKECENTER_1F:battle:RIVAL2",
+    "x:KURTS_HOUSE:item:FAST_BALL",
+    "x:KURTS_HOUSE:item:FRIEND_BALL",
+    "x:KURTS_HOUSE:item:HEAVY_BALL",
+    "x:KURTS_HOUSE:item:LEVEL_BALL",
+    "x:KURTS_HOUSE:item:LOVE_BALL",
+    "x:KURTS_HOUSE:item:MOON_BALL",
     "x:LAKE_OF_RAGE_MAGIKARP_HOUSE:item:ELIXER",
     "x:MR_POKEMONS_HOUSE:item:EXP_SHARE",
     "x:NATIONAL_PARK:item:NUGGET",

@@ -5,7 +5,6 @@
   ob    game -> dex numbers one can have in that game without trading from another version: sp, their evolutions, in Gen 2 also eggs
   no    game -> {i, t}: items and trainers that stand on a map of another game of the same page and not here: [name, map, [games], how many when more than one]
   f     file -> {hm, key, out}: the items a map-only count leaves out, by category. out: handed over in the story
-  off   game -> [item, map]: what the shared file of Gold and Silver has on a map, but this game does not (checkver in the two scripts)
   say   file -> key -> [name, map id]: hand-outs without a checkbox on a map (Gen 1)"""
 import collections
 import json
@@ -16,8 +15,7 @@ import save_build as S
 
 FILES = {'rb': ('gen1', 'pokered', ('red', 'blue')), 'y': ('gen1', 'pokeyellow', ('yellow',)), 'gs': ('gen2', 'gsc/pokegold', ('gold', 'silver')), 'c': ('gen2', 'gsc/pokecrystal', ('crystal',))}
 PAGE = (('red', 'blue', 'yellow'), ('gold', 'silver', 'crystal'))
-OFF = {'gold': [['Rainbow Wing', 'PEWTER_CITY'], ['Silver Wing', 'RADIO_TOWER_5F']], 'silver': [['Silver Wing', 'PEWTER_CITY'], ['Rainbow Wing', 'RADIO_TOWER_5F']]}
-KEY_NAME = {"Oak's Parcel": 'OAKS_PARCEL', 'S.S. Ticket': 'S_S_TICKET', 'Exp.All': 'EXP_ALL'}
+KEY_NAME = {"Oak's Parcel": 'OAKS_PARCEL', 'S.S. Ticket': 'S_S_TICKET', 'Exp.All': 'EXP_ALL', 'Pok\u00e9 Flute': 'POKE_FLUTE'}
 ROOM = {'TOGGLE_CERULEAN_ROCKET': 'CERULEAN_CITY', 's3': 'VERMILION_OLD_ROD_HOUSE', 's4': 'FUCHSIA_GOOD_ROD_HOUSE', 's5': 'ROUTE_12_SUPER_ROD_HOUSE'}
 
 
@@ -71,7 +69,7 @@ def reach(sp, evo, eggs):
 def main():
     D = {f: data(f) for f in FILES}; saves = json.loads((S.SITE / 'shared/saves.json').read_text()); left = json.loads((S.HERE / 'saves_report.json').read_text())['left_out_of_the_count']
     names = [n for n, _ in sorted(D['gs']['dex'].items(), key=lambda q: q[1])]; assert len(names) == 251
-    out = {'dex': names, 'sp': {}, 'ob': {}, 'no': {}, 'off': OFF, 'f': {}, 'say': {}}
+    out = {'dex': names, 'sp': {}, 'ob': {}, 'no': {}, 'f': {}, 'say': {}}
     for f, (gen, src, games) in FILES.items():
         for g in games:
             q = [mons(D[f], m, g) for m in D[f]['maps'].values()]; sp = set().union(*(a for a, _ in q)); evo = evolutions(S.ROOT / src, names[:151] if gen == 'gen1' else names)
@@ -106,9 +104,8 @@ def main():
             d = D[file[g]]; i, t = collections.Counter(), collections.Counter()
             for m in d['maps'].values():
                 at = m.get('c', m['n']); label[at] = m['n']
-                # Kurt makes the same balls in all three games, c.json has none of them (verbosegiveitemvar)
-                for n in [x[2] for x in m['vi'] + m['hi']] + [x[3] for x in m.get('xt') or [] if x[0] != 'tree']:
-                    if n != 'NO_ITEM' and at != 'KURTS_HOUSE' and [n, at] not in OFF.get(g, []): i[n, at] += 1
+                for n in [x[2] for x in m['vi'] + m['hi']] + [x[3] for x in m.get('xt') or [] if x[0] != 'tree' and (len(x) < 5 or x[4] == g)]:
+                    if n != 'NO_ITEM': i[n, at] += 1
                 folk = [' '.join(filter(None, (q['c'], q.get('n')))) for q in m['tr']]
                 for n in set(folk) if page[0] == 'gold' else folk: t[n, at] += 1                       # Gen 2 trainers have names, and twins stand there twice
             place['i'][g], place['t'][g] = i, t

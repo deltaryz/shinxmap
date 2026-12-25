@@ -1,9 +1,10 @@
-# shinxmap 2.4.33
+# shinxmap 2.4.34
 
 Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
 - Rules for working here, design rules and the test budget: `../AGENTS.md`.
 - Data formats, storage keys and the game rules behind each mark: `notes/details.md`.
+- What the ROM audit found and what it left to decide: `notes/audit-2.4.34.md`.
 - What each shop, trade and missable mark rests on: `notes/evidence-2.3.0.md`.
 
 ## Files
@@ -61,6 +62,9 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/changecost.js webkit phone gen2    # changing maps: lean layout, the ring is drawn over a stored picture, finished tiles survive opening a map (add all: with everything shown)
     node tests/menucost.js webkit phone gen2    # menus: the list keeps its buttons, a map's data rewritten in part equals a page written whole, the pane closes at once
     node tests/sav.js                     # every save format, good and damaged; 3 minutes
+    python3 tests/audit/gen1.py           # every value of Red, Blue and Yellow against the three ROMs, exit 1 when one differs (add all: every line)
+    python3 tests/audit/gen2.py           # the same for Gold, Silver and Crystal; about a minute
+    node tests/audit/labels.js            # what the page says on every map of all six games
     python3 tests/edges_check.py          # also parity2, more_check, gen1_regress, fly_reach, unreachable, unreachable2
     python3 -I tests/release_check.py     # last: checksums, version, links, leftovers, nothing private
 
