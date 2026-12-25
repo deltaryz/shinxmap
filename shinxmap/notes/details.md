@@ -19,7 +19,7 @@ From `gen1_more.py` and `gsc_more.py`, for each map. What each entry rests on: `
 - `td` trades: `{x, y, k, want, get, nick, f:[lines], evo}`. Base stats and types are in the top level `st`.
 - `pm` Pokemon: `{t: gift|wild|battle, x, y, n, l, k, h, v, sp}`. `battle` is the ghost Marowak: a fight, never caught. `v`: Ho-Oh and Lugia have one entry per version under one key.
 - `hl` healer tiles: color and legend only, nothing to tap. `mi`: key -> `[gone|one, line]`. `rp`: keys that come back daily or weekly.
-- Marks: white triangle with "!" is missable, diamond with "1" is choose one. Things that only move or reset are not marked.
+- Marks: yellow triangle with "!" and a throbbing red glow is missable, white diamond with "1" is choose one, without glow. On a map the glow is a second canvas (`View.drawGlow()`, `canvas.glow`), painted only when the map is; it throbs by CSS opacity, so a map at rest draws nothing. Checked entries have no glow. Things that only move or reset are not marked.
 - Teams: one at a time (`re`; with tracking on, a phone trainer opens on the first battle not ticked), chosen in the row above. `th` is the heading of the first one when each has its own. Phone rematches are matched by trainer name: for Parry and some others the first battle is not number 1 in the game's list.
 
 ## Front page import
@@ -78,7 +78,7 @@ Time of day, rod, swarm or not, and headbutt tree share one component (`variants
 ## Map edge markers
 On the crossing with the shortest walk between the doors of the two maps, then the widest; only tiles the player can reach, on both sides. Plain "reachable" is not enough: some cliff tops are walkable. Where the border is fenced off along its whole length, the note names the gate house (or Ilex Forest) the player goes through and the mark sits where the road meets the border (`gate_way()`). `tests/edges_check.py` checks both kinds, the noted ones by walking with and without the named map.
 
-## Trainer Fly tiles (Red, Blue, Yellow)
+## Fly glitch tiles (Trainer Fly; Red, Blue, Yellow)
 A tile counts when a trainer sees it although he was off screen one step earlier (4 tiles away, 5 for one who faces left; one who faces down never sees that far), the player can reach the tile and the one before it, nobody stands there, and Fly or Dig works on the map. If another trainer also sees the way, the entry says which. Trainers with a sight of 4 that fail are listed with the reason in `build_report.json` (`fly_no`). Each tile was played in an emulator: `tests/fly_proof.py`.
 
 ## Headbutt (Gold, Silver, Crystal)

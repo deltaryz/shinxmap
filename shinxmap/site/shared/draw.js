@@ -110,8 +110,10 @@ const signPath = Object.fromEntries(Object.entries(SIGN).map(([k, v]) => [k, new
 /* what can be missed: a triangle for gone for good, a diamond for choose one */
 const MISS = {gone: ['M0-9L10 8H-10Z', 'M0-3V2.6M0 5.3V5.4', 'missable'], one: ['M0-10L10 0L0 10L-10 0Z', 'M-2-2.6L.7-4.6V4.6', 'choose one']};
 const missPath = Object.fromEntries(Object.entries(MISS).map(([k, v]) => [k, [new Path2D(v[0]), new Path2D(v[1])]]));
-const missIcon = (kind, text) => `<svg class="mi" viewBox="-12 -12 24 24" ${text ? `role="img" aria-label="${esc(text)}"` : 'aria-hidden="true"'}><path d="${MISS[kind][0]}"/><path class="in" d="${MISS[kind][1]}"/></svg>`;
+const WARN = '#ffd23f';                                    // the triangle; the diamond stays white
+const missIcon = (kind, text) => `<em class="mw ${kind}"><svg class="mi" viewBox="-12 -12 24 24" ${text ? `role="img" aria-label="${esc(text)}"` : 'aria-hidden="true"'}><path d="${MISS[kind][0]}"/><path class="in" d="${MISS[kind][1]}"/></svg></em>`;
 
+const FLYICON = '<svg class="fg" viewBox="0 0 16 16" aria-hidden="true"><path d="M12 8H4M7.5 4.5L4 8l3.5 3.5"/><path d="M12 8H4M7.5 4.5L4 8l3.5 3.5"/></svg>';
 const DIRS = {208: [0, 1], 209: [0, -1], 210: [-1, 0], 211: [1, 0]};
 const WAY = {S: [0, 1], N: [0, -1], W: [-1, 0], E: [1, 0]};
 const facings = t => t.f ? [...t.f].map(c => WAY[c]) : DIRS[t.dr] ? [DIRS[t.dr]] : t.dr === 1 ? [DIRS[209], DIRS[208]] : t.dr === 2 ? [DIRS[210], DIRS[211]] : Object.values(DIRS);
@@ -133,7 +135,7 @@ function drawAll(v, ctx, now) {
   for (const m of v.maps) {
     const x = v.x - m.rx, y = v.y - m.ry;
     if (-x * v.s > v.w + far || -y * v.s > v.h + far || (m.pw - x) * v.s < -far || (m.ph - y) * v.s < -far) continue;
-    drawMapOverlay({maps: [m], marks: [], x, y, s: v.s, w: v.w, h: v.h, o: {}, used}, ctx, now);
+    drawMapOverlay({maps: [m], marks: [], x, y, s: v.s, w: v.w, h: v.h, o: {}, used, glow: v.glow}, ctx, now);
   }
 }
 
@@ -180,10 +182,11 @@ function drawMapOverlay(v, ctx, now) {
     for (const p of z.patrol) if (inside(p)) tile(p[0], p[1], 'rgba(255,100,40,.22)', 'rgba(220,50,0,.6)', lw);
     for (const p of z.beam) if (inside(p)) tile(p[0], p[1], 'rgba(255,100,0,.42)', 'rgba(200,45,0,.95)', lw);
   }
-  for (const t of trs) if (t.fl) {                          // Trainer Fly: arrow = the step that brings you onto the tile
-    const [x, y, way] = t.fl, [dx, dy] = WAY[way], mx = X(x) + c / 2, my = Y(y) + c / 2, q = c * .26; faint(rowKey(t));
-    tile(x, y, FLY, '#1b1026', lw); ctx.strokeStyle = '#1b1026'; ctx.lineWidth = Math.max(1.5, c * .12); ctx.lineCap = ctx.lineJoin = 'round';
-    ctx.beginPath(); ctx.moveTo(mx - dx * q, my - dy * q); ctx.lineTo(mx + dx * q, my + dy * q); ctx.moveTo(mx + dy * q, my + dx * q); ctx.lineTo(mx + dx * q, my + dy * q); ctx.lineTo(mx - dy * q, my - dx * q); ctx.stroke();
+  for (const t of trs) if (t.fl) {                          // Trainer Fly: a sight tile with an arrow, the step that brings you onto it
+    const [x, y, way] = t.fl, [dx, dy] = WAY[way], mx = X(x) + c / 2, my = Y(y) + c / 2, q = c * .28; if (tiny || off(x, y)) continue; faint(rowKey(t));
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(mx - dx * q, my - dy * q); ctx.lineTo(mx + dx * q, my + dy * q); ctx.moveTo(mx + dy * q, my + dx * q); ctx.lineTo(mx + dx * q, my + dy * q); ctx.lineTo(mx - dy * q, my - dx * q);
+    ctx.lineWidth = Math.max(3.5, c * .28); ctx.strokeStyle = '#1b1026'; ctx.stroke(); ctx.lineWidth = Math.max(1.5, c * .13); ctx.strokeStyle = FLY; ctx.stroke();
   }
   ctx.globalAlpha = 1;
   const hot = v.hover;
@@ -220,9 +223,10 @@ function drawMapOverlay(v, ctx, now) {
   if (c >= 9 || v.used) {                                   // missable signs sit on the tile's corner, over whatever is drawn there; white dots when tiny
     const r = clamp(c * .3, 5, 10), put2 = (x, y, kind) => {
       if (off(x, y)) return;
-      if (c < 9) { const w = X(x) + Math.max(c, 6) / 2 + c / 2, q = Y(y) + c / 2 - Math.max(c, 6) / 2; ctx.fillStyle = '#1b1026'; ctx.fillRect(w - 2, q - 2, 4, 4); ctx.fillStyle = '#fff'; return ctx.fillRect(w - 1, q - 1, 2, 2); }
+      if (c < 9) { const w = X(x) + Math.max(c, 6) / 2 + c / 2, q = Y(y) + c / 2 - Math.max(c, 6) / 2; ctx.fillStyle = '#1b1026'; ctx.fillRect(w - 2, q - 2, 4, 4); ctx.fillStyle = kind === 'gone' ? WARN : '#fff'; return ctx.fillRect(w - 1, q - 1, 2, 2); }
+      if (kind === 'gone' && ctx.globalAlpha === 1) v.glow.push([X(x) + c - r * .45, Y(y) + r * .45, r]);
       ctx.save(); ctx.translate(X(x) + c - r * .45, Y(y) + r * .45); ctx.scale(r / 10, r / 10); ctx.lineJoin = ctx.lineCap = 'round';
-      ctx.lineWidth = 5; ctx.strokeStyle = '#1b1026'; ctx.stroke(missPath[kind][0]); ctx.fillStyle = '#fff'; ctx.fill(missPath[kind][0]); ctx.lineWidth = 2.8; ctx.stroke(missPath[kind][1]); ctx.restore();
+      ctx.lineWidth = 5; ctx.strokeStyle = '#1b1026'; ctx.stroke(missPath[kind][0]); ctx.fillStyle = kind === 'gone' ? WARN : '#fff'; ctx.fill(missPath[kind][0]); ctx.lineWidth = 2.8; ctx.stroke(missPath[kind][1]); ctx.restore();
     };
     for (const [x, y, k, row = k] of [...vi, ...hi].map(([i, k]) => [i[0], i[1], k]).concat(xt.map(([i, k]) => [i[1], i[2], k]), [...pm, ...trs, ...m.td.filter(t => !hidden(t.k))].map(t => [t.x, t.y, t.k, rowKey(t)]))) if (m.mi[k]) { faint(row); put2(x, y, m.mi[k][0]); }
     ctx.globalAlpha = 1; for (const q of m.sh) if (q.mi) put2(...q.at, q.mi[0]);

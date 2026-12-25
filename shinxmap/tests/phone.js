@@ -65,7 +65,7 @@ const L = require('./lib.js'), eng = process.argv[2] || 'webkit', {ok} = L;
   await p.waitForFunction(() => !kanto.local.pulse, null, {timeout: 6000});      // the arrival shading darkens the map for 2.2 s
   const seen = {}; for (const v of ['gray', 'green', 'sgb', 'gbc']) { await p.tap(`#pal [data-v=${v}]`); await wait(150); seen[v] = await hue(); }
   ok(new Set(Object.values(seen).map(x => x[0])).size === 4 && new Set(Object.values(seen).map(x => x[1])).size === 4, 'four color schemes, all different, in modal and region');
-  ok(seen.gray[0].includes('170,170,170') && seen.green[0].includes('139,172,15') && seen.gbc[0].includes('99,165,255'), 'exact palette colors on screen');
+  ok(seen.gray[0].includes('170,170,170') && seen.green[0].includes('139,172,15') && seen.gbc[0].includes('255,132,132'), 'exact palette colors on screen');
   await p.tap('#ver [data-v=yellow]'); await p.waitForFunction(() => kanto.game.game === 'yellow'); await wait(200);
   ok((await view()).open === 'Celadon Gym' && await p.locator('[data-s=trainers]').count() > 0, 'Yellow toggle keeps the open map');
   await p.tap('#close'); await enter(248); await wait(200); ok((await view()).open === 'Summer Beach House', 'Yellow has the Summer Beach House');

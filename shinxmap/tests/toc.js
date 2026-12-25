@@ -16,7 +16,7 @@ const L = require('./lib.js'), {ok} = L, [eng = 'chromium', dev = 'phone', gen =
         const $ = q => document.querySelector(q), all = q => [...document.querySelectorAll(q)];
         const check = (m, jump) => {
           const a = all('#info .toc button').map(b => b.textContent), b = all('#info section h3').map(h => h.textContent);
-          if (JSON.stringify(a) !== JSON.stringify(b) || !a.length || $('#info').firstElementChild !== $('.toc') || new Set(all('#info section[data-s]').map(q => q.dataset.s)).size !== a.length) bad.push([m.n, a, b]);
+          if (JSON.stringify(a) !== JSON.stringify(b) || !a.length || $('#info').firstElementChild !== $('#info .key') || !$('.toc').previousElementSibling.matches('#info > .key, #info > .key + #prog') || new Set(all('#info section[data-s]').map(q => q.dataset.s)).size !== a.length) bad.push([m.n, a, b]);
           for (const q of all('#info section[data-s]')) if (q.children.length < 2) bad.push([m.n, 'empty section', q.dataset.s]);
           if (!jump) return;
           const box = kanto.scroller();

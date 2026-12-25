@@ -23,7 +23,7 @@ const [A, B, V1, V2, MAP] = G1 ? ['red', 'blue', 'red', 'yellow', 'Route 25'] : 
   const mon = await p.evaluate(() => [...document.querySelectorAll('#info input[data-k^=own]')][0].dataset.k); await tap(`#info input[data-k=${mon}]`);
   let want = [...kinds, mon, mon.replace('own', 'seen')].sort(); ok(JSON.stringify((await saved(A)).sort()) === JSON.stringify(want), 'saved under stable keys; caught also ticks seen', want);
   ok(await p.evaluate(k => [...document.querySelectorAll(`[data-row="${k}"]`)].every(r => r.classList.contains('done')), kinds[0]), 'row dimmed');
-  ok(/^\w+ \d+ of \d+ items?, \d+ of \d+ trainers?, \d+ of \d+ Pok/.test(await text('#prog')), 'progress line', await text('#prog'));
+  ok(/^\d+ of \d+ items?\s+\d+ of \d+ trainers?\s+\d+ of \d+ Pok/.test(await text('#prog')) && await p.evaluate(() => document.querySelector('#prog').previousElementSibling.className === 'key' && [...document.querySelectorAll('#prog li')].every(l => { const [a, b] = l.textContent.match(/\d+/g); return (a === b) === (l.className === 'full'); })), 'progress: one line per count, below the legend, full ones marked', await text('#prog'));
   // uncheck seen clears caught
   await tap(`#info input[data-k=${mon.replace('own', 'seen')}]`); ok(!(await saved(A)).includes(mon), 'not seen means not caught'); await tap(`#info input[data-k=${mon}]`);
   // reload

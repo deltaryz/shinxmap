@@ -65,9 +65,9 @@ function weekRows(m, day) {
   return listed(m.wk.filter(w => day === undefined || w.d.includes(day)).map(w => [w.k, `<div${opts.on && w.k ? cls(w.k, 'wk') : ' class="wk"'}>${day === undefined ? `<b>${w.d.map(d => DAYS[d]).join(', ')}${w.w ? ', ' + w.w : ''}</b>` : w.w ? `<b>${w.w[0].toUpperCase() + w.w.slice(1)}</b>` : ''}<div class="items xt">${item(w.k, w.t, w.at.join(), esc(w.t), w.to)}</div>${w.l ? `<ul>${w.l.map(l => `<li>${esc(l[0])}<span>\u00a5${l[1]}</span></li>`).join('')}</ul>` : ''}</div>`]));
 }
 function week(m) {
-  if (!m.wkr) return `<section data-s="week"><h3>Day of the week</h3>${weekRows(m)}</section>`;
+  if (!m.wkr) return `<section data-s="week"><h3>Weekday</h3>${weekRows(m)}</section>`;
   if (today === null) today = new Date().getDay();
-  return `<section data-s="week"><h3>Day of the week</h3>${radios('', 'Day', 'name="day"', DAYS.map((d, i) => ({v: i, on: i === today, say: d, text: d[0]})))}<div id="day">${weekRows(m, today)}</div></section>`;
+  return `<section data-s="week"><h3>Weekday</h3>${radios('', 'Day', 'name="day"', DAYS.map((d, i) => ({v: i, on: i === today, say: d, text: d[0]})))}<div id="day">${weekRows(m, today)}</div></section>`;
 }
 /* ---------- shops, trades, gifts, overworld Pokemon, what can be missed ---------- */
 const mark = (m, k) => m.mi[k] ? missIcon(...m.mi[k]) : '';
@@ -112,10 +112,10 @@ function renderInfo(m) {
   if (m.hi.length) key.push(['#ff3b3b', 'hidden item']);
   for (const k of new Set(m.xt.map(i => XT[i[0]].join('|')))) key.push(k.split('|'));
   for (const t of ['gift', 'wild']) if (m.pm.some(p => (p.t === 'gift') === (t === 'gift'))) key.push([PM[t][0], PM[t][2]]);
-  if (m.tr.some(t => t.fl)) key.push([FLY, 'Trainer Fly tile', 'full']);
+  if (m.tr.some(t => t.fl)) key.push([, 'Fly glitch tile', FLYICON]);
   if (opts.hb && m.hb && myId() !== null) for (const t of TIERS) key.push([, t[0].toLowerCase() + ' tree', tierIcon(t[2])]);
   for (const k of ['gone', 'one']) if ([...Object.values(m.mi), ...m.sh.map(q => q.mi)].some(q => q && q[0] === k)) key.push([, MISS[k][2], missIcon(k)]);
-  h.push(`<p class="key">${key.map(k => `<span>${k[2] && k[2] !== 'full' ? k[2] : `<i style="border-color:${k[0]}${k[2] ? `;background-color:${k[0]}` : ''}"></i>`}${k[1]}</span>`).join('')}</p>`);
+  h.push(`<p class="key">${key.map(k => `<span>${k[2] || `<i style="border-color:${k[0]}"></i>`}${k[1]}</span>`).join('')}</p>${opts.on ? '<div id="prog"></div>' : ''}<nav class="toc" aria-label="On this map"></nav>`);
 
   if (GEN2) gen2Wild(m, h); else {
   if (e.g[1].length) h.push(`<section data-s="grass"><h3>${m.t === 0 || m.t === 3 || m.t === 23 ? 'Grass' : 'Wild Pok\u00e9mon'}</h3>${table(e.g)}</section>`);
@@ -131,7 +131,7 @@ function renderInfo(m) {
   if (m.hi.length) h.push(`<section data-s="hidden"><h3>Hidden items</h3>${notes(m.hi, m.hk)}${items(m.hi, m.hk, 'hid')}</section>`);
   if (m.tr.length) {
     h.push(`<section data-s="trainers"><h3>Trainers</h3>${missNote(m, m.tr.map(t => [t.k, '#' + t.id]))}` + listed(m.tr.map(t => [rowKey(t),
-      entry(rowKey(t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${mark(m, t.k)}${again(t).length ? '' : tick(t.k, `#${t.id} ${plain(trainerName(t))}`)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}"><i></i>Trainer Fly tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}` +
+      entry(rowKey(t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${mark(m, t.k)}${again(t).length ? '' : tick(t.k, `#${t.id} ${plain(trainerName(t))}`)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Fly glitch tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}` +
       teams(m, t))]), h => `<div class="trs">${h}</div>`) + '</section>');
   }
   if (m.sh.length) h.push(shopList(m));
@@ -143,8 +143,8 @@ function renderInfo(m) {
 
   h.push('<section data-s="ways"><h3>Exits</h3><div class="ways">' + m.m.map((k, i) =>
     `<div>${k.n ? `<p>${esc(k.n)}</p>` : k.k === 'lift' ? '<p>Elevator</p>' : ''}<div class="to">${k.d.map((d, j) => `<button type="button" class="${k.k}" data-way="${i},${j}"><i></i>${esc(G.maps[d[0]].n)}</button>`).join('')}</div></div>`).join('') + '</div></section>');
-  $('info').innerHTML = `<nav class="toc" aria-label="On this map"></nav>${opts.on ? '<div id="prog"></div>' : ''}` + h.join('');
-  const toc = $('info').firstChild;
+  $('info').innerHTML = h.join('');
+  const toc = $('info').querySelector('.toc');
   for (const s of $('info').querySelectorAll('section[data-s]')) {   // from what was really rendered
     const t = s.querySelector('h3'), b = document.createElement('button'); t.tabIndex = -1; b.type = 'button'; b.dataset.to = s.dataset.s; b.textContent = t.textContent; toc.append(b);
   }
@@ -153,8 +153,8 @@ function renderInfo(m) {
 function progress(m) {
   if (!opts.on || !$('prog')) return;
   const n = mineGone(m), out = [];
-  for (const [l, one, many] of [[things(m), 'item', 'items'], [fights(m), 'trainer', 'trainers'], [mine(m), 'Pok\u00e9mon caught', 'Pok\u00e9mon caught']]) if (l.length) { const [a, b] = some(l); out.push(`${a} of ${b} ${b === 1 ? one : many}`); }
-  $('prog').innerHTML = `${out.length ? `<p><b>${SAVES[G.game]}</b> ${out.join(', ')}</p>` : ''}${broken ? `<p class="warn">${NOSAVE}</p>` : ''}${opts.hide && n ? `<button type="button" id="reveal" aria-pressed="${reveal}">${reveal ? 'Hide' : 'Show'} completed items (${n})</button>` : ''}`;
+  for (const [l, one, many] of [[things(m), 'item', 'items'], [fights(m), 'trainer', 'trainers'], [mine(m), 'Pok\u00e9mon caught', 'Pok\u00e9mon caught']]) if (l.length) { const [a, b] = some(l); out.push(`<li${a === b ? ' class="full"' : ''}>${a} of ${b} ${b === 1 ? one : many}</li>`); }
+  $('prog').innerHTML = `${out.length ? `<ul>${out.join('')}</ul>` : ''}${broken ? `<p class="warn">${NOSAVE}</p>` : ''}${opts.hide && n ? `<button type="button" id="reveal" aria-pressed="${reveal}">${reveal ? 'Hide' : 'Show'} completed items (${n})</button>` : ''}`;
 }
 const NOSAVE = 'This browser is not saving. Progress is lost when you close the page.';
 const mineGone = m => { const w = monsOf(m, false).map(i => 'own' + i), row = new Map(m.tr.map(t => [t.k, rowKey(t)])); return [...placed(m), ...w].filter(k => isGone(row.get(k) || k)).length; };

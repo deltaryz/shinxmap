@@ -113,10 +113,12 @@ body.open #roam{display:none}
 .warn{color:var(--warn);font-size:14px}
 .all{padding:6px 0}
 
-.toc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:22px;padding-top:16px;border-top:1px solid var(--line)}
 .toc button{min-height:30px;padding:3px 9px;border:1px solid var(--line);border-radius:8px;background-color:var(--bg);font-weight:600;font-size:13px;text-align:left}
 #prog{margin-bottom:16px;font-size:14px;color:var(--muted)}
-#prog b{color:var(--text)}
+#prog ul{margin:0;padding:0;list-style:none;line-height:1.6}
+#prog .full{color:var(--lime)}
+#prog .full::after{content:" \2713";line-height:0}
 #prog button[aria-pressed=true]{border-color:var(--lime)}
 .key{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 0 18px;font-size:13px;color:var(--muted)}
 .key span{display:flex;align-items:center;gap:6px}
@@ -124,11 +126,18 @@ body.open #roam{display:none}
 
 /* small signs: headbutt tier, missable, shop and trade. The same paths are drawn on the map */
 svg.ti{display:inline-block;width:18px;height:18px;margin-right:6px;padding:1px;border-radius:4px;vertical-align:-4px;background-color:var(--bg);stroke-width:3}
-svg.mi{display:inline-block;flex:none;width:16px;height:16px;margin-left:6px;vertical-align:-3px;fill:#fff;stroke:#1b1026;stroke-width:2}
+canvas.glow{position:absolute;pointer-events:none;animation:throb 1.6s ease-in-out infinite alternate}
+canvas.glow[hidden]{display:none}
+@keyframes throb{from{opacity:.1}to{opacity:.5}}
+.mw{position:relative;display:inline-block;flex:none;width:16px;height:16px;margin-left:6px;vertical-align:-3px}
+.mw.gone::before{content:'';position:absolute;inset:-4px;border-radius:50%;background:radial-gradient(circle closest-side,rgba(255,20,40,1) 25%,rgba(255,20,40,.75) 55%,rgba(255,20,40,0));animation:throb 1.6s ease-in-out infinite alternate}
+.mw.gone svg.mi{fill:var(--yellow)}
+@media (prefers-reduced-motion:reduce){canvas.glow,.mw.gone::before{animation:none;opacity:.35}}
+svg.mi{position:relative;display:block;width:16px;height:16px;fill:#fff;stroke:#1b1026;stroke-width:2}
 svg.mi .in{fill:none;stroke-width:3}
 svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .key svg.ti{margin-right:0}
-.key svg.mi,.miss svg.mi{margin-left:0}
+.key .mw,.miss .mw{margin-left:0}
 .sx{display:inline-block;width:.8em;height:.8em;vertical-align:-.04em;margin-left:.1em;stroke-width:2.6}
 
 /* wild tables */
@@ -161,7 +170,7 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .items.xt button{border-color:#5fd08a}
 .items.ow button{border-color:#b98cff;background-color:#5b2f94}
 .miss{display:flex;align-items:flex-start;gap:8px;margin:4px 0;font-size:14px;line-height:1.35}
-.miss svg.mi{margin-top:1px}
+.miss .mw{margin-top:1px}
 .miss+.items,.miss+.trs{margin-top:8px}
 
 /* trainers; trades and Pokemon use the same box. The whole title row belongs to the number button */
@@ -184,7 +193,8 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .tr.swap header svg.gl{width:26px;height:26px}
 .fly{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:4px;font-size:13px;color:var(--muted)}
 .fly button{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--text);font-weight:600}
-.fly i{width:14px;height:14px;border-radius:3px;background-color:#00e5ff}
+svg.fg{flex:none;width:16px;height:16px;box-sizing:border-box;border:1px solid #c82d00;background-color:#d9793a;fill:none;stroke:#1b1026;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
+svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .pk{margin-top:10px;font-size:15px}
 .pk b{font-weight:600}
 .pk em{font-style:normal;color:var(--muted);font-size:13px}

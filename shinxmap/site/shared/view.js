@@ -69,6 +69,13 @@ const stepUp = k => { if (k < 1 / 16 - 1e-6) return 1 / 16; const a = floorStep(
 const stepDown = k => { const a = floorStep(k); return a < k - 1e-6 ? a : a <= 1 ? Math.max(1 / 16, a / 2) : Math.min(a - 1, Math.round(a / 1.5)); };
 
 /* ---------- a pannable, zoomable canvas; used by the region and by the modal ---------- */
+let glowImg = null;
+function glowDot() {
+  if (glowImg) return glowImg;
+  const c = glowImg = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 120;
+  const g = x.createRadialGradient(60, 60, 14, 60, 60, 60); g.addColorStop(0, 'rgba(255,20,40,1)'); g.addColorStop(.45, 'rgba(255,20,40,.75)'); g.addColorStop(1, 'rgba(255,20,40,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 120, 120); return c;
+}
 class View {
   constructor(canvas, opt) {
     this.c = canvas; this.ctx = canvas.getContext('2d', {alpha: false}); this.o = opt;
@@ -302,8 +309,25 @@ class View {
         }
     }
     ctx.setTransform(d, 0, 0, d, 0, 0);
+    this.glow = [];
     this.o.region ? drawRegionOverlay(this, ctx, now) : drawMapOverlay(this, ctx, now);
     drawFocus(this, ctx, now);
+    this.drawGlow();
     trimChunks();
+  }
+  /* The red glow behind missable signs has its own canvas on top. It is painted only when the map is; the throbbing is a CSS animation of that
+     canvas's opacity, so a map at rest costs no drawing. The sign's own shape is cut out of the glow. */
+  drawGlow() {
+    let g = this.g2; const {c, d} = this;
+    if (!this.glow.length) { if (g) g.canvas.hidden = true; return; }
+    if (!g) { const e = document.createElement('canvas'); e.className = 'glow'; e.setAttribute('aria-hidden', 'true'); c.after(e); g = this.g2 = e.getContext('2d'); }
+    const e = g.canvas; e.hidden = false;
+    if (e.width !== c.width || e.height !== c.height) { e.width = c.width; e.height = c.height; e.style.width = c.style.width; e.style.height = c.style.height; }
+    e.style.left = c.offsetLeft + 'px'; e.style.top = c.offsetTop + 'px';
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, e.width, e.height);
+    for (const [x, y, r] of this.glow) { const k = r * d / 10; g.setTransform(k, 0, 0, k, x * d, y * d); g.drawImage(glowDot(), -22, -22, 44, 44); }
+    g.globalCompositeOperation = 'destination-out'; g.lineWidth = 5; g.lineJoin = 'round';
+    for (const [x, y, r] of this.glow) { const k = r * d / 10; g.setTransform(k, 0, 0, k, x * d, y * d); g.stroke(missPath.gone[0]); g.fill(missPath.gone[0]); }
+    g.globalCompositeOperation = 'source-over';
   }
 }
