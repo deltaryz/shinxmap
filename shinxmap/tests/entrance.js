@@ -1,0 +1,27 @@
+// "Show on map" and "In X" follow the way the player came in: entrance.js webkit|chromium phone|desktop gen1|gen2
+const L = require('./lib.js'), {ok} = L, [eng = 'chromium', dev = 'phone', gen = 'gen2'] = process.argv.slice(2), G1 = gen === 'gen1';
+(async () => {
+  const s = await L.start(eng, dev === 'phone', 1, gen + '/index.html'), p = s.page, wait = ms => p.waitForTimeout(ms); await p.emulateMedia({reducedMotion: 'reduce'});
+  const now = () => p.evaluate(() => ({n: kanto.current && kanto.current.n, w: document.querySelector('#where').textContent, find: !document.querySelector('#find').hidden}));
+  const enter = async (a, b) => { await p.evaluate(([a, b]) => { document.querySelector('#menuBtn').click(); const m = Object.values(kanto.game.maps).find(m => m.n === a); document.querySelector(`#list [data-map="${m.id}"]`).click(); }, [a, b]); await wait(250); await way(b); };
+  const way = async b => { const f = await p.evaluate(b => { const q = [...document.querySelectorAll('.ways button')].find(x => x.textContent === b); if (q) q.click(); return !!q; }, b); await wait(250); if (!f) ok(false, 'no way to ' + b, await now()); };
+  const list = async a => { await p.evaluate(a => { document.querySelector('#menuBtn').click(); const m = Object.values(kanto.game.maps).find(m => m.n === a); document.querySelector(`#list [data-map="${m.id}"]`).click(); }, a); await wait(250); };
+  const is = async (want, find, m) => { const q = await now(); ok(q.w === want && q.find === find, m, q); };
+  const find = async (town, door, m) => { await p.evaluate(() => document.querySelector('#find').click()); await wait(900); ok(await p.evaluate(([town, door]) => { const v = kanto.region, t = Object.values(kanto.game.maps).find(q => q.n === town), k = t.m.find(k => k.d[0] && kanto.game.maps[k.d[0][0]].n === door), x = (t.rx + (k.c[0][0] + .5) * 16 - v.x) * v.s, y = (t.ry + (k.c[0][1] + .5) * 16 - v.y) * v.s; return !kanto.current && Math.abs(x - v.w / 2) < 60 && Math.abs(y - v.h / 2) < 60 && v.pulse && Math.abs(v.pulse.x - t.rx - (k.c[0][0] + .5) * 16) < 1; }, [town, door]), m); };
+  const PC = 'In every Pok\u00e9mon Center', center = t => G1 ? t + ' Pokecenter' : t + ' Pok\u00e9mon Center 1F', up = 'Pok\u00e9mon Center 2F', room = G1 ? 'Trade Center' : 'Time Capsule';
+  const go = async t => { await enter(t + ' City', center(t)); if (!G1) await way(up); await way(room); };
+  const [A, B] = G1 ? ['Cerulean', 'Fuchsia'] : ['Goldenrod', 'Blackthorn'];
+  for (const t of [A, B]) { await go(t); await is(`In ${t} City`, true, `${room} from ${t}`); if (t === A) { await p.reload(); await p.waitForFunction(() => window.kanto && kanto.game && kanto.current); await wait(250); await is(`In ${t} City`, true, 'the same after a reload'); await p.goBack(); await wait(300); await p.goForward(); await wait(300); await is(`In ${t} City`, true, 'and after back and forward'); await p.evaluate(() => document.querySelector('#back').click()); await wait(250); await is(`In ${t} City`, true, 'one map back'); await way(room); } await find(t + ' City', center(t), `Show on map goes to the ${t} center`); }
+  await list(room); await is(PC, false, 'from the list: no button'); await p.reload(); await p.waitForFunction(() => window.kanto && kanto.game && kanto.current); await wait(250); await is(PC, false, 'direct link: no button');
+  await list(center(B)); if (!G1) await way(up); await way(room); await is(`In ${B} City`, true, 'started in a center: that center');
+  if (!G1) { await go(A); await p.evaluate(() => document.querySelector('#back').click()); await wait(250); await way(center(B)); await is(`In ${B} City`, true, 'down the stairs of another center'); await way(up); await is(`In ${B} City`, true, 'and up again');
+    await enter('Goldenrod City', 'Goldenrod Magnet Train Station'); await way('Saffron Magnet Train Station'); await is('In Saffron City', true, 'the train ends in Saffron');
+    await enter('Olivine Port', 'Fast Ship 1F'); await is('Off Olivine Port', true, 'the ship from Olivine'); await enter('Vermilion Port', 'Fast Ship 1F'); await is('Off Vermilion Port', true, 'and from Vermilion');
+    await enter('Route 46', 'Dark Cave Violet Entrance').catch(() => {}); }
+  if (G1) { for (const r of ['Route 5', 'Route 6']) { await enter(r, 'Underground Path ' + r); await way('Underground Path N-S'); await is('Off ' + r, true, 'Underground Path from ' + r); }
+    for (const [r, d] of [['Route 2', "Diglett's Cave Route 2"], ['Route 11', "Diglett's Cave Route 11"]]) { await enter(r, d); await way("Diglett's Cave"); await is('Off ' + r, true, "Diglett's Cave from " + r); } }
+  // every map from the list: the button is there exactly when there is a place, and lands on it
+  const all = await p.evaluate(async () => { const out = {n: 0, none: [], bad: []}; for (const m of Object.values(kanto.game.maps)) { kanto.open(m.id); out.n++; const f = !document.querySelector('#find').hidden, w = document.querySelector('#where').textContent; if (!f) { out.none.push(m.n + ': ' + w); continue; } document.querySelector('#find').click(); await new Promise(r => setTimeout(r, 0)); const q = kanto.region.pulse, t = m.rx === undefined ? kanto.game.maps[m.up[0]] : m; if (!q || q.x < t.rx || q.y < t.ry || q.x > t.rx + t.pw || q.y > t.ry + t.ph) out.bad.push(m.n); } return out; });
+  ok(!all.bad.length, 'every map: Find lands on its place', all);
+  ok(!s.errors.length, 'no console errors', s.errors.slice(0, 3)); await s.end(); L.done();
+})().catch(e => { console.error(e); process.exit(1); });

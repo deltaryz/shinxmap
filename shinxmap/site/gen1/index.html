@@ -2,16 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b1026">
 <meta name="format-detection" content="telephone=no">
 <title>shinxmap</title>
-<meta name="description" content="Tap through every map in Pokemon Red, Blue and Yellow: warps, items, trainers and wild encounters.">
+<meta name="description" content="Interactive map browser and progress tracker for Pokémon Red, Blue, and Yellow with save data import and visually-driven navigation">
+<meta property="og:type" content="website">
+<meta property="og:title" content="shinxmap">
+<meta property="og:description" content="Interactive map browser and progress tracker for Pokémon Red, Blue, and Yellow with save data import and visually-driven navigation">
+<meta property="og:url" content="https://wendy.monster/shinxmap/gen1/index.html">
+<meta property="og:image" content="https://wendy.monster/shinxmap/shared/embed-256.png">
+<meta property="og:image:width" content="256">
+<meta property="og:image:height" content="256">
+<meta name="twitter:card" content="summary">
 <link rel="icon" type="image/png" sizes="32x32" href="../shared/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="../shared/favicon-16.png">
-<link rel="apple-touch-icon" href="../shared/icon-180.png">
+<link rel="apple-touch-icon" href="../shared/icon-180d.png?v=7">
 <link rel="preload" href="../shared/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/app.css?v=2.2.0">
+<link rel="stylesheet" href="../shared/app.css?v=2.3.0">
 </head>
 <body data-gen="1">
 <header id="bar">
@@ -32,6 +40,7 @@
   <h1 class="sr">Kanto region map</h1>
   <canvas id="regionCanvas" tabindex="0" role="application" aria-label="Kanto region map. Arrow keys pan, plus and minus zoom, Enter opens the map in the middle."></canvas>
   <p id="hint">Tap a place to open it. Zoom in to see doors and exits.</p>
+  <button type="button" id="allBtn" aria-pressed="false" aria-label="Show everything on the map" title="Show everything on the map"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></button>
   <div class="zoom" id="regionZoom">
     <button type="button" data-z="in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <button type="button" data-z="out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
@@ -88,6 +97,7 @@
 <div id="tip" aria-hidden="true" hidden></div>
 <div id="status" role="status">Loading the map</div>
 <noscript><p style="padding:80px 20px">This map is drawn with JavaScript. Turn it on to explore.</p></noscript>
-<script src="../shared/app.js?v=2.2.0"></script>
+<script src="../shared/pass.js?v=2.3.0"></script>
+<script src="../shared/app.js?v=2.3.0"></script>
 </body>
 </html>

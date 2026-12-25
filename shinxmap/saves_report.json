@@ -1,0 +1,2087 @@
+{
+ "not_from_a_save": {
+  "rb": {
+   "e2273": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
+   "e2281": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
+   "e2289": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
+   "e2297": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
+   "e2305": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
+   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:AERODACTYL": "no flag",
+   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:KABUTO": "no flag",
+   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:OMANYTE": "no flag",
+   "x:OAKS_LAB:gift:BULBASAUR": "no flag",
+   "x:OAKS_LAB:gift:CHARMANDER": "no flag",
+   "x:OAKS_LAB:gift:SQUIRTLE": "no flag"
+  },
+  "y": {
+   "e2273": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
+   "e2281": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
+   "e2289": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
+   "e2297": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
+   "e2305": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
+   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:AERODACTYL": "no flag",
+   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:KABUTO": "no flag",
+   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:OMANYTE": "no flag"
+  },
+  "gs": {
+   "e236": "comes back every week",
+   "e1071": "rematch on every S.S. Aqua trip",
+   "e1093": "rematch on every S.S. Aqua trip",
+   "e1113": "rematch on every S.S. Aqua trip",
+   "e1142": "rematch on every S.S. Aqua trip",
+   "e1143": "rematch on every S.S. Aqua trip",
+   "e1171": "rematch on every S.S. Aqua trip",
+   "e1179": "rematch on every S.S. Aqua trip",
+   "e1196": "rematch on every S.S. Aqua trip",
+   "e1202": "rematch on every S.S. Aqua trip",
+   "e1236": "rematch on every S.S. Aqua trip",
+   "e1245": "rematch on every S.S. Aqua trip",
+   "e1259": "rematch on every S.S. Aqua trip",
+   "e1344": "rematch on every S.S. Aqua trip",
+   "e1367": "rematch on every S.S. Aqua trip",
+   "e1383": "rematch on every S.S. Aqua trip",
+   "e1403": "rematch on every S.S. Aqua trip",
+   "e1404": "rematch on every S.S. Aqua trip",
+   "e1417": "rematch on every S.S. Aqua trip",
+   "e1463": "rematch on every S.S. Aqua trip",
+   "e1464": "Elite Four",
+   "e1465": "Elite Four",
+   "e1466": "Elite Four",
+   "e1467": "Elite Four",
+   "e1468": "Elite Four",
+   "t0": "grows back every day",
+   "t1": "grows back every day",
+   "t2": "grows back every day",
+   "t3": "grows back every day",
+   "t4": "grows back every day",
+   "t5": "grows back every day",
+   "t6": "grows back every day",
+   "t7": "grows back every day",
+   "t8": "grows back every day",
+   "t9": "grows back every day",
+   "t10": "grows back every day",
+   "t11": "grows back every day",
+   "t12": "grows back every day",
+   "t13": "grows back every day",
+   "t14": "grows back every day",
+   "t15": "grows back every day",
+   "t16": "grows back every day",
+   "t17": "grows back every day",
+   "t18": "grows back every day",
+   "t19": "grows back every day",
+   "t20": "grows back every day",
+   "t21": "grows back every day",
+   "t22": "grows back every day",
+   "t23": "grows back every day",
+   "t24": "grows back every day",
+   "t25": "grows back every day",
+   "t26": "grows back every day",
+   "t27": "grows back every day",
+   "t28": "grows back every day",
+   "t29": "grows back every day",
+   "x:AZALEA_TOWN:battle:RIVAL1": "no flag",
+   "x:BURNED_TOWER_1F:battle:RIVAL1": "no flag",
+   "x:CHERRYGROVE_CITY:battle:RIVAL1": "no flag",
+   "x:ELMS_LAB:item:POKE_BALL": "no flag",
+   "x:ELMS_LAB:item:POTION": "no flag",
+   "x:GOLDENROD_DEPT_STORE_5F:item:TM_FRUSTRATION": "no flag",
+   "x:GOLDENROD_DEPT_STORE_5F:item:TM_RETURN": "no flag",
+   "x:GOLDENROD_UNDERGROUND_SWITCH_ROOM_ENTRANCES:battle:RIVAL1": "no flag",
+   "x:INDIGO_PLATEAU_POKECENTER_1F:battle:RIVAL2": "no flag",
+   "x:KURTS_HOUSE:item:FAST_BALL": "no flag",
+   "x:KURTS_HOUSE:item:FRIEND_BALL": "no flag",
+   "x:KURTS_HOUSE:item:HEAVY_BALL": "no flag",
+   "x:KURTS_HOUSE:item:LEVEL_BALL": "no flag",
+   "x:KURTS_HOUSE:item:LOVE_BALL": "no flag",
+   "x:KURTS_HOUSE:item:MOON_BALL": "no flag",
+   "x:LAKE_OF_RAGE_MAGIKARP_HOUSE:item:ETHER": "no flag",
+   "x:MR_POKEMONS_HOUSE:item:EXP_SHARE": "no flag",
+   "x:RADIO_TOWER_1F:item:EXP_SHARE": "no flag",
+   "x:RADIO_TOWER_1F:item:MASTER_BALL": "no flag",
+   "x:RADIO_TOWER_1F:item:PP_UP": "no flag",
+   "x:ROUTE_24:battle:GRUNTM": "no flag",
+   "x:ROUTE_36_NATIONAL_PARK_GATE:item:BERRY": "no flag",
+   "x:ROUTE_36_NATIONAL_PARK_GATE:item:EVERSTONE": "no flag",
+   "x:ROUTE_36_NATIONAL_PARK_GATE:item:GOLD_BERRY": "no flag",
+   "x:ROUTE_36_NATIONAL_PARK_GATE:item:SUN_STONE": "no flag",
+   "x:SILVER_CAVE_ROOM_3:battle:RED": "no flag",
+   "x:TRAINER_HOUSE_B1F:battle:CAL": "no flag",
+   "x:UNION_CAVE_B2F:static:LAPRAS": "no flag",
+   "x:VICTORY_ROAD:battle:RIVAL1": "no flag"
+  },
+  "c": {
+   "e236": "comes back every week",
+   "e1071": "rematch on every S.S. Aqua trip",
+   "e1093": "rematch on every S.S. Aqua trip",
+   "e1113": "rematch on every S.S. Aqua trip",
+   "e1142": "rematch on every S.S. Aqua trip",
+   "e1143": "rematch on every S.S. Aqua trip",
+   "e1171": "rematch on every S.S. Aqua trip",
+   "e1179": "rematch on every S.S. Aqua trip",
+   "e1196": "rematch on every S.S. Aqua trip",
+   "e1202": "rematch on every S.S. Aqua trip",
+   "e1236": "rematch on every S.S. Aqua trip",
+   "e1245": "rematch on every S.S. Aqua trip",
+   "e1259": "rematch on every S.S. Aqua trip",
+   "e1344": "rematch on every S.S. Aqua trip",
+   "e1367": "rematch on every S.S. Aqua trip",
+   "e1383": "rematch on every S.S. Aqua trip",
+   "e1403": "rematch on every S.S. Aqua trip",
+   "e1404": "rematch on every S.S. Aqua trip",
+   "e1417": "rematch on every S.S. Aqua trip",
+   "e1463": "rematch on every S.S. Aqua trip",
+   "e1464": "Elite Four",
+   "e1465": "Elite Four",
+   "e1466": "Elite Four",
+   "e1467": "Elite Four",
+   "e1468": "Elite Four",
+   "t0": "grows back every day",
+   "t1": "grows back every day",
+   "t2": "grows back every day",
+   "t3": "grows back every day",
+   "t4": "grows back every day",
+   "t5": "grows back every day",
+   "t6": "grows back every day",
+   "t7": "grows back every day",
+   "t8": "grows back every day",
+   "t9": "grows back every day",
+   "t10": "grows back every day",
+   "t11": "grows back every day",
+   "t12": "grows back every day",
+   "t13": "grows back every day",
+   "t14": "grows back every day",
+   "t15": "grows back every day",
+   "t16": "grows back every day",
+   "t17": "grows back every day",
+   "t18": "grows back every day",
+   "t19": "grows back every day",
+   "t20": "grows back every day",
+   "t21": "grows back every day",
+   "t22": "grows back every day",
+   "t23": "grows back every day",
+   "t24": "grows back every day",
+   "t25": "grows back every day",
+   "t26": "grows back every day",
+   "t27": "grows back every day",
+   "t28": "grows back every day",
+   "t29": "grows back every day",
+   "x:AZALEA_TOWN:battle:RIVAL1": "no flag",
+   "x:AZALEA_TOWN:item:GS_BALL": "no flag",
+   "x:BURNED_TOWER_1F:battle:RIVAL1": "no flag",
+   "x:CHERRYGROVE_CITY:battle:RIVAL1": "no flag",
+   "x:ELMS_LAB:item:POKE_BALL": "no flag",
+   "x:ELMS_LAB:item:POTION": "no flag",
+   "x:GOLDENROD_DEPT_STORE_5F:item:TM_FRUSTRATION": "no flag",
+   "x:GOLDENROD_DEPT_STORE_5F:item:TM_RETURN": "no flag",
+   "x:GOLDENROD_POKECENTER_1F:item:EON_MAIL": "no flag",
+   "x:GOLDENROD_POKECENTER_1F:item:REVIVE": "no flag",
+   "x:GOLDENROD_UNDERGROUND_SWITCH_ROOM_ENTRANCES:battle:RIVAL1": "no flag",
+   "x:ILEX_FOREST:static:CELEBI": "no flag",
+   "x:INDIGO_PLATEAU_POKECENTER_1F:battle:RIVAL2": "no flag",
+   "x:LAKE_OF_RAGE_MAGIKARP_HOUSE:item:ELIXER": "no flag",
+   "x:MR_POKEMONS_HOUSE:item:EXP_SHARE": "no flag",
+   "x:NATIONAL_PARK:item:NUGGET": "no flag",
+   "x:RADIO_TOWER_1F:item:EXP_SHARE": "no flag",
+   "x:RADIO_TOWER_1F:item:MASTER_BALL": "no flag",
+   "x:RADIO_TOWER_1F:item:PP_UP": "no flag",
+   "x:ROUTE_24:battle:GRUNTM": "no flag",
+   "x:ROUTE_27:item:STAR_PIECE": "no flag",
+   "x:ROUTE_31:item:BERRY": "no flag",
+   "x:ROUTE_31:item:BITTER_BERRY": "no flag",
+   "x:ROUTE_31:item:PRZCUREBERRY": "no flag",
+   "x:ROUTE_31:item:PSNCUREBERRY": "no flag",
+   "x:ROUTE_36_NATIONAL_PARK_GATE:item:BERRY": "no flag",
+   "x:ROUTE_36_NATIONAL_PARK_GATE:item:EVERSTONE": "no flag",
+   "x:ROUTE_36_NATIONAL_PARK_GATE:item:GOLD_BERRY": "no flag",
+   "x:ROUTE_36_NATIONAL_PARK_GATE:item:SUN_STONE": "no flag",
+   "x:ROUTE_39:item:NUGGET": "no flag",
+   "x:ROUTE_44:item:GREAT_BALL": "no flag",
+   "x:ROUTE_44:item:POKE_BALL": "no flag",
+   "x:ROUTE_44:item:ULTRA_BALL": "no flag",
+   "x:ROUTE_45:item:PP_UP": "no flag",
+   "x:SILVER_CAVE_ROOM_3:battle:RED": "no flag",
+   "x:TRAINER_HOUSE_B1F:battle:CAL": "no flag",
+   "x:UNION_CAVE_B2F:static:LAPRAS": "no flag",
+   "x:VICTORY_ROAD:battle:RIVAL1": "no flag"
+  }
+ },
+ "left_out_of_the_count": {
+  "rb": [
+   {
+    "key": "o135",
+    "name": "SILPH_SCOPE",
+    "map": "Rocket Hideout B4F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "o136",
+    "name": "LIFT_KEY",
+    "map": "Rocket Hideout B4F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "o157",
+    "name": "CARD_KEY",
+    "map": "Silph Co 5F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "o194",
+    "name": "SECRET_KEY",
+    "map": "Pokemon Mansion B1F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "o204",
+    "name": "GOLD_TEETH",
+    "map": "Safari Zone West",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e57",
+    "name": "Oak's Parcel",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e24",
+    "name": "Town Map",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e960",
+    "name": "Potion (Route 1)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1344",
+    "name": "Nugget (Nugget Bridge)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1372",
+    "name": "S.S. Ticket",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e337",
+    "name": "Bike Voucher",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e192",
+    "name": "Bicycle",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e105",
+    "name": "Old Amber",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e480",
+    "name": "Coin Case",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1151",
+    "name": "Itemfinder",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1200",
+    "name": "Exp.All",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e296",
+    "name": "Poke Flute",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1933",
+    "name": "Master Ball",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1504",
+    "name": "HM01 Cut",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1230",
+    "name": "HM02 Fly",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e2176",
+    "name": "HM03 Surf",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e568",
+    "name": "HM04 Strength",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e984",
+    "name": "HM05 Flash",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e118",
+    "name": "TM34 (Brock)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e190",
+    "name": "TM11 (Misty)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e358",
+    "name": "TM24 (Lt. Surge)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e424",
+    "name": "TM21 (Erika)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e600",
+    "name": "TM06 (Koga)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e864",
+    "name": "TM46 (Sabrina)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e664",
+    "name": "TM38 (Blaine)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e80",
+    "name": "TM27 (Giovanni)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e384",
+    "name": "TM41",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e399",
+    "name": "TM18",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e396",
+    "name": "TM13",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e397",
+    "name": "TM48",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e398",
+    "name": "TM49",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e727",
+    "name": "TM35",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e832",
+    "name": "TM31",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e944",
+    "name": "TM29",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1152",
+    "name": "TM39",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1791",
+    "name": "TM36",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e41",
+    "name": "TM42",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "o6",
+    "name": "TM28 Dig",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "s3",
+    "name": "Old Rod",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "s4",
+    "name": "Good Rod",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "s5",
+    "name": "Super Rod",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   }
+  ],
+  "y": [
+   {
+    "key": "o139",
+    "name": "SILPH_SCOPE",
+    "map": "Rocket Hideout B4F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "o140",
+    "name": "LIFT_KEY",
+    "map": "Rocket Hideout B4F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "o161",
+    "name": "CARD_KEY",
+    "map": "Silph Co 5F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "o199",
+    "name": "SECRET_KEY",
+    "map": "Pokemon Mansion B1F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "o209",
+    "name": "GOLD_TEETH",
+    "map": "Safari Zone West",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e57",
+    "name": "Oak's Parcel",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e24",
+    "name": "Town Map",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e960",
+    "name": "Potion (Route 1)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1344",
+    "name": "Nugget (Nugget Bridge)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1372",
+    "name": "S.S. Ticket",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e337",
+    "name": "Bike Voucher",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e192",
+    "name": "Bicycle",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e105",
+    "name": "Old Amber",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e480",
+    "name": "Coin Case",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1151",
+    "name": "Itemfinder",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1200",
+    "name": "Exp.All",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e296",
+    "name": "Poke Flute",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1933",
+    "name": "Master Ball",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1504",
+    "name": "HM01 Cut",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1230",
+    "name": "HM02 Fly",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e2176",
+    "name": "HM03 Surf",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e568",
+    "name": "HM04 Strength",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e984",
+    "name": "HM05 Flash",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e118",
+    "name": "TM34 (Brock)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e190",
+    "name": "TM11 (Misty)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e358",
+    "name": "TM24 (Lt. Surge)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e424",
+    "name": "TM21 (Erika)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e600",
+    "name": "TM06 (Koga)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e864",
+    "name": "TM46 (Sabrina)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e664",
+    "name": "TM38 (Blaine)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e80",
+    "name": "TM27 (Giovanni)",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e384",
+    "name": "TM41",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e399",
+    "name": "TM18",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e396",
+    "name": "TM13",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e397",
+    "name": "TM48",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e398",
+    "name": "TM49",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e727",
+    "name": "TM35",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e832",
+    "name": "TM31",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e944",
+    "name": "TM29",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1152",
+    "name": "TM39",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1791",
+    "name": "TM36",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "e41",
+    "name": "TM42",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "o7",
+    "name": "TM28 Dig",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "s3",
+    "name": "Old Rod",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "s4",
+    "name": "Good Rod",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   },
+   {
+    "key": "s5",
+    "name": "Super Rod",
+    "map": "",
+    "reason": "handed over by a person: no checkbox on the site",
+    "after_import": "yes"
+   }
+  ],
+  "gs": [
+   {
+    "key": "e17",
+    "name": "HM02 Fly",
+    "map": "Cianwood City",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e121",
+    "name": "Silver Wing",
+    "map": "Pewter City",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e120",
+    "name": "Rainbow Wing",
+    "map": "Pewter City",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e236",
+    "name": "Moon Stone",
+    "map": "Mt Moon Square",
+    "reason": "comes back every week",
+    "after_import": "no"
+   },
+   {
+    "key": "e9",
+    "name": "TM49 Fury Cutter",
+    "map": "Azalea Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e15",
+    "name": "TM24 DragonBreath",
+    "map": "Blackthorn Gym 1F",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e220",
+    "name": "TM19 Giga Drain",
+    "map": "Celadon Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e251",
+    "name": "Machine Part",
+    "map": "Cerulean Gym",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e10",
+    "name": "TM01 DynamicPunch",
+    "map": "Cianwood Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e35",
+    "name": "Secretpotion",
+    "map": "Cianwood Pharmacy",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e209",
+    "name": "Pass",
+    "map": "Copycat's House 2F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e18",
+    "name": "HM03 Surf",
+    "map": "Dance Theater",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e12",
+    "name": "TM30 Shadow Ball",
+    "map": "Ecruteak Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e90",
+    "name": "Itemfinder",
+    "map": "Ecruteak Itemfinder House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e36",
+    "name": "S.S.Ticket",
+    "map": "Elm's Lab",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "x:ELMS_LAB:item:POTION",
+    "name": "Potion",
+    "map": "Elm's Lab",
+    "reason": "handed over by Elm's aide at the door",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:ELMS_LAB:item:POKE_BALL",
+    "name": "Pok\u00e9 Ball",
+    "map": "Elm's Lab",
+    "reason": "handed over by Elm's aide at the door",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e113",
+    "name": "Metal Coat",
+    "map": "Fast Ship Cabins SE SSE Captains Cabin",
+    "reason": "handed over in the S.S. Aqua scene",
+    "after_import": "yes"
+   },
+   {
+    "key": "e221",
+    "name": "TM06 Toxic",
+    "map": "Fuchsia Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e91",
+    "name": "Bicycle",
+    "map": "Goldenrod Bike Shop",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "x:GOLDENROD_DEPT_STORE_5F:item:TM_RETURN",
+    "name": "TM27 Return",
+    "map": "Goldenrod Dept. Store 5F",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:GOLDENROD_DEPT_STORE_5F:item:TM_FRUSTRATION",
+    "name": "TM21 Frustration",
+    "map": "Goldenrod Dept. Store 5F",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "e92",
+    "name": "Squirtbottle",
+    "map": "Goldenrod Flower Shop",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e11",
+    "name": "TM45 Attract",
+    "map": "Goldenrod Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1650",
+    "name": "Coin Case",
+    "map": "Goldenrod Underground",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e74",
+    "name": "Card Key",
+    "map": "Goldenrod Underground Warehouse",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1672",
+    "name": "HM07 Waterfall",
+    "map": "Ice Path 1F",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e16",
+    "name": "HM01 Cut",
+    "map": "Ilex Forest",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "x:KURTS_HOUSE:item:LEVEL_BALL",
+    "name": "Level Ball",
+    "map": "Kurt's House",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:KURTS_HOUSE:item:MOON_BALL",
+    "name": "Moon Ball",
+    "map": "Kurt's House",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:KURTS_HOUSE:item:FRIEND_BALL",
+    "name": "Friend Ball",
+    "map": "Kurt's House",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:KURTS_HOUSE:item:FAST_BALL",
+    "name": "Fast Ball",
+    "map": "Kurt's House",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:KURTS_HOUSE:item:HEAVY_BALL",
+    "name": "Heavy Ball",
+    "map": "Kurt's House",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:KURTS_HOUSE:item:LOVE_BALL",
+    "name": "Love Ball",
+    "map": "Kurt's House",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:LAKE_OF_RAGE_MAGIKARP_HOUSE:item:ETHER",
+    "name": "Ether",
+    "map": "Lake of Rage Magikarp House",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "e14",
+    "name": "TM16 Icy Wind",
+    "map": "Mahogany Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e30",
+    "name": "Mystery Egg",
+    "map": "Mr. Pok\u00e9mon's House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e19",
+    "name": "HM04 Strength",
+    "map": "Olivine Cafe",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e24",
+    "name": "Good Rod",
+    "map": "Olivine Good Rod House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e13",
+    "name": "TM23 Iron Tail",
+    "map": "Olivine Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e210",
+    "name": "Lost Item",
+    "map": "Pokemon Fan Club",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "x:RADIO_TOWER_1F:item:MASTER_BALL",
+    "name": "Master Ball",
+    "map": "Radio Tower 1F",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:RADIO_TOWER_1F:item:EXP_SHARE",
+    "name": "Exp.Share",
+    "map": "Radio Tower 1F",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:RADIO_TOWER_1F:item:PP_UP",
+    "name": "PP Up",
+    "map": "Radio Tower 1F",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "e1395",
+    "name": "Basement Key",
+    "map": "Radio Tower 5F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e25",
+    "name": "Super Rod",
+    "map": "Route 12 Super Rod House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e23",
+    "name": "Old Rod",
+    "map": "Route 32 Pok\u00e9mon Center 1F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "x:ROUTE_36_NATIONAL_PARK_GATE:item:SUN_STONE",
+    "name": "Sun Stone",
+    "map": "Route 36 National Park Gate",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_36_NATIONAL_PARK_GATE:item:EVERSTONE",
+    "name": "Everstone",
+    "map": "Route 36 National Park Gate",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_36_NATIONAL_PARK_GATE:item:GOLD_BERRY",
+    "name": "Gold Berry",
+    "map": "Route 36 National Park Gate",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_36_NATIONAL_PARK_GATE:item:BERRY",
+    "name": "Berry",
+    "map": "Route 36 National Park Gate",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "e20",
+    "name": "HM05 Flash",
+    "map": "Sprout Tower 3F",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e21",
+    "name": "HM06 Whirlpool",
+    "map": "Team Rocket Base B2F",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e8",
+    "name": "TM31 Mud-Slap",
+    "map": "Violet Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "x:AZALEA_TOWN:battle:RIVAL1",
+    "name": "Rival",
+    "map": "Azalea Town",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:CHERRYGROVE_CITY:battle:RIVAL1",
+    "name": "Rival",
+    "map": "Cherrygrove City",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:ROUTE_24:battle:GRUNTM",
+    "name": "Rocket Grunt",
+    "map": "Route 24",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:BURNED_TOWER_1F:battle:RIVAL1",
+    "name": "Rival",
+    "map": "Burned Tower 1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1403",
+    "name": "Sailor Garrett",
+    "map": "Fast Ship B1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1113",
+    "name": "Fisher Jonah",
+    "map": "Fast Ship B1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1196",
+    "name": "Blackbelt Wai",
+    "map": "Fast Ship B1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1404",
+    "name": "Sailor Kenneth",
+    "map": "Fast Ship B1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1463",
+    "name": "Teacher Shirley",
+    "map": "Fast Ship B1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1142",
+    "name": "Schoolboy Nate",
+    "map": "Fast Ship B1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1143",
+    "name": "Schoolboy Ricky",
+    "map": "Fast Ship B1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1367",
+    "name": "Cooltrainer Sean",
+    "map": "Fast Ship Cabins NNW NNE NE",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1383",
+    "name": "Cooltrainer Carol",
+    "map": "Fast Ship Cabins NNW NNE NE",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1259",
+    "name": "Pok\u00e9Maniac Ethan",
+    "map": "Fast Ship Cabins NNW NNE NE",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1179",
+    "name": "Gentleman Edward",
+    "map": "Fast Ship Cabins NNW NNE NE",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1071",
+    "name": "Burglar Corey",
+    "map": "Fast Ship Cabins NNW NNE NE",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1093",
+    "name": "Psychic Rodney",
+    "map": "Fast Ship Cabins SE SSE Captains Cabin",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1236",
+    "name": "Pok\u00e9Fan Jeremy",
+    "map": "Fast Ship Cabins SE SSE Captains Cabin",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1245",
+    "name": "Pok\u00e9Fan Georgia",
+    "map": "Fast Ship Cabins SE SSE Captains Cabin",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1417",
+    "name": "Super Nerd Shawn",
+    "map": "Fast Ship Cabins SE SSE Captains Cabin",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1344",
+    "name": "Bug Catcher Ken",
+    "map": "Fast Ship Cabins SW SSW NW",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1202",
+    "name": "Beauty Cassie",
+    "map": "Fast Ship Cabins SW SSW NW",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1171",
+    "name": "Guitarist Clyde",
+    "map": "Fast Ship Cabins SW SSW NW",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:GOLDENROD_UNDERGROUND_SWITCH_ROOM_ENTRANCES:battle:RIVAL1",
+    "name": "Rival",
+    "map": "Goldenrod Underground Switch Room Entrances",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:INDIGO_PLATEAU_POKECENTER_1F:battle:RIVAL2",
+    "name": "Rival",
+    "map": "Indigo Plateau Pok\u00e9mon Center 1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:SILVER_CAVE_ROOM_3:battle:RED",
+    "name": "PkMn Trainer Red",
+    "map": "Silver Cave Room 3",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:TRAINER_HOUSE_B1F:battle:CAL",
+    "name": "PkMn Trainer Cal",
+    "map": "Trainer House B1F",
+    "reason": "one battle every day",
+    "after_import": "no"
+   },
+   {
+    "key": "x:VICTORY_ROAD:battle:RIVAL1",
+    "name": "Rival",
+    "map": "Victory Road",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   }
+  ],
+  "c": [
+   {
+    "key": "x:AZALEA_TOWN:item:GS_BALL",
+    "name": "GS Ball",
+    "map": "Azalea Town",
+    "reason": "key item",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e17",
+    "name": "HM02 Fly",
+    "map": "Cianwood City",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e121",
+    "name": "Silver Wing",
+    "map": "Pewter City",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e236",
+    "name": "Moon Stone",
+    "map": "Mt Moon Square",
+    "reason": "comes back every week",
+    "after_import": "no"
+   },
+   {
+    "key": "x:NATIONAL_PARK:item:NUGGET",
+    "name": "Nugget",
+    "map": "National Park",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_27:item:STAR_PIECE",
+    "name": "Star Piece",
+    "map": "Route 27",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_31:item:BERRY",
+    "name": "Berry",
+    "map": "Route 31",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_31:item:PSNCUREBERRY",
+    "name": "PSNCureBerry",
+    "map": "Route 31",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_31:item:PRZCUREBERRY",
+    "name": "PRZCureBerry",
+    "map": "Route 31",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_31:item:BITTER_BERRY",
+    "name": "Bitter Berry",
+    "map": "Route 31",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_39:item:NUGGET",
+    "name": "Nugget",
+    "map": "Route 39",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_44:item:ULTRA_BALL",
+    "name": "Ultra Ball",
+    "map": "Route 44",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_44:item:GREAT_BALL",
+    "name": "Great Ball",
+    "map": "Route 44",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_44:item:POKE_BALL",
+    "name": "Pok\u00e9 Ball",
+    "map": "Route 44",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_45:item:PP_UP",
+    "name": "PP Up",
+    "map": "Route 45",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "e9",
+    "name": "TM49 Fury Cutter",
+    "map": "Azalea Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e15",
+    "name": "TM24 DragonBreath",
+    "map": "Blackthorn Gym 1F",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e220",
+    "name": "TM19 Giga Drain",
+    "map": "Celadon Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e251",
+    "name": "Machine Part",
+    "map": "Cerulean Gym",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e10",
+    "name": "TM01 DynamicPunch",
+    "map": "Cianwood Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e35",
+    "name": "Secretpotion",
+    "map": "Cianwood Pharmacy",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e209",
+    "name": "Pass",
+    "map": "Copycat's House 2F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e18",
+    "name": "HM03 Surf",
+    "map": "Dance Theater",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e12",
+    "name": "TM30 Shadow Ball",
+    "map": "Ecruteak Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e90",
+    "name": "Itemfinder",
+    "map": "Ecruteak Itemfinder House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e36",
+    "name": "S.S.Ticket",
+    "map": "Elm's Lab",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "x:ELMS_LAB:item:POTION",
+    "name": "Potion",
+    "map": "Elm's Lab",
+    "reason": "handed over by Elm's aide at the door",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:ELMS_LAB:item:POKE_BALL",
+    "name": "Pok\u00e9 Ball",
+    "map": "Elm's Lab",
+    "reason": "handed over by Elm's aide at the door",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e113",
+    "name": "Metal Coat",
+    "map": "Fast Ship Cabins SE SSE Captains Cabin",
+    "reason": "handed over in the S.S. Aqua scene",
+    "after_import": "yes"
+   },
+   {
+    "key": "e221",
+    "name": "TM06 Toxic",
+    "map": "Fuchsia Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e91",
+    "name": "Bicycle",
+    "map": "Goldenrod Bike Shop",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "x:GOLDENROD_DEPT_STORE_5F:item:TM_RETURN",
+    "name": "TM27 Return",
+    "map": "Goldenrod Dept. Store 5F",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:GOLDENROD_DEPT_STORE_5F:item:TM_FRUSTRATION",
+    "name": "TM21 Frustration",
+    "map": "Goldenrod Dept. Store 5F",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "e92",
+    "name": "Squirtbottle",
+    "map": "Goldenrod Flower Shop",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e11",
+    "name": "TM45 Attract",
+    "map": "Goldenrod Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "x:GOLDENROD_POKECENTER_1F:item:REVIVE",
+    "name": "Revive",
+    "map": "Goldenrod Pok\u00e9mon Center 1F",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:GOLDENROD_POKECENTER_1F:item:EON_MAIL",
+    "name": "Eon Mail",
+    "map": "Goldenrod Pok\u00e9mon Center 1F",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "e832",
+    "name": "GS Ball",
+    "map": "Goldenrod Pok\u00e9mon Center 1F",
+    "reason": "key item",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1650",
+    "name": "Coin Case",
+    "map": "Goldenrod Underground",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e74",
+    "name": "Card Key",
+    "map": "Goldenrod Underground Warehouse",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1672",
+    "name": "HM07 Waterfall",
+    "map": "Ice Path 1F",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e16",
+    "name": "HM01 Cut",
+    "map": "Ilex Forest",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "x:LAKE_OF_RAGE_MAGIKARP_HOUSE:item:ELIXER",
+    "name": "Elixer",
+    "map": "Lake of Rage Magikarp House",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "e14",
+    "name": "TM16 Icy Wind",
+    "map": "Mahogany Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e30",
+    "name": "Mystery Egg",
+    "map": "Mr. Pok\u00e9mon's House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e19",
+    "name": "HM04 Strength",
+    "map": "Olivine Cafe",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e24",
+    "name": "Good Rod",
+    "map": "Olivine Good Rod House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e13",
+    "name": "TM23 Iron Tail",
+    "map": "Olivine Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e210",
+    "name": "Lost Item",
+    "map": "Pokemon Fan Club",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "x:RADIO_TOWER_1F:item:MASTER_BALL",
+    "name": "Master Ball",
+    "map": "Radio Tower 1F",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:RADIO_TOWER_1F:item:EXP_SHARE",
+    "name": "Exp.Share",
+    "map": "Radio Tower 1F",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:RADIO_TOWER_1F:item:PP_UP",
+    "name": "PP Up",
+    "map": "Radio Tower 1F",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "e829",
+    "name": "Blue Card",
+    "map": "Radio Tower 2F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1395",
+    "name": "Basement Key",
+    "map": "Radio Tower 5F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e120",
+    "name": "Clear Bell",
+    "map": "Radio Tower 5F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e25",
+    "name": "Super Rod",
+    "map": "Route 12 Super Rod House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e23",
+    "name": "Old Rod",
+    "map": "Route 32 Pok\u00e9mon Center 1F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "x:ROUTE_36_NATIONAL_PARK_GATE:item:SUN_STONE",
+    "name": "Sun Stone",
+    "map": "Route 36 National Park Gate",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_36_NATIONAL_PARK_GATE:item:EVERSTONE",
+    "name": "Everstone",
+    "map": "Route 36 National Park Gate",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_36_NATIONAL_PARK_GATE:item:GOLD_BERRY",
+    "name": "Gold Berry",
+    "map": "Route 36 National Park Gate",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "x:ROUTE_36_NATIONAL_PARK_GATE:item:BERRY",
+    "name": "Berry",
+    "map": "Route 36 National Park Gate",
+    "reason": "shop, prize, or can be had again",
+    "after_import": "no"
+   },
+   {
+    "key": "e20",
+    "name": "HM05 Flash",
+    "map": "Sprout Tower 3F",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e21",
+    "name": "HM06 Whirlpool",
+    "map": "Team Rocket Base B2F",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e822",
+    "name": "Rainbow Wing",
+    "map": "Tin Tower 1F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e8",
+    "name": "TM31 Mud-Slap",
+    "map": "Violet Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "x:AZALEA_TOWN:battle:RIVAL1",
+    "name": "Rival",
+    "map": "Azalea Town",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:CHERRYGROVE_CITY:battle:RIVAL1",
+    "name": "Rival",
+    "map": "Cherrygrove City",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:ROUTE_24:battle:GRUNTM",
+    "name": "Rocket Grunt",
+    "map": "Route 24",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:BURNED_TOWER_1F:battle:RIVAL1",
+    "name": "Rival",
+    "map": "Burned Tower 1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1403",
+    "name": "Sailor Garrett",
+    "map": "Fast Ship B1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1113",
+    "name": "Fisher Jonah",
+    "map": "Fast Ship B1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1196",
+    "name": "Blackbelt Wai",
+    "map": "Fast Ship B1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1404",
+    "name": "Sailor Kenneth",
+    "map": "Fast Ship B1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1463",
+    "name": "Teacher Shirley",
+    "map": "Fast Ship B1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1142",
+    "name": "Schoolboy Nate",
+    "map": "Fast Ship B1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1143",
+    "name": "Schoolboy Ricky",
+    "map": "Fast Ship B1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1367",
+    "name": "Cooltrainer Sean",
+    "map": "Fast Ship Cabins NNW NNE NE",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1383",
+    "name": "Cooltrainer Carol",
+    "map": "Fast Ship Cabins NNW NNE NE",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1259",
+    "name": "Pok\u00e9Maniac Ethan",
+    "map": "Fast Ship Cabins NNW NNE NE",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1179",
+    "name": "Gentleman Edward",
+    "map": "Fast Ship Cabins NNW NNE NE",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1071",
+    "name": "Burglar Corey",
+    "map": "Fast Ship Cabins NNW NNE NE",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1093",
+    "name": "Psychic Rodney",
+    "map": "Fast Ship Cabins SE SSE Captains Cabin",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1236",
+    "name": "Pok\u00e9Fan Jeremy",
+    "map": "Fast Ship Cabins SE SSE Captains Cabin",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1245",
+    "name": "Pok\u00e9Fan Georgia",
+    "map": "Fast Ship Cabins SE SSE Captains Cabin",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1417",
+    "name": "Super Nerd Shawn",
+    "map": "Fast Ship Cabins SE SSE Captains Cabin",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1344",
+    "name": "Bug Catcher Ken",
+    "map": "Fast Ship Cabins SW SSW NW",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1202",
+    "name": "Beauty Cassie",
+    "map": "Fast Ship Cabins SW SSW NW",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "e1171",
+    "name": "Guitarist Clyde",
+    "map": "Fast Ship Cabins SW SSW NW",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:GOLDENROD_UNDERGROUND_SWITCH_ROOM_ENTRANCES:battle:RIVAL1",
+    "name": "Rival",
+    "map": "Goldenrod Underground Switch Room Entrances",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:INDIGO_PLATEAU_POKECENTER_1F:battle:RIVAL2",
+    "name": "Rival",
+    "map": "Indigo Plateau Pok\u00e9mon Center 1F",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:SILVER_CAVE_ROOM_3:battle:RED",
+    "name": "PkMn Trainer Red",
+    "map": "Silver Cave Room 3",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   },
+   {
+    "key": "x:TRAINER_HOUSE_B1F:battle:CAL",
+    "name": "PkMn Trainer Cal",
+    "map": "Trainer House B1F",
+    "reason": "one battle every day",
+    "after_import": "no"
+   },
+   {
+    "key": "x:VICTORY_ROAD:battle:RIVAL1",
+    "name": "Rival",
+    "map": "Victory Road",
+    "reason": "trainer without a dependable flag; counts before an import",
+    "after_import": "only when ticked"
+   }
+  ]
+ }
+}

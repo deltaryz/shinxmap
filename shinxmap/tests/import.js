@@ -1,0 +1,50 @@
+// Importing a save in the browser, with made-up saves: import.js webkit|chromium phone|desktop gen1|gen2
+const L = require('./lib.js'), {ok} = L, F = require('./save_fixtures.js'), fs = require('fs'), path = require('path'), [eng = 'chromium', dev = 'phone', gen = 'gen1'] = process.argv.slice(2), G1 = gen === 'gen1';
+const T = JSON.parse(fs.readFileSync(path.join(__dirname, '../site/shared/saves.json'))), V = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crystal: 'c'}, N = {red: 'Red', blue: 'Blue', yellow: 'Yellow', gold: 'Gold', silver: 'Silver', crystal: 'Crystal'};
+const [A, B, C] = G1 ? ['red', 'blue', 'yellow'] : ['gold', 'silver', 'crystal'], X = G1 ? 'crystal' : 'yellow';
+(async () => {
+  const s = await L.start(eng, dev === 'phone', 2, gen + '/index.html'), p = s.page; await p.emulateMedia({reducedMotion: 'reduce'});
+  const tap = async q => { const l = p.locator(q).first(); await l.scrollIntoViewIfNeeded(); dev === 'phone' ? await l.tap() : await l.click(); await p.waitForTimeout(120); };
+  const options = async () => { if (!await p.locator('#optBody').isVisible()) { await tap('#menuBtn'); await tap('#optBtn'); } }, text = q => p.locator(q).first().innerText().then(t => t.replace(/\s+/g, ' ').trim());
+  const all = () => p.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]))), saved = g => p.evaluate(g => (JSON.parse(localStorage.getItem('shinxmap.v1.save.' + g)) || {k: []}).k, g);
+  const give = async (d, name) => { await p.locator('#iFile').setInputFiles({name, mimeType: 'application/octet-stream', buffer: Buffer.from(d)}); await p.waitForFunction(() => !document.querySelector('#imp').hidden && !/Reading/.test(document.querySelector('#imp').textContent)); await p.waitForTimeout(80); };
+  const want = (m, g, more = []) => [...new Set([...F.expect(m, T[V[g]]), 'sav', ...more])].sort().join(), have = async g => (await saved(g)).sort().join(), shut = async () => { await tap('#imp [data-do=no]'); };
+  await options(); await tap('#oTrack'); ok(await p.locator('#iFile').count() === 1 && await p.locator('#iFile').getAttribute('accept') === null, 'file picker without a filter');
+  ok(!s.sent.some(q => /sav\.js|fzstd/.test(q[0])), 'the reader is not loaded before it is needed');
+  // a few ticks of our own
+  const mine = await p.evaluate(() => { const n = kanto.info[kanto.game.key].n; return [n.i[0], n.t[0], 'seen1', 'own1']; }); await p.evaluate(([g, k]) => { localStorage.setItem('shinxmap.v1.save.' + g, JSON.stringify({k})); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.save.' + g})); }, [A, mine]);
+  // nothing bad changes anything
+  const before = await all(), good = F.make(A);
+  const badBoth = good.d.slice(); for (const q of [0x2600, 0x2650, 0x2700, 0x0C70, 0x1300]) badBoth[q] ^= 5;
+  for (const [n, d] of [['cut.sav', good.d.slice(0, 0x2A00)], ['damaged.sav', badBoth], ['other.sav', F.noise(0x8000)], ['empty.sav', new Uint8Array(0)], ['cut.zip', F.zip([['a.sav', good.d]]).slice(0, 600)], ['backup.json', F.asc('{"app":"shinxmap","v":1}')]]) { await give(d, n); const t = await text('#imp'); ok(!await p.locator('#imp [data-do=merge], #imp [data-do=replace]').count() && await all() === before, `${n}: refused, nothing changed`, t); await shut(); }
+  // ambiguous: must choose
+  await give(good.d, 'a.weird'); ok(await p.locator('#imp .acts button:enabled').count() === 1, `${N[A]} or ${N[B]} has to be chosen`, await text('#imp')); await p.screenshot({path: path.join(L.SHOTS, `import_ask_${gen}_${dev}.png`)});
+  await tap(`#imp input[value=${A}]`); ok(await text('#impTitle') === N[A] && await p.locator('#imp [data-do=merge]').isEnabled() && await all() === before, 'chosen, still nothing changed'); await shut(); ok(await all() === before, 'cancel changes nothing');
+  // merge
+  await give(good.d, `Pokemon ${N[A]}.srm`); const t = await text('#imp'); ok(/TESTER/.test(t) && new RegExp(good.time[0] + ':17').test(t) && /Items\/TMs/.test(t), 'summary', t); await p.screenshot({path: path.join(L.SHOTS, `import_sum_${gen}_${dev}.png`)});
+  await tap('#imp [data-do=merge]'); await p.waitForTimeout(200); ok(await have(A) === want(good, A, mine), 'merge keeps your own ticks', (await saved(A)).length); ok(await text('#impTitle') === `${N[A]} imported`, 'said so');
+  await tap('#imp [data-do=undo]'); ok(await have(A) === [...mine].sort().join() && await text('#bSaid') === 'Import undone.' && !await p.locator('#iUndo').count(), 'undo brings the old progress back, once');
+  // replace, a reload, then undo from the options
+  await give(good.d, `Pokemon ${N[A]}.srm`); await tap('#imp [data-do=replace]'); await shut(); ok(await have(A) === want(good, A), 'replace');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(250); await tap('#menuBtn'); const q1 = await text('#quick'), max = G1 ? 151 : 251; ok(new RegExp(`${good.seen.length}/${max} Seen ${good.own.length}/${max} Caught`).test(q1), 'the numbers in the menu follow at once', q1); await p.screenshot({path: path.join(L.SHOTS, `import_menu_${gen}_${dev}.png`)});
+  await p.goto('about:blank'); await p.goto(s.url); await p.waitForFunction(() => window.kanto && kanto.game && kanto.info); await p.waitForTimeout(200); await tap('#menuBtn'); ok(await text('#quick') === q1, 'and survive a reload');
+  // where the save was made
+  const spot = await p.evaluate(() => { const q = kanto.savedSpot(); return q && [q[0].n, q[1], q[2]]; }); ok(spot && spot[1] === 5 && spot[2] === 9 && (G1 ? spot[0] === 'Route 1' : !!spot[0]), 'saved position', spot);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(250); await p.evaluate(() => kanto.open(kanto.savedSpot()[0].id)); await p.evaluate(() => { const q = kanto.savedSpot(); kanto.region.center(q[0].rx + 88, q[0].ry + 152, 1); kanto.local.center(q[1] * 16 + 8, q[2] * 16 + 8, 2); }); await p.waitForTimeout(400); await p.screenshot({path: path.join(L.SHOTS, `import_spot_${gen}_${dev}.png`)}); await p.evaluate(() => document.querySelector('#close').click()); await p.waitForTimeout(300);
+  // backup and restore keep the mode; reset ends it
+  await options(); const [d] = await Promise.all([p.waitForEvent('download'), tap('#bSave')]), file = fs.readFileSync(await d.path(), 'utf8'); await tap('#wipe summary'); await p.locator('#wText').fill(N[A]); await tap('#wGo');
+  ok(!(await saved(A)).length && !new RegExp(`/${max}$`).test(String((await p.evaluate(() => kanto.four()))[2].join('/'))) && !await p.evaluate(() => kanto.savedSpot()), 'reset goes back to the first mode'); await tap('#bLoad'); await p.locator('#bText').fill(file); await tap('#bGo'); ok(await have(A) === want(good, A) && (await p.evaluate(() => kanto.four()))[2][1] === max, 'backup and restore keep the mode');
+  // other view of this page, a savestate, a zip with several, the other generation
+  const c = F.make(C); await give(F.rzip(F.rastate(F.mgba(c))), 'x.state'); ok(new RegExp('From a savestate').test(await text('#imp')) && !await p.locator('#imp [name=impGame]').count(), 'savestate: no question, the game is known'); await tap('#imp [data-do=replace]'); await p.waitForFunction(v => kanto.game.key === v, V[C]); await p.waitForTimeout(200); ok(await have(C) === want(c, C) && await have(A) === want(good, A), `${N[C]}: the page switches over, the other save is untouched`); await shut();
+  const l = [F.make(B, {name: 'SECOND'}), F.make(X)]; await give(F.zip([[`${N[B]}.sav`, l[0].d], ['x.sav', l[1].d]]), 'saves.zip'); ok(await p.locator('#imp [data-save]').count() === 2, 'several saves: a list', await text('#imp')); await p.screenshot({path: path.join(L.SHOTS, `import_list_${gen}_${dev}.png`)}); await tap('#imp [data-save="1"]');
+  const o = await text('#imp'); ok(o.includes(`Goes to the Gen ${G1 ? 2 : 1} map.`) && !await p.locator('#imp a').count(), 'other generation: says where it goes, no link', o); await tap('#imp [data-do=replace]'); await shut(); ok(await have(X) === want(l[1], X) && await p.evaluate(() => kanto.game.key) === V[C], 'other generation: saved, this page stays');
+  if (!G1) {
+    const k = F.make('crystal'), dmg = k.d.slice(); dmg[0x2700] ^= 1; await give(dmg, 'a.sav'); ok(/main copy is damaged/.test(await text('#imp')), 'backup copy is announced'); await tap('#imp [data-do=replace]'); await shut(); ok(await have('crystal') === want(k, 'crystal'), 'backup copy is used');
+    ok(await p.evaluate(() => kanto.opts.id.c) === 12345, 'Trainer ID for headbutt trees'); await tap('#optClose'); await p.waitForTimeout(300); await tap('#roamBtn'); await p.evaluate(() => { const r = kanto.region; r.center(r.W * .3, r.H * .45, r.w / (190 * 32)); }); await p.waitForTimeout(300); await p.screenshot({path: path.join(L.SHOTS, `import_roam_${dev}.png`)});
+  } else { await tap('#optClose'); }
+  // drop a file on the map
+  await p.waitForTimeout(300); const y = F.make(A); await p.evaluate(b => { const t = new DataTransfer(); t.items.add(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], 'dropped.bin')); const e = k => new DragEvent(k, {dataTransfer: t, bubbles: true, cancelable: true}); document.body.dispatchEvent(e('dragover')); window.dragging = document.body.classList.contains('drag'); document.body.dispatchEvent(e('drop')); }, Buffer.from(y.d).toString('base64'));
+  await p.waitForFunction(() => document.querySelector('#imp input[name=impGame]')); ok(await p.evaluate(() => window.dragging && !document.body.classList.contains('drag')), 'drag and drop anywhere'); await p.keyboard.press('Escape'); await p.waitForTimeout(150); ok(!await p.locator('#imp').isVisible() && await have(A) === want(good, A), 'Escape closes it, nothing changed');
+  ok(await p.evaluate(() => !document.querySelector('#region').inert && !document.querySelector('#bar').inert && !document.querySelector('#menu').inert), 'the page is usable again');
+  ok(!s.errors.length && !s.external.length, 'no console errors, no external requests', [...s.errors, ...s.external]); await s.end(); L.done();
+})().catch(e => { console.log('FAIL', e); process.exit(1); });
