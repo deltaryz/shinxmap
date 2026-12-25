@@ -1,3 +1,4 @@
+# Not the source of the site's sprite any more: since 2.4.42 mascot.png (44x44) is drawn by delta, and mascot-4x.png is it four times larger. Running this must not overwrite either.
 from PIL import Image,ImageDraw
 Y=(255,214,84,255);S=(214,164,44,255);O=(255,132,34,255);K=(78,70,100,255);KS=(56,49,74,255);W=(255,255,255,255);P=(70,28,20,255);N=(232,72,96,255);L=(38,20,30,255);T=(0,0,0,0);H=(255,236,150,255)
 def outline(im,c=L):
