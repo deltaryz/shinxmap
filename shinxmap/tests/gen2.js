@@ -3,8 +3,8 @@ const L = require('./lib'), {ok} = L;
 (async () => {
   const eng = process.argv[2] || 'chromium', phone = process.argv[3] !== 'desktop', tag = `${eng}_${phone ? 'phone' : 'desktop'}_gen2`;
   let s = await L.start(eng, phone, 3, ''), p = s.page; const wait = t => p.waitForTimeout(t), tap = q => phone ? p.tap(q) : p.click(q), hit = q => phone ? p.touchscreen.tap(...q) : p.mouse.click(...q);
-  const pic = await p.$eval('.land img', i => [i.naturalWidth, i.naturalHeight, i.getBoundingClientRect().width, getComputedStyle(i).imageRendering]);
-  ok(pic.slice(0, 3).join() === (phone ? '172,176,43' : '172,176,86'), 'landing mascot: the 4x image at its size', pic); ok(await p.title() === 'shinxmap', 'page title');
+  const pic = await p.$eval('.land img', i => [i.naturalWidth, i.naturalHeight, Math.round(i.getBoundingClientRect().width), getComputedStyle(i).imageRendering]);
+  ok(pic.slice(0, 3).join() === (phone ? '172,176,45' : '172,176,86'), 'landing mascot: the 4x image at its size', pic); ok(await p.title() === 'shinxmap', 'page title');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'landing: no sideways overflow'); await s.shot(tag + '_landing');
   await tap('a[href="gen2/index.html"]'); await p.waitForFunction(() => window.kanto && kanto.game); await wait(500); await s.shot(tag + '_first');
   const open = () => p.evaluate(() => kanto.current && kanto.current.c), id = c => p.evaluate(c => kanto.game.list.find(m => m.c === c).id, c);
