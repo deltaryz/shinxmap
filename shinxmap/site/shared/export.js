@@ -113,7 +113,8 @@ async function exportCanvas(m, area) {
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, p.bar);
   for (let i = 0; i < n; i++) for (const [r, l, mid, e] of [[0, 128, 129, 130], [4, 132, 129, 133]]) put(i ? i === n - 1 ? e : mid : l, pad + i * t, r * t);
   for (let r = 1; r < 4; r++) { put(131, pad, r * t); put(131, pad + (n - 1) * t, r * t); }
-  const name = [...m.n.toUpperCase()], tx = Math.round((W - name.length * t) / 2); name.forEach((q, i) => { if (CODES(q) !== undefined) put(CODES(q), tx + i * t, t * 2); });
+  const name = [...m.n.toUpperCase()], l = 8 * clamp(Math.floor((n - 4) * t / name.length / 8), 1, unit), tx = Math.round((W - name.length * l) / 2), ty = Math.round((p.bar - l) / 2);      // a long name in smaller letters
+  name.forEach((q, i) => { const c = CODES(q); if (c !== undefined) ctx.drawImage(img, c % 16 * 8, (c >> 4) * 8, 8, 8, tx + i * l, ty, l, l); });
   // the map, with the page's own marks as they look with the tracker off
   const mx = (W - m.pw * s) >> 1; for (let cy = 0; cy * CHUNK < m.ph; cy++) for (let cx = 0; cx * CHUNK < m.pw; cx++) { const q = chunk(m, 0, cx, cy); ctx.drawImage(q, mx + cx * CHUNK * s, p.bar + cy * CHUNK * s, q.width * s, q.height * s); }
   const d = clamp(s / 2, 1, 2), v = Object.assign(Object.create(View.prototype), {maps: [m], marks: m.m.filter(k => k.c.length), x: 0, y: 0, s: s / d, d, w: m.pw * s / d, h: m.ph * s / d, o: {}, hover: null, press: null, glow: []}), was = opts;

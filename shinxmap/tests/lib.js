@@ -26,7 +26,7 @@ exports.start = async (engine = 'webkit', phone = true, dpr = 3, at = 'gen1/inde
   page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/willReadFrequently/.test(m.text()))  // that one is caused by the test reading pixels
       errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e)));
-  page.on('request', q => { if (!q.url().startsWith(base) && !q.url().startsWith('data:')) external.push(q.url()); });
+  page.on('request', q => { if (!q.url().startsWith(base) && !/^(data|blob):/.test(q.url())) external.push(q.url()); });
   await page.goto(url); if (at.startsWith('gen')) await page.waitForFunction(() => window.kanto && kanto.game);
   await page.waitForTimeout(300);
   return {page, br, srv, errors, external, sent, url, shot: n => page.screenshot({path: path.join(SHOTS, n + '.png')}),
