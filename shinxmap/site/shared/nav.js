@@ -133,7 +133,7 @@ const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); r
 function show(id, arrive, saved, spot) {
   const m = G.maps[id], first = !cur;
   cur = m; document.body.classList.add('open'); $('sheet').hidden = $('scrim').hidden = $('sheet').inert = false; $('region').inert = true; $('tip').hidden = true;
-  $('title').textContent = m.n;
+  $('title').textContent = m.n; $('png').classList.remove('failed');
   const e = entrance(m); $('where').textContent = whereIs(id, e); $('find').hidden = !e && !outside(m);
   backLabel();
   local.stop(); local.pts.clear(); local.hover = local.press = local.pulse = null;

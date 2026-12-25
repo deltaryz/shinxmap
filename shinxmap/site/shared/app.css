@@ -95,7 +95,8 @@ body.open #roam{display:none}
 #names{flex:1;min-width:0}
 #title{font-size:19px;line-height:1.15;text-wrap:balance}
 #where{color:var(--muted);font-size:13px;line-height:1.3}
-#find{flex:none;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);font-size:13px;font-weight:600;color:var(--yellow);background-color:var(--bg)}
+#find,#png{flex:none;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);font-size:13px;font-weight:600;color:var(--yellow);background-color:var(--bg)}
+#png svg{display:none}
 #body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #pane{position:relative;background-color:var(--bg);border-bottom:1px solid var(--line)}
 #mapCanvas{width:100%;cursor:grab}
@@ -125,8 +126,6 @@ body.open #roam{display:none}
 .key i{width:12px;height:12px;border-radius:3px;border:2px solid}
 
 .key{align-items:center}
-#png{position:relative;min-height:30px;margin-left:auto;padding:3px 9px;border-radius:var(--r);color:var(--yellow);font-weight:600}
-#png::after{content:'';position:absolute;inset:-8px -5px}      /* 44 px to tap */
 #png[aria-busy=true]{opacity:.5;cursor:progress}
 #png.failed{color:var(--warn);text-decoration:line-through}
 /* the exported image on a phone without a share sheet: pressing and holding it has to work, unlike everywhere else */
@@ -441,6 +440,10 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
   #find:hover,#png:hover,.ways button:hover,#chooserList button:hover,.toc button:hover,#optBtn:hover,#prog button:hover,#optBody .row button:hover:enabled,.acts button:hover:enabled,.saves button:hover{border-color:var(--yellow)}
   .tr header:has(button:hover) b{text-decoration:underline;text-underline-offset:3px}
 }
+
+/* no room for two labels beside the name of a map */
+@media (max-width:559px){#png{width:44px;padding:0;display:grid;place-items:center} #png span{display:none} #png svg{display:block;width:20px;height:20px}}
+@media (max-width:439px){#find{width:68px;padding:0 6px;line-height:1.2}}
 
 /* ---- larger windows: an open map is a window over the region ---- */
 @media (min-width:800px) and (min-height:560px){

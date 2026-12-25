@@ -39,7 +39,7 @@ const SAMPLES = G1 ? ['Route 25', 'Route 23', 'Route 20', 'Safari Zone East', 'C
   sizes.sort((a, b) => a[0] - b[0]); console.log('smallest', JSON.stringify(sizes[0]), 'largest', JSON.stringify(sizes[sizes.length - 1]), 'tallest', JSON.stringify(sizes.reduce((a, b) => b[5] > a[5] ? b : a)));
   // the button
   const game = G1 ? 'yellow' : 'crystal', open = n => p.evaluate(n => { const m = kanto.game.list.find(m => m.n === n); kanto.open(m.id); return m.n; }, n);
-  await open(SAMPLES[0]); const said = await p.evaluate(() => { const b = document.querySelector('#png'), r = b.getBoundingClientRect(); return [b.textContent, r.width > 60 && r.left >= 0 && r.right <= innerWidth]; }); ok(said[0] === 'Export PNG' && said[1], 'one small button', said);
+  await open(SAMPLES[0]); const said = await p.evaluate(() => { const b = document.querySelector('#png'), r = b.getBoundingClientRect(); return [b.textContent, (innerWidth < 560 ? r.width === 44 : r.width > 60) && r.height === 44 && b.parentNode.id === 'head' && b.nextElementSibling.id === 'find' && r.left >= 0 && r.right <= innerWidth]; }); ok(said[0] === 'Export PNG' && said[1], 'one small button', said);
   const want = `shinxmap-${game}-${G1 ? 'route-25' : 'route-32'}.png`;
   if (dev === 'phone') {
     await p.evaluate(() => { window.shared = []; navigator.canShare = q => !!(q.files && q.files.length); navigator.share = async q => { shared.push([q.files[0].name, q.files[0].type, q.files[0].size, Object.keys(q).join()]); }; });

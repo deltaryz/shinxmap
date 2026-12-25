@@ -136,7 +136,7 @@ async function exportFile(m) {
   throw new Error('no image');
 }
 async function exportMap(b) {
-  if (b.getAttribute('aria-busy') === 'true') return; b.setAttribute('aria-busy', true);
+  if (b.getAttribute('aria-busy') === 'true') return; b.setAttribute('aria-busy', true); b.classList.remove('failed');
   try {
     const {blob, name} = await exportFile(cur), file = new File([blob], name, {type: 'image/png'}), touch = matchMedia('(pointer:coarse)').matches;
     if (touch && navigator.canShare && navigator.canShare({files: [file]})) try { await navigator.share({files: [file]}); return; } catch (e) { if (e.name === 'AbortError') return; }

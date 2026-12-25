@@ -12,17 +12,18 @@ desktop.js chromium | exit 0 | 4s | pass 9 | fail 0
 entrance.js chromium phone gen1 | exit 0 | 12s | pass 16 | fail 0
 entrance.js webkit phone gen1 | exit 0 | 20s | pass 16 | fail 0
 entrance.js webkit phone gen2 | exit 0 | 33s | pass 17 | fail 0
+export.js chromium desktop gen1 quick | exit 0 | 16s | pass 9 | fail 0
 export.js chromium phone gen1 quick | exit 0 | 9s | pass 13 | fail 0
 export.js chromium phone gen2 quick | exit 0 | 14s | pass 13 | fail 0
-export.js webkit phone gen1 quick | exit 0 | 49s | pass 13 | fail 0
-export.js webkit phone gen2 quick | exit 0 | 67s | pass 13 | fail 0
+export.js webkit phone gen1 quick | exit 0 | 58s | pass 13 | fail 0
+export.js webkit phone gen2 quick | exit 0 | 70s | pass 13 | fail 0
 first.js webkit | exit 0 | 6s | pass 4 | fail 0
 fit.js webkit | exit 0 | 10s | pass 9 | fail 0
 front.js webkit phone | exit 0 | 9s | pass 12 | fail 0
 gen2.js webkit phone crystal a | exit 0 | 58s | pass 11 | fail 0
 gen2.js webkit phone crystal b | exit 0 | 45s | pass 20 | fail 0
 gen2.js webkit phone gold a | exit 0 | 61s | pass 11 | fail 0
-gen2.js webkit phone gold b | exit 0 | 45s | pass 20 | fail 0
+gen2.js webkit phone gold b | exit 0 | 35s | pass 20 | fail 0
 headbutt.js webkit phone | exit 0 | 14s | pass 17 | fail 0
 history.js webkit phone | exit 0 | 120s | pass 58 | fail 0
 import.js webkit phone gen1 | exit 0 | 31s | pass 30 | fail 0

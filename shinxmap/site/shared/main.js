@@ -61,7 +61,6 @@ function showEntry(id) {
 $('info').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.to) { const h = $('info').querySelector(`section[data-s="${b.dataset.to}"] h3`); jump(offsetIn(h) - 12); h.focus({preventScroll: true}); return; }
-  if (b.id === 'png') { exportMap(b); return; }
   if (b.id === 'reveal') { reveal = !reveal; redraw(); local.dirty(); $('reveal').focus({preventScroll: true}); return; }
   if (b.dataset.way) { const [i, j] = b.dataset.way.split(','), d = cur.m[i].d[j]; openMap(d[0], d, false, null, [cur.id, cur.m[i]]); }
   if (b.dataset.go) { const to = b.dataset.go.split(',').map(Number); openMap(to[0], to, false); }      // stands on another map
@@ -150,7 +149,7 @@ $('ver').addEventListener('click', e => { const b = e.target.closest('button'); 
 $('pal').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) setScheme(b.dataset.v); });
 for (const [id, v] of [['regionZoom', region], ['mapZoom', local]])
   $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { v.button(b.dataset.z); } });
-$('back').onclick = goBack; $('close').onclick = closeSheet; $('scrim').onclick = () => { if (!$('sheet').inert) closeSheet(); }; $('find').onclick = findOnRegion;
+$('back').onclick = goBack; $('close').onclick = closeSheet; $('scrim').onclick = () => { if (!$('sheet').inert) closeSheet(); }; $('find').onclick = findOnRegion; $('png').onclick = () => { if (cur) exportMap($('png')); };
 $('chooserCancel').onclick = closeChooser; $('chooser').onclick = e => { if (e.target === $('chooser')) closeChooser(); };
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!$('shot').hidden) closeShot(); else if (!$('imp').hidden) closeImport(); else if (!$('menu').hidden) closeMenu(); else if (level === 3) closePane(); else if (!$('chooser').hidden) closeChooser(); else closeSheet(); return; }
