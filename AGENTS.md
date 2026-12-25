@@ -33,7 +33,7 @@ Read `shinxmap/README.md` for the files and commands, `shinxmap/notes/details.md
 - Boxes, rows and tables line up with the edge of the heading above them.
 - One game at a time: the map only shows what is in the selected version (Red, Blue, Yellow, Gold, Silver, Crystal; from phase 5 on). What a version lacks is listed only in the completion pane, and merging games happens only there.
 - The count beside a map name is everything on it: items, hidden items, gifts, trainers, every species. Rematches, shop goods and daily things do not count.
-- Without a save, totals only cover what can be ticked on the site. With an imported save they cover everything.
+- Totals cover what can be ticked on the maps. With Full Completion Mode (switch in the completion pane, turned on by a save import) they cover everything.
 - Section order: Pokemon categories, Roaming last of them, items, hidden items, trainers, the rest, exits.
 - Map zoom rests only on whole steps in real screen pixels: 1/16, 1/8, 1/4, 1/2, 1, 2, 3 ... In between is allowed only during a gesture or animation, and after the Fit button, which is exact on purpose (delta, 2.4.1) until the next zoom. No other scaling tricks on the maps.
 - Everything that floats over the map uses the `--drop` shadow. Dark pink-purple palette, no DejaVu or Liberation fonts.

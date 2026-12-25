@@ -3,7 +3,7 @@ const {start, ok, done} = require('./lib');
 (async () => {
   const eng = process.argv[2] || 'chromium', phone = process.argv[3] !== 'desktop', s = await start(eng, phone), p = s.page, wait = t => p.waitForTimeout(t), tap = q => phone ? p.tap(q) : p.click(q);
   const tag = `${eng}_${phone ? 'phone' : 'desktop'}_menu`, rows = () => p.$$eval('#list button', b => b.map(x => x.firstChild.data)), open = () => p.evaluate(() => kanto.current && kanto.current.n);
-  ok(await p.evaluate(() => { const r = [...document.querySelectorAll('#bar>*')].map(e => e.getBoundingClientRect()); return r.every((q, i) => q.left >= 0 && q.right <= innerWidth && (!i || q.left >= r[i - 1].right)); }), 'top bar fits without overlap');
+  ok(await p.evaluate(() => { const r = [...document.querySelectorAll('#bar>:not([hidden])')].map(e => e.getBoundingClientRect()); return r.every((q, i) => q.left >= 0 && q.right <= innerWidth && (!i || q.left >= r[i - 1].right)); }), 'top bar fits without overlap');
   for (const v of ['red', 'yellow']) {
     await tap(`#ver [data-v=${v}]`); await p.waitForFunction(v => kanto.game.game === v, v); await wait(150);
     await tap('#menuBtn'); await wait(150); const r = await rows(), want = await p.evaluate(() => Object.values(kanto.game.maps).map(m => m.n));

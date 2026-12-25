@@ -1,10 +1,10 @@
 /* shinxmap, 10 of 11: the completion pane (#comp), a list of everything in the game on screen, by category.
    Ticks go to the game on screen and to no other. Merged games are only read: they change the numbers, the Pokemon filter and the letters behind a name.
-   A category is written when it is opened. `mark0` is what was done at that moment, for the filter: a row does not vanish under the finger. */
+   A category is written when it is opened, see parts(). `mark0` is what was done at that moment, for the filter: a row does not vanish under the finger. */
 'use strict';
 const unfolded = new Set(); let rows = [], sets = {}, mark0 = {}, paneTop = 0;
 const compBtn = () => { $('compBtn').hidden = !opts.on; };
-const sliding = () => !$('comp').hidden && $('comp').getAnimations({subtree: true}).some(a => a.playState === 'running');
+const sliding = () => todo.length > 0 || !$('comp').hidden && $('comp').getAnimations({subtree: true}).some(a => a.playState === 'running');
 const merged = () => GAMES.filter(g => g === G.game || opts.merge.includes(g));
 const nameList = l => l.map(g => SAVES[g]).join(', ');
 const filterNow = () => opts.f || (opts.hide ? 'miss' : 'all');
@@ -12,10 +12,10 @@ const filterNow = () => opts.f || (opts.hide ? 'miss' : 'all');
 /* ---------- opening and closing; the browser history entry has menu: 3 (nav.js) ---------- */
 function showPane() {
   level = 3; $('comp').hidden = false; $('tip').hidden = true; $('region').inert = $('sheet').inert = $('bar').inert = true; region.stop(); local.stop();
-  snapshot0(); renderPane(); $('compBody').scrollTop = paneTop; if (byKey) $('compClose').focus();
+  snapshot0(); renderPane(paneTop); if (byKey) $('compClose').focus();
 }
 function hidePane() {
-  paneTop = $('compBody').scrollTop; level = 0; $('comp').hidden = true; $('compBody').textContent = ''; $('sheet').inert = $('bar').inert = false; $('region').inert = !!cur;
+  paneTop = $('compBody').scrollTop; level = 0; todo = []; $('comp').hidden = true; $('compBody').textContent = ''; $('sheet').inert = $('bar').inert = false; $('region').inert = !!cur;
   if (byKey) $('compBtn').focus({preventScroll: true});
 }
 function closePane() { hidePane(); const q = here(); if (q && q.menu) leave(1); }
@@ -87,7 +87,7 @@ const tallyOf = (l, dex) => [l.filter(goal => got({goal, dex}, sets)).length, l.
 function numbers() {
   const l = merged(), full = fullOn(); if (l.length === 1) return `<div class="quick">${fourHtml(four(G.game, sets[G.game]))}</div>`;
   const cell = ([a, b]) => `<td${a === b ? ' class="full"' : ''}>${a}/${b}</td>`, mons = [...new Set(l.flatMap(g => dexList(g, full)))], sum = k => [mons.filter(i => l.some(g => sets[g].has(k + i))).length, mons.length];
-  return `<table><thead><tr><td></td>${['Items/TMs', 'Trainers', 'Seen', 'Caught'].map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${l.map(g => `<tr><th scope="row">${SAVES[g]}</th>${four(g, sets[g], full).map(cell).join('')}</tr>`).join('')}<tr class="sum"><th scope="row">${l.map(g => SAVES[g]).join(' + ')}</th><td></td><td></td>${cell(sum('seen'))}${cell(sum('own'))}</tr></tbody></table>`;
+  return `<table><thead><tr><td></td>${['Items/TMs', 'Trainers', 'Seen', 'Caught'].map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${l.map(g => `<tr><th scope="row">${SAVES[g]}</th>${four(g, sets[g], full).map(cell).join('')}</tr>`).join('')}<tr class="sum"><th scope="row" colspan="3">${l.map(g => SAVES[g]).join(' + ')}</th>${cell(sum('seen'))}${cell(sum('own'))}</tr></tbody></table>`;
 }
 const letters = i => merged().filter(g => g !== G.game).map(g => { const s = sets[g], st = s.has('own' + i) ? 'caught' : s.has('seen' + i) ? 'seen' : ''; return st ? `<b class="${st}" role="img" aria-label="${SAVES[g]}: ${st}">${SAVES[g][0]}</b>` : ''; }).join('');
 function rowHtml(r) {
@@ -95,20 +95,32 @@ function rowHtml(r) {
   const boxes = r.dex ? tick('seen' + r.dex, 'Seen ' + name, 'Seen') + tick('own' + r.dex, 'Caught ' + name, 'Caught') : tick(r.k, name);
   return `<li data-r="${i}"${r.goal && got(r, sets) ? ' class="done"' : ''}>${r.dex ? '' : boxes}${r.at.length ? `<button type="button"${r.at.length > 1 ? ' aria-expanded="false"' : ''}>${text}</button>` : `<p>${text}</p>`}${r.dex ? `<em>${letters(r.dex)}</em>${boxes}` : ''}</li>`;
 }
-function listHtml(c) {
-  const f = filterNow(), show = r => f === 'all' || (!!r.goal && got(r, mark0)) === (f === 'have');
-  return c.groups().map(([head, l, m]) => [head, l.filter(show), m, l]).filter(q => q[1].length).map(([head, l, m]) => `${head ? m ? `<h4><button type="button" data-map="${m.id}">${esc(head)}</button></h4>` : `<h4>${head}</h4>` : ''}<ul>${l.map(rowHtml).join('')}</ul>`).join('');
+/* A list is written in parts of some 40 rows: the first at once, more than a screen of it, the others one by one, so that nothing waits for 400 rows */
+const PART = 40; let todo = [], pumping = 0;                // [[where, () => HTML]]
+function parts(c) {
+  const f = filterNow(), show = r => f === 'all' || (!!r.goal && got(r, mark0)) === (f === 'have'), out = [[]]; let n = 0;
+  for (const [head, l, m] of c.groups()) {
+    const left = l.filter(show); if (!left.length) continue;
+    for (let i = 0; i < left.length; i += PART) { if (n >= PART) { out.push([]); n = 0; } const q = left.slice(i, i + PART); n += q.length; out[out.length - 1].push([i ? '' : head, q, m]); }
+  }
+  return out.map(p => () => p.map(([head, l, m]) => `${head ? m ? `<h4><button type="button" data-map="${m.id}">${esc(head)}</button></h4>` : `<h4>${head}</h4>` : ''}<ul>${l.map(rowHtml).join('')}</ul>`).join(''));
+}
+function pump(more) {                                       // write one part, then as many as more() asks for
+  clearTimeout(pumping); if (!todo.length) return;
+  do { const [d, html] = todo.shift(); d.insertAdjacentHTML('beforeend', html()); } while (todo.length && more && more());
+  if (todo.length) pumping = setTimeout(pump, 0);
 }
 const badge = c => { const [a, b] = tallyOf(c.count, c.name === 'Pok\u00e9mon'); return `<em${a === b ? ' class="all"' : ''}>${a}/${b}</em>`; };
-function renderPane() {
-  if (level !== 3 || !G) return; const top = $('compBody').scrollTop, g = G.game;
-  if (!info) { $('compBody').innerHTML = '<p class="note" role="status">Loading</p>'; loadInfo().then(renderPane, () => { if (level === 3) $('compBody').innerHTML = '<p class="warn" role="alert">The list did not load.</p><div class="row"><button type="button" id="cAgain">Try again</button></div>'; }); return; }
+function renderPane(at) {
+  if (level !== 3 || !G) return; const top = at >= 0 ? at : $('compBody').scrollTop, g = G.game;
+  if (!info) { $('compBody').innerHTML = '<p class="note" role="status">Loading</p>'; loadInfo().then(() => renderPane(paneTop), () => { if (level === 3) $('compBody').innerHTML = '<p class="warn" role="alert">The list did not load.</p><div class="row"><button type="button" id="cAgain">Try again</button></div>'; }); return; }
   if (!sets[g] || merged().some(q => !sets[q])) snapshot0(); else reread(); rows = [];
   $('compBody').innerHTML = `${broken ? `<p class="warn">${NOSAVE}</p>` : ''}<div class="line"><span id="cTo">Ticks go to</span><div class="seg" role="group" aria-labelledby="cTo" id="cVer">${GAMES.map(q => `<button type="button" data-v="${q}" aria-pressed="${q === g}">${SAVES[q]}</button>`).join('')}</div></div>
 <div class="line" role="group" aria-label="Merge"><span>Merge</span>${GAMES.map(q => `<label class="ck"><input type="checkbox" data-merge="${q}"${merged().includes(q) ? ' checked' : ''}${q === g ? ' disabled' : ''}><span>${SAVES[q]}</span></label>`).join('')}</div>
 <div id="cNum">${numbers()}</div>${sw('cFull', fullOn(), 'Full Completion Mode')}${radios(' show', 'Show', 'name="cShow"', [['all', 'All'], ['miss', 'Missing'], ['have', 'Have']].map(([v, text]) => ({v, text, on: v === filterNow()})))}
-${CATS().map(id => { const c = category(id), on = unfolded.has(id); return `<section data-c="${id}"><h3><button type="button" aria-expanded="${on}"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span>${c.name}</span>${badge(c)}</button></h3><div>${on ? listHtml(c) : ''}</div></section>`; }).join('')}`;
-  $('compBody').scrollTop = top;
+${CATS().map(id => { const c = category(id), on = unfolded.has(id); return `<section data-c="${id}"><h3><button type="button" aria-expanded="${on}"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span>${c.name}</span>${badge(c)}</button></h3><div></div></section>`; }).join('')}`;
+  todo = CATS().filter(id => unfolded.has(id)).flatMap(id => { const d = $('compBody').querySelector(`[data-c=${id}] > div`); return parts(category(id)).map(h => [d, h]); });
+  pump(() => $('compBody').scrollHeight < top + 2 * $('compBody').clientHeight); $('compBody').scrollTop = top;
 }
 function syncPane() {                                       // after a tick here or in another tab: same rows, new state
   if (!info || !$('cNum')) return; reread();
@@ -133,7 +145,8 @@ $('compBody').addEventListener('click', e => {
   const s = b.closest('section'), li = b.closest('li');
   if (!li) {                                                // a category
     const id = s.dataset.c, on = !unfolded.has(id); on ? unfolded.add(id) : unfolded.delete(id); b.setAttribute('aria-expanded', on);
-    s.lastElementChild.innerHTML = on ? listHtml(category(id)) : ''; if (!on) s.scrollIntoView({block: 'nearest'}); return;
+    const d = s.lastElementChild; todo = todo.filter(q => q[0] !== d); d.textContent = '';
+    if (on) { todo.unshift(...parts(category(id)).map(h => [d, h])); pump(); } else s.scrollIntoView({block: 'nearest'}); return;
   }
   const at = rows[li.dataset.r].at; if (at.length === 1) return pickSpot(at[0]);
   const on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on);      // on several maps: choose one

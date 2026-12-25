@@ -27,7 +27,7 @@ From `gen1_more.py` and `gsc_more.py`, for each map. What each entry rests on: `
 
 ## Progress tracker
 All in the browser's localStorage. The switch is above the Options button, its settings at the bottom of the options, also while it is off. Off by default; off leaves no trace in the page and keeps the data.
-- `shinxmap.v1.options`: `{on, hide, hb, roam, spot, vig, hd, all, v:{time,rod,swarm,tree}, id:{gold,silver,crystal}}`. Trainer IDs saved before 2.4.0 sit under `gs` and `c` and are read when the game has none of its own.
+- `shinxmap.v1.options`: `{on, hide, hb, roam, spot, vig, hd, all, full, merge, f, v:{time,rod,swarm,tree}, id:{gold,silver,crystal}}`. Trainer IDs saved before 2.4.0 sit under `gs` and `c` and are read when the game has none of its own.
 - `shinxmap.v1.save.<red|blue|yellow|gold|silver|crystal>`: `{"k":[...]}`, the checked keys. Unreadable data is kept under `<name>.damaged`.
 - Keys are the game's own numbers, so a save file maps to them directly: Gen 1 `e` event flag, `o` toggle object, `h` hidden item, `c` hidden coin; Gen 2 `e` event flag, `t` fruit tree, `n` trade. `seen<number>` and `own<number>` are National Dex numbers. `x:<MAP>:<kind>:<WHAT>` is used where the game keeps no dependable flag; `build_report.json` lists these under `no_flag`. Never renumber or reuse a key. Added in 2.3.0: Gen 1 `n` trades; `r2:<key>` to `r5:<key>`, the rematch teams of the trainer with that key, in no total, and a row is done only with all of them. Added in 2.2.0: `sav` (a save file was imported), `s3` `s4` `s5` (the rods, Gen 1).
 - `shinxmap.v1.at.<game>`: `{p:[map,x,y], r:[[species, "group.map"]]}` from the imported save. `shinxmap.v1.undo`: what the last import replaced.
@@ -36,9 +36,21 @@ All in the browser's localStorage. The switch is above the Options button, its s
 - "Hide completed" freezes what was complete when a map opens, so nothing disappears under the finger.
 
 ## The four numbers
-On top of the list, only with the tracker on, for the tracked game. The lists are in `shared/saves.json` (`n`), the exclusions with reasons in `saves_report.json`.
-- Without a save: only what can be ticked on the site, so every total can be reached by hand. Items leave out key items, HMs, whatever is handed over in a scene, shops and things that come back. Trainers count once; rival teams by starter are one. Seen and Caught are the species with a checkbox in that game.
-- With an imported save (key `sav` present): Seen and Caught out of 151 or 251, items include key items, HMs and hand-outs the save can prove. Things without a dependable flag count only once ticked by hand. Reset returns to the first mode; backup and restore keep it.
+On top of the list and in the completion pane, only with the tracker on. The lists are in `shared/saves.json` (`n`) and `shared/comp.json` (`f`), the exclusions with reasons in `saves_report.json`.
+- Map-only (default): only what can be ticked on the site, so every total can be reached by hand. Items leave out key items, HMs, whatever is handed over in a scene, shops and things that come back. Trainers count once; rival teams by starter are one. Seen and Caught are the species with a checkbox in that game.
+- Full Completion Mode: Seen and Caught out of 151 or 251, items include key items, HMs and story items, trainers as before. The totals are fixed: what a save cannot prove (Gen 2: the S.S. Aqua trainers, most rival battles, Red) is counted and left to tick by hand. Until 2.4.26 those counted only once ticked, so the total moved.
+- `opts.full` is null until the switch is used. Null means: on as soon as any game has an imported save (key `sav`). So an import turns it on, resetting the last imported game turns it off, and undoing an import restores what it was. A choice by hand stays, until the next import turns the mode on again.
+
+## Completion pane (2.4.27)
+`site/shared/comp.js`, `#comp`, `level` 3, history state `menu: 3`. The button `#compBtn` exists only with the tracker on: in the bar on wide screens, above the stack button on phones (hidden there while a map is open).
+- Ticks go to the game on screen; the buttons in the pane are the version buttons. Merged games (`opts.merge`) are read from storage each time and never written.
+- Merged: Seen and Caught are the union, over the species of all chosen games. Trainers and items get one line of numbers per game and are not combined. A letter behind a species is another merged game that has seen (outline) or caught (filled) it; the checkboxes are the game on screen.
+- Categories: Pokemon, gifts/trades/overworld Pokemon (in no total of the menu), items, trainers; in full mode also key items, HMs, story items. Items/TMs in the menu is the sum of the four item categories.
+- "Not in Red" (full mode): species that game cannot have by catching, evolving, trading for evolution or breeding, with the games that can; and items and trainers standing on a map of another game of the page. Shop goods are not compared. Yellow has no Raichu: the starter refuses the stone and there is no wild Pikachu.
+- One flag can be two rows: the Executive in Radio Tower 5F and his Basement Key.
+- The filter goes by what was done when it was set, so a ticked row stays. With "Hide completed items" it starts on Missing.
+- No `content-visibility` on the rows: WebKit left them blank.
+- Known gaps in the map data, worked around in `comp_build.py`: `c.json` has none of Kurt's apricorn balls, `gs.json` has both wings in Pewter City and Radio Tower 5F for both games.
 
 ## Save import
 `shared/sav.js` reads bytes and returns a description; it knows no DOM and never writes. It and `fzstd.js` (fzstd 0.1.1, MIT) load when the first file is chosen. The file stays in the browser. Formats go by content, not by name. The name only preselects Red or Blue, Gold or Silver.

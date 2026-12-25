@@ -39,7 +39,7 @@ const L = require('./lib'), {ok} = L;
   }
   if (process.argv[5] === 'a') { ok(!s.errors.length && !s.external.length, 'no console errors or external requests'); await s.end(); return L.done(); }
   if (await p.isVisible('#close')) await tap('#close');
-  ok(await p.evaluate(() => { const r = [...document.querySelectorAll('#bar>*')].map(e => e.getBoundingClientRect()); return r.every((q, i) => q.left >= 0 && q.right <= innerWidth && (!i || q.left >= r[i - 1].right)); }), 'top bar fits without overlap');
+  ok(await p.evaluate(() => { const r = [...document.querySelectorAll('#bar>:not([hidden])')].map(e => e.getBoundingClientRect()); return r.every((q, i) => q.left >= 0 && q.right <= innerWidth && (!i || q.left >= r[i - 1].right)); }), 'top bar fits without overlap');
   await tap('#ver [data-v=crystal]'); await p.waitForFunction(() => kanto.game.game === 'crystal'); await wait(200);
   const pal = await p.evaluate(() => ['gray', 'green', 'sgb'].map(v => document.querySelector(`#pal [data-v=${v}]`)).every(b => b.disabled || b.getAttribute('aria-disabled') === 'true')); ok(pal, 'Crystal: gray, green and SGB are off');
   await go('ROUTE_35'); await tap('#ver [data-v=gold]'); await p.waitForFunction(() => kanto.game.game === 'gold'); await wait(200); ok(await open() === 'ROUTE_35', 'version switch keeps the open map');

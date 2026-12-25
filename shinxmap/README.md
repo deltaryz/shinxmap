@@ -19,7 +19,7 @@ Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crysta
 | `SHA256SUMS` | checksums of `site/` |
 | `tests/` | browser tests (Playwright) and data checks (Python) |
 
-The page script is ten plain files that share one global scope and load in this order:
+The page script is eleven plain files that share one global scope and load in this order:
 
 | File | Part |
 |---|---|
@@ -32,16 +32,18 @@ The page script is ten plain files that share one global scope and load in this 
 | `options.js` | options, backups, the four numbers |
 | `import.js` | the import dialog |
 | `export.js` | "Export PNG" on an open map |
+| `comp.js` | the completion pane |
 | `main.js` | ticking, buttons on top, resizing, start |
 
 `sav.js` and `fzstd.js` load with the first save file, `pass.js` hands a file from the front page to a game page.
 
 ## From the ROM to the page
-`build.py` (Gen 1) and `gsc_export.py` (Gen 2) write one JSON per pair of games: `rb`, `y`, `gs`, `c`. `only(file, game)` in `data.js` makes the data of one game from it, and nothing after that asks for a version. `save_build.py` writes `shared/saves.json`, the table between save bytes and checked keys.
+`build.py` (Gen 1) and `gsc_export.py` (Gen 2) write one JSON per pair of games: `rb`, `y`, `gs`, `c`. `only(file, game)` in `data.js` makes the data of one game from it, and nothing after that asks for a version. `save_build.py` writes `shared/saves.json`, the table between save bytes and checked keys. `comp_build.py` writes `shared/comp.json`: species per game, what each version lacks, HMs, key items and story items.
 
     python3 build.py --no-fonts     # data only
     python3 build.py                # also subsets the fonts (needs fonttools, brotli)
     python3 save_build.py           # after build.py
+    python3 comp_build.py           # after save_build.py
 
 ## What the browser stores
 `shinxmap.v1.options`, `shinxmap.v1.save.<game>`, `shinxmap.v1.at.<game>`, `shinxmap.v1.undo`, `kanto.ver`, `kanto.pal`, `gen2.ver`, `gen2.pal`. Never rename a storage key or renumber a checked key: people's progress and backups depend on them.

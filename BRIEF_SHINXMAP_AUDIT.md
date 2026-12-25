@@ -14,3 +14,7 @@ For every category also check the other direction: things in the ROM that the si
 Fix clear errors with evidence (ROM offset or source line). List judgement calls for delta instead of deciding. Report counts checked per game and category, every mismatch and what was done. No filler text on the page.
 
 Build only, Wendy publishes. The comparison code stays in tests/ so it can be run again.
+
+## Found in phase 6 (2.4.27), not fixed on the maps
+- Crystal, Kurt's House: none of the apricorn balls are listed. The script uses `verbosegiveitemvar`, which gsc_more.py/gsc_export.py do not read. Gold and Silver have them.
+- Gold and Silver share one entry list for the wings, so both games show both wings at both places. Gold: Rainbow Wing at Radio Tower 5F, Silver Wing in Pewter City. Silver: the other way round (`checkver` in both scripts). comp_build.py has the right split in OFF.
