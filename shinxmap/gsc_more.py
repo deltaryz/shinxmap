@@ -197,6 +197,6 @@ class More:
         for k in ('sh', 'td', 'pm', 'hl', 'mi'):
             if d[k]: o[k] = d[k]
         # what comes back: fruit trees, the weekly Lapras and Moon Stone, everything without a flag that is not named here
-        rp = [k for k in have if k[0] == 't' or k == 'x:UNION_CAVE_B2F:static:LAPRAS' or k == f"e{self.ev['EVENT_MOUNT_MOON_SQUARE_HIDDEN_MOON_STONE']}" or re.match(r'x:\w+:item:', k) and k not in ONCE]
+        rp = [k for k in have if k[0] == 't' or k in ('x:UNION_CAVE_B2F:static:LAPRAS', 'x:TRAINER_HOUSE_B1F:battle:CAL') or k == f"e{self.ev['EVENT_MOUNT_MOON_SQUARE_HIDDEN_MOON_STONE']}" or re.match(r'x:\w+:item:', k) and k not in ONCE]
         if rp: o['rp'] = sorted(rp)
         return o

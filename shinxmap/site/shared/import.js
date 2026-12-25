@@ -1,4 +1,4 @@
-/* shinxmap, 8 of 10: importing a save file. sav.js does the reading and loads when the first file is chosen; nothing is stored before a button is pressed. */
+/* shinxmap, 8 of 11: importing a save file. sav.js does the reading and loads when the first file is chosen; nothing is stored before a button is pressed. */
 'use strict';
 /* ---------- save files. The reader (sav.js) loads when the first file is chosen ---------- */
 const AT = 'shinxmap.v1.at.', UNDO = 'shinxmap.v1.undo', drop = k => { try { localStorage.removeItem(k); } catch (e) { /* private mode */ } };
@@ -32,27 +32,27 @@ const found = g => new Set([...shinxSave.keys(imp.s, info[FILE[g]]), 'sav']), ke
 function summary() {
   const {s, g} = imp, v = g || s.games[0], gen2 = !['rb', 'y'].includes(FILE[v]), h = [];
   if (s.games.length > 1) h.push(radios('', 'Which game?', 'name="impGame"', s.games.map(q => ({v: q, on: q === g, text: SAVES[q]}))));
-  h.push(`<dl>${[['Trainer', s.name], ['Badges', s.badges], ['Play time', clock(s)]].filter(q => q[1] !== '').map(q => `<div><dt>${q[0]}</dt><dd>${esc(String(q[1]))}</dd></div>`).join('')}</dl><div class="quick">${fourHtml(four(v, found(v)))}</div>`);
+  h.push(`<dl>${[['Trainer', s.name], ['Badges', s.badges], ['Play time', clock(s)]].filter(q => q[1] !== '').map(q => `<div><dt>${q[0]}</dt><dd>${esc(String(q[1]))}</dd></div>`).join('')}</dl><div class="quick">${fourHtml(four(v, found(v), true))}</div>`);
   if (s.from === 'backup') h.push('<p class="warn">The main copy is damaged. This is the backup copy.</p>');
   if (gen2 !== GEN2) h.push(`<p>Goes to the Gen ${gen2 ? 2 : 1} map.</p>`);
   const full = g && kept(g).size, off = !g;
   card(g ? SAVES[g] : `${s.games.slice(0, -1).map(q => SAVES[q]).join(', ')} or ${SAVES[s.games[s.games.length - 1]]}?`, h.join(''), full ? [['merge', 'Merge', off], ['replace', 'Replace', off], ['no', 'Cancel']] : [['replace', 'Import', off], ['no', 'Cancel']]);
 }
 function card(title, html, buttons) {
-  const first = $('imp').hidden; $('imp').hidden = false; $('menu').inert = $('sheet').inert = $('region').inert = $('bar').inert = true; $('tip').hidden = true;
+  const first = $('imp').hidden; $('imp').hidden = false; $('menu').inert = $('comp').inert = $('sheet').inert = $('region').inert = $('bar').inert = true; $('tip').hidden = true;
   $('imp').innerHTML = `<div class="card"><h3 id="impTitle" tabindex="-1">${esc(title)}</h3>${html}<div class="acts">${buttons.map(([id, t, off]) => `<button type="button" data-do="${id}"${off ? ' disabled' : ''}>${t}</button>`).join('')}</div></div>`;
   if (first || !$('imp').contains(document.activeElement)) $('impTitle').focus({preventScroll: true});
 }
 function closeImport() {
-  asked++; imp = null; $('imp').hidden = true; $('imp').textContent = ''; $('menu').inert = false;
+  asked++; imp = null; $('imp').hidden = true; $('imp').textContent = ''; $('menu').inert = $('comp').inert = false;
   $('sheet').inert = $('bar').inert = level > 0; $('region').inert = level > 0 || !!cur;
 }
 async function applyImport(merge) {
   const {s, g} = imp, v = FILE[g], old = kept(g), next = found(g); const told = info[v].is || {};
   for (const k of old) if (merge || /^r\d:/.test(k) && !told[k]) next.add(k);        // Replace keeps the rematches a save cannot tell
-  lastUndo = {g, k: [...old], at: spotOf(g), id: myId(g), on: opts.on}; put(UNDO, JSON.stringify(lastUndo));
+  lastUndo = {g, k: [...old], at: spotOf(g), id: myId(g), on: opts.on, full: opts.full}; put(UNDO, JSON.stringify(lastUndo));
   writeSave(g, next); ats[g] = {p: s.pos, r: s.roam}; put(AT + g, JSON.stringify(ats[g]));
-  setOpt({on: true, ...(v === 'gs' || v === 'c' ? {id: {...opts.id, [g]: s.id}} : {})});
+  setOpt({on: true, full: opts.full || null, ...(v === 'gs' || v === 'c' ? {id: {...opts.id, [g]: s.id}} : {})});
   said = ''; imp = null; card(`${SAVES[g]} imported`, broken ? `<p class="warn">${NOSAVE}</p>` : '', [['undo', 'Undo'], ['no', 'Done']]);
   if (!GAMES.includes(g)) store.set('ver', g, !GEN2);            // opens there next time
   else if (g !== G.game) await setVersion(g);
@@ -62,7 +62,7 @@ function undoImport() {
   const u = undoOf(); if (!u) return; const v = FILE[u.g];
   writeSave(u.g, new Set(u.k.filter(k => typeof k === 'string' && KEY.test(k)))); ats = {}; if (u.at) put(AT + u.g, JSON.stringify(u.at)); else drop(AT + u.g);
   const id = v === 'gs' || v === 'c' ? {...opts.id, [u.g]: u.id ?? null} : opts.id;
-  lastUndo = null; drop(UNDO); setOpt({id, on: !!u.on}); said = 'Import undone.'; refresh();
+  lastUndo = null; drop(UNDO); setOpt({id, on: !!u.on, full: u.full ?? null}); said = 'Import undone.'; refresh();
 }
 $('imp').addEventListener('change', e => { if (e.target.name === 'impGame') { imp.g = e.target.value; summary(); const r = $('imp').querySelector('input:checked'); if (r) r.focus({preventScroll: true}); } });
 $('imp').addEventListener('click', e => {

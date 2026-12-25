@@ -1,4 +1,4 @@
-/* shinxmap, 10 of 10: ticking, the roamer button, the buttons on top, resizing, and the start of the page. */
+/* shinxmap, 11 of 11: ticking, the roamer button, the buttons on top, resizing, and the start of the page. */
 'use strict';
 /* what is complete now is what the "hide" option leaves out until the map is opened again */
 function freeze() { reveal = false; gone = opts.on && opts.hide ? new Set(checks()) : null; }
@@ -10,7 +10,7 @@ function setKeys(change) {                                  // change: {key: tru
 function syncChecks() {
   for (const i of $('info').querySelectorAll('input[data-k]')) i.checked = has(i.dataset.k);
   for (const r of $('info').querySelectorAll('[data-row]')) { r.classList.toggle('done', has(r.dataset.row)); r.classList.toggle('was', back2(r.dataset.row)); }
-  if (cur) progress(cur); if (level === 1) quick(); local.dirty(); region.dirty();
+  if (cur) progress(cur); if (level === 1) quick(); if (level === 3) syncPane(); local.dirty(); region.dirty();
 }
 function pickVariant(i) {                                   // draw the map's tables again; the row stays under the finger
   const {pick} = i.dataset, name = i.name, y = i.getBoundingClientRect().top;
@@ -23,12 +23,14 @@ $('info').addEventListener('change', e => {
   if (i.dataset.pick) { pickVariant(i); return; }
   if (i.dataset.team) { teamAt[i.dataset.team] = +i.value; for (const d of i.closest('.tr').querySelectorAll('[data-party]')) d.hidden = d.dataset.party !== i.value; return; }
   if (i.name === 'day') { today = +i.value; $('day').innerHTML = weekRows(cur, today); return; }
-  if (!i.dataset.k) return;
+  if (i.dataset.k) tickBox(i);
+});
+function tickBox(i) {
   const k = i.dataset.k, on = i.checked, c = {[k]: on};
   if (on && k.startsWith('own')) c['seen' + k.slice(3)] = true;           // caught means seen
   if (!on && k.startsWith('seen')) c['own' + k.slice(4)] = false;
   setKeys(c);
-});
+}
 /* another tab changed something */
 addEventListener('storage', e => {
   if (!G || (e.key !== null && !e.key.startsWith('shinxmap.v1.'))) return;
@@ -37,11 +39,11 @@ addEventListener('storage', e => {
 });
 const redraw = () => { const y = scroller().scrollTop; renderInfo(cur); scroller().scrollTop = y; };
 function refresh() {                                        // after an option changed: the same map, the same place
-  allBtn();
+  allBtn(); compBtn();
   if (opts.on && !info) loadInfo().catch(() => {});
   if (cur) { freeze(); redraw(); }
   if (GEN2) { if (roamOn !== opts.roam) setRoam(opts.roam, true); hbBox(); }
-  $('oTrack').checked = opts.on; if (level === 1) fillMenu(); if (level === 2) renderOpts(); region.dirty(); local.dirty();
+  $('oTrack').checked = opts.on; if (level === 1) fillMenu(); if (level === 2) renderOpts(); if (level === 3) opts.on ? renderPane() : closePane(); region.dirty(); local.dirty();
 }
 $('oTrack').checked = opts.on;
 $('oTrack').onchange = e => { setOpt({on: e.target.checked}); refresh(); };
@@ -90,7 +92,7 @@ function setRoam(on, quiet) {
 }
 $('allBtn').onclick = () => { setOpt({all: !opts.all}); allBtn(); region.dirty(); };
 function allBtn() { $('allBtn').setAttribute('aria-pressed', opts.all); }
-allBtn();
+allBtn(); compBtn();
 if (GEN2) $('roamBtn').onclick = () => setRoam(!roamOn);
 
 /* ---------- controls ---------- */
@@ -119,7 +121,7 @@ async function setVersion(key) {
   const first = !G, at = cur && sectionAt(); G = d; store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
   if (opts.on) loadInfo().then(() => { if (level === 1) quick(); region.dirty(); local.dirty(); }, () => {});
   if (first) { readSave(G.game); if (GEN2 && opts.roam) setRoam(true, true); }
-  hbBox(); if (level === 2) renderOpts(); limitSchemes();
+  hbBox(); if (level === 2) renderOpts(); if (level === 3) renderPane(); limitSchemes();
   region.maps = d.list.filter(m => m.rx !== undefined); region.marks = region.maps.flatMap(m => m.m.filter(k => k.c.length));
   region.W = d.size[0] * 32; region.H = d.size[1] * 32; region.hover = region.press = null;
   if (first) { region.resize(innerWidth, $('region').clientHeight); GEN2 ? region.center(120 * 32, 80 * 32, region.w / (246 * 32)) : region.center(region.W / 2, region.H / 2, 0); }   // gen 2 opens on Johto
@@ -127,7 +129,7 @@ async function setVersion(key) {
   if (cur) {
     stack = stack.map(p => ({...p, id: (byName(p.c) || {}).id}));
     const same = byName(keyOf(cur));
-    if (same) { show(same.id, null, snapshot()); toSection(at); if (!leaving) write('replaceState'); } else closeSheet();
+    if (same) { show(same.id, null, snapshot()); toSection(at); if (!leaving) write('replaceState', level); } else closeSheet();
   } else if (first) {                                       // a link to a map, a reload, or the way back from another page
     let q = here(); if (q && q.c !== null && !byName(q.c)) q = {...q, c: null};
     depth = q ? q.d : 0; over = q ? q.over : 0; land(q); if (!q) write('replaceState');
@@ -147,7 +149,7 @@ for (const [id, v] of [['regionZoom', region], ['mapZoom', local]])
 $('back').onclick = goBack; $('close').onclick = closeSheet; $('scrim').onclick = closeSheet; $('find').onclick = findOnRegion;
 $('chooserCancel').onclick = closeChooser; $('chooser').onclick = e => { if (e.target === $('chooser')) closeChooser(); };
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!$('shot').hidden) closeShot(); else if (!$('imp').hidden) closeImport(); else if (!$('menu').hidden) closeMenu(); else if (!$('chooser').hidden) closeChooser(); else closeSheet(); return; }
+  if (e.key === 'Escape') { if (!$('shot').hidden) closeShot(); else if (!$('imp').hidden) closeImport(); else if (!$('menu').hidden) closeMenu(); else if (level === 3) closePane(); else if (!$('chooser').hidden) closeChooser(); else closeSheet(); return; }
   if (document.activeElement !== $('regionCanvas') || !G) return;
   const [x, y] = region.mid(), d = 120 / region.s;
   const go = {ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d]}[e.key];
@@ -191,4 +193,4 @@ function lastGame() {
 const ready = setVersion(lastGame());
 if (shinxPass.waiting()) ready.then(() => shinxPass.take()).then(l => { if (l.length) takeFiles(l); });      // chosen on the front page
 /* read-only handle for the acceptance tests. idle: nothing moves, nothing waits to be drawn, and the guard against ghost clicks is over */
-window.kanto = {get idle() { return !!G && ![region, local].some(v => v.anim || v.easing || v.q || v.pts.size) && !leaving && performance.now() - tapped > 160; }, four: () => info && four(G.game, checks()), get info() { return info; }, savedSpot, wildOf, VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }, get opts() { return opts; }, get level() { return level; }, get wide() { return wide.matches; }, checks: () => [...checks()], scroller, treeTier, hidden, myId, open: id => { from = null; show(id, null, null); }};
+window.kanto = {get idle() { return !!G && ![region, local].some(v => v.anim || v.easing || v.q || v.pts.size) && !leaving && !sliding() && performance.now() - tapped > 160; }, four: () => info && four(G.game, checks()), get info() { return info; }, savedSpot, get master() { return master; }, fullOn, VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }, get opts() { return opts; }, get level() { return level; }, get wide() { return wide.matches; }, checks: () => [...checks()], scroller, treeTier, hidden, myId, open: id => { from = null; show(id, null, null); }};

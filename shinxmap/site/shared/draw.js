@@ -1,4 +1,4 @@
-/* shinxmap, 4 of 10: everything drawn over the map pixels. Runs in every frame of a gesture, so nothing here may touch the page's layout. */
+/* shinxmap, 4 of 11: everything drawn over the map pixels. Runs in every frame of a gesture, so nothing here may touch the page's layout. */
 'use strict';
 /* what can be tapped on an open map: the id of its entry below, and where it stands */
 const entries = m => m.spots || (m.spots = [

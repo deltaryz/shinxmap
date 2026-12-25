@@ -1,8 +1,8 @@
-/* shinxmap, 1 of 10: what the browser remembers. Options, checked keys per game, and what a map counts.
-   These files are plain scripts that share one global scope and load in this order: store, data, view, draw, info, nav, options, import, export, main.
+/* shinxmap, 1 of 11: what the browser remembers. Options, checked keys per game, and what a map counts.
+   These files are plain scripts that share one global scope and load in this order: store, data, view, draw, info, nav, options, import, export, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
-const VERSION = '2.4.26', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.4.27', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? 14e6 : 64e6;   // 56 MB of canvases for iPhone Safari, 256 MB on a computer: rebuilding them while panning is slow
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -16,7 +16,7 @@ const store = {
 };
 
 /* ---------- options and progress, shared by both pages ----------
-   shinxmap.v1.options       {on, hide, hb, roam, spot, id: {game: trainer ID}}; until 2.3.0 also pick: {file: game}, and id by file
+   shinxmap.v1.options       {on, hide, hb, roam, spot, id: {game: trainer ID}}; full: Full Completion Mode, null until it is set by hand; merge: [games]; f: filter of the pane; until 2.3.0 also pick: {file: game}, and id by file
    shinxmap.v1.save.<game>   {"k": [keys]}; keys name bits of the game's own save (README), seen25 and own25 are dex numbers; sav: a save file was imported
    shinxmap.v1.at.<game>     {p: [map, x, y], r: [[species, map]]} from that file.   shinxmap.v1.undo: what the last import changed */
 const SAVES = {red: 'Red', blue: 'Blue', yellow: 'Yellow', gold: 'Gold', silver: 'Silver', crystal: 'Crystal'};
@@ -34,13 +34,16 @@ const parse = (k, ok) => { const t = peek(k); if (t === null) return null; try {
 const plainObj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 function readOpts() {
   const o = parse(OPTS, v => v && typeof v === 'object') || {};
-  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, vig: o.vig !== false, hd: !!o.hd, all: !!o.all, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
+  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, vig: o.vig !== false, hd: !!o.hd, all: !!o.all, full: typeof o.full === 'boolean' ? o.full : null, merge: Array.isArray(o.merge) ? o.merge.filter(g => SAVES[g]) : [], f: ['all', 'miss', 'have'].includes(o.f) ? o.f : null, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
 }
 const done = {};                                            // game -> Set of keys
 let opts = readOpts();
 function readSave(g) { const v = parse(SAVE + g, v => v && Array.isArray(v.k)); return done[g] = v ? new Set(v.k.filter(k => typeof k === 'string' && KEY.test(k))) : broken && done[g] || new Set(); }
 const writeSave = (g, set) => { done[g] = set; return put(SAVE + g, JSON.stringify({k: [...set].sort()})); };
 const setOpt = o => { opts = {...(broken ? opts : readOpts()), ...o}; put(OPTS, JSON.stringify(opts)); };
+/* Full Completion Mode: what the player chose; before a choice it is on as soon as any game has an imported save */
+const imported = () => Object.keys(SAVES).some(g => done[g] ? done[g].has('sav') : /"sav"/.test(peek(SAVE + g) || ''));
+const fullOn = () => opts.full === null ? imported() : opts.full;
 const checks = () => done[G.game] || readSave(G.game);      // the game on screen is the tracked game
 const all = (k, set) => k.split('|').every(q => set.has(q));  // a row can stand for several keys
 const has = k => opts.on && !!k && all(k, checks());

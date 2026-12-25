@@ -1,0 +1,141 @@
+/* shinxmap, 10 of 11: the completion pane (#comp), a list of everything in the game on screen, by category.
+   Ticks go to the game on screen and to no other. Merged games are only read: they change the numbers, the Pokemon filter and the letters behind a name.
+   A category is written when it is opened. `mark0` is what was done at that moment, for the filter: a row does not vanish under the finger. */
+'use strict';
+const unfolded = new Set(); let rows = [], sets = {}, mark0 = {}, paneTop = 0;
+const compBtn = () => { $('compBtn').hidden = !opts.on; };
+const sliding = () => !$('comp').hidden && $('comp').getAnimations({subtree: true}).some(a => a.playState === 'running');
+const merged = () => GAMES.filter(g => g === G.game || opts.merge.includes(g));
+const nameList = l => l.map(g => SAVES[g]).join(', ');
+const filterNow = () => opts.f || (opts.hide ? 'miss' : 'all');
+
+/* ---------- opening and closing; the browser history entry has menu: 3 (nav.js) ---------- */
+function showPane() {
+  level = 3; $('comp').hidden = false; $('tip').hidden = true; $('region').inert = $('sheet').inert = $('bar').inert = true; region.stop(); local.stop();
+  snapshot0(); renderPane(); $('compBody').scrollTop = paneTop; if (byKey) $('compClose').focus();
+}
+function hidePane() {
+  paneTop = $('compBody').scrollTop; level = 0; $('comp').hidden = true; $('compBody').textContent = ''; $('sheet').inert = $('bar').inert = false; $('region').inert = !!cur;
+  if (byKey) $('compBtn').focus({preventScroll: true});
+}
+function closePane() { hidePane(); const q = here(); if (q && q.menu) leave(1); }
+$('compBtn').onclick = () => { if (G && !level) { showPane(); record(3); } };
+$('compClose').onclick = closePane; $('comp').addEventListener('click', e => { if (e.target === $('comp')) closePane(); });
+
+/* ---------- where things are, for the game on screen ---------- */
+function spots() {                                          // key -> [{m, x, y, n: name as HTML, el: its entry in the data of the map, hid, of: i, t or pm}]. One flag can be two things: the Executive and his Basement Key
+  if (G.spots) return G.spots;
+  const out = {}, off = (master.off[G.game] || []).map(q => q.join('|')), add = (m, of, k, x, y, n, el, hid) => { if (k && !off.includes(`${n}|${m.c}`)) (out[k] = out[k] || []).push({m, x, y, n, el, hid, of}); };
+  for (const m of G.list) {
+    m.vi.forEach((i, j) => add(m, 'i', m.vk[j], i[0], i[1], esc(itemName(i[2]))));
+    m.hi.forEach((i, j) => add(m, 'i', m.hk[j], i[0], i[1], esc(itemName(i[2])), '', true));
+    m.xt.forEach((i, j) => add(m, 'i', m.xk[j], i[1], i[2], esc(itemName(i[3]))));
+    m.tr.forEach(t => add(m, 't', t.k, t.x, t.y, `<i>${t.id}</i>${rich(trainerName(t))}`, 't' + t.id));
+    m.pm.forEach((p, i) => add(m, 'pm', p.k, p.x, p.y, `${rich(species(p.n))} L${p.l}`, 'p' + i));
+    m.td.forEach((t, i) => add(m, 'pm', t.k, t.x, t.y, `${rich(species(t.want))} for ${rich(species(t.get))}`, 'd' + i));
+  }
+  return G.spots = out;
+}
+function homes() {                                          // dex number -> [{m, x, y, el}], one per map
+  if (G.homes) return G.homes;
+  const out = {};
+  for (const m of G.list) {
+    const at = {}; m.pm.forEach((p, i) => { for (const n of p.sp || [p.n]) at[dexOf(n)] = {m, x: p.x, y: p.y, el: 'p' + i}; }); m.td.forEach((t, i) => { for (const n of [t.get, t.evo]) at[dexOf(n)] = {m, x: t.x, y: t.y, el: 'd' + i}; });
+    const wild = new Set(monsOf(m, false)); for (const n of monsOf(m)) (out[n] = out[n] || []).push(at[n] && !wild.has(n) ? at[n] : {m});
+  }
+  for (const l of Object.values(out)) l.sort((a, b) => byName2(a.m, b.m));
+  return G.homes = out;
+}
+const byName2 = (a, b) => a.n.localeCompare(b.n, 'en', {numeric: true}) || a.id - b.id;
+const pickSpot = ({m, x, y, el}) => {
+  const same = cur === m, at = x === undefined ? null : [m.id, x, y];
+  if (same || depth > DEEP) closePane(); else hidePane();
+  if (!same) openMap(m.id, at, false);
+  else if (at) { const X = (x + .5) * CELL, Y = (y + .5) * CELL; if (!wide.matches) jump(0); local.fly(X, Y, Math.max(local.s, 1.5)); local.pulse = {x: X, y: Y, t: performance.now()}; local.dirty(); }
+  if (el && wide.matches) showEntry(el);
+};
+
+/* ---------- the categories. A row: {goal: keys, one is enough; k: key of its checkbox; n: name as HTML; at: spots; sub: text below} ---------- */
+function species0() {                                       // [rows, rows this game cannot have]
+  const g = G.game, full = fullOn(), own = new Set(master.ob[g]), l = [...new Set(merged().flatMap(q => dexList(q, full)))].sort((a, b) => a - b), at = homes();
+  const other = i => { const has = q => q !== g && master.ob[q].includes(i), l = GAMES.filter(has); return nameList(l.length ? l : Object.keys(SAVES).filter(has)); };
+  const row = i => ({dex: i, goal: ['own' + i], n: `<i>${String(i).padStart(3, '0')}</i>${rich(master.dex[i - 1])}`, at: at[i] || [], sub: own.has(i) ? '' : other(i)});
+  return [l.filter(i => own.has(i)).map(row), l.filter(i => !own.has(i)).map(row)];
+}
+const keyRow = (goal, of) => k => { const at = (spots()[k] || []).filter(q => q.of === of).filter((q, i, l) => l.findIndex(p => p.m === q.m) === i), say = (master.say[G.key] || {})[k]; return {k, goal, n: at.length ? at[0].n : esc(say[0]), at: at.length ? at : [{m: G.maps[say[1]]}], hid: at.length && at[0].hid}; };
+const keyRows = (l, of = 'i') => l.flatMap(k => k.split('|').map(keyRow(k.split('|'), of)));
+const special = () => G.list.flatMap(m => goals(m, [...m.pm, ...m.td].map(p => p.k)));
+function category(id) {                                     // {name, goals for the count, groups: [heading, rows, map]}
+  const f = master.f[G.key], n = info[G.key].n, full = fullOn();
+  if (id === 'mon') { const [a, b] = species0(); return {name: 'Pok\u00e9mon', count: [...a, ...b].map(r => r.goal), groups: () => [['', a], ['Not in ' + SAVES[G.game], b]]}; }
+  if (id === 'pm') { const l = special(); return {name: 'Gift, trade and overworld Pok\u00e9mon', count: l, groups: () => byMap(l.flatMap(q => q.map(keyRow(q, 'pm'))))}; }
+  const [name, list, lack] = {i: [full ? 'Map items' : 'Items/TMs', n.i, 'i'], key: ['Key items', f.key], hm: ['HMs', f.hm], out: ['Story items', f.out], t: ['Trainers', n.t, 't']}[id];
+  return {name, count: list.map(k => k.split('|')), groups: () => lack ? [...byMap(keyRows(list, lack)), ...(full ? [['Not in ' + SAVES[G.game], master.no[G.game][lack].map(([n, m, l, c]) => ({n: `${lack === 'i' ? esc(itemName(n)) : rich(n)}${c ? ` \u00d7${c}` : ''}`, sub: `${esc(m)} \u00b7 ${nameList(l)}`, at: []}))]] : [])] : [['', keyRows(list).map(r => ({...r, sub: r.at.length === 1 ? esc(r.at[0].m.n) : ''}))]]};
+}
+const byMap = l => { const by = new Map(); for (const r of l) { const m = r.at[0].m; if (!by.has(m)) by.set(m, []); by.get(m).push(r); } return [...by].sort((a, b) => byName2(a[0], b[0])).map(([m, q]) => [m.n, q, m]); };
+const CATS = () => fullOn() ? ['mon', 'pm', 'i', 'key', 'hm', 'out', 't'] : ['mon', 'pm', 'i', 't'];
+
+/* ---------- what is done ---------- */
+/* another game's progress is read from storage each time and never kept or written */
+const readOnly = g => { if (broken && done[g]) return done[g]; try { return new Set(JSON.parse(peek(SAVE + g)).k); } catch (e) { return new Set(); } };
+const reread = () => { sets = {}; for (const g of merged()) sets[g] = g === G.game ? checks() : readOnly(g); };
+function snapshot0() { if (!G) return; reread(); mark0 = {}; for (const g in sets) mark0[g] = new Set(sets[g]); }
+const got = (r, s) => r.goal.some(k => r.dex ? Object.values(s).some(q => q.has(k)) : s[G.game].has(k));
+const tallyOf = (l, dex) => [l.filter(goal => got({goal, dex}, sets)).length, l.length];
+
+/* ---------- HTML ---------- */
+function numbers() {
+  const l = merged(), full = fullOn(); if (l.length === 1) return `<div class="quick">${fourHtml(four(G.game, sets[G.game]))}</div>`;
+  const cell = ([a, b]) => `<td${a === b ? ' class="full"' : ''}>${a}/${b}</td>`, mons = [...new Set(l.flatMap(g => dexList(g, full)))], sum = k => [mons.filter(i => l.some(g => sets[g].has(k + i))).length, mons.length];
+  return `<table><thead><tr><td></td>${['Items/TMs', 'Trainers', 'Seen', 'Caught'].map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${l.map(g => `<tr><th scope="row">${SAVES[g]}</th>${four(g, sets[g], full).map(cell).join('')}</tr>`).join('')}<tr class="sum"><th scope="row">${l.map(g => SAVES[g]).join(' + ')}</th><td></td><td></td>${cell(sum('seen'))}${cell(sum('own'))}</tr></tbody></table>`;
+}
+const letters = i => merged().filter(g => g !== G.game).map(g => { const s = sets[g], st = s.has('own' + i) ? 'caught' : s.has('seen' + i) ? 'seen' : ''; return st ? `<b class="${st}" role="img" aria-label="${SAVES[g]}: ${st}">${SAVES[g][0]}</b>` : ''; }).join('');
+function rowHtml(r) {
+  const i = rows.push(r) - 1, name = plain(r.n.replace(/<i>.*?<\/i>/, '').replace(/<svg.*?aria-label="(\w+)".*?<\/svg>/g, ' ($1)')), text = `<span>${r.n}</span>${r.hid || r.sub ? `<small>${[r.hid ? 'Hidden' : '', r.sub].filter(Boolean).join(' \u00b7 ')}</small>` : ''}`;
+  const boxes = r.dex ? tick('seen' + r.dex, 'Seen ' + name, 'Seen') + tick('own' + r.dex, 'Caught ' + name, 'Caught') : tick(r.k, name);
+  return `<li data-r="${i}"${r.goal && got(r, sets) ? ' class="done"' : ''}>${r.dex ? '' : boxes}${r.at.length ? `<button type="button"${r.at.length > 1 ? ' aria-expanded="false"' : ''}>${text}</button>` : `<p>${text}</p>`}${r.dex ? `<em>${letters(r.dex)}</em>${boxes}` : ''}</li>`;
+}
+function listHtml(c) {
+  const f = filterNow(), show = r => f === 'all' || (!!r.goal && got(r, mark0)) === (f === 'have');
+  return c.groups().map(([head, l, m]) => [head, l.filter(show), m, l]).filter(q => q[1].length).map(([head, l, m]) => `${head ? m ? `<h4><button type="button" data-map="${m.id}">${esc(head)}</button></h4>` : `<h4>${head}</h4>` : ''}<ul>${l.map(rowHtml).join('')}</ul>`).join('');
+}
+const badge = c => { const [a, b] = tallyOf(c.count, c.name === 'Pok\u00e9mon'); return `<em${a === b ? ' class="all"' : ''}>${a}/${b}</em>`; };
+function renderPane() {
+  if (level !== 3 || !G) return; const top = $('compBody').scrollTop, g = G.game;
+  if (!info) { $('compBody').innerHTML = '<p class="note" role="status">Loading</p>'; loadInfo().then(renderPane, () => { if (level === 3) $('compBody').innerHTML = '<p class="warn" role="alert">The list did not load.</p><div class="row"><button type="button" id="cAgain">Try again</button></div>'; }); return; }
+  if (!sets[g] || merged().some(q => !sets[q])) snapshot0(); else reread(); rows = [];
+  $('compBody').innerHTML = `${broken ? `<p class="warn">${NOSAVE}</p>` : ''}<div class="line"><span id="cTo">Ticks go to</span><div class="seg" role="group" aria-labelledby="cTo" id="cVer">${GAMES.map(q => `<button type="button" data-v="${q}" aria-pressed="${q === g}">${SAVES[q]}</button>`).join('')}</div></div>
+<div class="line" role="group" aria-label="Merge"><span>Merge</span>${GAMES.map(q => `<label class="ck"><input type="checkbox" data-merge="${q}"${merged().includes(q) ? ' checked' : ''}${q === g ? ' disabled' : ''}><span>${SAVES[q]}</span></label>`).join('')}</div>
+<div id="cNum">${numbers()}</div>${sw('cFull', fullOn(), 'Full Completion Mode')}${radios(' show', 'Show', 'name="cShow"', [['all', 'All'], ['miss', 'Missing'], ['have', 'Have']].map(([v, text]) => ({v, text, on: v === filterNow()})))}
+${CATS().map(id => { const c = category(id), on = unfolded.has(id); return `<section data-c="${id}"><h3><button type="button" aria-expanded="${on}"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span>${c.name}</span>${badge(c)}</button></h3><div>${on ? listHtml(c) : ''}</div></section>`; }).join('')}`;
+  $('compBody').scrollTop = top;
+}
+function syncPane() {                                       // after a tick here or in another tab: same rows, new state
+  if (!info || !$('cNum')) return; reread();
+  $('cNum').innerHTML = numbers(); for (const s of $('compBody').querySelectorAll('section')) s.querySelector('h3 em').outerHTML = badge(category(s.dataset.c));
+  for (const i of $('compBody').querySelectorAll('input[data-k]')) i.checked = has(i.dataset.k);
+  for (const l of $('compBody').querySelectorAll('li[data-r]')) { const r = rows[l.dataset.r]; if (r.goal) l.classList.toggle('done', got(r, sets)); if (r.dex) l.querySelector('em').innerHTML = letters(r.dex); }
+}
+const redo = id => { snapshot0(); renderPane(); const el = id && $('compBody').querySelector(id); if (el) el.focus({preventScroll: true}); };
+$('compBody').addEventListener('change', e => {
+  const i = e.target;
+  if (i.dataset.k) return tickBox(i);
+  if (i.id === 'cFull') { setOpt({full: i.checked}); redo('#cFull'); }
+  if (i.name === 'cShow') { setOpt({f: i.value}); redo('input[name=cShow]:checked'); }
+  if (i.dataset.merge) { const l = [...$('compBody').querySelectorAll('[data-merge]:checked')].map(q => q.dataset.merge); setOpt({merge: [...opts.merge.filter(g => !GAMES.includes(g)), ...(l.length > 1 ? l : [])]}); redo(`[data-merge=${i.dataset.merge}]`); }
+});
+$('compBody').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'cAgain') return renderPane();
+  if (b.dataset.v) { if (b.dataset.v !== wanted) { sets = {}; setVersion(b.dataset.v); } return; }
+  if (b.dataset.map) return pickSpot({m: G.maps[b.dataset.map]});
+  if (b.dataset.at) return pickSpot(rows[b.closest('li').dataset.r].at[b.dataset.at]);
+  const s = b.closest('section'), li = b.closest('li');
+  if (!li) {                                                // a category
+    const id = s.dataset.c, on = !unfolded.has(id); on ? unfolded.add(id) : unfolded.delete(id); b.setAttribute('aria-expanded', on);
+    s.lastElementChild.innerHTML = on ? listHtml(category(id)) : ''; if (!on) s.scrollIntoView({block: 'nearest'}); return;
+  }
+  const at = rows[li.dataset.r].at; if (at.length === 1) return pickSpot(at[0]);
+  const on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on);      // on several maps: choose one
+  if (on) li.insertAdjacentHTML('beforeend', `<div class="on">${at.map((q, i) => `<button type="button" data-at="${i}">${esc(q.m.n)}</button>`).join('')}</div>`); else li.lastElementChild.remove();
+});

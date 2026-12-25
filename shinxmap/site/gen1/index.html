@@ -19,7 +19,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="../shared/favicon-16.png">
 <link rel="apple-touch-icon" href="../shared/icon-180d.png?v=7">
 <link rel="preload" href="../shared/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/app.css?v=2.4.26">
+<link rel="stylesheet" href="../shared/app.css?v=2.4.27">
 </head>
 <body data-gen="1">
 <header id="bar">
@@ -35,6 +35,7 @@
     <button type="button" data-v="sgb" aria-pressed="true">SGB</button>
     <button type="button" data-v="gbc" aria-pressed="false">GBC</button>
   </div>
+  <button type="button" id="compBtn" aria-label="Completion" title="Completion" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24"><path d="M3 6l2 2 3-4M3 13l2 2 3-4M3 20l2 2 3-4M12 6h9M12 13h9M12 20h9"/></svg></button>
 </header>
 
 <main id="region">
@@ -94,21 +95,28 @@
     </div>
   </div>
 </div>
+<div id="comp" role="dialog" aria-modal="true" aria-labelledby="compTitle" hidden>
+  <div class="drawer">
+    <div class="top"><h2 id="compTitle">Completion</h2><button type="button" id="compClose" class="icon" aria-label="Close completion"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="compBody"></div>
+  </div>
+</div>
 <div id="shot" hidden></div>
 <div id="imp" role="dialog" aria-modal="true" aria-labelledby="impTitle" hidden></div>
 <div id="tip" aria-hidden="true" hidden></div>
 <div id="status" role="status">Loading the map</div>
 <noscript><p style="padding:80px 20px">This map is drawn with JavaScript. Turn it on to explore.</p></noscript>
-<script src="../shared/pass.js?v=2.4.26"></script>
-<script src="../shared/store.js?v=2.4.26"></script>
-<script src="../shared/data.js?v=2.4.26"></script>
-<script src="../shared/view.js?v=2.4.26"></script>
-<script src="../shared/draw.js?v=2.4.26"></script>
-<script src="../shared/info.js?v=2.4.26"></script>
-<script src="../shared/nav.js?v=2.4.26"></script>
-<script src="../shared/options.js?v=2.4.26"></script>
-<script src="../shared/import.js?v=2.4.26"></script>
-<script src="../shared/export.js?v=2.4.26"></script>
-<script src="../shared/main.js?v=2.4.26"></script>
+<script src="../shared/pass.js?v=2.4.27"></script>
+<script src="../shared/store.js?v=2.4.27"></script>
+<script src="../shared/data.js?v=2.4.27"></script>
+<script src="../shared/view.js?v=2.4.27"></script>
+<script src="../shared/draw.js?v=2.4.27"></script>
+<script src="../shared/info.js?v=2.4.27"></script>
+<script src="../shared/nav.js?v=2.4.27"></script>
+<script src="../shared/options.js?v=2.4.27"></script>
+<script src="../shared/import.js?v=2.4.27"></script>
+<script src="../shared/export.js?v=2.4.27"></script>
+<script src="../shared/comp.js?v=2.4.27"></script>
+<script src="../shared/main.js?v=2.4.27"></script>
 </body>
 </html>

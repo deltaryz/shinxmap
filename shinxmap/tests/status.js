@@ -21,12 +21,12 @@ const L = require('./lib.js'), {ok} = L, [eng = 'chromium', gen = 'gen1'] = proc
       `${game}: ticking everything gives N/N on all four`, r);
     await p.keyboard.press('Escape'); await p.waitForTimeout(200); if (await p.evaluate(() => !document.querySelector('#sheet').hidden)) await p.keyboard.press('Escape');
     await p.waitForTimeout(200); await p.locator('#menuBtn').tap(); const t = (await p.locator('#quick').innerText()).replace(/\s+/g, ' ').trim(); ok(t === `${r.four[0].join('/')} Items/TMs ${r.four[1].join('/')} Trainers ${r.four[2].join('/')} Seen ${r.four[3].join('/')} Caught`, `${game}: shown`, t); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
-    // the second mode: marker 'sav'. First with only the site's checks, then with everything a save can prove
+    // Full Completion Mode, which an imported save (marker 'sav') turns on: all 151 or 251, and every item and trainer, whether a save can prove it or not
     const two = await p.evaluate(game => { const k = 'shinxmap.v1.save.' + game, n = kanto.info[kanto.game.key].n, have = kanto.checks(), set = l => { localStorage.setItem(k, JSON.stringify({k: [...new Set(l)]})); dispatchEvent(new StorageEvent('storage', {key: k})); return kanto.four(); };
-      const max = document.body.dataset.gen === '2' ? 251 : 151, dex = Array.from({length: max}, (_, i) => ['seen' + (i + 1), 'own' + (i + 1)]).flat(); return {max, empty: set(['sav']), site: set(['sav', ...have]), full: set(['sav', ...dex, ...n.I.map(k => k.split('|')[0]), ...n.T]), more: set(['sav', ...dex, ...n.I.map(k => k.split('|')[0]), ...n.T, ...n.xi, ...n.xt]), xi: n.xi.length, xt: n.xt.length}; }, game);
+      const max = document.body.dataset.gen === '2' ? 251 : 151, dex = Array.from({length: max}, (_, i) => ['seen' + (i + 1), 'own' + (i + 1)]).flat(); return {max, empty: set(['sav']), site: set(['sav', ...have]), save: set(['sav', ...dex, ...n.I.map(k => k.split('|')[0]), ...n.T]), full: set(['sav', ...dex, ...n.I.map(k => k.split('|')[0]), ...n.T, ...n.xi, ...n.xt]), xi: n.xi.length, xt: n.xt.length}; }, game);
     ok(two.empty.every(q => q[0] === 0) && two.empty[2][1] === two.max && two.empty[3][1] === two.max, `${game}, save: starts at zero, ${two.max} Pokemon`, two.empty);
-    ok(two.full.every(q => q[0] === q[1]), `${game}, save: all it can prove gives N/N`, two.full);
-    ok(two.more.every(q => q[0] === q[1]) && two.more[0][1] === two.full[0][1] + two.xi && two.more[1][1] === two.full[1][1] + two.xt, `${game}, save: things without a flag count once ticked by hand`, two.more);
+    ok(two.save[0][1] - two.save[0][0] === two.xi && two.save[1][1] - two.save[1][0] === two.xt && two.save[3][0] === two.max, `${game}, save: only what has no flag is left to tick by hand`, two.save);
+    ok(two.full.every(q => q[0] === q[1]), `${game}, save: everything gives N/N`, two.full);
     ok(two.site.every(q => q[0] <= q[1]) && two.site[1][0] === two.site[1][1], `${game}, save plus every tick`, two.site);
   }
   ok(!s.errors.length && !s.external.length, 'no console errors, no external requests', [...s.errors, ...s.external]);

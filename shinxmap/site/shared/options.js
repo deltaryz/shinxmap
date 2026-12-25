@@ -1,4 +1,4 @@
-/* shinxmap, 7 of 10: the options screen, backups and the four numbers above the list. */
+/* shinxmap, 7 of 11: the options screen, backups and the four numbers above the list. */
 'use strict';
 function hbBox() {
   if (!GEN2 || !G) return;
@@ -83,17 +83,16 @@ $('optBody').addEventListener('click', e => {
   if (b.id === 'wGo' && !b.disabled) { const g = G.game; writeSave(g, new Set()); drop(AT + g); ats = {}; said = broken ? '' : `${SAVES[g]} erased.`; refresh(); }
 });
 /* ---------- the four numbers on top of the list ----------
-   shared/saves.json (save_build.py) names the items and trainers. Without a save file: what can be ticked here. With one: what the save can prove */
+   shared/saves.json (save_build.py) names the items and trainers, shared/comp.json (comp_build.py) the species and what no map holds.
+   Map-only: what can be ticked on the maps. Full Completion Mode: everything, 151 or 251 species */
 const ROAMERS = {243: 'Raikou', 244: 'Entei', 245: 'Suicune'};
-let info = null, infoing = null;
-const loadInfo = () => infoing || (infoing = fetch(`../shared/saves.json?v=${VERSION}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => info = j, e => { infoing = null; throw e; }));
-const wild = {};                                            // game -> dex numbers with a checkbox somewhere
-const wildOf = () => wild[G.game] || (wild[G.game] = [...new Set(G.list.flatMap(m => monsOf(m)))]);
-function four(g, c) {                                       // [[done, all] for items, trainers, seen, caught]
-  const n = info[FILE[g]].n, imported = c.has('sav'), of = l => [l.filter(k => k.split('|').some(q => c.has(q))).length, l.length];
-  const mons = imported ? Array.from({length: FILE[g] === 'rb' || FILE[g] === 'y' ? 151 : 251}, (_, i) => i + 1) : wildOf();
-  const pick = (site, save, extra) => of(imported ? [...n[save], ...n[extra].filter(k => c.has(k))] : n[site]);
-  return [pick('i', 'I', 'xi'), pick('t', 'T', 'xt'), of(mons.map(i => 'seen' + i)), of(mons.map(i => 'own' + i))];
+let info = null, master = null, infoing = null;
+const loadInfo = () => infoing || (infoing = Promise.all(['saves', 'comp'].map(f => fetch(`../shared/${f}.json?v=${VERSION}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }))).then(l => { master = l[1]; return info = l[0]; }, e => { infoing = null; throw e; }));
+const dexList = (g, full) => full ? Array.from({length: FILE[g] === 'rb' || FILE[g] === 'y' ? 151 : 251}, (_, i) => i + 1) : master.sp[g];
+const itemList = (g, full) => { const f = master.f[FILE[g]], n = info[FILE[g]].n.i; return full ? [...new Set([...n, ...f.key, ...f.hm, ...f.out])] : n; };
+const share = (l, c) => [l.filter(k => k.split('|').some(q => c.has(q))).length, l.length];
+function four(g, c, full = fullOn()) {                      // [[done, all] for items, trainers, seen, caught]
+  const mons = dexList(g, full); return [itemList(g, full), info[FILE[g]].n.t, mons.map(i => 'seen' + i), mons.map(i => 'own' + i)].map(l => share(l, c));
 }
 const fourHtml = l => l.map(([a, b], i) => `<div${a === b ? ' class="all4"' : ''}><b>${a}/${b}</b> <span>${['Items/TMs', 'Trainers', 'Seen', 'Caught'][i]}</span></div>`).join('');
 function quick() {

@@ -311,6 +311,58 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #list em{position:absolute;right:14px;top:6px;font:600 13px/1.5 Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--muted)}
 #list em.all{color:var(--lime)}
 
+/* ---- completion pane: from the right, the whole screen on phones ---- */
+#compBtn{pointer-events:auto;flex:none;width:46px;height:46px;display:grid;place-items:center;background-color:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--drop)}
+#comp{position:fixed;inset:0;z-index:45;background-color:var(--veil)}
+#comp .drawer{width:min(440px,100%);height:100%;margin-left:auto;display:flex;flex-direction:column;background-color:var(--panel);border-left:1px solid var(--line);box-shadow:var(--drop);padding:calc(var(--st) + 6px) var(--sr) 0 0;animation:slide .18s ease-out}
+@keyframes slide{from{transform:translateX(100%)}}
+#comp .top{flex:none;display:flex;align-items:center;padding:0 6px 0 14px}
+#comp h2{flex:1;font-size:19px}
+#compBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 14px calc(var(--sb) + 24px)}
+#comp .line{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;min-height:46px;font-size:14px;font-weight:600}
+#comp .line>span{min-width:74px;font-weight:400;color:var(--muted)}
+#comp .line .seg{box-shadow:var(--lift)}
+#comp .ck input:disabled{opacity:.6}
+#cNum{padding:10px 0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#cNum table{width:100%;border-collapse:collapse}
+#cNum :is(th,td){padding:4px 0 4px 6px;font-weight:400;text-align:right}
+#cNum :is(th,td):first-child{padding-left:0;text-align:left}
+#cNum tbody :is(th,td){font-size:13px;font-weight:600;color:var(--text)}
+#cNum .sum :is(th,td){border-top:1px solid var(--line)}
+#cNum td.full{color:var(--lime)}
+#comp .show{max-width:none;margin:4px 0 14px}
+#comp section{border-top:1px solid var(--line)}
+#comp h3{position:sticky;top:-6px;z-index:1;background-color:var(--panel)}
+#comp h3 button{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;text-align:left;font-size:16px;outline-offset:-2px}
+#comp h3 svg{flex:none;width:16px;height:16px;color:var(--muted)}
+#comp h3 button[aria-expanded=true]>svg{transform:rotate(90deg)}
+#comp h3 span{flex:1}
+#comp h3 em{font:600 13px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--muted)}
+#comp h3 em.all{color:var(--lime)}
+#comp h4{margin:10px 0 0;font-size:14px;color:var(--yellow)}
+#comp h4 button{min-height:40px;font-weight:700}
+#comp ul{list-style:none;margin:0;padding:0 0 6px}
+#comp li{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-height:44px;padding-right:8px;font-size:14px}
+#comp li:nth-child(odd){background-color:rgba(255,255,255,.045)}
+#comp li>.ck:first-child{width:38px;justify-content:center;margin-right:-10px}
+#comp li>.ck:not(:first-child){font-size:13px;color:var(--muted)}
+#comp li>:is(button,p){flex:1;min-width:0;min-height:44px;padding:4px 0;display:flex;flex-direction:column;justify-content:center;text-align:left;font-weight:600}
+#comp li>:is(button,p):first-child{padding-left:8px}
+#comp li>button{outline-offset:-2px}
+#comp li small{font-weight:400;font-size:12px;color:var(--muted)}
+#comp li i{display:inline-block;min-width:24px;margin-right:6px;font-style:normal;font-weight:400;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#comp li>em{display:flex;gap:3px;font-style:normal}
+#comp li>em b{width:18px;border:1px solid var(--lime);border-radius:2px;font-size:11px;line-height:16px;text-align:center;color:var(--lime)}
+#comp li>em b.caught{background-color:var(--lime);color:var(--bg)}
+#comp li.done>:is(button,p){opacity:.5}
+#comp .on{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 10px 8px}
+#comp .on button,#cAgain{min-height:40px;padding:4px 10px;border-radius:var(--r);background-color:#3b2358;background-image:var(--up);box-shadow:var(--lift);font-size:13px;font-weight:600}
+@media (max-width:699px){
+  #compBtn{position:fixed;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 222px);width:48px;height:48px}
+  body.open #compBtn{display:none}
+  #comp .drawer{border-left:0}
+}
+
 /* ---- options ---- */
 #optView .top{align-items:center;padding-left:6px}
 #optView h2{flex:1;font-size:19px}
@@ -369,7 +421,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 }
 
 /* ---- raised controls ---- */
-.seg,.zoom,#menuBtn,#allBtn,#roamBtn{border-color:#5a3a80;background-image:var(--up)}
+.seg,.zoom,#menuBtn,#compBtn,#allBtn,#roamBtn{border-color:#5a3a80;background-image:var(--up)}
 #find,#png,#optBtn,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,.items button,.shop header button,.tr header button,.fly button,.game{background-image:var(--up);box-shadow:var(--lift)}
 #find,#png,#optBtn,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo{background-color:#3b2358;border-color:transparent}
 .items button{border-color:transparent}
@@ -423,5 +475,5 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 .tabs>[data-party]{padding:4px 8px 10px}
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important}
-  .tr.on,#roamBtn[aria-pressed=true] img{animation:none}
+  .tr.on,#comp .drawer,#roamBtn[aria-pressed=true] img{animation:none}
 }

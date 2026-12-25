@@ -1,4 +1,4 @@
-/* shinxmap, 5 of 10: the data beside or below an open map, as HTML text. With the tracker off no checkbox and no data-row is written at all. */
+/* shinxmap, 5 of 11: the data beside or below an open map, as HTML text. With the tracker off no checkbox and no data-row is written at all. */
 'use strict';
 /* ---------- tables ---------- */
 const mon = e => `<div${opts.on ? cls('own' + dexOf(e[0]), 'mon') : ' class="mon"'}><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small>${dexCheck(e[0])}</div>`;

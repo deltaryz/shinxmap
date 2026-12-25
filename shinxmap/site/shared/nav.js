@@ -1,4 +1,4 @@
-/* shinxmap, 6 of 10: opening and closing maps, the list of maps, and the browser's back button. */
+/* shinxmap, 6 of 11: opening and closing maps, the list of maps, and the browser's back button. */
 'use strict';
 /* ---------- the two views ---------- */
 /* big landscape windows: map left at full height, data right and scrolling on its own. Same query in app.css. */
@@ -38,7 +38,7 @@ const closeChooser = () => { $('chooser').hidden = true; };
 
 /* Browser history. The plain region is entry 0; opening a map or the list adds one entry, always from a tap, never while
    going back (Chrome and Safari skip entries a page adds on its own). An entry's state says what it shows:
-   d = steps above entry 0, c = map key, was = keys of the maps under it, menu = 1 the list is open, 2 the options,
+   d = steps above entry 0, c = map key, was = keys of the maps under it, menu = 1 the list is open, 2 the options, 3 the completion pane,
    over = how many of the newest maps in `was` have no entry of their own. */
 const DEEP = 40;                                            // browsers keep about 50 entries; more would push out the front page
 const START = location.pathname + location.search;
@@ -70,10 +70,10 @@ function settle() {
   blank = false;
   if (extra) { over = Math.max(0, want.length - (have.length - over)); write('replaceState'); }
   else if (want.length > have.length) record();
-  if (level) { const l = level; record(1); if (l > 1) record(2); }
+  if (level) { const l = level; record(l === 3 ? 3 : 1); if (l === 2) record(2); }
 }
 function land(q) {                                          // show what an entry holds
-  closeChooser(); if (!$('menu').hidden) hideMenu(); if (!$('imp').hidden) closeImport();
+  closeChooser(); if (!$('menu').hidden) hideMenu(); if (level === 3) hidePane(); if (!$('imp').hidden) closeImport();
   const m = q ? byName(q.c) : fromHash();
   if (!m) hideSheet();
   else {
@@ -81,7 +81,7 @@ function land(q) {                                          // show what an entr
     const doors = q && q.from || []; stack = was.map((c, i) => known[i] && known[i].c === c ? known[i] : {c, id: (byName(c) || {}).id, from: doors[i]}); from = doors[was.length] || null;
     if (cur !== m) show(m.id, null, saved && saved.c === keyOf(m) ? saved : null); else backLabel();
   }
-  if (q && q.menu) showMenu(q.menu === 2 ? 2 : 1);
+  if (q && q.menu === 3) { if (opts.on) showPane(); } else if (q && q.menu) showMenu(q.menu === 2 ? 2 : 1);
 }
 addEventListener('popstate', () => {
   if (!G) return;                                           // setVersion reads the entry when the data is there
@@ -161,7 +161,7 @@ function fillMenu() {
   $('count').textContent = `${hits.length} maps`;             // for screen readers only
   $('list').innerHTML = hits.map(m => `<button type="button" data-map="${m.id}"${cur === G.maps[m.id] ? ' aria-current="true"' : ''}>${esc(m.n)}<span>${esc(m.w)}</span>${count(m.id)}</button>`).join('');
 }
-let level = 0;                                              // 0 closed, 1 list, 2 options
+let level = 0;                                              // 0 closed, 1 list, 2 options, 3 completion pane (comp.js)
 function openMenu() { if (G && !level) { showMenu(1); record(1); } }
 function openOptions() { if (level === 1) { showOptions(); record(2); } }
 function showOptions() { level = 2; $('listView').hidden = true; $('optView').hidden = false; $('search').blur(); renderOpts(); $('optBody').scrollTop = 0; if (byKey) $('optBack').focus(); }
@@ -199,7 +199,7 @@ function closeSheet() {
 }
 function hideSheet() {
   if (!cur) return;
-  cur = null; stack = []; $('sheet').hidden = $('scrim').hidden = true; $('region').inert = false; closeChooser();
+  cur = null; stack = []; $('sheet').hidden = $('scrim').hidden = true; $('region').inert = !!level; closeChooser();
   document.body.classList.remove('open'); region.dirty(); if (byKey) $('regionCanvas').focus({preventScroll: true});
 }
 function findOnRegion() {
