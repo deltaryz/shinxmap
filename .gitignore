@@ -17,3 +17,4 @@ node_modules/
 *.state*
 *.gqs
 shinxmap/sym/
+shinxmap/tests/shots/

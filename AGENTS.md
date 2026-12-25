@@ -38,3 +38,9 @@ Read `shinxmap/README.md` for how the code works. This file is what the code doe
 
 ## Later, not now
 - Emulator on the page (own ROM and save) that updates the map while playing. Do not start without delta asking.
+
+## Git
+- Repo root is this folder. Author is the model that did the work, by name (`Claude Opus 5.6`, noreply@anthropic.com), set per commit if it differs. Local only, no remote.
+- `main`: source and builds. Commit each finished step with a message that says what changed and why. Commit only what passed its tests; mark unfinished work as `wip:`.
+- `live`: what is published, one commit per publish, written with `./commit_live.sh "message"`. `git diff main live -- shinxmap/site` shows hotfixes not ported yet.
+- `.gitignore` is an allow list. Never add ROMs, saves, decompilations or release snapshots, and never rewrite history.
