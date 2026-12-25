@@ -740,7 +740,8 @@ $('info').addEventListener('click', e => {
 /* ---------- roamer paths (gen 2) ---------- */
 let roamOn = false, roamAt = null;
 /* a jump happens 1 time in 8n, n = neighbours (UpdateRoamMons) */
-const says = n => `Tap a route where a roamer currently is to see where it can go on the next map change. There is a ${n ? `1 in ${8 * n} (${+(100 / (8 * n)).toFixed(n === 3 ? 2 : 3)}%) chance` : '1 in 8 to 1 in 32 chance, depending on the route,'} it ignores this and warps to any route. It will never walk onto the route the player was on 2 maps ago.`;
+const says = n => `Tap a route where a roamer currently is to see where it can go on the next map change.\nThere is a ${n ? `1 in ${8 * n} (${+(100 / (8 * n)).toFixed(n === 3 ? 2 : 3)}%) chance` : '1 in 8 to 1 in 32 chance, depending on the route,'} it ignores this and warps to any route.\nIt will never walk onto the route the player was on 2 maps ago.`;
+const showSay = n => $('roamSay').replaceChildren(...says(n).split('\n').map(t => Object.assign(document.createElement('span'), {textContent: t})));
 function drawRoam(ctx, box) {
   const next = roamAt !== null ? G.roam[roamAt] : [];
   for (const id of Object.keys(G.roam)) {
@@ -754,11 +755,11 @@ function roamPick(h) {
   const id = h.mark ? h.mark.from : h.area.id, m = G.maps[id];
   roamAt = G.roam[id] ? id : null;
   $('roamNow').innerHTML = roamAt === null ? `${esc(m.n)}: roamers never come here.` : `<b class="at">${esc(m.n)}</b> leads to <b class="near">${G.roam[id].map(i => esc(G.maps[i].n)).join(', ')}</b>`;
-  $('roamSay').textContent = says(roamAt === null ? 0 : G.roam[id].length);
+  showSay(roamAt === null ? 0 : G.roam[id].length);
   region.dirty();
 }
 function setRoam(on) {
-  roamOn = on; roamAt = null; $('roamBtn').setAttribute('aria-pressed', on); $('roamBox').hidden = !on; $('roamNow').textContent = ''; $('roamSay').textContent = says(0);
+  roamOn = on; roamAt = null; $('roamBtn').setAttribute('aria-pressed', on); $('roamBox').hidden = !on; $('roamNow').textContent = ''; showSay(0);
   $('hint').classList.add('gone'); region.hover = region.press = null; region.dirty();
 }
 if (GEN2) $('roamBtn').onclick = () => setRoam(!roamOn);

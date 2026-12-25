@@ -10,6 +10,8 @@
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background-color:var(--bg);color:var(--text);font:400 15px/1.4 Inter,-apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{position:fixed;inset:0;overscroll-behavior:none}
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text !important;user-select:text !important}
 h1,h2,h3,h4,p{margin:0}
 h2,h3,h4{font-family:Grotesk,Inter,sans-serif;font-weight:700}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-user-select:none;user-select:none}
@@ -141,7 +143,7 @@ canvas{display:block}
 .seg button:disabled{color:var(--line);cursor:not-allowed;text-decoration:line-through}
 #roam{position:absolute;left:calc(var(--sl) + 8px);right:calc(var(--sr) + 8px);top:calc(var(--bar) + 2px);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
 #roamBtn{position:absolute;left:calc(var(--sl) + 10px);bottom:calc(var(--sb) + 14px);box-sizing:border-box;width:48px;height:48px;padding:0;border:1px solid var(--line);border-radius:10px;background-color:var(--panel)}
-#roamBtn img{position:absolute;left:7px;top:7px;width:32px;height:32px;image-rendering:pixelated}
+#roamBtn img{position:absolute;left:6px;top:3px;width:32px;height:32px;image-rendering:pixelated}
 #roamBtn img+img{visibility:hidden}
 #roamBtn[aria-pressed=true] img{animation:bounce .5s step-end infinite}
 #roamBtn[aria-pressed=true] img+img{animation-delay:-.25s}
@@ -153,6 +155,8 @@ canvas{display:block}
 #roamNow:empty{display:none}
 #roamNow{font-size:15px;margin-bottom:2px}
 #roamSay{color:var(--muted)}
+#roamSay span{display:block}
+#roamSay span+span{margin-top:6px}
 #roamNow .at{color:var(--yellow)}
 #roamNow .near{color:var(--pink)}
 body.open #roam{display:none}
