@@ -21,7 +21,7 @@ Read `shinxmap/README.md` for how the code works. This file is what the code doe
 - It is a map reference: what and where, not how. Labels, at most one short line of text. No tutorials.
 - No obvious statements, no walls of text. Break lines when there is more than one point.
 - Anything with variants (time of day, rod, weekday, team) is one row of buttons that swaps the data below it.
-- Each version column shows and saves the progress of its own game. Merging games happens only in the completion pane.
+- One game at a time: the map only shows what is in the selected version (Red, Blue, Yellow, Gold, Silver, Crystal; from phase 5 on). What a version lacks is listed only in the completion pane, and merging games happens only there.
 - The count beside a map name is everything on it: items, hidden items, gifts, trainers, every species. Rematches, shop goods and daily things do not count.
 - Without a save, totals only cover what can be ticked on the site. With an imported save they cover everything.
 - Section order: Pokemon categories, Roaming last of them, items, hidden items, trainers, the rest, exits.
