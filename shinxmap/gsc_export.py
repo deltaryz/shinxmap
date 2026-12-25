@@ -3,7 +3,7 @@ import base64, json, re
 from collections import defaultdict, deque
 from gsc_build import Build, LINK, walk
 from gsc_place import place
-from gsc_rom import TOWN, ROUTE, CAVE, DUNGEON
+from gsc_rom import TOWN, ROUTE, CAVE, DUNGEON, GATE
 from gsc_track import flagkey, fightkey, giftkey
 from gsc_week import RADIO, weekdays
 from gsc_reach import OPP, Walk
@@ -28,7 +28,20 @@ def mapname(c):
     return re.sub(r'\b(Of|And)\b', lambda h: h[0].lower(), ' '.join(out)).replace('Ho Oh', 'Ho-Oh')
 
 
-def edges(g, m, ex, walk, tiles):
+def gate_way(g, m, t, ex, outdoors):
+    """maps from m to t through doors only, without setting foot on another outdoor map: [m, gate, ..., t] or None"""
+    before, todo = {m: None}, deque([m])
+    while todo and t not in before:
+        a = todo.popleft()
+        for r in ex[a]:
+            if r['c']: [(before.__setitem__(d[0], a), todo.append(d[0])) for d in r['d'] if d[0] not in before and d[0] not in LINK and (d[0] == t or d[0] not in outdoors)]
+    if t not in before: return None
+    way = [t]
+    while way[0] != m: way.insert(0, before[way[0]])
+    return way
+
+
+def edges(g, m, ex, walk, tiles, outdoors):
     M, out = g.maps[m], []
     for d, t, o in M['conns']:
         T, o2, ns = g.maps[t], o * 2, d in 'NS'
@@ -45,13 +58,19 @@ def edges(g, m, ex, walk, tiles):
                     elif run: runs.append(run); run = []
                 if runs: best = min(runs, key=lambda r: (min(ok[m, cell(i)[0]] + ok[t, cell(i)[1]] for i in r), -len(r))); break    # shortest walk, then widest
             if best: break
-        note = {} if best else dict(n='The maps join here, but there is no way across')
-        a, b = cell(best[len(best) // 2] if best else (lo + hi) // 2)
+        note = {}
+        if not best:                                         # fenced off: the way across is a gate house (or Ilex Forest). The mark goes where the road meets the border
+            way = gate_way(g, m, t, ex, outdoors); assert way, (m, t)
+            door = lambda a, z: next(r['c'] for r in ex[a] if r['c'] and z in [q[0] for q in r['d']]); p, q = door(m, way[1]), door(t, way[-2])
+            best = [min(range(lo, hi), key=lambda i: abs(cell(i)[0][0] - p[0]) + abs(cell(i)[0][1] - p[1]) + abs(cell(i)[1][0] - q[0]) + abs(cell(i)[1][1] - q[1]))]
+            mid = [z for z in way[1:-1] if g.maps[z]['env'] != GATE] or way[1:-1]
+            note = dict(n='The maps join here, but you cross through ' + ' and '.join(map(mapname, mid)))
+        a, b = cell(best[len(best) // 2])
         out.append(dict(k='edge', dir=d, c=[list(a)], d=[[t, *b]], **note))
     return out
 
 
-def markers(g, m, ex, walk, tiles):
+def markers(g, m, ex, walk, tiles, outdoors):
     out = []
     for r in ex[m]:
         c = [] if r['c'] is None else [r['c']]
@@ -64,7 +83,7 @@ def markers(g, m, ex, walk, tiles):
             out.append(q)
     for q in out:
         seen = set(); q['d'] = [d for d in q['d'] if not (d[0] in seen or seen.add(d[0]))]; q['c'] = [list(c) for c in q['c']]
-    return out + edges(g, m, ex, walk, tiles)
+    return out + edges(g, m, ex, walk, tiles, outdoors)
 
 
 def people(g, m):
@@ -175,7 +194,7 @@ def export(key, vers, path, report):
     if len(gs) > 1: y = More(gs[1], lambda m: people(gs[1], m)); assert (y.data, y.drop, y.stats) == (X.data, X.drop, X.stats)      # shops, trades and gifts are the same; prizes that differ say so themselves
     wild = {x.ver: x.wild() for x in gs}; outdoors = {m for m in pos}
     ids = {m: i for i, m in enumerate(sorted(seen, key=lambda m: (m not in pos, g.maps[m]['env'] != TOWN, m)))}
-    par, todo = {}, deque((m, None) for m in pos); W2 = Walk(g); tiles = W2.flood(ex); mk = {m: markers(g, m, ex, W2, tiles) for m in seen}
+    par, todo = {}, deque((m, None) for m in pos); W2 = Walk(g); tiles = W2.flood(ex); mk = {m: markers(g, m, ex, W2, tiles, outdoors) for m in seen}
     while todo:
         m, p = todo.popleft()
         for k in mk[m]:
@@ -197,7 +216,7 @@ def export(key, vers, path, report):
         if any('tree' in o['e'][v] for v in vers) and (hb := headbutt(g, m)):
             for x in gs[1:]: assert headbutt(x, m) == hb
             o['hb'] = hb
-        if m in week: o['wk'] = week[m]; o['wkr'] = m in RADIO
+        if m in week: o['wk'] = [{**w, 'to': [ids[w['to'][0]], *w['to'][1:]]} if 'to' in w else w for w in week[m]]; o['wkr'] = m in RADIO
         if m in par: o['up'] = [ids[par[m][0]], *par[m][1:]]
         if m in pos: out['region'][i] = pos[m]
         if M['env'] == TOWN: o['town'] = True

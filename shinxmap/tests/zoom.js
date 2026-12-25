@@ -27,11 +27,16 @@ const L = require('./lib.js'), {ok} = L, [, , eng, form, gen, ratio, hd] = proce
   };
   const press = async (n, sel) => { await p.evaluate(q => document.querySelector(q).click(), sel); return rest(n); };
   const buttons = async (n, q) => {
-    const fit = await press(n, q('fit')); let l = [fit]; const up = [], down = [];
+    let l = []; const fit = await press(n, q('fit')), up = [], down = [];
     for (let i = 0; i < 12; i++) up.push(await press(n, q('in'))); for (let i = 0; i < 12; i++) down.push(await press(n, q('out')));
-    all(n, 'buttons', [...l, ...up, ...down]); ok(up.every((k, i) => !i || k >= up[i - 1]) && up[11] > fit && down[11] < up[11] && down.every((k, i) => !i || k <= down[i - 1]), `${n}: plus goes up, minus goes down`, show([up[11], down[11]]));
+    all(n, 'buttons after fit', [...up, ...down]); ok(up.every((k, i) => !i || k >= up[i - 1]) && up[11] > fit && down[11] < up[11] && down.every((k, i) => !i || k <= down[i - 1]), `${n}: plus goes up, minus goes down`, show([up[11], down[11]]));
     const again = await press(n, q('fit')), room = await p.evaluate(n => { const v = kanto[n]; return v.fitScale() * v.d; }, n);
-    ok(again <= room + 1e-6 || again === 1 / 16, `${n}: fit shows the whole map`, show([again]) + ' of ' + room.toFixed(3));
+    const max = await p.evaluate(n => kanto[n].limits()[1] * kanto[n].d, n); ok(Math.abs(again - Math.min(room, max)) < 1e-6, `${n}: fit is exact`, show([again]) + ' of ' + room.toFixed(4));
+    if (!whole(again)) {                                       // the one rest between two steps: kept while panning and resizing, gone with the next zoom
+      const drag = await p.evaluate(async n => { const v = kanto[n], c = v.c, b = c.getBoundingClientRect(), s = v.s, f = (t, x, y) => c.dispatchEvent(new PointerEvent(t, {bubbles: true, cancelable: true, pointerId: 9, pointerType: 'mouse', isPrimary: true, clientX: b.left + x, clientY: b.top + y})); f('pointerdown', 100, 100); for (let i = 1; i < 9; i++) { f('pointermove', 100 + i * 8, 100 + i * 5); await new Promise(f => setTimeout(f, 16)); } f('pointerup', 172, 145); return v.s === s && v.fitted; }, n); const rested = await rest(n); ok(drag && rested === again, `${n}: panning keeps the fit`);
+      const size = p.viewportSize(); await p.setViewportSize({width: size.width - 20, height: size.height}); await wait(200); const g = await p.evaluate(n => { const v = kanto[n]; return [v.s * v.d, Math.min(v.fitScale(), v.limits()[1]) * v.d]; }, n); await p.setViewportSize(size); await wait(200); ok(Math.abs(g[0] - g[1]) < 1e-6, `${n}: a new window size fits again`, show(g));
+      await wheel(n, -120, true); const next = await rest(n); ok(whole(next) && next > again, `${n}: the next zoom rests on a whole step`, show([again, next]));
+    }
   };
   const turn = async n => {
     const l = [], sizes = phone ? [[629, 375], [375, 629], [812, 340], [375, 700], [375, 629]] : [[800, 1100], [1440, 700], [1280, 800], [1013, 677], [1280, 800]];

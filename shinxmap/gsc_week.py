@@ -30,6 +30,7 @@ ROWS = [
     ('GOLDENROD_UNDERGROUND', [SU, SA], '', 'Herb shop', 'BitterMerchantScript', 'BitterMerchantScript', '=', None),
 ]
 RADIO = {'GOLDENROD_UNDERGROUND'}
+ELSEWHERE = {('GOLDENROD_GAME_CORNER', 'MoveTutorInsideScript'): ('GOLDENROD_CITY', 'MoveTutorScript')}      # the entry leads to this person on another map
 TIME = {'MORN': 'morning', 'DAY': 'day', 'NITE': 'night'}
 SKIP = {'GoldenrodUndergroundCheckDayOfWeekCallback': 'places the same four people the rows list', 'VermilionPortWalkUpToShipScript': 'same ship, walking up instead of talking',
         'OlivinePortWalkUpToShipScript': 'same ship, walking up instead of talking', 'PlateauRivalBattle2': 'same battle, second square', 'GoldenrodDeptStore5FCheckIfSundayCallback': 'makes the same lady appear',
@@ -71,6 +72,7 @@ def weekdays(g, people):
         else: assert re.search(r'GetDaysUntilNextFriday', (g.src / 'engine/overworld/time.asm').read_text())
         at = _spot(g, m, who); assert at, (m, who); r = dict(d=days, t=text, at=list(at))
         if time: r['w'] = time
+        if (m, who) in ELSEWHERE: q, z = ELSEWHERE[m, who]; r['to'] = [q, *_spot(g, q, z)]
         if item:
             xt, xk = people(m)[3], people(m)[6]; i = next(i for i, x in enumerate(xt) if x[0] == 'item' and x[3] == g.item(item))
             r['t'] = text.format(xt[i][3]); r['k'] = xk[i]; assert xk[i][0] == 'e' and tuple(xt[i][1:3]) == at, (m, xt[i], at)

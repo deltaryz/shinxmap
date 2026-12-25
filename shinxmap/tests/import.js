@@ -5,11 +5,11 @@ const [A, B, C] = G1 ? ['red', 'blue', 'yellow'] : ['gold', 'silver', 'crystal']
 (async () => {
   const s = await L.start(eng, dev === 'phone', 2, gen + '/index.html'), p = s.page; await p.emulateMedia({reducedMotion: 'reduce'});
   const tap = async q => { const l = p.locator(q).first(); await l.scrollIntoViewIfNeeded(); dev === 'phone' ? await l.tap() : await l.click(); await p.waitForTimeout(120); };
-  const options = async () => { if (!await p.locator('#optBody').isVisible()) { await tap('#menuBtn'); await tap('#optBtn'); } }, text = q => p.locator(q).first().innerText().then(t => t.replace(/\s+/g, ' ').trim());
+  const options = async () => { if (!await p.locator('#optBody').isVisible()) { if (!await p.locator('#optBtn').isVisible()) await tap('#menuBtn'); await tap('#optBtn'); } }, text = q => p.locator(q).first().innerText().then(t => t.replace(/\s+/g, ' ').trim());
   const all = () => p.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)]))), saved = g => p.evaluate(g => (JSON.parse(localStorage.getItem('shinxmap.v1.save.' + g)) || {k: []}).k, g);
   const give = async (d, name) => { await p.locator('#iFile').setInputFiles({name, mimeType: 'application/octet-stream', buffer: Buffer.from(d)}); await p.waitForFunction(() => !document.querySelector('#imp').hidden && !/Reading/.test(document.querySelector('#imp').textContent)); await p.waitForTimeout(80); };
   const want = (m, g, more = []) => [...new Set([...F.expect(m, T[V[g]]), 'sav', ...more])].sort().join(), have = async g => (await saved(g)).sort().join(), shut = async () => { await tap('#imp [data-do=no]'); };
-  await options(); await tap('#oTrack'); ok(await p.locator('#iFile').count() === 1 && await p.locator('#iFile').getAttribute('accept') === null, 'file picker without a filter');
+  await tap('#menuBtn'); await tap('#oTrack'); await options(); ok(await p.locator('#iFile').count() === 1 && await p.locator('#iFile').getAttribute('accept') === null, 'file picker without a filter');
   ok(!s.sent.some(q => /sav\.js|fzstd/.test(q[0])), 'the reader is not loaded before it is needed');
   // a few ticks of our own
   const mine = await p.evaluate(() => { const n = kanto.info[kanto.game.key].n; return [n.i[0], n.t[0], 'seen1', 'own1']; }); await p.evaluate(([g, k]) => { localStorage.setItem('shinxmap.v1.save.' + g, JSON.stringify({k})); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.save.' + g})); }, [A, mine]);

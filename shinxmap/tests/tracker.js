@@ -6,14 +6,16 @@ const [A, B, V1, V2, MAP] = G1 ? ['red', 'blue', 'red', 'yellow', 'Route 25'] : 
   await p.emulateMedia({reducedMotion: 'reduce'});
   const ready = async () => { await p.waitForFunction(() => window.kanto && kanto.game); await p.waitForTimeout(250); };
   const open = async n => { await p.evaluate(n => kanto.open(Object.values(kanto.game.maps).find(m => m.n === n).id), n); await p.waitForTimeout(250); };
-  const options = async () => { if (!await p.locator('#optBody').isVisible()) { await tap('#menuBtn'); await tap('#optBtn'); } };
+  const options = async () => { if (!await p.locator('#optBody').isVisible()) { if (!await p.locator('#optBtn').isVisible()) await tap('#menuBtn'); await tap('#optBtn'); } };
   const away = async () => { while (await p.evaluate(() => kanto.level) > 0) { await p.keyboard.press('Escape'); await p.waitForTimeout(250); } };
+  const track = async () => { await away(); await tap('#menuBtn'); await tap('#oTrack'); await options(); };      // the switch sits above the Options button
   const saved = g => p.evaluate(g => (JSON.parse(localStorage.getItem('shinxmap.v1.save.' + g)) || {k: []}).k, g), game = async v => { await p.evaluate(v => document.querySelector(`#ver [data-v=${v}]`).click(), v); await p.waitForFunction(v => kanto.game.game === v, v); await p.waitForTimeout(250); };
   const boxes = () => p.locator('#info input[data-k]').count(), text = q => p.locator(q).first().innerText();
   // off: nothing to see
   await open(MAP); ok(await boxes() === 0 && !await p.locator('#prog, .ck, .done').count(), 'off by default: no checkbox, no progress line');
   const plainHtml = await p.locator('#info').innerHTML(); await p.evaluate(() => document.querySelector('#close').click()); await p.waitForTimeout(300);
-  await options(); ok(!await p.locator('#bCopy, #oHide, #wipe').count(), 'off: only the toggle in the options'); await tap('#oTrack'); await away();
+  await tap('#menuBtn'); const place = await p.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), a = r('#track'), b = r('#optBtn'); return [a.bottom <= b.top + 1, a.height >= 44, a.left >= 0 && a.right <= innerWidth, !document.querySelector('#oTrack').checked]; }); ok(place.every(Boolean), 'the switch is above the Options button, off', place); await p.screenshot({path: require('path').join(L.SHOTS, `switch_${gen}_${dev}.png`)});
+  await tap('#optBtn'); const last = await p.evaluate(() => { const l = [...document.querySelectorAll('#optBody>*')], t = document.querySelector('#trackOpts'); return [l[l.length - 1] === t, !!t.querySelector('#oHide') && !!t.querySelector('#iFile') && !!t.querySelector('#bCopy') && !!t.querySelector('#wipe'), !document.querySelector('#optBody #oTrack')]; }); ok(last.every(Boolean), 'off: the tracker settings are at the bottom of the options all the same', last); await p.screenshot({path: require('path').join(L.SHOTS, `options_${gen}_${dev}.png`)}); await track(); await away();
   // check one of each kind
   await open(MAP); const n0 = await boxes(); ok(n0 > 10, 'on: checkboxes appear', n0);
   const kinds = await p.evaluate(() => { const m = kanto.current, one = m.tr.filter(t => !(t.re || []).some(q => q.t === 'Phone rematch')), l = [one[0].k, one[1].k, m.vk && m.vk[0], m.hk && m.hk[0], m.xk && m.xk[0]].filter(Boolean); return l; });
@@ -60,8 +62,8 @@ const [A, B, V1, V2, MAP] = G1 ? ['red', 'blue', 'red', 'yellow', 'Route 25'] : 
   ok(await p.evaluate(() => { const c = getComputedStyle(document.querySelector('#bText')), b = getComputedStyle(document.querySelector('#optBody')); return (c.userSelect || c.webkitUserSelect) === 'text' && (b.userSelect || b.webkitUserSelect) === 'none'; }), 'the page is not selectable, the text field is');
   await p.locator('#bText').fill(file); await tap('#bGo'); const back = {}; for (const g of [A, B, T3]) back[g] = (await saved(g)).sort().join(); ok(JSON.stringify(back) === JSON.stringify(all), 'restore brings back all games', await text('#bSaid'));
   // off and on again
-  await tap('#oTrack'); await away(); await open(MAP); ok(await p.locator('#info').innerHTML() === plainHtml && !await p.evaluate(k => kanto.hidden(k), kinds[0]), 'off again: the page is exactly as before, hide has no effect'); ok((await saved(A)).sort().join() === all[A], 'off keeps the data');
-  await p.evaluate(() => document.querySelector('#close').click()); await p.waitForTimeout(300); await options(); await tap('#oTrack'); await tap('#oHide'); await away(); await open(MAP); ok(await p.locator(`#info input[data-k="${kinds[0]}"]`).first().isChecked(), 'on again: everything is back');
+  await track(); await away(); await open(MAP); ok(await p.locator('#info').innerHTML() === plainHtml && !await p.evaluate(k => kanto.hidden(k), kinds[0]), 'off again: the page is exactly as before, hide has no effect'); ok((await saved(A)).sort().join() === all[A], 'off keeps the data');
+  await p.evaluate(() => document.querySelector('#close').click()); await p.waitForTimeout(300); await track(); await tap('#oHide'); await away(); await open(MAP); ok(await p.locator(`#info input[data-k="${kinds[0]}"]`).first().isChecked(), 'on again: everything is back');
   // rows of variants
   await open(G1 ? 'Route 6' : 'Route 35'); const pick = async (k, v) => { const q = `#info input[data-pick=${k}][value="${v}"]`; await p.locator(q).first().scrollIntoViewIfNeeded(); const y = await p.locator(q).first().evaluate(e => e.getBoundingClientRect().top); await p.locator(q).first().click({force: true}); await p.waitForTimeout(80); return Math.abs(await p.locator(q).first().evaluate(e => e.getBoundingClientRect().top) - y); };
   const tot = await text('#prog'), fish = async () => p.locator('section[data-s=fish] .mon b').allInnerTexts(); const f0 = await fish(); const dy = await pick('rod', 2), f2 = await fish(); ok(f0.join() !== f2.join() && dy < 2, 'rod row switches the list and stays in place', [f0, f2, dy]);

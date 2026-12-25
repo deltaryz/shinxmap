@@ -56,6 +56,11 @@ const ORDER = ['bug', 'grass', 'surf', 'fish', 'tree', 'rock', 'roam', 'items', 
     ok(text.join() === `L${lv[1]},L${lv[0]}` && (await saved('silver')).join() === key && !(await saved('gold')).length && !await p.locator('#info input[data-k]:checked').count(), `${place}: own level and own tick in Gold and Silver`, [text, await saved('silver'), await saved('gold'), await p.locator('#info input:checked').evaluateAll(l => l.map(i => i.dataset.k))]);
     const t = await p.evaluate(() => { const q = kanto.current.pm[0]; return [q.x, q.y]; }); await tapAt(...t); ok(await p.locator('#info .on').count() === 1, 'the map leads to the entry');
   }
+  if (!G1) {                                                   // the move tutor stands outside: the entry in the Game Corner leads to him
+    await game('crystal'); await open('Goldenrod Game Corner'); const day = await p.evaluate(() => { const d = document.querySelector('#info [data-s=week] input[value="3"]'); if (d) d.click(); const b = document.querySelector('#info [data-go]'); b.click(); return b.textContent; }); await p.waitForTimeout(150);
+    const q = await p.evaluate(() => { const v = kanto.local, w = kanto.current.wk.find(w => /^Move tutor:/.test(w.t)); return [kanto.current.n, v.pulse && [(v.pulse.x - 8) / 16, (v.pulse.y - 8) / 16].join(), w.at.join()]; }); ok(q[0] === 'Goldenrod City' && q[1] === q[2], 'the move tutor entry of the Game Corner leads to him on the city map', [day, q]); await p.goBack(); await p.waitForTimeout(300); ok(await p.evaluate(() => kanto.current && kanto.current.n) !== 'Goldenrod City', 'and back');
+    await game('gold');
+  }
   // rematches
   if (!G1) {
     await game('crystal'); const t = await p.evaluate(() => { for (const m of kanto.game.list) for (const t of m.tr) if (t.n === 'Parry') return {map: m.n, id: t.id, k: t.k, lv: [t.p, ...t.re.map(q => q.p)].map(q => q.map(z => z[1]).join()), re: t.re.map(q => q.t)}; });

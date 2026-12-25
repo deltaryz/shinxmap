@@ -244,7 +244,7 @@ svg.ti{display:inline-block;width:18px;height:18px;margin-right:6px;padding:1px;
 #optBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 14px calc(var(--sb) + 24px)}
 #optBody h4{margin:14px 0 2px;font-size:15px}
 .sw{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;font-weight:600;cursor:pointer;border-top:1px solid var(--line)}
-#optBody>.sw:first-child{border-top:0}
+#optBody>.sw:first-child,#optBody>#trackOpts:first-child{border-top:0}
 .sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .sw i{flex:none;width:46px;height:28px;border-radius:14px;background-color:var(--line);position:relative}
 .sw i::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background-color:var(--text);transition:transform .15s}
@@ -252,6 +252,10 @@ svg.ti{display:inline-block;width:18px;height:18px;margin-right:6px;padding:1px;
 .sw input:checked+i::after{transform:translateX(18px);background-color:var(--bg)}
 .sw input:focus-visible+i{outline:2px solid var(--text);outline-offset:2px}
 .sub{padding:0 0 14px}
+#track{flex:none;min-height:48px;margin:6px 12px 0;padding:0 2px;border:0}
+#trackOpts{padding-top:10px;border-top:1px solid var(--line)}
+#trackOpts h3{font-size:16px}
+#trackOpts .sw{border-top:0}
 .sub .sw{border-top:0}
 .row{display:flex;flex-wrap:wrap;gap:0 8px}
 #optBody .row button:disabled{opacity:.4;cursor:default}

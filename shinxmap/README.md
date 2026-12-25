@@ -1,4 +1,4 @@
-# shinxmap 2.4.0
+# shinxmap 2.4.1
 
 Publish `site/` as it is. Relative URLs, bundled fonts, no external requests, no ROM.
 `/` landing, `/gen1/` (Red, Blue, Yellow), `/gen2/` (Gold, Silver, Crystal; Johto and Kanto on one canvas).
@@ -34,7 +34,7 @@ From `gen1_more.py` and `gsc_more.py`, for each map. What each entry rests on: `
 `shared/pass.js` hands the files chosen on the front page to `gen1/` or `gen2/`: IndexedDB `shinxmap`, store `pass`, plus a sessionStorage flag. Both are deleted when read; a hand-over older than 2 minutes is ignored.
 
 ## Progress tracker
-All in the browser's localStorage. Off by default; off leaves no trace in the page and keeps the data.
+All in the browser's localStorage. The switch is above the Options button, its settings at the bottom of the options, also while it is off. Off by default; off leaves no trace in the page and keeps the data.
 - `shinxmap.v1.options`: `{on, hide, hb, roam, spot, hd, all, v:{time,rod,swarm,tree}, id:{gold,silver,crystal}}`. Trainer IDs saved before 2.4.0 sit under `gs` and `c` and are read when the game has none of its own.
 - `shinxmap.v1.save.<red|blue|yellow|gold|silver|crystal>`: `{"k":[...]}`, the checked keys. Unreadable data is kept under `<name>.damaged`.
 - Keys are the game's own numbers, so a save file maps to them directly: Gen 1 `e` event flag, `o` toggle object, `h` hidden item, `c` hidden coin; Gen 2 `e` event flag, `t` fruit tree, `n` trade. `seen<number>` and `own<number>` are National Dex numbers. `x:<MAP>:<kind>:<WHAT>` is used where the game keeps no dependable flag; `build_report.json` lists these under `no_flag`. Never renumber or reuse a key. Added in 2.3.0: Gen 1 `n` trades; `r2:<key>` to `r5:<key>`, the rematch teams of the trainer with that key, in no total, and a row is done only with all of them. Added in 2.2.0: `sav` (a save file was imported), `s3` `s4` `s5` (the rods, Gen 1).
@@ -84,7 +84,7 @@ Not read: 7z and RAR (unpack first), GBoy `.ggz`, GameShark files.
 Time of day, rod, swarm or not, and headbutt tree share one component (`variants()` in `app.js`). An option without data is left out; if all options hold the same data it is shown once without a row. The choice is stored in `options.v` and holds on every map. Before the first choice the time row follows the clock (morning 4 to 10, day 10 to 18, night).
 
 ## Map edge markers
-On the crossing with the shortest walk between the doors of the two maps, then the widest; only tiles the player can reach, on both sides. Plain "reachable" is not enough: some cliff tops are walkable. Checked by `tests/edges_check.py`.
+On the crossing with the shortest walk between the doors of the two maps, then the widest; only tiles the player can reach, on both sides. Plain "reachable" is not enough: some cliff tops are walkable. Where the border is fenced off along its whole length, the note names the gate house (or Ilex Forest) the player goes through and the mark sits where the road meets the border (`gate_way()`). `tests/edges_check.py` checks both kinds, the noted ones by walking with and without the named map.
 
 ## Trainer Fly tiles (Red, Blue, Yellow)
 A tile counts when a trainer sees it although he was off screen one step earlier (4 tiles away, 5 for one who faces left; one who faces down never sees that far), the player can reach the tile and the one before it, nobody stands there, and Fly or Dig works on the map. If another trainer also sees the way, the entry says which. Trainers with a sight of 4 that fail are listed with the reason in `build_report.json` (`fly_no`). Each tile was played in an emulator: `tests/fly_proof.py`.
@@ -93,7 +93,7 @@ A tile counts when a trainer sees it although he was off screen one step earlier
 `GetTreeScore`: x and y count from the border, 4 tiles outside the map; `((xy + x + y) / 5) % 10` minus the last digit of the Trainer ID. 0 rare, 1 to 4 good, 5 to 9 bad. Only trees the player can stand next to are marked, only on maps with a table.
 
 ## Zoom
-Both maps rest only on whole steps, counted in canvas pixels per map pixel: 1/16, 1/8, 1/4, 1/2, 1, 2, 3 ... Anything between is a gesture or an animation. On screens with a pixel ratio of 2 or more one canvas pixel is 2x2 screen pixels (`density()`), or 1x1 with "Use retina resolution" (`opts.hd`). `realRatio()` and `pageZoom()` allow for Safari's page zoom on iPhones. `tests/zoom.js` checks it.
+Both maps rest only on whole steps, counted in canvas pixels per map pixel: 1/16, 1/8, 1/4, 1/2, 1, 2, 3 ... Anything between is a gesture or an animation, with one exception: the Fit button shows the map at exactly the scale where it fits (`View.fitted`), kept while panning and resizing; the next zoom goes back to whole steps. On screens with a pixel ratio of 2 or more one canvas pixel is 2x2 screen pixels (`density()`), or 1x1 with "Use retina resolution" (`opts.hd`). `realRatio()` and `pageZoom()` allow for Safari's page zoom on iPhones. `tests/zoom.js` checks it.
 
 ## Everything on the overworld
 The stack button (`#allBtn`, `opts.all`) draws each visible map's own overlay on the overworld (`drawAll()`), 2.3.0's shops, trades, healers, overworld Pokemon and missable marks included. Under 7 px a tile everything is a dot, exits too: nothing is hidden by zoom while it is on. With a mouse `thingAt()` names what is under it; a tap or click opens the place.

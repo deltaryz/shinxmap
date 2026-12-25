@@ -1,7 +1,7 @@
 /* shinxmap: shared by gen1/ and gen2/. Data comes from data/<game>.json beside each page (see build.py). */
 (() => {
 'use strict';
-const VERSION = '2.4.0', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.4.1', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? 14e6 : 64e6;   // 56 MB of canvases for iPhone Safari, 256 MB on a computer: rebuilding them while panning is slow
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -186,6 +186,7 @@ class View {
   constructor(canvas, opt) {
     this.c = canvas; this.ctx = canvas.getContext('2d', {alpha: false}); this.o = opt;
     this.x = this.y = 0; this.s = 1; this.w = this.h = 0; this.maps = []; this.marks = [];
+    this.fitted = false;                                    // after the Fit button: the exact scale at which everything fits, the one rest between two steps
     this.W = this.H = 1; this.pts = new Map(); this.hover = null; this.press = null; this.v = null;
     canvas.addEventListener('pointerdown', e => this.down(e));
     canvas.addEventListener('pointermove', e => this.move(e));
@@ -211,7 +212,7 @@ class View {
       this.c.width = Math.ceil(w * d - .01); this.c.height = Math.ceil(h * d - .01);
       this.c.style.width = this.c.width / d + 'px'; this.c.style.height = this.c.height / d + 'px';   // exact, or some pixels come out wider than others
     }
-    if (!this.anim && !this.pts.size && !this.easing) this.s = this.snapped(this.s);
+    if (!this.anim && !this.pts.size && !this.easing) { if (this.fitted) return this.center(this.W / 2, this.H / 2, 0, true); this.s = this.snapped(this.s); }
     this.clamp(); this.dirty();
   }
   pad() { return this.o.pad ? this.o.pad() : [0, 0, 0, 0]; }
@@ -229,29 +230,30 @@ class View {
     this.x = ax(this.W, this.w, l, r, this.x); this.y = ax(this.H, this.h, t, b, this.y);
     this.o.moved && this.o.moved(this);
   }
-  center(x, y, s) { this.easing = null; this.place(x, y, this.snapped(s)); }
+  center(x, y, s, fit = false) { this.easing = null; this.fitted = fit; this.place(x, y, fit ? this.fitScale() : this.snapped(s)); }
   place(x, y, s) {                                          // may be between two steps, for animations only
     const [t, r, b, l] = this.pad(); this.s = clamp(s, ...this.limits());
     this.x = x - (l + (this.w - l - r) / 2) / this.s; this.y = y - (t + (this.h - t - b) / 2) / this.s;
     this.clamp(); this.dirty();
   }
+  view() { return [...this.mid(), this.s, this.fitted]; }   // for center()
   mid() { const [t, r, b, l] = this.pad(); return [this.x + (l + (this.w - l - r) / 2) / this.s, this.y + (t + (this.h - t - b) / 2) / this.s]; }
-  fly(x, y, s) {
-    this.stop(); this.easing = null; s = this.snapped(s);
-    if (calm.matches) return this.center(x, y, s);
+  fly(x, y, s, fit = false) {
+    this.stop(); this.easing = null; this.fitted = fit; s = fit ? clamp(this.fitScale(), ...this.limits()) : this.snapped(s);
+    if (calm.matches) return this.center(x, y, s, fit);
     const [x0, y0] = this.mid(), s0 = this.s, t0 = performance.now(), run = {};
     this.anim = run;
     const step = now => {
       if (this.anim !== run) return;
       const k = clamp((now - t0) / 420, 0, 1), e = 1 - Math.pow(1 - k, 3);
-      if (k === 1) { this.anim = null; return this.center(x, y, s); }
+      if (k === 1) { this.anim = null; return this.center(x, y, s, fit); }
       this.place(x0 + (x - x0) * e, y0 + (y - y0) * e, s0 * Math.pow(s / s0, e)); requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   }
   stop() { const was = !!this.anim; this.anim = null; return was; }
   zoomAt(px, py, f) {
-    const [lo, hi] = this.limits(), wx = this.x + px / this.s, wy = this.y + py / this.s;
+    const [lo, hi] = this.limits(), wx = this.x + px / this.s, wy = this.y + py / this.s; this.fitted = false;
     this.s = clamp(this.s * f, lo, hi); this.x = wx - px / this.s; this.y = wy - py / this.s;
     this.clamp(); this.dirty();
   }
@@ -273,7 +275,7 @@ class View {
   }
   button(z) {
     this.stop();
-    if (z === 'fit') return this.fly(this.W / 2, this.H / 2, floorStep(this.fitScale() * this.d) / this.d);
+    if (z === 'fit') return this.fly(this.W / 2, this.H / 2, 0, true);
     const [x, y] = this.mid(); this.fly(x, y, (z === 'in' ? stepUp : stepDown)(this.s * this.d) / this.d);
   }
 
@@ -792,7 +794,7 @@ function openMap(id, arrive, fresh, spot, way) {
   from = f;
   $('hint').classList.add('gone'); show(id, arrive, null, spot); record();
 }
-const snapshot = () => ({id: cur.id, c: keyOf(cur), from, top: scroller().scrollTop, v: [...local.mid(), local.s]});
+const snapshot = () => ({id: cur.id, c: keyOf(cur), from, top: scroller().scrollTop, v: local.view()});
 const below = () => stack.filter(p => G.maps[p.id]).pop();  // maps the other version lacks are passed over
 function goBack() {
   const p = below(); if (!p) return;
@@ -945,12 +947,12 @@ function gen2Wild(m, h) {
   if (e.rock) sec('rock', 'Rock Smash', table([0, e.rock[0]]), 'A broken rock hides something 40% of the time.');
   if (e.roam) sec('roam', 'Roaming', `<p>${e.roam.join(', ')} at level 40, once they are released from Burned Tower.</p>${opts.on ? listed(e.roam.map(n => ['own' + dexOf(n), `<div${cls('own' + dexOf(n), 'mon')}><b>${n}</b>${dexCheck(n)}</div>`]), h => `<div class="cols">${h}</div>`) : ''}`);
 }
-const item = (k, name, at, html) => { const b = `<button type="button" data-at="${at}">${html}</button>`; return opts.on && k ? `<span${cls(k, 'it')}>${tick(k, name)}${b}</span>` : b; };
+const item = (k, name, at, html, to) => { const b = `<button type="button" ${to ? `data-go="${to}"` : `data-at="${at}"`}>${html}</button>`; return opts.on && k ? `<span${cls(k, 'it')}>${tick(k, name)}${b}</span>` : b; };
 /* what depends on the day of the week; maps with a lot of it get one radio button per day */
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 let today = null;
 function weekRows(m, day) {
-  return listed(m.wk.filter(w => day === undefined || w.d.includes(day)).map(w => [w.k, `<div${opts.on && w.k ? cls(w.k, 'wk') : ' class="wk"'}>${day === undefined ? `<b>${w.d.map(d => DAYS[d]).join(', ')}${w.w ? ', ' + w.w : ''}</b>` : w.w ? `<b>${w.w[0].toUpperCase() + w.w.slice(1)}</b>` : ''}<div class="items xt">${item(w.k, w.t, w.at.join(), esc(w.t))}</div>${w.l ? `<ul>${w.l.map(l => `<li>${esc(l[0])}<span>\u00a5${l[1]}</span></li>`).join('')}</ul>` : ''}</div>`])) || '<p class="note">Nothing</p>';
+  return listed(m.wk.filter(w => day === undefined || w.d.includes(day)).map(w => [w.k, `<div${opts.on && w.k ? cls(w.k, 'wk') : ' class="wk"'}>${day === undefined ? `<b>${w.d.map(d => DAYS[d]).join(', ')}${w.w ? ', ' + w.w : ''}</b>` : w.w ? `<b>${w.w[0].toUpperCase() + w.w.slice(1)}</b>` : ''}<div class="items xt">${item(w.k, w.t, w.at.join(), esc(w.t), w.to)}</div>${w.l ? `<ul>${w.l.map(l => `<li>${esc(l[0])}<span>\u00a5${l[1]}</span></li>`).join('')}</ul>` : ''}</div>`])) || '<p class="note">Nothing</p>';
 }
 function week(m) {
   if (!m.wkr) return `<section data-s="week"><h3>Day of the week</h3>${weekRows(m)}</section>`;
@@ -1086,8 +1088,10 @@ function refresh() {                                        // after an option c
   if (opts.on && !info) loadInfo().catch(() => {});
   if (cur) { const y = scroller().scrollTop; freeze(); renderInfo(cur); scroller().scrollTop = y; }
   if (GEN2) { if (roamOn !== opts.roam) setRoam(opts.roam, true); hbBox(); }
-  if (level === 1) fillMenu(); if (level === 2) renderOpts(); region.dirty(); local.dirty();
+  $('oTrack').checked = opts.on; if (level === 1) fillMenu(); if (level === 2) renderOpts(); region.dirty(); local.dirty();
 }
+$('oTrack').checked = opts.on;
+$('oTrack').onchange = e => { setOpt({on: e.target.checked}); refresh(); };
 
 /* ---------- headbutt trees (gen 2): GetTreeScore in engine/events/treemons.asm ---------- */
 const TIERS = [['Rare', '#ffffff', 'star'], ['Good', '#35d6ff', 'ring'], ['Bad', '#ff9a3d', 'cross']];
@@ -1122,16 +1126,15 @@ function hbBox() {
 const sw = (id, on, text) => `<label class="sw"><span>${text}</span><input type="checkbox" role="switch" id="${id}"${on ? ' checked' : ''}><i></i></label>`;
 let pasted = null, said = '';
 function renderOpts() {
-  const g = G.game, h = [sw('oTrack', opts.on, 'Progress tracker')];
-  if (opts.on) {
-    h.push('<div class="sub">');
+  const g = G.game, h = [], track = ['<section id="trackOpts"><h3>Progress tracker</h3>'];
+  {
+    const h = track;
     h.push(sw('oHide', opts.hide, 'Hide completed items')); if (spotOf(g)) h.push(sw('oSpot', opts.spot, 'Save position'));
     h.push(`<h4>Save file</h4><div class="row"><label class="file">Import save<input type="file" id="iFile"></label>${undoOf() ? '<button type="button" id="iUndo">Undo import</button>' : ''}</div>`);
     h.push(`<h4>Backup</h4><p class="note">Safari can clear saved progress after 7 days of Safari use without interacting with this site. Home Screen apps are exempt from this limit. Keep a backup.</p><div class="row"><button type="button" id="bCopy">Copy</button><button type="button" id="bSave">Download</button><button type="button" id="bLoad" aria-expanded="${pasted !== null}">Restore</button></div>`);
     if (pasted !== null) h.push(`<div id="paste"><textarea id="bText" aria-label="Backup text" placeholder="Paste a backup" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(pasted)}</textarea><label class="file">Choose a file<input type="file" id="bFile" accept=".json,.txt,application/json,text/plain"></label><div id="bInfo"></div></div>`);
     h.push(`<p id="bSaid" role="status">${esc(said)}</p>`);
-    h.push(`<details id="wipe"><summary>Reset ${SAVES[g]}</summary><p class="note">Erases all ${SAVES[g]} progress. Type ${SAVES[g]} to confirm.</p><div class="row"><input id="wText" type="text" aria-label="Type ${SAVES[g]} to confirm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button type="button" id="wGo" disabled>Erase ${SAVES[g]}</button></div></details>`);
-    h.push('</div>');
+    h.push(`<details id="wipe"><summary>Reset ${SAVES[g]}</summary><p class="note">Erases all ${SAVES[g]} progress. Type ${SAVES[g]} to confirm.</p><div class="row"><input id="wText" type="text" aria-label="Type ${SAVES[g]} to confirm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button type="button" id="wGo" disabled>Erase ${SAVES[g]}</button></div></details></section>`);
   }
   if (broken) h.push(`<p class="warn">${NOSAVE}</p>`);
   if (GEN2) {
@@ -1139,7 +1142,7 @@ function renderOpts() {
     if (opts.hb) h.push(`<div class="sub"><label class="id">Trainer ID<input id="oId" type="text" inputmode="numeric" maxlength="5" placeholder="0 to 65535" value="${myId() === null ? '' : myId()}"></label><p id="idBad" class="warn" role="status"></p></div>`);
   }
   if (dense()) h.push(sw('oHd', opts.hd, 'Use retina resolution'));
-  $('optBody').innerHTML = h.join('');
+  $('optBody').innerHTML = h.concat(track).join('');
   if (pasted) checkPaste();
 }
 const counts = l => Object.keys(SAVES).map(g => [g, l[g].filter(k => k !== 'sav').length]).filter(q => q[1]).map(q => `${SAVES[q[0]]} ${q[1]}`).join(', ') || 'no progress';
@@ -1162,8 +1165,7 @@ function checkPaste() {
 const say = t => { said = t; if ($('bSaid')) $('bSaid').textContent = t; };
 $('optBody').addEventListener('change', e => {
   const i = e.target, id = i.id;
-  if (id === 'oTrack') { pasted = null; said = ''; setOpt({on: i.checked}); refresh(); }
-  else if (id === 'oHd') { setOpt({hd: i.checked}); relayout(); }
+  if (id === 'oHd') { setOpt({hd: i.checked}); relayout(); }
   else if (id === 'oHide') { setOpt({hide: i.checked}); refresh(); }
   else if (id === 'oTree') { setOpt({hb: i.checked}); refresh(); if (i.checked && myId() === null) $('oId').focus(); return; }
   else if (id === 'oSpot') { setOpt({spot: i.checked}); refresh(); }
@@ -1318,6 +1320,7 @@ $('info').addEventListener('click', e => {
   if (b.dataset.to) { const h = $('info').querySelector(`section[data-s="${b.dataset.to}"] h3`); jump(offsetIn(h) - 12); h.focus({preventScroll: true}); return; }
   if (b.id === 'reveal') { reveal = !reveal; const y = scroller().scrollTop; renderInfo(cur); scroller().scrollTop = y; local.dirty(); $('reveal').focus({preventScroll: true}); return; }
   if (b.dataset.way) { const [i, j] = b.dataset.way.split(','), d = cur.m[i].d[j]; openMap(d[0], d, false, null, [cur.id, cur.m[i]]); }
+  if (b.dataset.go) { const to = b.dataset.go.split(',').map(Number); openMap(to[0], to, false); }      // stands on another map
   if (b.dataset.at) {
     const [x, y] = b.dataset.at.split(',').map(v => (+v + .5) * CELL);
     if (!wide.matches) jump(0);
@@ -1451,7 +1454,7 @@ const relayout = () => {
     $('body').scrollTop = $('info').scrollTop = 0; region.resize($('region').clientWidth, $('region').clientHeight); layoutPane(); local.stop(); local.center(cur.pw / 2, cur.ph / 2, startScale(cur)); scroller().scrollTop = top; return;
   }
   wasWide = wide.matches;
-  region.resize($('region').clientWidth, $('region').clientHeight); if (cur) { const p = [...local.mid(), local.s]; layoutPane(); local.center(...p); } };
+  region.resize($('region').clientWidth, $('region').clientHeight); if (cur) { const p = local.view(); layoutPane(); local.center(...p); } };
 new ResizeObserver(relayout).observe($('region')); addEventListener('orientationchange', relayout);
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 12px Grotesk'), document.fonts.load('400 12px Inter')]).then(() => { region.dirty(); local.dirty(); }, () => {});
 
