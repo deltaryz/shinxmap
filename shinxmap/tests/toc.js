@@ -3,7 +3,7 @@
 const L = require('./lib.js'), {ok} = L, [eng = 'chromium', dev = 'phone', gen = 'gen1'] = process.argv.slice(2);
 (async () => {
   const s = await L.start(eng, dev === 'phone', 1, gen + '/index.html'), p = s.page;
-  await p.emulateMedia({reducedMotion: 'reduce'});
+  await p.emulateMedia({reducedMotion: 'reduce'}); await p.sleep(400);      // or the first jump still glides
   for (const v of gen === 'gen1' ? ['red', 'yellow'] : ['gold', 'crystal']) {
     await p.evaluate(v => document.querySelector(`#ver [data-v=${v}]`).click(), v); await p.waitForFunction(v => kanto.game && kanto.game.game === v, v); await p.waitForTimeout(200);
     for (const mode of ['off', 'hide']) {

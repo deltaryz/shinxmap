@@ -34,6 +34,7 @@ Read `shinxmap/README.md` for the files and commands, `shinxmap/notes/details.md
 - Section order: Pokemon categories, Roaming last of them, items, hidden items, trainers, the rest, exits.
 - Map zoom rests only on whole steps in real screen pixels: 1/16, 1/8, 1/4, 1/2, 1, 2, 3 ... In between is allowed only during a gesture or animation, and after the Fit button, which is exact on purpose (delta, 2.4.1) until the next zoom. No other scaling tricks on the maps.
 - Everything that floats over the map uses the `--drop` shadow. Dark pink-purple palette, no DejaVu or Liberation fonts.
+- Controls look raised: 3px corners, a soft gradient (`--up`) over the background color, a shallow shadow (`--lift`); chosen and pressed ones are sunk (`--in`, `--sink`). The roamer button stays a circle.
 - Call the player "the player", never "you".
 - Do not swap in a different approach or workaround without asking delta first.
 
