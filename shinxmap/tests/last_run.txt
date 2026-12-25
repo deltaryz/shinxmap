@@ -17,5 +17,4 @@ roambtn.js webkit | exit 0 | 17s | pass 25 | fail 0
 desktop.js chromium | exit 0 | 6s | pass 9 | fail 0
 ported.js webkit phone gen2 | exit 0 | 13s | pass 11 | fail 0
 versions.js chromium desktop | exit 0 | 44s | pass 30 | fail 0
-zoom.js webkit phone gen1 3 | exit 0 | 160s | pass 57 | fail 0
 zoom.js chromium desktop gen2 | exit 0 | 115s | pass 49 | fail 0
