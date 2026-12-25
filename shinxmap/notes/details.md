@@ -4,7 +4,7 @@ Reference per topic: data formats, storage keys, game rules behind the marks. Ov
 
 ## One game at a time (2.4.0)
 Six buttons, three per page. Red and Blue share `rb.json`, Gold and Silver `gs.json`; a file is fetched once. `only(file, game)` in `data.js` makes the data of one game from it: own `e` (wild tables), `pm` and `sh` (entries with `v` of the other game are left out), everything heavy shared. Nothing after that asks for a version. `G.game` is the game on screen and the tracked one, `G.key` the file.
-Stored: `kanto.ver` and `gen2.ver` hold the game. Up to 2.3.1 they held the file and `options.pick` the game; `lastGame()` still reads that. Changing the version keeps the open map, position, zoom and the section under the top edge. Checked for every map of all six games by `tests/versions.js`.
+Stored: `kanto.ver` and `gen2.ver` hold the game. Up to 2.3.1 they held the file and `options.pick` the game; `lastGame()` still reads that. A page without a stored game of its own goes by `options.pick` too. Changing the version keeps the open map, position, zoom and the section under the top edge. Checked for every map of all six games by `tests/versions.js`.
 
 ## Sources
 - Gen 1: as in `../regionmap/README.md`, plus `gen1_moves.py` (gym, Elite Four and rival special moves; Yellow's SpecialTrainerMoves) and Yellow's own SGB palettes.
@@ -85,7 +85,7 @@ A tile counts when a trainer sees it although he was off screen one step earlier
 `GetTreeScore`: x and y count from the border, 4 tiles outside the map; `((xy + x + y) / 5) % 10` minus the last digit of the Trainer ID. 0 rare, 1 to 4 good, 5 to 9 bad. Only trees the player can stand next to are marked, only on maps with a table.
 
 ## Zoom
-Both maps rest only on whole steps, counted in canvas pixels per map pixel: 1/16, 1/8, 1/4, 1/2, 1, 2, 3 ... Anything between is a gesture or an animation, with one exception: the Fit button shows the map at exactly the scale where it fits (`View.fitted`), kept while panning and resizing; the next zoom goes back to whole steps. On screens with a pixel ratio of 2 or more one canvas pixel is 2x2 screen pixels (`density()`), or 1x1 with "Use retina resolution" (`opts.hd`). `realRatio()` and `pageZoom()` allow for Safari's page zoom on iPhones. `tests/zoom.js` checks it.
+Both maps rest only on whole steps, counted in canvas pixels per map pixel: 1/16, 1/8, 1/4, 1/2, 1, 2, 3 ... Anything between is a gesture or an animation, with one exception: the Fit button shows the map at exactly the scale where it fits (`View.fitted`), kept while panning and resizing; the next zoom goes back to whole steps. It may go below 1/16, the smallest step, when the overworld needs that (Gen 2 on a phone): minus then does nothing, plus goes to 1/16. On screens with a pixel ratio of 2 or more one canvas pixel is 2x2 screen pixels (`density()`), or 1x1 with "Use retina resolution" (`opts.hd`). `realRatio()` and `pageZoom()` allow for Safari's page zoom on iPhones. `tests/zoom.js` checks it.
 
 ## Everything on the overworld
 The stack button (`#allBtn`, `opts.all`) draws each visible map's own overlay on the overworld (`drawAll()`), 2.3.0's shops, trades, healers, overworld Pokemon and missable marks included. Under 7 px a tile everything is a dot, exits too: nothing is hidden by zoom while it is on. With a mouse `thingAt()` names what is under it; a tap or click opens the place.

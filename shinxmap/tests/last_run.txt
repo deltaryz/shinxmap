@@ -4,6 +4,7 @@ desktop.js chromium | exit 0 | 4s | pass 9 | fail 0
 entrance.js webkit phone gen1 | exit 0 | 20s | pass 16 | fail 0
 entrance.js webkit phone gen2 | exit 0 | 28s | pass 17 | fail 0
 first.js webkit | exit 0 | 6s | pass 4 | fail 0
+fit.js webkit | exit 0 | 9s | pass 9 | fail 0
 front.js webkit phone | exit 0 | 11s | pass 12 | fail 0
 gen2.js webkit phone crystal a | exit 0 | 81s | pass 11 | fail 0
 gen2.js webkit phone crystal b | exit 0 | 39s | pass 20 | fail 0
@@ -35,6 +36,6 @@ toc.js webkit phone gen2 | exit 0 | 48s | pass 5 | fail 0
 tracker.js webkit phone gen1 | exit 0 | 14s | pass 41 | fail 0
 tracker.js webkit phone gen2 | exit 0 | 18s | pass 44 | fail 0
 trainer.js webkit phone | exit 0 | 36s | pass 6 | fail 0
-versions.js webkit phone | exit 0 | 102s | pass 38 | fail 0
+versions.js webkit phone | exit 0 | 129s | pass 40 | fail 0
 zoom.js webkit phone gen1 3 | exit 0 | 188s | pass 57 | fail 0
-zoom.js webkit phone gen2 3 | exit 0 | 169s | pass 57 | fail 0
+zoom.js webkit phone gen2 3 | exit 0 | 162s | pass 57 | fail 0

@@ -181,8 +181,12 @@ if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700
 liked = ['gray', 'green', 'sgb', 'gbc'].includes(store.get('pal')) ? store.get('pal') : GEN2 ? 'gbc' : 'sgb';
 setScheme(liked, true);
 const GAMES = [...$('ver').children].map(b => b.dataset.v);
-/* up to 2.3.0 the buttons were files, and the options said which of the two games was meant */
-const lastGame = () => { const v = store.get('ver'), p = opts.pick[v]; return GAMES.includes(v) ? v : FILE[p] === v && GAMES.includes(p) ? p : GAMES.find(g => FILE[g] === v) || GAMES[0]; };
+/* up to 2.3.1 the buttons were files, and options.pick said which of its two games was meant. Without a stored button: the first file of this page with a choice */
+function lastGame() {
+  const v = store.get('ver'); if (GAMES.includes(v)) return v;
+  const of = f => GAMES.filter(g => FILE[g] === f), l = [v, ...GAMES.map(g => FILE[g])].find(f => of(f).length && (f === v || of(f).includes(opts.pick[f]))), mine = of(l);
+  return mine.includes(opts.pick[l]) ? opts.pick[l] : mine[0] || GAMES[0];
+}
 const ready = setVersion(lastGame());
 if (shinxPass.waiting()) ready.then(() => shinxPass.take()).then(l => { if (l.length) takeFiles(l); });      // chosen on the front page
 /* read-only handle for the acceptance tests. idle: nothing moves, nothing waits to be drawn, and the guard against ghost clicks is over */
