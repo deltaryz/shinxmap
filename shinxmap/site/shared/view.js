@@ -150,15 +150,13 @@ class View {
   fly(x, y, s, fit = false) {
     this.stop(); this.easing = null; this.fitted = fit; s = fit ? clamp(this.fitScale(), ...this.limits()) : this.snapped(s);
     if (calm.matches) return this.center(x, y, s, fit);
-    const [x0, y0] = this.mid(), s0 = this.s, t0 = performance.now(), run = {};
-    this.anim = run;
-    const step = now => {
-      if (this.anim !== run) return;
-      const k = clamp((now - t0) / 420, 0, 1), e = 1 - Math.pow(1 - k, 3);
+    const [x0, y0] = this.mid(), s0 = this.s; let t0 = 0;
+    this.anim = {go: now => {
+      t0 = t0 || now - 16; const k = clamp((now - t0) / 420, 0, 1), e = 1 - Math.pow(1 - k, 3);      // the first frame already moves
       if (k === 1) { this.anim = null; return this.center(x, y, s, fit); }
-      this.place(x0 + (x - x0) * e, y0 + (y - y0) * e, s0 * Math.pow(s / s0, e)); requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
+      this.place(x0 + (x - x0) * e, y0 + (y - y0) * e, s0 * Math.pow(s / s0, e));
+    }};
+    this.dirty(true);
   }
   stop() { const was = !!this.anim; this.anim = null; return was; }
   zoomAt(px, py, f) {
@@ -169,12 +167,12 @@ class View {
   /* ease to a step around a point; a finger may keep panning meanwhile */
   settle(px, py, s) {
     s = this.snapped(s); if (calm.matches) { this.easing = null; return this.zoomAt(px, py, s / this.s); }
-    const run = this.easing = {s}, s0 = this.s, t0 = performance.now(), go = now => {
-      if (this.easing !== run) return;
-      const k = clamp((now - t0) / 140, 0, 1); this.zoomAt(px, py, s0 * Math.pow(s / s0, 1 - (1 - k) ** 2) / this.s);
-      if (k < 1) requestAnimationFrame(go); else { this.easing = null; this.s = s; this.clamp(); this.dirty(true); }
-    };
-    requestAnimationFrame(go);
+    const s0 = this.s; let t0 = 0;
+    this.easing = {s, go: now => {
+      t0 = t0 || now - 16; const k = clamp((now - t0) / 140, 0, 1); this.zoomAt(px, py, s0 * Math.pow(s / s0, 1 - (1 - k) ** 2) / this.s);
+      if (k === 1) { this.easing = null; this.s = s; this.clamp(); }
+    }};
+    this.dirty(true);
   }
   step(px, py, way) { if (way < 0 && this.least()) return; const k = (this.easing ? this.easing.s : this.s) * this.d; this.settle(px, py, (way > 0 ? stepUp(k) : stepDown(k)) / this.d); }
   least() { return this.fitted && this.s * this.d < 1 / 16 - 1e-6; }      // nothing smaller than this
@@ -242,7 +240,7 @@ class View {
       const dt = t ? clamp(now - t, 0, 40) : 0, was = [this.x, this.y]; t = now;
       this.x -= x * dt / this.s; this.y -= y * dt / this.s; this.clamp();
       const f = Math.pow(.995, dt); x *= f; y *= f;
-      if (Math.hypot(x, y) > .03 && (!dt || this.x !== was[0] || this.y !== was[1])) this.dirty(true); else this.anim = null;
+      if (Math.hypot(x, y) > .03 && (!dt || this.x !== was[0] || this.y !== was[1])) return; this.anim = null;
     }};
     this.dirty(true);
   }
@@ -302,7 +300,13 @@ class View {
   /* ask for a frame. moved: the picture is the same, only seen from another place; anything else also throws away the finished tiles */
   dirty(moved = false) {
     if (!moved) this.stale = true;
-    if (!this.q) { this.q = true; requestAnimationFrame(now => { this.q = false; this.time = now; if (this.anim && this.anim.go) this.anim.go(now); this.draw(now); }); }
+    if (!this.q) { this.q = true; requestAnimationFrame(now => this.frame(now)); }
+  }
+  /* a glide, flight or zoom takes its next position inside the frame that shows it. `q` is still set then, so moving asks for no second frame */
+  frame(now) {
+    this.time = now; for (const run of [this.anim, this.easing]) if (run) run.go(now);
+    this.q = false; if (this.anim || this.easing) this.dirty(true);
+    this.draw(now);
   }
   draw(now) {
     if (!G || !this.w || !this.maps.length || (this.o.hidden && this.o.hidden())) return;
@@ -409,19 +413,28 @@ class View {
     ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip(); v.paint(ctx, hot, x0 - edge, y0 - edge); ctx.restore();
   }
 
-  /* Build the chunks just outside the window between frames, nearest first, so that they do not hold up the frame that shows them:
-     on the side a moving map is heading for, all round once it rests. The list is made once per frame, so a full cache cannot keep this going. */
+  /* Build what the next frames will need between frames, nearest first, so that it does not hold them up: outside the window on the side a moving map
+     is heading for; during a zoom the chunks of the step it is heading for; at rest all round, then the steps above and below.
+     Each list is made once per frame, so a full cache cannot keep this going. */
   ahead(level, k) {
-    const {x, y, drawn: was} = this, moves = was && was.k === k && (was.x !== x || was.y !== y), dx = moves ? x - was.x : 0, dy = moves ? y - was.y : 0;
+    const {x, y, drawn: was, hold} = this, game = G, zooms = was && was.k !== k, moves = was && !zooms && (was.x !== x || was.y !== y);
     this.drawn = {x, y, k}; clearTimeout(this.later);
-    this.later = setTimeout(() => {
-      const game = G, hold = this.hold, l = hold ? this.missingTiles(CHUNK / 2, dx, dy) : this.missing(level, CHUNK / 2 / k, dx, dy).map(q => () => chunk(...q)), build = () => {
+    const near = (dx, dy) => hold ? this.missingTiles(CHUNK / 2, dx, dy) : this.missing(level, CHUNK / 2 / k, dx, dy);
+    const after = (wait, list, next) => { this.later = setTimeout(() => {
+      let l; const build = () => {
         if (G !== game || this.hold !== hold || this.stale || this.o.hidden && this.o.hidden()) return;
-        const t = performance.now(); while (l.length && performance.now() - t < 3) l.shift()();
-        trimChunks(); if (l.length) this.later = setTimeout(build, 8);
+        l = l || list(); const t = performance.now(); while (l.length && performance.now() - t < 3) l.shift()();
+        trimChunks(); if (l.length) this.later = setTimeout(build, 8); else if (next) next();
       };
       build();
-    }, moves ? 0 : 150);
+    }, wait); };
+    const rest = () => after(150, () => [...near(0, 0), ...this.nextStep(k, true), ...this.nextStep(k, false)]);
+    moves ? after(0, () => near(x - was.x, y - was.y), rest) : zooms ? after(0, () => this.nextStep(k, k > was.k), rest) : rest();
+  }
+  /* the chunks a zoom from here needs next. Zooming in, they are first drawn at 1.41 times this scale (see levelOf), out, at the next step seen whole */
+  nextStep(k, closer) {
+    const to = closer ? k * 1.415 : Math.max(stepDown(k), this.floor() * this.d), s = to / this.d, [x, y] = this.mid(), [t, r, b, l] = this.pad();
+    return this.missing.call(Object.assign(Object.create(this), {s, x: x - (l + (this.w - l - r) / 2) / s, y: y - (t + (this.h - t - b) / 2) / s}), levelOf(to), 0, 0, 0);
   }
   /* chunks not built yet within `room` map pixels of the window, leaving out the side that dx, dy move away from */
   missing(level, room, dx, dy) {
@@ -435,7 +448,7 @@ class View {
           if (!chunks.has(chunkKey(m, level, cx, cy))) l.push([Math.max(a - x1, x0 - a - span, b - y1, y0 - b - span), m, level, cx, cy]);
         }
     }
-    return l.sort((a, b) => a[0] - b[0]).map(q => q.slice(1));
+    return l.sort((a, b) => a[0] - b[0]).map(([, ...q]) => () => chunk(...q));
   }
   /* the same for tiles: those under the window first */
   missingTiles(room, dx, dy) {
