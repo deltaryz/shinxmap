@@ -129,7 +129,7 @@ function backLabel() { const p = below(); $('back').disabled = !p; $('back').set
 const startScale = m => floorStep(clamp(local.fitScale(), Math.min(1.375, local.w / Math.min(m.pw, 256)), 3.5) * local.d) / local.d;
 const whereIs = (id, e = entrance(G.maps[id], null)) => { const m = G.maps[id]; return outside(m) ? 'Outdoors' : e ? `${isTown(G.maps[e[0]]) ? 'In' : 'Off'} ${G.maps[e[0]].n}` : everyCenter(m) ? 'In every Pok\u00e9mon Center' : ''; };
 const slug = m => fold(m.n).replace(/ +/g, '-');              // deep link: gen2/#route-30
-const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return h && G.list.find(m => slug(m) === h); };
+const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return h && G.list.find(m => slug(m) === h.replace('pokecenter', 'pokemon-center')); };      // up to 2.4.35 Gen 1's were named Pokecenter
 function show(id, arrive, saved, spot) {
   const m = G.maps[id], first = !cur;
   cur = m; document.body.classList.add('open'); $('sheet').hidden = $('scrim').hidden = $('sheet').inert = false; $('region').inert = true; $('tip').hidden = true;
@@ -158,8 +158,8 @@ const count = m => { if (!opts.on) return ''; const [a, b] = tally(m); return b 
 /* its rows, made once per game and sorted by name: the map, its button, and what the filter looks in */
 function menuRows() {
   return G.rows = G.rows || G.list.map(m => {
-    const el = document.createElement('button'), w = whereIs(m.id); el.type = 'button'; el.dataset.map = m.id; el.innerHTML = `${esc(m.n)}<span>${esc(w)}</span>`;
-    return {m, el, count: '', name: fold(m.n), text: fold(m.n + ' ' + w)};
+    const el = document.createElement('button'), w = whereIs(m.id), find = s => fold(s).replace('pokemon center', 'pokemon center pokecenter'); el.type = 'button'; el.dataset.map = m.id; el.innerHTML = `${esc(m.n)}<span>${esc(w)}</span>`;
+    return {m, el, count: '', name: find(m.n), text: find(m.n + ' ' + w)};
   }).sort((a, b) => abc(a.m.n, b.m.n));
 }
 function fillMenu(opened) {

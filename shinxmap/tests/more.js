@@ -17,7 +17,7 @@ const ORDER = ['bug', 'grass', 'surf', 'fish', 'tree', 'rock', 'roam', 'items', 
         const secs = $$('section[data-s]').map(e => e.dataset.s), at = secs.map(q => ORDER.indexOf(q)); if (at.includes(-1) || at.some((a, i) => i && a <= at[i - 1])) miss(m, 'order', secs);
         for (const [k, l, word] of [['shops', m.sh, 'shop'], ['trades', m.td, 'trade'], ['gifts', gifts, 'gift Pok\u00e9mon'], ['overworld', wild, 'overworld Pok\u00e9mon']]) { if (secs.includes(k) !== !!l.length || L.includes(word) !== !!l.length) miss(m, 'section or legend', [k, secs, L]); n[k] += l.length; }
         const wk = new Set((m.wk || []).map(w => w.k)), once = m.xk.filter(k => !wk.has(k)).length, shown = $$('section[data-s=extra] .xt button').length; if (shown !== once || secs.includes('extra') !== !!once) miss(m, 'gifts: weekday ones only under Weekday', [shown, once]);
-        if (L.includes('Healer') !== !!m.hl.length || secs.includes('healers')) miss(m, 'healer', L); n.healers += m.hl.length;
+        if (L.includes(m.hw ? 'Healer, ' + m.hw : 'Healer') !== !!m.hl.length || secs.includes('healers')) miss(m, 'healer', L); n.healers += m.hl.length;
         for (const [i, q] of m.sh.entries()) { const e = document.querySelector('#s' + i), c = e.querySelectorAll('li'); n.goods += c.length; if (c.length !== q.l.length) miss(m, 'shop', i); }
         for (const [i] of m.td.entries()) if (!document.querySelector('#d' + i + ' .st') || !/DV/.test(document.querySelector('#d' + i).innerText)) miss(m, 'trade', i);
         for (const i of m.pm.keys()) if (!document.querySelector('#p' + i)) miss(m, 'Pokemon', i);

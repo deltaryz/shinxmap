@@ -5,7 +5,7 @@ const entries = m => m.spots || (m.spots = [
   ...m.tr.map(t => ({x: t.x, y: t.y, k: rowKey(t), el: 't' + t.id, label: `#${t.id} ${plain(trainerName(t))}`})),
   ...m.td.map((t, i) => ({x: t.x, y: t.y, k: t.k, el: 'd' + i, label: `Trade: gives ${plain(species(t.get))}, wants ${plain(species(t.want))}`})),
   ...m.pm.map((p, i) => ({x: p.x, y: p.y, k: p.k, el: 'p' + i, label: `${plain(species(p.n))} L${p.l}`})),
-  ...m.sh.flatMap((q, i) => [q.at, q.at2].filter(Boolean).map(([x, y]) => ({x, y, el: 's' + i, label: q.t})))]);
+  ...m.sh.flatMap((q, i) => [q.at, ...(q.also || [])].map(([x, y]) => ({x, y, el: 's' + i, label: q.t})))]);
 
 /* ---------- overlays ---------- */
 const font = (px, w = 700) => `${w} ${px}px Grotesk, Inter, sans-serif`;
@@ -212,7 +212,7 @@ function drawMapOverlay(v, ctx) {
   const box = (x, y, col) => { if (off(x, y)) return; if (tiny) return dotAt(x, y, col); ctx.lineWidth = lw + 1; ctx.strokeStyle = '#1b1026'; ctx.strokeRect(X(x), Y(y), c, c); ctx.lineWidth = lw + .5; ctx.strokeStyle = col; ctx.strokeRect(X(x) + lw, Y(y) + lw, c - lw * 2, c - lw * 2); };
   const put1 = (x, y, col, k) => { faint(k); box(x, y, back2(k) ? LIME : col); };
   for (const [x, y] of m.hl) sign(x, y, 'heal');
-  const clerks = new Map(m.sh.flatMap(q => [q.at, q.at2]).filter(Boolean).map(a => [a.join(), a])); for (const [x, y] of clerks.values()) sign(x, y, 'shop');
+  const clerks = new Map(m.sh.flatMap(q => [q.at, ...(q.also || [])]).map(a => [a.join(), a])); for (const [x, y] of clerks.values()) sign(x, y, 'shop');
   for (const t of m.td) if (!hidden(t.k)) { faint(t.k); sign(t.x, t.y, 'trade', back2(t.k) && LIME); }
   ctx.globalAlpha = 1;
   const pm = m.pm.filter(p => !hidden(p.k));

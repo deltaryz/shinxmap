@@ -174,7 +174,7 @@ def shops(g, d, gm, scripts):
                 tms = r[e] >= 0xC4
                 for i in range(3): rows.append((fold(g.item(r[e + i])) if tms else fold(g.mon[r[e + i]]), bcd(r[z + i * 2:z + i * 2 + 2])) + (() if tms else (L[r[e + i]],)))
             if rows is None: continue
-            s = next((s for s in sh if s['at'] == [x, y] or c == 0xF5 and s['t'] == 'Vending machine'), None); seen.append(s); R.eq(gm, 'shops and prizes', (w, x, y), (cur, rows), (s.get('c'), [(fold(l[0]), *l[1:]) for l in s['l']]) if s else None, 2 * len(rows))
+            s = next((s for s in sh if [x, y] in [s['at'], *s.get('also', [])]), None); seen.append(s); R.eq(gm, 'shops and prizes', (w, x, y), (cur, rows), (s.get('c'), [(fold(l[0]), *l[1:]) for l in s['l']]) if s else None, 2 * len(rows))
         for s in sh:
             if s in seen: continue
             q = r.find(bytes([0xFE, len(s['l'])]) + bytes(next((i for i in range(1, 256) if fold(g.item(i)) == fold(l[0])), 0) for l in s['l']) + b'\xff', 0)
@@ -294,7 +294,7 @@ def scripts_of(g):
 
 
 # hidden by a script although the site has no mark: the player cannot get past it, or it is not a thing to do
-KEEP = {('CERULEAN_CITY', 1): 'the rival blocks the bridge', ('CERULEAN_CITY', 2): 'hidden once he is beaten', ('BLUES_HOUSE', 1): 'Daisy', ('BLUES_HOUSE', 3): 'the map, handed over', ('OAKS_LAB', 1): 'the rival, hidden after his battle',
+KEEP = {('CERULEAN_CITY', 1): 'the rival blocks the bridge', ('CERULEAN_CITY', 2): 'hidden once he is beaten', ('BILLS_HOUSE', 2): 'Bill, hidden once he has handed over the ticket', ('BLUES_HOUSE', 1): 'Daisy', ('BLUES_HOUSE', 3): 'the map, handed over', ('OAKS_LAB', 1): 'the rival, hidden after his battle',
         ('CELADON_MANSION_ROOF_HOUSE', 2): 'Eevee, hidden once taken', ('ROCKET_HIDEOUT_B4F', 1): 'Giovanni, hidden once beaten', ('GAME_CORNER', 11): 'hidden once beaten', ('ROUTE_22', 2): 'the rival at the end, hidden after his battle',
         ('ROUTE_24', 1): 'he stops the player at the end of the bridge', ('SILPH_CO_7F', 9): 'the rival, hidden after his battle', ('POKEMON_TOWER_2F', 1): 'the rival blocks the way', ('SS_ANNE_2F', 2): 'the rival blocks the way', ('VIRIDIAN_GYM', 1): 'Giovanni, hidden once beaten'}
 
@@ -306,7 +306,7 @@ def missable(g, d, gm):
     tg = consts(g.src / 'constants/toggle_constants.asm')
     def add(m, o, why):                                      # every key the site has for this object
         ob = next((q for q in g.header[m]['objs'] if q['i'] == o), None); M = d[m]
-        for k in {t['k'] for t in M['tr'] + M.get('pm', []) if ob and t.get('n') != 'Jessie & James' and (g.const[m] != 'ROUTE_22' or t['k'] == f"e{g.event['EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE']}") and (t['x'], t['y']) == (ob['x'], ob['y'])} | {k for x, k in zip(M['vi'], M['vk']) if ob and tuple(x[:2]) == (ob['x'], ob['y'])}: kind.setdefault((m, k), why)
+        for k in {t['k'] for t in M['tr'] + M.get('pm', []) if ob and t.get('n') != 'Jessie & James' and (g.const[m] != 'ROUTE_22' or t['k'] == f"e{g.event['EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE']}") and (t['x'], t['y']) == (ob['x'], ob['y'])} | {k for x, k in [*zip(M['vi'], M['vk']), *((x[1:], k) for x, k in zip(M.get('xt', []), M.get('xk', [])))] if ob and tuple(x[:2]) == (ob['x'], ob['y'])}: kind.setdefault((m, k), why)
     for h in re.finditer(re.compile(b'\x3e(.)\xea' + g.ram['wToggleableObjectIndex'].to_bytes(2, 'little') + b'\x3e(.)\xcd', re.S), r):
         if g.predef(h[2][0]) != S['HideObject']: continue
         m, o = inv[h[1][0]]
@@ -349,7 +349,35 @@ def healers(g, d, gm):
 def coins(g, d, gm):
     m = g.maps['GAME_CORNER']; M = d[m]; H = g.header[m]; got = []
     for x, k in zip(M['xt'], M['xk']):
+        if x[0] != 'item' or not x[3].endswith(' Coins'): continue
         o = next(o for o in H['objs'] if (o['x'], o['y']) == tuple(x[1:3])); p = g.textptr(m, o['tid']); h = re.search(b'\x3e(.)\xe0' + bytes([g.ram['hCoins'] + 1 & 255]), g.rom[p:p + 160], re.S); R.eq(gm, 'coins handed over', x[3], f"{h[1].hex() if h else '?'} Coins", x[3], 2)
+
+
+AIDE = {'hm05flash': 10, 'itemfinder': 30, 'expall': 50}
+def handed(g, d, gm, scripts):
+    """what people hand over: the item, the person and the flag. The label of the code that hands it over names the person's text; Yellow has some of them in other banks as ...Print..."""
+    plain = lambda s: fold(re.sub(r'Print|Script|Text|Receive|Give|\..*', '', s)); site = {}
+    lead = {'BROCK', 'MISTY', 'LT.SURGE', 'ERIKA', 'KOGA', 'SABRINA', 'BLAINE', 'GIOVANNI'}; rods = {'oldrod': 3, 'goodrod': 4, 'superrod': 5}; rom = {}
+    for k, a, n, l, p in scan(g):
+        if k == 'item' and a: rom.setdefault(fold(g.item(a)), []).append((l, n, p))
+    for m, M in d.items():
+        for x, k in zip(M.get('xt', []), M.get('xk', [])):
+            if x[3].endswith(' Coins'): continue
+            num, it = re.fullmatch(r'(?:(\d) )?(.*)', x[3]).groups(); it = fold(it); it = 'pokeball' if it == 'pokeballs' else it; w = (M['n'], x[3]); o = next((o for o in g.header[m]['objs'] if (o['x'], o['y']) == (x[1], x[2])), None); R.ok(gm, 'handed over', 4)
+            if not o: R.bad.append((gm, 'handed over', w, 'nobody there', x)); continue
+            at = g.textptr(m, o['tid']); who = [plain(n) for n in g.name.get(at, [])]; site[it] = w
+            if it in AIDE:                                       # hOaksAideRequirement, hOaksAideRewardItem
+                i = next(i for i in range(1, 256) if fold(g.item(i)) == it); b = g.rom[at:at + 120]; f = g.facts(at + 1, g.header[m]['bank'])
+                R.eq(gm, 'handed over', w, (True, f"{AIDE[it]} species caught", True), (bytes([0x3E, AIDE[it], 0xE0]) in b and bytes([0x3E, i, 0xE0]) in b, M.get('cd', {}).get(k), k in [f'e{e}' for e, _ in f['set']]), 3); continue
+            if it not in rom: R.bad.append((gm, 'handed over', w, 'no GiveItem for it', x)); continue
+            l, n, p = rom[it][0]; R.eq(gm, 'handed over', (*w, 'how many'), n, int(num or 1))
+            start = g.sym[l.split('.')[0]]; f = g.facts(start + (g.rom[start] == 8), start // 0x4000)
+            tr = next((t['c'] for t in M['tr'] if (t['x'], t['y']) == (x[1], x[2])), None)
+            same = plain(l) in who or 'GiveDrinkToGirl' in l and (0x4000 + start % 0x4000).to_bytes(2, 'little') in g.rom[at:at + 120] or tr in lead and re.search(r'TM\d\d', l) and g.header[m]['bank'] == p // 0x4000 or l in ('ViridianMartOaksParcelScript', 'OaksLabOak1Text.give_poke_balls')
+            if not same and it not in ('nugget',): R.bad.append((gm, 'handed over', w, 'another person', l, g.name.get(at), tr))
+            ok = k == f's{rods[it]}' and any(a == g.ram['wStatusFlags1'] and b == rods[it] for (a, b), _ in f['setram']) if it in rods else k[0] == 'o' and it == 'tm28dig' if it == 'tm28dig' else k in [f'e{e}' for e, _ in f['set'] + scripts[m]['set']]
+            if not ok: R.bad.append((gm, 'handed over', w, 'another flag', k, f['set'], f['setram']))
+    left = set(rom) - set(site); R.eq(gm, 'handed over', 'all of them on the page', [], sorted(left))
 
 
 def main():
@@ -357,7 +385,7 @@ def main():
         data = load(f'gen1/data/{key}.json'); d = {int(k): v for k, v in data['maps'].items()}
         for gm in games:
             g = Rom1(gm); sc = scripts_of(g)
-            wild(g, d, gm); trainers(g, d, gm, sc); items(g, d, gm); shops(g, d, gm, sc); doors(g, d, gm); fall(g, d, gm); blocks(g, d, gm, data); palettes(g, d, gm, data); missable(g, d, gm); healers(g, d, gm); coins(g, d, gm)
+            wild(g, d, gm); trainers(g, d, gm, sc); items(g, d, gm); shops(g, d, gm, sc); doors(g, d, gm); fall(g, d, gm); blocks(g, d, gm, data); palettes(g, d, gm, data); missable(g, d, gm); healers(g, d, gm); coins(g, d, gm); handed(g, d, gm, sc)
             nm = lambda s: g.mon[s]
             for k, l in (('old', g.old_rod()), ('good', g.good_rod())):
                 R.ok(gm, 'fishing', 3)
@@ -375,8 +403,6 @@ def main():
                     if p['t'] == 'gift': R.eq(gm, 'gift Pokemon', w, True, (s, p['l']) in mon or s in one and (p['l'] in many or p['l'] == 5 and M['n'] == "Oak's Lab"), 2)
                     elif p['t'] == 'battle' or s == 'snorlax': i = next(i for i in range(1, 191) if fold(g.mon[i]) == s); a = g.ram['wCurOpponent'].to_bytes(2, 'little'); R.eq(gm, 'overworld Pokemon', w, True, bytes([0x3E, i, 0xEA]) + a + bytes([0x3E, p['l']]) in g.rom, 2)
             R.eq(gm, 'gift Pokemon', 'none missing', sorted(mon - {(a, b) for a, b in mon if a in ('', fold('?'))}), sorted({(fold(p['n']), p['l']) for M in d.values() for p in M.get('pm', []) if p['t'] == 'gift'} & mon), 1)
-            rom = {fold(q[1]) for q in gifts if q[0] == 'item'} | {'itemfinder', 'expall', 'hm05flash'}      # the aides' three come from a register
-            for k, (n, m) in load('shared/comp.json')['say'][key].items(): R.eq(gm, 'names of what people hand over', k, True, fold(re.sub(r' \(.*\)', '', n)) in rom or n, 1)
             R.note(gm, 'handed over in the ROM', '\n    ' + '\n    '.join(map(str, gifts)))
     return R.show(SHOW)
 

@@ -24,7 +24,7 @@ function exportSections(m) {
     if (e.s[1].length) sec('Surfing', [table(e.s)]);
     sec('Fishing', [m.water ? table([0, G.rods.old], 'Old Rod') : [], m.water ? table([0, G.rods.good], 'Good Rod') : [], e.r.length ? table([0, e.r], 'Super Rod') : []]);
   }
-  const miss = k => m.mi[k] ? [['miss', m.mi[k][0], m.mi[k][1]]] : [], list = (l, ks, at) => l.map((i, j) => [['dot', itemName(i[at])], ...miss(ks && ks[j])]);
+  const miss = k => [...(m.mi[k] ? [['miss', m.mi[k][0], m.mi[k][1]]] : []), ...(m.cd[k] ? [['note', m.cd[k]]] : [])], list = (l, ks, at) => l.map((i, j) => [['dot', itemName(i[at])], ...miss(ks && ks[j])]);
   sec('Items', list(m.vi, m.vk, 2)); sec('Hidden items', list(m.hi, m.hk, 2));
   const team = p => p.flatMap(q => [['pk', q[0], 'L' + q[1], q[3] ? 'holds ' + q[3] : ''], ...(q[2].length ? [['moves', ...q[2]]] : [])]);
   sec('Trainers', m.tr.map(t => {
@@ -40,7 +40,7 @@ function exportSections(m) {
   sec('Gift Pok\u00e9mon', mons(true)); sec('Overworld Pok\u00e9mon', mons(false));
   const weekly = new Set((m.wk || []).map(w => w.k)), xt = m.xt.map((i, j) => [i, m.xk[j]]).filter(q => !weekly.has(q[1])), any = k => xt.some(q => q[0][0] === k);
   sec(any('tree') ? any('item') ? 'Trees and gifts' : 'Trees' : 'Gifts', xt.map(([i, k]) => [['dot', `${i[0] === 'tree' ? 'Tree' : 'Gift'}: ${itemName(i[3])}`], ...miss(k)]));
-  if (m.wk) sec('Weekday', m.wk.map(w => [['sub', w.d.length === 7 ? 'Every day' : w.d.map(d => DAYS[d]).join(', ')], ['text', w.t], ...(w.w ? [['note', w.w]] : []), ...(w.l || []).map(l => ['row', l[0], `\u00a5${l[1]}`])]));
+  if (m.wk) sec('Weekday', m.wk.map(w => [['sub', w.d.length === 7 ? 'Every day' : w.d.map(d => DAYS[d]).join(', ')], ['text', w.t], ...(w.w ? [['note', w.w]] : []), ...(w.n ? [['note', w.n]] : []), ...(w.l || []).map(l => ['row', l[0], `\u00a5${l[1]}`])]));
   return out;
 }
 const exportText = m => [m.n, ...exportSections(m).flatMap(s => [s.title, s.note || '', ...s.cells.flat().flatMap(l => l[0] === 'miss' ? [l[2]] : l.slice(1))])].filter(Boolean);

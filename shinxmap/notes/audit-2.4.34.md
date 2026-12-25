@@ -39,7 +39,9 @@ Labels: 222 maps in Red and Blue, 223 in Yellow, 355 in Gold and Silver, 372 in 
 | Gold, Silver, Crystal | Pokémon Fan Club | as the other Pokémon maps | Pokemon Fan Club |
 | all | seven short lines | | "you" or "your" for the player |
 
-## Shown differently on purpose or left out: delta decides
+## Shown differently on purpose or left out: delta decided
+
+Built in 2.4.36: Gen 1's gifts on the maps, all three vending machines, the healer in Silph Co 9F, the times of day, the 18 coins, what the move tutor and the rival need first, "Pokémon Center" and "Pokémon Tower" everywhere, and "One battle only" for the overworld Pokémon. The lines below are as they stood in 2.4.34. Open: the Gen 2 department stores' 6F has four vending machine tiles (8,1 to 11,1), one marked.
 
 - Gen 1: about 40 items that people hand over (HMs, rods, Master Ball ...) stand in the completion pane but not on the maps. Gen 2 shows them on the maps.
 - Celadon Mart Roof (Gen 1): three vending machines, one marked. The others stand at 11,1 and 12,2.

@@ -4,8 +4,7 @@
   sp    game -> dex numbers with a checkbox on some map of that game (monsOf() in store.js; tests/comp.js compares them)
   ob    game -> dex numbers one can have in that game without trading from another version: sp, their evolutions, in Gen 2 also eggs
   no    game -> {i, t}: items and trainers that stand on a map of another game of the same page and not here: [name, map, [games], how many when more than one]
-  f     file -> {hm, key, out}: the items a map-only count leaves out, by category. out: handed over in the story
-  say   file -> key -> [name, map id]: hand-outs without a checkbox on a map (Gen 1)"""
+  f     file -> {hm, key, out}: the items a map-only count leaves out, by category. out: handed over in the story"""
 import collections
 import json
 import re
@@ -15,8 +14,6 @@ import save_build as S
 
 FILES = {'rb': ('gen1', 'pokered', ('red', 'blue')), 'y': ('gen1', 'pokeyellow', ('yellow',)), 'gs': ('gen2', 'gsc/pokegold', ('gold', 'silver')), 'c': ('gen2', 'gsc/pokecrystal', ('crystal',))}
 PAGE = (('red', 'blue', 'yellow'), ('gold', 'silver', 'crystal'))
-KEY_NAME = {"Oak's Parcel": 'OAKS_PARCEL', 'S.S. Ticket': 'S_S_TICKET', 'Exp.All': 'EXP_ALL', 'Pok\u00e9 Flute': 'POKE_FLUTE'}
-ROOM = {'TOGGLE_CERULEAN_ROCKET': 'CERULEAN_CITY', 's3': 'VERMILION_OLD_ROD_HOUSE', 's4': 'FUCHSIA_GOOD_ROD_HOUSE', 's5': 'ROUTE_12_SUPER_ROD_HOUSE'}
 
 
 def data(f): return json.loads((S.SITE / FILES[f][0] / 'data' / f'{f}.json').read_text())
@@ -69,7 +66,7 @@ def reach(sp, evo, eggs):
 def main():
     D = {f: data(f) for f in FILES}; saves = json.loads((S.SITE / 'shared/saves.json').read_text()); left = json.loads((S.HERE / 'saves_report.json').read_text())['left_out_of_the_count']
     names = [n for n, _ in sorted(D['gs']['dex'].items(), key=lambda q: q[1])]; assert len(names) == 251
-    out = {'dex': names, 'sp': {}, 'ob': {}, 'no': {}, 'f': {}, 'say': {}}
+    out = {'dex': names, 'sp': {}, 'ob': {}, 'no': {}, 'f': {}}
     for f, (gen, src, games) in FILES.items():
         for g in games:
             q = [mons(D[f], m, g) for m in D[f]['maps'].values()]; sp = set().union(*(a for a, _ in q)); evo = evolutions(S.ROOT / src, names[:151] if gen == 'gen1' else names)
@@ -77,25 +74,10 @@ def main():
             out['sp'][g] = sorted(sp); out['ob'][g] = sorted(reach(sp, evo, gen == 'gen2'))
         # the items a save adds to the count, in three categories
         n = saves[f]['n']; extra = [k for k in dict.fromkeys(n['I'] + n['xi']) if k not in set(n['i'])]; why = {q['key']: q for q in left[f]}
-        cat = {'hm': [], 'key': [], 'out': []}; say = {}
-        if gen == 'gen1':
-            import gen1_track
-            class G: src = S.ROOT / FILES[f][1]
-            ev, tg = gen1_track.consts(G, 'event_constants.asm'), gen1_track.consts(G, 'toggle_constants.asm')
-            pocket = {b for a, b in re.findall(r'dbit (\w+)\s*; (\w+)', (G.src / 'data/items/key_items.asm').read_text()) if a == 'TRUE'}
-            ids = {n: i for i, n in enumerate(re.findall(r'^\s*map_const (\w+)', (G.src / 'constants/map_constants.asm').read_text(), re.M))}
-            head = {p.stem: re.search(r'map_header \w+, (\w+)', p.read_text())[1] for p in (G.src / 'data/maps/headers').glob('*.asm')}
-            for e in S.GIFTS:
-                p = [p.stem for p in (G.src / 'scripts').glob('*.asm') if re.search(rf'SetEvent {e}\b', p.read_text())]; assert len(p) == 1, (e, p); say[f'e{ev[e]}'] = head[re.sub(r'_\d$', '', p[0])]
-            say[f"o{tg['TOGGLE_CERULEAN_ROCKET']}"] = ROOM['TOGGLE_CERULEAN_ROCKET']; say |= {k: ROOM[k] for k in ('s3', 's4', 's5')}
-            say = {k: [re.sub(r' \((?:Route 1|Nugget Bridge)\)$', '', why[k]['name']), ids[c]] for k, c in say.items()}
-            for k, (_, i) in say.items(): assert str(i) in D[f]['maps'], (k, i)
+        cat = {'hm': [], 'key': [], 'out': []}
         for k in extra:
-            name, reason = (say.get(k) or [why[k]['name']])[0], why[k]['reason']
-            const = KEY_NAME.get(name, name.upper().replace(' ', '_'))
-            kind = 'hm' if re.match(r'HM\d\d', name) else 'key' if reason == 'key item' or gen == 'gen1' and const in pocket else 'out'
+            name, reason = why[k]['name'], why[k]['reason']; kind = 'hm' if re.match(r'HM\d\d', name) else 'key' if reason == 'key item' else 'out'
             cat[kind].append(k)
-        if gen == 'gen1': assert set(say) == set(saves[f]['gift']); out['say'][f] = say
         out['f'][f] = cat; assert sorted(sum(cat.values(), n['i'])) == sorted({*n['I'], *n['xi'], *n['i']})
     # placed in another game of the page and not here
     for page in PAGE:

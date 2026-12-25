@@ -29,6 +29,11 @@ ROWS = [
     ('GOLDENROD_UNDERGROUND', [SU, WE, FR], '', 'Younger haircut brother, ¥300', 'YoungerHaircutBrotherScript', 'YoungerHaircutBrotherScript', '=', None),
     ('GOLDENROD_UNDERGROUND', [SU, SA], '', 'Herb shop', 'BitterMerchantScript', 'BitterMerchantScript', '=', None),
 ]
+MTMOON = 'After the battle in Mt Moon'
+FIRST = {  # script that stands on the tile: what has to be done first, and the block that asks for it
+    'MoveTutorScript': ('After the Hall of Fame, with the Coin Case', 'GoldenrodCityMoveTutorCallback', r'checkevent EVENT_BEAT_ELITE_FOUR\n\tiffalse \.\w+\n\tcheckitem COIN_CASE\n\tiffalse '),
+    'PlateauRivalBattle1': (MTMOON, 'PlateauRivalBattle1', r'checkevent EVENT_BEAT_RIVAL_IN_MT_MOON\n\tiffalse PlateauRivalScriptDone\n'),
+    'DragonsDenB1FRivalScript': (MTMOON, 'DragonsDenB1FCheckRivalCallback', r'checkevent EVENT_BEAT_RIVAL_IN_MT_MOON\n\tiftrue \.CheckDay\n\tdisappear ')}
 RADIO = {'GOLDENROD_UNDERGROUND'}
 ELSEWHERE = {('GOLDENROD_GAME_CORNER', 'MoveTutorInsideScript'): ('GOLDENROD_CITY', 'MoveTutorScript')}      # the entry leads to this person on another map
 TIME = {'MORN': 'morning', 'DAY': 'day', 'NITE': 'night'}
@@ -72,6 +77,7 @@ def weekdays(g, people):
         else: assert re.search(r'GetDaysUntilNextFriday', (g.src / 'engine/overworld/time.asm').read_text())
         at = _spot(g, m, who); assert at, (m, who); r = dict(d=days, t=text, at=list(at))
         if time: r['w'] = time
+        if who in FIRST: r['n'], q, pat = FIRST[who]; assert re.search(pat, _block(raw, q)), who
         if (m, who) in ELSEWHERE: q, z = ELSEWHERE[m, who]; r['to'] = [q, *_spot(g, q, z)]
         if item:
             xt, xk = people(m)[3], people(m)[6]; i = next(i for i, x in enumerate(xt) if x[0] == 'item' and x[3] == g.item(item))

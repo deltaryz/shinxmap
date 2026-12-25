@@ -159,6 +159,8 @@ NOT_GIFT = {('LAKE_OF_RAGE', 'redscale'): "in the line below Gyarados", ('BATTLE
 
 def items(g, d, gm, F):
     for m, M in d.items():
+        coin = {(q['x'], q['y'], q['a'][0]) for q in F[m] if q['k'] == 'givecoins' and not any(x[0] == 'checkmoney' for x in q['c'])}; have = {(x[1], x[2], int(x[3].split()[0])) for x in M['xt'] if x[3].endswith(' Coins')}
+        if coin or have: R.eq(gm, 'coins handed over', M['n'], sorted(coin), sorted(have), 3 * len(coin))
         H = g.header[m]; a = {(o['x'], o['y'], f"e{o['flag']}", fold(g.item(g.rom[o['script']])) + (f"x{g.rom[o['script'] + 1]}" if g.rom[o['script'] + 1] > 1 else '')) for o in H['obj'] if o['type'] == 1}
         b = {(x[0], x[1], k, fold(x[2])) for x, k in zip(M['vi'], M['vk'])}
         for x in a: R.ok(gm, 'item balls', 4)
@@ -173,7 +175,7 @@ def items(g, d, gm, F):
         a = {}
         for q in F[m]:
             if q['k'] in GIVE and q['a'][0] and not any(x[0] == 'moved' or x[0] == 'checkver' and x[-1] != (gm == 'silver') for x in q['c']): a.setdefault(fold(g.item(q['a'][0])), []).append(q)
-        sold = {fold(l[0]) for s in M.get('sh', []) for l in s['l']}; b = {fold(x[3]): k for x, k in zip(M['xt'], M['xk']) if x[0] == 'item' and (len(x) < 5 or x[4] == gm)}; spot = {fold(x[3]): (x[1], x[2]) for x in M['xt'] if x[0] == 'item'}
+        sold = {fold(l[0]) for s in M.get('sh', []) for l in s['l']}; b = {fold(x[3]): k for x, k in zip(M['xt'], M['xk']) if x[0] == 'item' and not x[3].endswith(' Coins') and (len(x) < 5 or x[4] == gm)}; spot = {fold(x[3]): (x[1], x[2]) for x in M['xt'] if x[0] == 'item'}
         for n in a.keys() | b.keys():
             if n in sold and n not in b: continue
             R.ok(gm, 'items handed over', 2)
@@ -388,8 +390,32 @@ def missable(g, d, gm, F):
                     elif c == 'sjump': a2 = g.at(bank, v[0])
                     a = a2
             if p['n'] == 'Celebi' and b'\x32' + g.event['EVENT_FOREST_IS_RESTLESS'].to_bytes(2, 'little') in g.rom[q['p'] - 80:q['p']]: go = dict.fromkeys(go, 1)      # nobody stands there: clearevent before the battle ends it for good
-            t = 'Gone after the battle, whatever the result' if all(go.values()) else 'Gone after the battle unless the player loses' if go['run'] and go['win'] else 'Gone once caught or beaten' if go['win'] else 'stays'
+            t = 'One battle only, whatever the result' if all(go.values()) else 'One battle only unless the player loses' if go['run'] and go['win'] else 'Gone once caught or beaten' if go['win'] else 'stays'
             R.eq(gm, 'overworld Pokemon that go', (M['n'], p['n']), t, mi[p['k']][1], 3)
+
+
+# ---- what is there at some times of day only
+def times(g, d, gm, F):
+    """hours of the people on a tile, and the time the script asks for on every way to the gift or the battle; 1 morning, 2 day, 4 night"""
+    SAY = {1: 'Morning only', 2: 'Day only', 4: 'Night only', 6: 'Day or night only', 5: 'Morning or night only', 3: 'Morning or day only'}
+    for m, M in d.items():
+        cd = M.get('cd', {}); H = g.header[m]; wk = {w.get('k') for w in M.get('wk', [])}
+        there = [(t['x'], t['y'], t['k'], 'loadtrainer', None) for t in M['tr']] + [(x[1], x[2], k, 'give', fold(x[3])) for x, k in zip(M['xt'], M['xk']) if x[0] == 'item']
+        for x, y, k, what, it in there:
+            obs = [o for o in H['obj'] if (o['x'], o['y']) == (x, y)]; ok = 0
+            if not obs or k in wk: continue
+            for o in obs:
+                h = 7 if o['hours'] == (255, 255) else o['hours'][1] if o['hours'][0] == 255 else None
+                if h is None: R.note(gm, 'hours of an object', (M['n'], o['hours'])); h = 7
+                ways = [q for q in F[m] if q['o'] is o and (q['k'] == 'loadtrainer' if it is None else q['k'] == 'givecoins' and it.endswith('coins') or q['k'] in GIVE and q['a'][0] and fold(g.item(q['a'][0])) == it)]
+                if not ways: ok |= h
+                for q in ways:
+                    t = h
+                    for c in q['c']:
+                        if c[0] == 'checktime': t &= int(c[1]) if c[-1] else 7 ^ int(c[1])
+                    ok |= t
+            said = cd.get(k); said = said if said in SAY.values() else None
+            R.eq(gm, 'times of day', (M['n'], k, it), SAY.get(ok), said)
 
 
 # ---- weekdays
@@ -431,7 +457,7 @@ def main():
         data = load(f'gen2/data/{key}.json'); d = {}
         for i, M in data['maps'].items(): M['id'] = i; d[M['c']] = M
         for gm in games:
-            g = Rom2(gm); wild(g, d, gm, data); F = {m: facts(g, m) for m in d}; trainers(g, d, gm, F); items(g, d, gm, F); shops(g, d, gm, F); pokemon(g, d, gm, F); doors(g, d, gm, F); drawing(g, d, gm, data); missable(g, d, gm, F); weekdays(g, d, gm)
+            g = Rom2(gm); wild(g, d, gm, data); F = {m: facts(g, m) for m in d}; trainers(g, d, gm, F); items(g, d, gm, F); shops(g, d, gm, F); pokemon(g, d, gm, F); doors(g, d, gm, F); drawing(g, d, gm, data); missable(g, d, gm, F); times(g, d, gm, F); weekdays(g, d, gm)
             R.note(gm, 'maps', 'in the ROM and not on the site: ' + ' '.join(m for m in g.maps if m not in d))
     return R.show(SHOW)
 

@@ -69,7 +69,7 @@ function species0() {                                       // [rows, rows this 
   const row = i => ({dex: i, goal: ['own' + i], n: `<i>${String(i).padStart(3, '0')}</i>${rich(master.dex[i - 1])}`, at: at[i] || [], sub: own.has(i) ? '' : other(i)});
   return [l.filter(i => own.has(i)).map(row), l.filter(i => !own.has(i)).map(row)];
 }
-const keyRow = (goal, of) => k => { const at = (spots()[k] || []).filter(q => q.of === of).filter((q, i, l) => l.findIndex(p => p.m === q.m) === i), say = (master.say[G.key] || {})[k]; return {k, goal, n: at.length ? at[0].n : esc(say[0]), at: at.length ? at : [{m: G.maps[say[1]]}], hid: at.length && at[0].hid}; };
+const keyRow = (goal, of) => k => { const at = (spots()[k] || []).filter(q => q.of === of).filter((q, i, l) => l.findIndex(p => p.m === q.m) === i); return {k, goal, n: at[0].n, at, hid: at[0].hid}; };
 const keyRows = (l, of = 'i') => l.flatMap(k => k.split('|').map(keyRow(k.split('|'), of)));
 const special = () => G.list.flatMap(m => goals(m, [...m.pm, ...m.td].map(p => p.k)));
 function category(id) {                                     // {name, goals for the count, groups: [heading, rows, map]}

@@ -1,20 +1,22 @@
 """Gen 2: shops, prizes, in-game trades, gift and overworld Pokemon, healers and what can be missed. Same fields as gen1_more.py.
 Mart stock, prices, trades, base stats come from the ROM; who sells them and when from the scripts. Every rule asserts the script line it rests on.
 
-  sh  as Gen 1, plus at2: second place by time of day, c: 'points', mi: ['gone', text] for a seller who leaves; row: [name, price, level, note]
+  sh  as Gen 1, c: 'points', mi: ['gone', text] for a seller who leaves; row: [name, price, level, note]
   rp  [keys] of things that come back, not counted
+  cd  {key: condition}: the time of day, or what has to be done first
   pm  as Gen 1, plus sp: [names] when the egg is one of several"""
 import re
 from gsc_track import event_ids
+from gsc_week import MTMOON
 
 OW = {  # map: species -> (how, kind of loss, text, proof)
-    ('ROUTE_36', 'SUDOWOODO'): ('SquirtBottle', 'Gone after the battle, whatever the result', 'disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too'),
-    ('LAKE_OF_RAGE', 'GYARADOS'): ('Always shiny, leaves a Red Scale', 'Gone after the battle unless the player loses', 'the object disappears after the battle'),
-    ('VERMILION_CITY', 'SNORLAX'): ('Pok\u00e9 Flute radio channel', 'Gone after the battle, whatever the result', 'disappear, then EVENT_FOUGHT_SNORLAX'),
-    ('TIN_TOWER_ROOF', 'HO_OH'): ('Rainbow Wing', 'Gone after the battle, whatever the result', 'EVENT_FOUGHT_HO_OH is set before the battle'),
-    ('WHIRL_ISLAND_LUGIA_CHAMBER', 'LUGIA'): ('Silver Wing', 'Gone after the battle, whatever the result', 'EVENT_FOUGHT_LUGIA is set before the battle'),
-    ('TIN_TOWER_1F', 'SUICUNE'): ('Clear Bell', 'Gone after the battle, whatever the result', 'EVENT_FOUGHT_SUICUNE'),
-    ('ILEX_FOREST', 'CELEBI'): ('', 'Gone after the battle, whatever the result', 'the GS Ball is used up before the battle'),
+    ('ROUTE_36', 'SUDOWOODO'): ('SquirtBottle', 'One battle only, whatever the result', 'disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too'),
+    ('LAKE_OF_RAGE', 'GYARADOS'): ('Always shiny, leaves a Red Scale', 'One battle only unless the player loses', 'the object disappears after the battle'),
+    ('VERMILION_CITY', 'SNORLAX'): ('Pok\u00e9 Flute radio channel', 'One battle only, whatever the result', 'disappear, then EVENT_FOUGHT_SNORLAX'),
+    ('TIN_TOWER_ROOF', 'HO_OH'): ('Rainbow Wing', 'One battle only, whatever the result', 'EVENT_FOUGHT_HO_OH is set before the battle'),
+    ('WHIRL_ISLAND_LUGIA_CHAMBER', 'LUGIA'): ('Silver Wing', 'One battle only, whatever the result', 'EVENT_FOUGHT_LUGIA is set before the battle'),
+    ('TIN_TOWER_1F', 'SUICUNE'): ('Clear Bell', 'One battle only, whatever the result', 'EVENT_FOUGHT_SUICUNE'),
+    ('ILEX_FOREST', 'CELEBI'): ('', 'One battle only, whatever the result', 'the GS Ball is used up before the battle'),
     ('TEAM_ROCKET_BASE_B2F', 'ELECTRODE'): ('', 'Gone once caught or beaten', 'the object disappears after the battle'),
     ('UNION_CAVE_B2F', 'LAPRAS'): ('Fridays, comes back every week', None, None)}
 GIFT = {'EEVEE': 'After meeting Bill in Ecruteak', 'TYROGUE': 'After Black Belt Kiyo', 'SPEAROW': 'Holds mail', 'TOGEPI': 'Egg, after Falkner', 'DRATINI': 'Knows ExtremeSpeed if every answer is right', 'CYNDAQUIL': 'Starter', 'TOTODILE': 'Starter', 'CHIKORITA': 'Starter'}
@@ -28,7 +30,7 @@ class More:
     def __init__(self, g, people):
         self.g, self.people = g, people; self.ev = event_ids(g); self.crystal = g.ver == 'crystal'
         self.raw = {m: (g.src / f"maps/{M['label']}.asm").read_text() for m, M in g.maps.items()}
-        self.data = {m: dict(sh=[], td=[], pm=[], hl=[], mi={}) for m in g.maps}; self.drop = {m: set() for m in g.maps}
+        self.data = {m: dict(sh=[], td=[], pm=[], hl=[], mi={}, cd={}) for m in g.maps}; self.drop = {m: set() for m in g.maps}
         self.log = dict(shops=[], shops_elsewhere=[], trades=[], trades_unused=[], pokemon=[], pokemon_left_out=[], healers=[], not_healers=[], missable=[], not_missable=[]); self.stats = {}
         t = (g.src / 'constants/type_constants.asm').read_text(); self.type, v = {}, 0
         for a, b in re.findall(r'^\s*(const_def|const_next|const_skip|const)\b\s*(\w*)', t, re.M):
@@ -65,19 +67,19 @@ class More:
             if n in used or n in ('0', 'MART_UNDERGROUND'):
                 if n not in used: self.log['shops_elsewhere'].append([n if n != '0' else kind, m, 'rooftop sale, below' if kind == 'MARTTYPE_ROOFTOP' else 'weekday section'])
                 continue
-            at = self.spots(m, rf'^pokemart \w+,\s*{n}\b'); assert at and len(at) <= 2, (m, n, at); w = at2 = mi = None; t = 'Clerk'; l = stock(n); used.add(n)
+            at = self.spots(m, rf'^pokemart \w+,\s*{n}\b'); assert at and len(at) <= 2, (m, n, at); w = also = mi = None; t = 'Clerk'; l = stock(n); used.add(n)
             if m == 'CHERRYGROVE_MART':
                 assert 'checkevent EVENT_GAVE_MYSTERY_EGG_TO_ELM' in self.raw[m]; w = 'After Elm has the Mystery Egg' if n.endswith('_DEX') else 'Until Elm has the Mystery Egg'
             if n == 'MART_MAHOGANY_1': assert at[0][2]['flag'] == self.ev['EVENT_TEAM_ROCKET_BASE_POPULATION']; w = 'Until the Rocket hideout is cleared'; mi = ['gone', 'Gone after the Rocket hideout is cleared']; self.log['missable'].append([m, 'shop', n, *mi, 'maps/MahoganyMart1F.asm: the seller goes with EVENT_TEAM_ROCKET_BASE_POPULATION'])
             if n == 'MART_MAHOGANY_2': assert at[0][2]['flag'] == self.ev['EVENT_MAHOGANY_MART_OWNERS'] and 'clearevent EVENT_MAHOGANY_MART_OWNERS' in self.raw['RADIO_TOWER_5F']; w = 'After the Radio Tower is cleared'
-            if n == 'MART_MT_MOON': assert len(at) == 2 and at[0][:2] != at[1][:2]; at2 = list(at[1][:2]); w = 'Closed at night'
+            if n == 'MART_MT_MOON': assert len(at) == 2 and at[0][:2] != at[1][:2]; also = [list(at[1][:2])]; w = 'Closed at night'
             else: assert len({a[:2] for a in at}) == 1, (n, at)
             if n == 'MART_GOLDENROD_5F_1':
                 s = {k: stock(f'MART_GOLDENROD_5F_{k}') for k in (1, 2, 3, 4)}; r = self.raw[m]; used |= {f'MART_GOLDENROD_5F_{k}' for k in (2, 3, 4)}
                 assert re.search(r'EVENT_GOT_TM02_HEADBUTT', r) and re.search(r'EVENT_GOT_TM08_ROCK_SMASH', r)
                 a, b = [x for x in s[2] if x not in s[1]], [x for x in s[3] if x not in s[1]]; assert len(a) == len(b) == 1 and a[0][0][:4] == 'TM02' and b[0][0][:4] == 'TM08' and sorted(s[4]) == sorted(s[1] + a + b)
                 l = [x + [0, {'TM02': 'After getting it in Ilex Forest', 'TM08': 'After getting it on Route 36'}[x[0][:4]]] if x[0][:4] in ('TM02', 'TM08') else x for x in s[4]]
-            self.add(m, at[0][:2], t, l, n, w=w, at2=at2, mi=mi)
+            self.add(m, at[0][:2], t, l, n, w=w, also=also, mi=mi)
         assert used | {'MART_UNDERGROUND'} == set(names)
         for m in ('CELADON_DEPT_STORE_6F', 'GOLDENROD_DEPT_STORE_6F'):
             e = self.equ(m); assert len(e) == 3; at = {(x, y) for x, y, _ in self.spots(m, r'^giveitem FRESH_WATER', objs=False)}; assert len(at) >= 1; l = []
@@ -140,7 +142,7 @@ class More:
         assert len(at) == 22
         for t in sorted(at, key=lambda t: int(t[13:])):
             assert len(at[t]) == 1; b = '\n'.join(B[t]); c, l = re.search(r'loadwildmon (\w+), (\d+)', '\n'.join(B[re.search(r'scall (\w+)', b)[1]])).groups(); k = f"e{self.ev[re.search(r'setevent (EVENT_EXPLODING_TRAP_[0-9]+)', b)[1]]}"
-            put(m, 'wild', *at[t][0], g.mon(c), int(l), k, 'Floor trap'); self.miss(m, k, 'gone', 'Gone after the battle unless the player loses', f'maps/TeamRocketBaseB1F.asm {t}: EVENT_EXPLODING_TRAP after the battle', c)
+            put(m, 'wild', *at[t][0], g.mon(c), int(l), k, 'Floor trap'); self.miss(m, k, 'gone', 'One battle each unless the player loses', f'maps/TeamRocketBaseB1F.asm {t}: EVENT_EXPLODING_TRAP after the battle', c)
         m = 'MANIAS_HOUSE'; x, y, _ = self.spots(m, r'^special GiveShuckle')[0]; put(m, 'gift', x, y, 'Shuckle', self.shuckle(), f"e{self.ev['EVENT_GOT_SHUCKIE']}", 'Holds a Berry')
         if self.crystal:
             m = 'DAY_CARE'; x, y, _ = self.spots(m, r'^special GiveOddEgg')[0]; sp = list(dict.fromkeys(re.findall(r'^\s*db ([A-Z]+)\n', self.rd('data/events/odd_eggs.asm').replace(' ; Species', ''), re.M))); sp = [s for s in sp if s in g.spid]; assert len(sp) == 7, sp
@@ -161,6 +163,22 @@ class More:
         for m in g.maps:
             if 'special HealParty' in self.raw[m] and not self.data[m]['hl']: self.log['not_healers'].append([m, OUT.get(m, '?')])
         assert not [r for r in self.log['not_healers'] if r[1] == '?'], self.log['not_healers']
+
+    # ---- only at some times of day, or after something else
+    def when(self, m, o):
+        """The person is there at some hours only (h1 255, h2 a mask: 1 morning, 2 day, 4 night), or the script asks for the time before it hands over or fights."""
+        g, cd = self.g, self.data[m]['cd']; DAY = {'MORN': 'Morning only', 'DAY': 'Day only', 'NITE': 'Night only'}; MASK = {1: DAY['MORN'], 2: DAY['DAY'], 4: DAY['NITE'], 6: 'Day or night only', 5: 'Morning or night only', 3: 'Morning or day only'}
+        for x, y, k, what in [(t['x'], t['y'], t['k'], 'loadtrainer') for t in o['tr']] + [(x[1], x[2], k, r'(verbose)?give(item|coins)') for x, k in zip(o['xt'], o['xk']) if x[0] == 'item']:
+            here = [q for q in g.maps[m]['objs'] if (q['x'], q['y']) == (x, y)]; mask = 0
+            for q in here: mask |= 7 if (q['h1'], q['h2']) == (255, 255) else q['h2'] if q['h1'] == 255 else 8
+            if here and mask != 7: cd[k] = MASK[mask]
+            for q in here:
+                t = g.script(m, q['script']) if q['type'] == 0 else ''; h = re.search(r'^checktime (\w+)\n(?:iffalse \.\w+$|iftrue \.\w+\n(?!checktime))', t, re.M)
+                if h and re.search(rf'^{what} ', t[h.end():], re.M): cd[k] = DAY[h[1]]
+        if m == 'ROUTE_45' and self.crystal:                   # Kenji: other lines in the morning and at night
+            assert re.search(r'checktime MORN\n\tiftrue \.Morning\n\tchecktime NITE\n\tiftrue \.Night\n(?:\t(?!end).*\n)*\tverbosegiveitem PP_UP\n', self.raw[m]); cd[f'x:{m}:item:PP_UP'] = DAY['DAY']
+        if m == 'INDIGO_PLATEAU_POKECENTER_1F':
+            assert self.raw[m].count('checkevent EVENT_BEAT_RIVAL_IN_MT_MOON\n\tiffalse PlateauRivalScriptDone') == 2; cd.update({t['k']: MTMOON for t in o['tr'] if t['c'] == 'Rival'})
 
     # ---- what a later event takes away
     def missed(self, m, tr):
@@ -194,8 +212,8 @@ class More:
 
     def finish(self, m, o):
         d = self.data[m]; keep = [(x, k) for x, k in zip(o['xt'], o['xk']) if k not in self.drop[m]]; o['xt'], o['xk'] = [x for x, _ in keep], [k for _, k in keep]; assert all(x[0] in ('tree', 'item') for x in o['xt']), (m, o['xt'])
-        self.missed(m, o['tr']); have = {*o['vk'], *o['hk'], *o['xk'], *(t['k'] for t in o['tr'] + d['pm'] + d['td'])}; assert set(d['mi']) <= have, (m, set(d['mi']) - have)
-        for k in ('sh', 'td', 'pm', 'hl', 'mi'):
+        self.missed(m, o['tr']); self.when(m, o); have = {*o['vk'], *o['hk'], *o['xk'], *(t['k'] for t in o['tr'] + d['pm'] + d['td'])}; assert {*d['mi'], *d['cd']} <= have, (m, {*d['mi'], *d['cd']} - have)
+        for k in ('sh', 'td', 'pm', 'hl', 'mi', 'cd'):
             if d[k]: o[k] = d[k]
         # what comes back: fruit trees, the weekly Lapras and Moon Stone, everything without a flag that is not named here
         rp = [k for k in have if k[0] == 't' or k in ('x:UNION_CAVE_B2F:static:LAPRAS', 'x:TRAINER_HOUSE_B1F:battle:CAL') or k == f"e{self.ev['EVENT_MOUNT_MOON_SQUARE_HIDDEN_MOON_STONE']}" or re.match(r'x:\w+:item:', k) and k not in ONCE]

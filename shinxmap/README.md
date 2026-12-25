@@ -1,4 +1,4 @@
-# shinxmap 2.4.35
+# shinxmap 2.4.36
 
 Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -64,6 +64,7 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/sav.js                     # every save format, good and damaged; 3 minutes
     python3 tests/audit/gen1.py           # every value of Red, Blue and Yellow against the three ROMs, exit 1 when one differs (add all: every line)
     python3 tests/audit/gen2.py           # the same for Gold, Silver and Crystal; about a minute
+    python3 tests/carry.py OLD_SITE       # a full save of an older version stays full, no key lost or counted twice
     node tests/audit/labels.js            # what the page says on every map of all six games
     python3 tests/edges_check.py          # also parity2, more_check, gen1_regress, fly_reach, unreachable, unreachable2
     python3 -I tests/release_check.py     # last: checksums, version, links, leftovers, nothing private

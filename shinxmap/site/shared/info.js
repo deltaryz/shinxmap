@@ -66,7 +66,7 @@ const item = (k, name, at, html, to) => { const b = `<button type="button" ${to 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 let today = null;
 function weekRows(m, day) {
-  return listed(m.wk.filter(w => day === undefined || w.d.includes(day)).map(w => [w.k, `<div${opts.on && w.k ? cls(w.k, 'wk') : ' class="wk"'}>${day === undefined ? `<b>${w.d.map(d => DAYS[d]).join(', ')}${w.w ? ', ' + w.w : ''}</b>` : w.w ? `<b>${w.w[0].toUpperCase() + w.w.slice(1)}</b>` : ''}<div class="items xt">${item(w.k, w.t, w.at.join(), esc(w.t), w.to)}</div>${w.l ? `<ul>${w.l.map(l => `<li>${esc(l[0])}<span>\u00a5${l[1]}</span></li>`).join('')}</ul>` : ''}</div>`]));
+  return listed(m.wk.filter(w => day === undefined || w.d.includes(day)).map(w => [w.k, `<div${opts.on && w.k ? cls(w.k, 'wk') : ' class="wk"'}>${day === undefined ? `<b>${w.d.map(d => DAYS[d]).join(', ')}${w.w ? ', ' + w.w : ''}</b>` : w.w ? `<b>${w.w[0].toUpperCase() + w.w.slice(1)}</b>` : ''}<div class="items xt">${item(w.k, w.t, w.at.join(), esc(w.t), w.to)}</div>${w.n ? `<p class="note">${esc(w.n)}</p>` : ''}${w.l ? `<ul>${w.l.map(l => `<li>${esc(l[0])}<span>\u00a5${l[1]}</span></li>`).join('')}</ul>` : ''}</div>`]));
 }
 function week(m) {
   if (!m.wkr) return `<section data-s="week"><h3>Weekday</h3>${weekRows(m)}</section>`;
@@ -81,6 +81,9 @@ function missNote(m, rows) {
   const by = new Map(); for (const [k, n] of rows) if (m.mi[k] && !hidden(k)) { const t = m.mi[k].join('|'); by.set(t, [...(by.get(t) || []), n]); }
   return [...by].map(([t, l]) => { const [kind, text] = t.split('|'); return missLine([kind, by.size > 1 ? `${[...new Set(l)].join(', ')}: ${text[0].toLowerCase()}${text.slice(1)}` : text]); }).join('');
 }
+/* what has to come first, or the only time of day: the name in front when the list has more than one row */
+const condNote = (m, rows) => rows.filter(([k]) => m.cd[k] && !hidden(k)).map(([k, n]) => `<p class="note">${esc(rows.length > 1 ? `${n}: ${m.cd[k][0].toLowerCase()}${m.cd[k].slice(1)}` : m.cd[k])}</p>`).join('');
+const condLine = (m, k) => m.cd[k] ? `<p class="note">${esc(m.cd[k])}</p>` : '';
 const dexRow = n => opts.on ? `<div class="mon"><b>${rich(species(n))}</b>${dexCheck(n)}</div>` : '';
 function shopList(m) {
   const cost = (q, n) => q.c ? `${n} ${q.c}` : `\u00a5${n}`;
@@ -101,7 +104,8 @@ function extras(m) {
   const row = (i, j) => { const K = m.xk[j], [k, x, y, n] = i, t = `${k === 'tree' ? 'Tree' : 'Gift'}: ${itemName(n)}`; return [K, item(K, t, `${x},${y}`, rich(t) + mark(m, K))]; };
   const weekly = new Set((m.wk || []).map(w => w.k)), list = m.xt.map((i, j) => [i, j]).filter(([, j]) => !weekly.has(m.xk[j])), any = k => list.some(([i]) => i[0] === k);      // weekday gifts have their own section
   if (!list.length) return '';
-  return `<section data-s="extra"><h3>${any('tree') ? any('item') ? 'Trees and gifts' : 'Trees' : 'Gifts'}</h3>${missNote(m, list.map(([i, j]) => [m.xk[j], itemName(i[3])]))}${listed(list.map(q => row(...q)), h => `<div class="items xt">${h}</div>`)}</section>`;
+  const names = list.map(([i, j]) => [m.xk[j], itemName(i[3])]);
+  return `<section data-s="extra"><h3>${any('tree') ? any('item') ? 'Trees and gifts' : 'Trees' : 'Gifts'}</h3>${missNote(m, names)}${condNote(m, names)}${listed(list.map(q => row(...q)), h => `<div class="items xt">${h}</div>`)}</section>`;
 }
 function renderInfo(m) {
   const e = m.e, h = [], key = [];
@@ -111,7 +115,7 @@ function renderInfo(m) {
   if (m.tr.length) key.push(['#ff7800', m.tr.some(t => t.s) ? 'trainer and sight line' : 'trainer']);
   if (m.td.length) key.push([, 'trade', signIcon('trade')]);
   if (m.sh.length) key.push([, 'shop', signIcon('shop')]);
-  if (m.hl.length) key.push([, 'Healer', signIcon('heal')]);
+  if (m.hl.length) key.push([, m.hw ? `Healer, ${m.hw}` : 'Healer', signIcon('heal')]);
   if (m.vi.length) key.push(['#5a96ff', 'item']);
   if (m.hi.length) key.push(['#ff3b3b', 'hidden item']);
   for (const k of new Set(m.xt.map(i => XT[i[0]].join('|')))) key.push(k.split('|'));
@@ -135,7 +139,7 @@ function renderInfo(m) {
   if (m.hi.length) h.push(`<section data-s="hidden"><h3>Hidden items</h3>${notes(m.hi, m.hk)}${items(m.hi, m.hk, 'hid')}</section>`);
   if (m.tr.length) {
     h.push(`<section data-s="trainers"><h3>Trainers</h3>${missNote(m, m.tr.map(t => [t.k, '#' + t.id]))}` + listed(m.tr.map(t => [rowKey(t),
-      entry(rowKey(t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${mark(m, t.k)}${again(t).length ? '' : tick(t.k, `#${t.id} ${plain(trainerName(t))}`)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Fly glitch tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}` +
+      entry(rowKey(t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${mark(m, t.k)}${again(t).length ? '' : tick(t.k, `#${t.id} ${plain(trainerName(t))}`)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Fly glitch tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}${condLine(m, t.k)}` +
       teams(m, t))]), h => `<div class="trs">${h}</div>`) + '</section>');
   }
   if (m.sh.length) h.push(shopList(m));

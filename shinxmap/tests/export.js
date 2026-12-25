@@ -1,7 +1,7 @@
 // "Export PNG": every map in every version. export.js webkit|chromium phone|desktop gen1|gen2 [quick | folder for sample images]; quick: one version, every sixth map and the samples
 // Per map: an image without gaps, no text outside it or on top of other text, and the same facts as the page shows (all times, rods, swarms and trees). Then the button itself.
 const L = require('./lib.js'), {ok} = L, fs = require('fs'), path = require('path'), [eng = 'webkit', dev = 'phone', gen = 'gen1', last] = process.argv.slice(2), quick = last === 'quick', dir = quick ? null : last, G1 = gen === 'gen1';
-const SAMPLES = G1 ? ['Route 25', 'Route 23', 'Route 20', 'Safari Zone East', 'Celadon Gym', 'Pokemon Tower 7F', 'Celadon Mart 2F', "Red's House 2F", 'Cinnabar Lab Trade Room'] : ['Route 32', 'Goldenrod Underground Switch Room Entrances', 'Route 27', 'Route 26', 'Route 41', 'National Park', 'Goldenrod Game Corner', 'Celadon Gym', "Player's House 2F", 'Route 45'];
+const SAMPLES = G1 ? ['Route 25', 'Route 23', 'Route 20', 'Safari Zone East', 'Celadon Gym', 'Pok\u00e9mon Tower 7F', 'Celadon Mart 2F', "Red's House 2F", 'Cinnabar Lab Trade Room'] : ['Route 32', 'Goldenrod Underground Switch Room Entrances', 'Route 27', 'Route 26', 'Route 41', 'National Park', 'Goldenrod Game Corner', 'Celadon Gym', "Player's House 2F", 'Route 45'];
 (async () => {
   const s = await L.start(eng, dev === 'phone', 2, gen + '/index.html'), p = s.page; await p.emulateMedia({reducedMotion: 'reduce'}); const sizes = [];
   await p.evaluate(() => { localStorage.setItem('shinxmap.v1.options', JSON.stringify({on: true, hide: true, hb: true, id: {gold: 5, silver: 5, crystal: 5}})); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); });      // nothing of this may show

@@ -316,7 +316,7 @@ function finger(h) { const o = h.L.o; let s = 0; for (let i = 0; i < (o.fam === 
 /* the keys to check for one save. T: that view's part of saves.json */
 function keys(save, T) {
   const yes = q => { const h = /^b(\d+)(>?)=(\d+)$/.exec(q); if (!h) return save.has(q); const b = save.byte(+h[1]); return h[2] ? b >= +h[3] : b === +h[3]; };
-  const out = [...T.k, ...T.gift].filter(k => save.has(k) && (T.need[k] || []).every(yes));
+  const out = T.k.filter(k => save.has(k) && (T.need[k] || []).every(yes));
   if (save.hof) out.push(...T.hof);
   for (const [k, l] of Object.entries(T.is || {})) if (l.every(yes)) out.push(k);
   for (const n of save.seen) out.push('seen' + n); for (const n of save.own) out.push('own' + n);

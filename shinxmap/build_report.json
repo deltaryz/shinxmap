@@ -1,12 +1,12 @@
 {
- "version": "2.4.35",
+ "version": "2.4.36",
  "maps": {
   "rb": 222,
   "y": 223
  },
  "bytes": {
-  "rb": 328661,
-  "y": 314121
+  "rb": 330763,
+  "y": 316223
  },
  "unreached": {
   "rb": {
@@ -661,7 +661,7 @@
      "e1167",
      "SNORLAX",
      "gone",
-     "Gone after the battle, whatever the result",
+     "One battle only, whatever the result",
      "scripts/Route12.asm: HideObject before the battle, so it is gone after a loss too"
     ],
     [
@@ -669,7 +669,7 @@
      "e1225",
      "SNORLAX",
      "gone",
-     "Gone after the battle, whatever the result",
+     "One battle only, whatever the result",
      "scripts/Route16.asm: HideObject before the battle, so it is gone after a loss too"
     ],
     [
@@ -797,7 +797,7 @@
      "e1121",
      "VOLTORB",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -805,7 +805,7 @@
      "e1122",
      "VOLTORB",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -813,7 +813,7 @@
      "e1123",
      "VOLTORB",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -821,7 +821,7 @@
      "e1124",
      "ELECTRODE",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -829,7 +829,7 @@
      "e1125",
      "VOLTORB",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -837,7 +837,7 @@
      "e1126",
      "VOLTORB",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -845,7 +845,7 @@
      "e1127",
      "ELECTRODE",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -853,7 +853,7 @@
      "e1128",
      "VOLTORB",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -861,7 +861,7 @@
      "e1129",
      "ZAPDOS",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -1189,7 +1189,7 @@
      "e2522",
      "ARTICUNO",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -1341,7 +1341,7 @@
      "e1342",
      "MOLTRES",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -1533,7 +1533,7 @@
      "e2241",
      "MEWTWO",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2167,7 +2167,7 @@
      "e1167",
      "SNORLAX",
      "gone",
-     "Gone after the battle, whatever the result",
+     "One battle only, whatever the result",
      "scripts/Route12.asm: HideObject before the battle, so it is gone after a loss too"
     ],
     [
@@ -2175,7 +2175,7 @@
      "e1225",
      "SNORLAX",
      "gone",
-     "Gone after the battle, whatever the result",
+     "One battle only, whatever the result",
      "scripts/Route16.asm: HideObject before the battle, so it is gone after a loss too"
     ],
     [
@@ -2303,7 +2303,7 @@
      "e1121",
      "VOLTORB",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2311,7 +2311,7 @@
      "e1122",
      "VOLTORB",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2319,7 +2319,7 @@
      "e1123",
      "VOLTORB",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2327,7 +2327,7 @@
      "e1124",
      "ELECTRODE",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2335,7 +2335,7 @@
      "e1125",
      "VOLTORB",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2343,7 +2343,7 @@
      "e1126",
      "VOLTORB",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2351,7 +2351,7 @@
      "e1127",
      "ELECTRODE",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2359,7 +2359,7 @@
      "e1128",
      "VOLTORB",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2367,7 +2367,7 @@
      "e1129",
      "ZAPDOS",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2695,7 +2695,7 @@
      "e2522",
      "ARTICUNO",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2847,7 +2847,7 @@
      "e1342",
      "MOLTRES",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -3039,7 +3039,7 @@
      "e2241",
      "MEWTWO",
      "gone",
-     "Gone after the battle, even if the player runs",
+     "One battle only, even if the player runs",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -4527,7 +4527,7 @@
  "gen2": {
   "gs": {
    "maps": 355,
-   "bytes": 657928,
+   "bytes": 658068,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",
@@ -5977,7 +5977,7 @@
       "e792",
       "LUGIA",
       "gone",
-      "Gone after the battle, whatever the result",
+      "One battle only, whatever the result",
       "maps/WhirlIslandLugiaChamber.asm: EVENT_FOUGHT_LUGIA is set before the battle"
      ],
      [
@@ -5985,7 +5985,7 @@
       "e1873",
       "GYARADOS",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle only unless the player loses",
       "maps/LakeOfRage.asm: the object disappears after the battle"
      ],
      [
@@ -5993,7 +5993,7 @@
       "e42",
       "SUDOWOODO",
       "gone",
-      "Gone after the battle, whatever the result",
+      "One battle only, whatever the result",
       "maps/Route36.asm: disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too"
      ],
      [
@@ -6001,7 +6001,7 @@
       "e1872",
       "SNORLAX",
       "gone",
-      "Gone after the battle, whatever the result",
+      "One battle only, whatever the result",
       "maps/VermilionCity.asm: disappear, then EVENT_FOUGHT_SNORLAX"
      ],
      [
@@ -6009,7 +6009,7 @@
       "e791",
       "HO_OH",
       "gone",
-      "Gone after the battle, whatever the result",
+      "One battle only, whatever the result",
       "maps/TinTowerRoof.asm: EVENT_FOUGHT_HO_OH is set before the battle"
      ],
      [
@@ -6041,7 +6041,7 @@
       "e745",
       "KOFFING",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap1: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6049,7 +6049,7 @@
       "e746",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap2: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6057,7 +6057,7 @@
       "e747",
       "GEODUDE",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap3: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6065,7 +6065,7 @@
       "e748",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap4: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6073,7 +6073,7 @@
       "e749",
       "GEODUDE",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap5: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6081,7 +6081,7 @@
       "e750",
       "KOFFING",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap6: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6089,7 +6089,7 @@
       "e751",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap7: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6097,7 +6097,7 @@
       "e752",
       "KOFFING",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap8: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6105,7 +6105,7 @@
       "e753",
       "KOFFING",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap9: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6113,7 +6113,7 @@
       "e754",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap10: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6121,7 +6121,7 @@
       "e755",
       "GEODUDE",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap11: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6129,7 +6129,7 @@
       "e756",
       "GEODUDE",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap12: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6137,7 +6137,7 @@
       "e757",
       "GEODUDE",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap13: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6145,7 +6145,7 @@
       "e758",
       "KOFFING",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap14: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6153,7 +6153,7 @@
       "e759",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap15: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6161,7 +6161,7 @@
       "e760",
       "KOFFING",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap16: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6169,7 +6169,7 @@
       "e761",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap17: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6177,7 +6177,7 @@
       "e762",
       "GEODUDE",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap18: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6185,7 +6185,7 @@
       "e763",
       "GEODUDE",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap19: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6193,7 +6193,7 @@
       "e764",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap20: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6201,7 +6201,7 @@
       "e765",
       "KOFFING",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap21: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -6209,7 +6209,7 @@
       "e766",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap22: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -7064,7 +7064,7 @@
   },
   "c": {
    "maps": 372,
-   "bytes": 651618,
+   "bytes": 651866,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",
@@ -8825,7 +8825,7 @@
       "e821",
       "SUICUNE",
       "gone",
-      "Gone after the battle, whatever the result",
+      "One battle only, whatever the result",
       "maps/TinTower1F.asm: EVENT_FOUGHT_SUICUNE"
      ],
      [
@@ -8857,7 +8857,7 @@
       "x:ILEX_FOREST:static:CELEBI",
       "CELEBI",
       "gone",
-      "Gone after the battle, whatever the result",
+      "One battle only, whatever the result",
       "maps/IlexForest.asm: the GS Ball is used up before the battle"
      ],
      [
@@ -8865,7 +8865,7 @@
       "e792",
       "LUGIA",
       "gone",
-      "Gone after the battle, whatever the result",
+      "One battle only, whatever the result",
       "maps/WhirlIslandLugiaChamber.asm: EVENT_FOUGHT_LUGIA is set before the battle"
      ],
      [
@@ -8873,7 +8873,7 @@
       "e1873",
       "GYARADOS",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle only unless the player loses",
       "maps/LakeOfRage.asm: the object disappears after the battle"
      ],
      [
@@ -8881,7 +8881,7 @@
       "e42",
       "SUDOWOODO",
       "gone",
-      "Gone after the battle, whatever the result",
+      "One battle only, whatever the result",
       "maps/Route36.asm: disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too"
      ],
      [
@@ -8889,7 +8889,7 @@
       "e1872",
       "SNORLAX",
       "gone",
-      "Gone after the battle, whatever the result",
+      "One battle only, whatever the result",
       "maps/VermilionCity.asm: disappear, then EVENT_FOUGHT_SNORLAX"
      ],
      [
@@ -8897,7 +8897,7 @@
       "e791",
       "HO_OH",
       "gone",
-      "Gone after the battle, whatever the result",
+      "One battle only, whatever the result",
       "maps/TinTowerRoof.asm: EVENT_FOUGHT_HO_OH is set before the battle"
      ],
      [
@@ -8929,7 +8929,7 @@
       "e745",
       "KOFFING",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap1: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -8937,7 +8937,7 @@
       "e746",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap2: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -8945,7 +8945,7 @@
       "e747",
       "GEODUDE",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap3: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -8953,7 +8953,7 @@
       "e748",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap4: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -8961,7 +8961,7 @@
       "e749",
       "GEODUDE",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap5: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -8969,7 +8969,7 @@
       "e750",
       "KOFFING",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap6: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -8977,7 +8977,7 @@
       "e751",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap7: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -8985,7 +8985,7 @@
       "e752",
       "KOFFING",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap8: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -8993,7 +8993,7 @@
       "e753",
       "KOFFING",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap9: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -9001,7 +9001,7 @@
       "e754",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap10: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -9009,7 +9009,7 @@
       "e755",
       "GEODUDE",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap11: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -9017,7 +9017,7 @@
       "e756",
       "GEODUDE",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap12: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -9025,7 +9025,7 @@
       "e757",
       "GEODUDE",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap13: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -9033,7 +9033,7 @@
       "e758",
       "KOFFING",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap14: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -9041,7 +9041,7 @@
       "e759",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap15: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -9049,7 +9049,7 @@
       "e760",
       "KOFFING",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap16: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -9057,7 +9057,7 @@
       "e761",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap17: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -9065,7 +9065,7 @@
       "e762",
       "GEODUDE",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap18: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -9073,7 +9073,7 @@
       "e763",
       "GEODUDE",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap19: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -9081,7 +9081,7 @@
       "e764",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap20: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -9089,7 +9089,7 @@
       "e765",
       "KOFFING",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap21: EVENT_EXPLODING_TRAP after the battle"
      ],
      [
@@ -9097,7 +9097,7 @@
       "e766",
       "VOLTORB",
       "gone",
-      "Gone after the battle unless the player loses",
+      "One battle each unless the player loses",
       "maps/TeamRocketBaseB1F.asm ExplodingTrap22: EVENT_EXPLODING_TRAP after the battle"
      ],
      [

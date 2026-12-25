@@ -13,7 +13,7 @@ from gen1_moves import fix_party, tables  # after extract, which puts the old to
 from gen1_more import More
 
 SITE = HERE / 'site/gen1'
-VERSION = '2.4.35'
+VERSION = '2.4.36'
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 hexc = lambda c: '%02x%02x%02x' % tuple(c)
 c5 = lambda v: hexc(A._c(v & 31, v >> 5 & 31, v >> 10 & 31))
@@ -250,7 +250,7 @@ def export(key, g, versions):
     ks = [k for o in out['maps'].values() for k in o['vk'] + o['hk'] + o.get('xk', []) + [t['k'] for t in o['tr'] + o.get('pm', []) + o.get('td', [])]]; assert len(ks) == len(set(ks)), 'two things share a flag'
     seen = {e[0] for o in [*out['maps'].values()] for v in o['e'].values() for l in (v['g'][1], v['s'][1], v['r']) for e in l} | {e[0] for r in out['rods'].values() for e in r} | {p['n'] for o in out['maps'].values() for p in o.get('pm', [])} | {n for o in out['maps'].values() for t in o.get('td', []) for n in (t['get'], t.get('evo')) if n} | {l[0] for o in out['maps'].values() for s in o.get('sh', []) for l in s['l'] if len(l) == 3}
     out['dex'] = {n: dexno(n) for n in sorted(seen)}; out['st'] = X.stats; report['more'][key] = X.log
-    got = {(m, k) for m, o in out['maps'].items() for k in o['vk'] + o['hk'] + o.get('xk', []) + [t['k'] for t in o['tr'] + o.get('pm', [])]}; assert all((m, k) in got for m, o in out['maps'].items() for k in o.get('mi', {})); assert not [g.const[m] for m, d in X.data.items() if m not in mk and any(d.values())]
+    got = {(m, k) for m, o in out['maps'].items() for k in o['vk'] + o['hk'] + o.get('xk', []) + [t['k'] for t in o['tr'] + o.get('pm', [])]}; assert all((m, k) in got for m, o in out['maps'].items() for k in [*o.get('mi', {}), *o.get('cd', {})]); assert not [g.const[m] for m, d in X.data.items() if m not in mk and any(d.values())]
     p = SITE / 'data' / f'{key}.json'; p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False))
     report['maps'][key] = len(mk); report['bytes'][key] = p.stat().st_size

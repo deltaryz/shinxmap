@@ -15,8 +15,11 @@ Stored: `kanto.ver` and `gen2.ver` hold the game. Up to 2.3.1 they held the file
 
 ## Shops, trades, Pokemon, missable (2.3.0)
 From `gen1_more.py` and `gsc_more.py`, for each map. What each entry rests on: `notes/evidence-2.3.0.md`.
-- `sh` shops: `{at, at2, t, w, c, v, mi, l:[[name, price, level, note]]}`; `c` coins or points instead of money, `v` one version only, `w` when. Weekday stock stays in `wk`.
+- `sh` shops: `{at, also, t, w, c, v, mi, l:[[name, price, level, note]]}`; `c` coins or points instead of money, `v` one version only, `w` when, `also` more tiles of the same shop (vending machines, the Mt Moon seller by day). Weekday stock stays in `wk`.
 - `td` trades: `{x, y, k, want, get, nick, f:[lines], evo}`. Base stats and types are in the top level `st`.
+- `cd` `{key: condition}`: time of day, species caught, or what has to be done first. `hw`: until when the healers of a map work. `n` of a weekday row: the same for that row.
+- Gen 1 `xt`/`xk` hold what people hand over since 2.4.36 (`GIFTS` in `gen1_more.py`), with the keys the completion pane had before. HMs, key items and the Gym Leaders' TMs count only in Full Completion Mode, as in Gen 2.
+- Map names say Pokémon Center and Pokémon Tower since 2.4.36; links with `pokecenter` still open (`fromHash()` in `nav.js`).
 - `pm` Pokemon: `{t: gift|wild|battle, x, y, n, l, k, h, v, sp}`. `battle` is the ghost Marowak: a fight, never caught. `v`: Ho-Oh and Lugia have one entry per version under one key.
 - `hl` healer tiles: color and legend only, nothing to tap. `mi`: key -> `[gone|one, line]`. `rp`: keys that come back daily or weekly.
 - Marks: yellow triangle with "!" and a throbbing red glow is missable, white diamond with "1" is choose one, without glow. On a map the glow is a second canvas (`View.drawGlow()`, `canvas.glow`), painted only when the map is; it throbs by CSS opacity, so a map at rest draws nothing. Checked entries have no glow. Things that only move or reset are not marked.
@@ -43,9 +46,9 @@ On top of the list and in the completion pane, only with the tracker on. The lis
 
 ## Completion pane (2.4.27)
 `site/shared/comp.js`, `#comp`, `level` 3, history state `menu: 3`. The button `#compBtn` exists only with the tracker on: in the bar on wide screens, above the stack button on phones (hidden there while a map is open).
-- Ticks go to the game on screen; the buttons in the pane are the version buttons. Merged games (`opts.merge`) are read from storage each time and never written.
+- Ticks go to the game on screen, chosen in the top bar; the title names it. Merged games (`opts.merge`) are read from storage each time and never written.
 - Merged: Seen and Caught are the union, over the species of all chosen games. Trainers and items get one line of numbers per game and are not combined. A letter behind a species is another merged game that has seen (outline) or caught (filled) it; the checkboxes are the game on screen.
-- Categories: Pokemon, gifts/trades/overworld Pokemon (in no total of the menu), items, trainers; in full mode also key items, HMs, story items. Items/TMs in the menu is the sum of the four item categories.
+- Categories: Pokemon, gifts/trades/overworld Pokemon (in no total of the menu), items, trainers; in full mode also key items, HMs, story items. Items in the menu is the sum of the four item categories.
 - "Not in Red" (full mode): species that game cannot have by catching, evolving, trading for evolution or breeding, with the games that can; and items and trainers standing on a map of another game of the page. Shop goods are not compared. Yellow has no Raichu: the starter refuses the stone and there is no wild Pikachu.
 - One flag can be two rows: the Executive in Radio Tower 5F and his Basement Key.
 - The filter goes by what was done when it was set, so a ticked row stays. With "Hide completed items" it starts on Missing.

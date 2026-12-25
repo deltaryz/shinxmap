@@ -51,7 +51,7 @@ class Game:
     def name(self, m):
         if self.ver == 'yellow' and m == 0x3F:
             return "Cerulean Melanie's House"
-        return R.MAP_NAMES[m]
+        return R.MAP_NAMES[m].replace('Pokecenter', 'Pok\u00e9mon Center').replace('Pokemon', 'Pok\u00e9mon')
 
     # -- raw ROM structures
     def _map(self, m):
@@ -173,7 +173,7 @@ class Game:
                                       n='Cable Club attendant (needs a linked second Game Boy)'))
         for m in (tc, co):
             self.extra[m].append(dict(x=None, y=None, k='script', d=[(c, x, y + 2) for c, x, y in self.cable],
-                                      n='After a reset, back at the Pokecenter with the save'))
+                                      n='After a reset, back at the Pok\u00e9mon Center with the save'))
         # Safari Zone: running out of steps or balls ejects you to the gate
         gate = I['SAFARI_ZONE_GATE']
         gx, gy = self.maps[gate]['warps'][3][:2]

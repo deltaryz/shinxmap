@@ -4,7 +4,7 @@
   hof   keys proved by the Hall of Fame (the Elite Four's own flags are cleared after every run)
   maps  Gen 2: "group.number" -> map constant
   is    keys proved by a value instead of a bit: the Red and Blue starter; Crystal's rematches (r2:<key> ...), see again()
-  gift  Gen 1: items people hand over that have no checkbox on the site, only a flag. s<n> is a bit counted from wStatusFlags1 (the rods)
+  s<n> is a bit counted from wStatusFlags1 (Gen 1's rods)
   n     the lists behind the four numbers in the menu:  i, t  items and trainers a player can tick on the site
         I, T  after an import: everything the save can prove ("a|b": either one)   xi, xt  no dependable flag: counted only when ticked
 
@@ -54,9 +54,9 @@ def things(gen, key):
     return items, trainers
 
 
-def tally(items, trainers, tell, hof, why, only_ticked=(), gifts=(), never=()):
+def tally(items, trainers, tell, hof, why, only_ticked=(), never=()):
     """why(key, name, kind) -> None when a player should tick it, else (reason, counted after an import)"""
-    n = dict(i=[], t=[], I=list(gifts), T=[], xi=[], xt=[]); out = []
+    n = dict(i=[], t=[], I=[], T=[], xi=[], xt=[]); out = []
     for k, (name, kind, at) in items.items():
         r = why(k, name, kind)
         if r is None: n['i'].append(k)
@@ -69,13 +69,8 @@ def tally(items, trainers, tell, hof, why, only_ticked=(), gifts=(), never=()):
     return n, out
 
 
-GIFTS = {  # flag: item, person or place. Read in scripts/*.asm; TM28 has no flag of its own, the thief leaves when he has handed it over
-    'EVENT_GOT_OAKS_PARCEL': "Oak's Parcel", 'EVENT_GOT_TOWN_MAP': 'Town Map', 'EVENT_GOT_POTION_SAMPLE': 'Potion (Route 1)', 'EVENT_GOT_NUGGET': 'Nugget (Nugget Bridge)',
-    'EVENT_GOT_SS_TICKET': 'S.S. Ticket', 'EVENT_GOT_BIKE_VOUCHER': 'Bike Voucher', 'EVENT_GOT_BICYCLE': 'Bicycle', 'EVENT_GOT_OLD_AMBER': 'Old Amber', 'EVENT_GOT_COIN_CASE': 'Coin Case', 'EVENT_GOT_ITEMFINDER': 'Itemfinder',
-    'EVENT_GOT_EXP_ALL': 'Exp.All', 'EVENT_GOT_POKE_FLUTE': 'Pok\u00e9 Flute', 'EVENT_GOT_MASTER_BALL': 'Master Ball', 'EVENT_GOT_HM01': 'HM01 Cut', 'EVENT_GOT_HM02': 'HM02 Fly', 'EVENT_GOT_HM03': 'HM03 Surf', 'EVENT_GOT_HM04': 'HM04 Strength', 'EVENT_GOT_HM05': 'HM05 Flash',
-    'EVENT_GOT_TM34': 'TM34 Bide (Brock)', 'EVENT_GOT_TM11': 'TM11 BubbleBeam (Misty)', 'EVENT_GOT_TM24': 'TM24 Thunderbolt (Lt. Surge)', 'EVENT_GOT_TM21': 'TM21 Mega Drain (Erika)', 'EVENT_GOT_TM06': 'TM06 Toxic (Koga)', 'EVENT_GOT_TM46': 'TM46 Psywave (Sabrina)', 'EVENT_GOT_TM38': 'TM38 Fire Blast (Blaine)', 'EVENT_GOT_TM27': 'TM27 Fissure (Giovanni)',
-    'EVENT_GOT_TM41': 'TM41 Softboiled', 'EVENT_GOT_TM18': 'TM18 Counter', 'EVENT_GOT_TM13': 'TM13 Ice Beam', 'EVENT_GOT_TM48': 'TM48 Rock Slide', 'EVENT_GOT_TM49': 'TM49 Tri Attack', 'EVENT_GOT_TM35': 'TM35 Metronome', 'EVENT_GOT_TM31': 'TM31 Mimic', 'EVENT_GOT_TM29': 'TM29 Psychic', 'EVENT_GOT_TM39': 'TM39 Swift', 'EVENT_GOT_TM36': 'TM36 Selfdestruct', 'EVENT_GOT_TM42': 'TM42 Dream Eater'}
-KEY1 = {'SILPH_SCOPE', 'LIFT_KEY', 'CARD_KEY', 'SECRET_KEY', 'GOLD_TEETH'}
+GYM1 = ('EVENT_GOT_TM34', 'EVENT_GOT_TM11', 'EVENT_GOT_TM24', 'EVENT_GOT_TM21', 'EVENT_GOT_TM06', 'EVENT_GOT_TM46', 'EVENT_GOT_TM38', 'EVENT_GOT_TM27')
+CONST = {"Oak's Parcel": 'OAKS_PARCEL', 'S.S. Ticket': 'S_S_TICKET', 'Exp.All': 'EXP_ALL', 'Pok\u00e9 Flute': 'POKE_FLUTE'}
 
 
 def gen1(key, src):
@@ -94,15 +89,16 @@ def gen1(key, src):
     skip |= {k: 'no flag' for k in keys if k[0] == 'x'}
     ball = [] if key == 'y' else ['CHARMANDER', 'SQUIRTLE', 'BULBASAUR']; ids = dict(re.findall(r'^\s*const (\w+)\s*; \$(\w\w)', (g.src / 'constants/pokemon_constants.asm').read_text(), re.M))
     starter = {f'x:OAKS_LAB:gift:{n}': [f'b{0x29C3}={int(ids[n], 16)}'] for n in ball}; assert set(starter) <= set(keys)            # wPlayerStarter
-    scripts = '\n'.join(f.read_text() for f in (g.src / 'scripts').glob('*.asm'))
-    for n in GIFTS: assert re.search(rf'SetEvent {n}\b', scripts) and not re.search(rf'ResetEvents? [^\n]*\b{n}\b', scripts), (key, n)
-    gift = [e(n) for n in GIFTS] + [o('TOGGLE_CERULEAN_ROCKET'), 's3', 's4', 's5']
+    pocket = {b for a, b in re.findall(r'dbit (\w+)\s*; (\w+)', (g.src / 'data/items/key_items.asm').read_text()) if a == 'TRUE'}; gym = {e(n) for n in GYM1}
+    def why(k, name, kind):
+        if re.match(r'HM\d\d', name): return ('HM', True)
+        if CONST.get(name, name.upper().replace(' ', '_')) in pocket - {'DOME_FOSSIL', 'HELIX_FOSSIL'}: return ('key item', True)      # the choice in Mt Moon counts as an item
+        if k in gym: return ('handed over by the Gym Leader after the battle', True)
     items, trainers = things('gen1', key); tell = set(keys) - set(skip)
-    n, out = tally(items, trainers, tell, hof, lambda k, name, kind: ('key item', True) if name in KEY1 else None, gifts=gift)
+    n, out = tally(items, trainers, tell, hof, why)
     dome, helix = e('EVENT_GOT_DOME_FOSSIL'), e('EVENT_GOT_HELIX_FOSSIL')
     for l in (n['i'], n['I']): l.remove(helix); l[l.index(dome)] = f'{dome}|{helix}'            # you get one of the two
-    out += [dict(key=k, name=w, map='', reason='handed over by a person: no checkbox on the site', after_import='yes') for k, w in zip(gift, [*GIFTS.values(), 'TM28 Dig', 'Old Rod', 'Good Rod', 'Super Rod'])]
-    return {'k': [k for k in keys if k not in skip], 'need': need, 'hof': hof, 'is': starter, 'gift': gift, 'n': n}, skip, out
+    return {'k': [k for k in keys if k not in skip], 'need': need, 'hof': hof, 'is': starter, 'n': n}, skip, out
 
 
 RESETS = {'MOUNT_MOON_SQUARE_HIDDEN_MOON_STONE': 'comes back every week'}
@@ -170,7 +166,7 @@ def gen2(key, src):
         if k[0] == 'x' and k not in ONCE: return ('shop, prize, or can be had again', False)
     ball = {f'e{ev[n]}' for n in ['EVENT_GOT_GS_BALL_FROM_GOLDENROD_POKEMON_CENTER'] if n in ev}
     n, out = tally(items, trainers, tell, hof, why, only_ticked=ball, never={'x:TRAINER_HOUSE_B1F:battle:CAL': 'one battle every day'})
-    return {'k': [k for k in keys if k not in skip], 'need': need, 'hof': hof, 'is': again(src) if key == 'c' else {}, 'gift': [], 'maps': groups, 'n': n}, skip, out
+    return {'k': [k for k in keys if k not in skip], 'need': need, 'hof': hof, 'is': again(src) if key == 'c' else {}, 'maps': groups, 'n': n}, skip, out
 
 
 def main():

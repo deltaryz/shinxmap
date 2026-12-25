@@ -53,7 +53,7 @@ COUNT = {t['k']: f"w{t['n'].title()}FightCount" for m in json.loads((HERE.parent
 
 def keys(q, T):
     has = lambda k: q['ship'] if k[0] == 'b' else int(k[1:]) in q.get(k[0], ())
-    out = {k for k in T['k'] + T['gift'] if re.fullmatch(r'[a-z]\d+', k) and has(k) and all(has(n) for n in T['need'].get(k, []))}
+    out = {k for k in T['k'] if re.fullmatch(r'[a-z]\d+', k) and has(k) and all(has(n) for n in T['need'].get(k, []))}
     if 'starter' in q and T.get('is'): out |= {k for k in T['is'] if k.endswith({0xB0: ':CHARMANDER', 0xB1: ':SQUIRTLE', 0x99: ':BULBASAUR'}.get(q['starter'], '?'))}
     if q.get('wins'): out |= {k for k in T['is'] if q['wins'][COUNT[k.split(':', 1)[1]]] >= int(k[1])}
     out |= set(T['hof'] if q['hof'] else []); own = {i + 1 for i in q['own']}

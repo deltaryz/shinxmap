@@ -11,7 +11,7 @@ from gsc_more import More
 
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 FACE = {6: 'S', 7: 'N', 8: 'W', 9: 'E', 4: 'NS', 5: 'WE'}
-WORDS = dict(Pokecenter='Pok\u00e9mon Center', Mount='Mt', Lav='Lavender', Dept='Dept.')
+WORDS = dict(Pokecenter='Pok\u00e9mon Center', Poke='Pok\u00e9', Mount='Mt', Lav='Lavender', Dept='Dept.')
 FIX = {'POKEMON_FAN_CLUB': 'Pok\u00e9mon Fan Club', 'ROUTE_10_NORTH': 'Route 10 North', 'ROUTE_10_SOUTH': 'Route 10 South', 'POKECENTER_2F': 'Pok\u00e9mon Center 2F', 'SILVER_CAVE_OUTSIDE': 'Mt Silver Outside', 'NATIONAL_PARK_BUG_CONTEST': 'National Park (Bug Contest)',
        'LAV_RADIO_TOWER_1F': 'Lavender Radio Tower 1F', 'MR_POKEMONS_HOUSE': "Mr. Pok\u00e9mon's House", 'MR_FUJIS_HOUSE': "Mr. Fuji's House", 'MR_PSYCHICS_HOUSE': "Mr. Psychic's House", 'EARLS_POKEMON_ACADEMY': "Earl's Pok\u00e9mon Academy"}
 POSS = {'PLAYERS', 'ELMS', 'REDS', 'BLUES', 'OAKS', 'KURTS', 'BILLS', 'MANIAS', 'WILLS', 'KOGAS', 'BRUNOS', 'KARENS', 'LANCES', 'COPYCATS', 'TIMS', 'KYLES', 'EMYS', 'SEERS', 'DIGLETTS', 'DRAGONS', 'DELETERS', 'NEIGHBORS', 'WARDENS', 'GENTS', 'FAMILYS', 'SISTERS', 'TRIOS'}
@@ -105,7 +105,7 @@ def people(g, m):
     spots += [(x, y, dict(type=9, script=a, late=1)) for x, y, k, a in M['bgs'] if k != 7]
     raw = (g.src / f"maps/{M['label']}.asm").read_text(); who = re.findall(r'^\tconst (\w+)', raw.split('_MapScripts:')[0], re.M); B = g.asm[m]
     for b in B:
-        if f'{b}: ; unreferenced' in raw or not re.search(r'^(loadtrainer|loadwildmon|givepoke|giveegg|(verbose)?giveitem|verbosegiveitemvar)\b', '\n'.join(B[b]), re.M): continue
+        if f'{b}: ; unreferenced' in raw or not re.search(r'^(loadtrainer|loadwildmon|givepoke|giveegg|(verbose)?giveitem|verbosegiveitemvar|givecoins)\b', '\n'.join(B[b]), re.M): continue
         k = next((who.index(z) for l in B[b] for z in re.findall(r'\w+', l) if z in who), None)
         if k is not None: q = M['objs'][k]; spots.append((q['x'], q['y'], dict(type=9, script=None, text='\n'.join(B[b]), move=q['move'], late=1)))
     shown = set()                                            # battles already on the map
@@ -134,7 +134,7 @@ def people(g, m):
         for f in re.findall(r'^fruittree\s+FRUITTREE_(\w+)', t, re.M):
             c = re.findall(r'const FRUITTREE_(\w+)', (g.src / 'constants/script_constants.asm').read_text())
             xk.append(f't{c.index(f)}'); extra.append(['tree', x, y, g.item(g.rom[g.sym['FruitTreeItems'] + c.index(f)])])
-        for h in re.finditer(r'^(givepoke|giveegg|loadwildmon|giveitem|verbosegiveitem|verbosegiveitemvar|trade)\s+(.+)', t, re.M):
+        for h in re.finditer(r'^(givepoke|giveegg|loadwildmon|giveitem|verbosegiveitem|verbosegiveitemvar|givecoins|trade)\s+(.+)', t, re.M):
             k, a = h.groups()
             q = [z.strip() for z in a.split(',')]
             if k in ('givepoke', 'giveegg', 'loadwildmon'):
@@ -142,6 +142,7 @@ def people(g, m):
             elif k == 'trade':
                 n = [z for z in re.findall(r'const (NPC_TRADE_\w+)', (g.src / 'constants/npc_trade_constants.asm').read_text())].index(q[0]); p = g.sym['NPCTrades'] + n * 32
                 e = ['trade', x, y, g.species[g.rom[p + 2]], g.species[g.rom[p + 1]]]
+            elif k == 'givecoins': e = ['item', x, y, f'{q[0]} Coins']
             elif q[0] in g.itemid and g.itemid[q[0]]: e = ['item', x, y, g.item(q[0])] + ([{'gold': 'gold', 'silver': 'silver'}[wing(t, h.start())]] if q[0].endswith('_WING') and 'checkver' in t else [])
             else: continue
             if k == 'loadwildmon' and 'checkver' in t: e.append(('Gold', 'Silver')[len(re.findall('^loadwildmon', t[:t.index(k + ' ' + a)], re.M))])

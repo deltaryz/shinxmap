@@ -214,6 +214,174 @@
  "left_out_of_the_count": {
   "rb": [
    {
+    "key": "e24",
+    "name": "Town Map",
+    "map": "Blue's House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e57",
+    "name": "Oak's Parcel",
+    "map": "Viridian Mart",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e80",
+    "name": "TM27 Fissure",
+    "map": "Viridian Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e984",
+    "name": "HM05 Flash",
+    "map": "Route 2 Gate",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e105",
+    "name": "Old Amber",
+    "map": "Museum 1F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e118",
+    "name": "TM34 Bide",
+    "map": "Pewter Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e190",
+    "name": "TM11 BubbleBeam",
+    "map": "Cerulean Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e192",
+    "name": "Bicycle",
+    "map": "Bike Shop",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1151",
+    "name": "Itemfinder",
+    "map": "Route 11 Gate 2F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1372",
+    "name": "S.S. Ticket",
+    "map": "Bill's House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e337",
+    "name": "Bike Voucher",
+    "map": "Pok\u00e9mon Fan Club",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e358",
+    "name": "TM24 Thunderbolt",
+    "map": "Vermilion Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1504",
+    "name": "HM01 Cut",
+    "map": "SS Anne Captain's Room",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e424",
+    "name": "TM21 Mega Drain",
+    "map": "Celadon Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e480",
+    "name": "Coin Case",
+    "map": "Celadon Diner",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e296",
+    "name": "Pok\u00e9 Flute",
+    "map": "Mr Fuji's House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e568",
+    "name": "HM04 Strength",
+    "map": "Warden's House",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e600",
+    "name": "TM06 Toxic",
+    "map": "Fuchsia Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "s3",
+    "name": "Old Rod",
+    "map": "Vermilion Old Rod House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "s4",
+    "name": "Good Rod",
+    "map": "Fuchsia Good Rod House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e664",
+    "name": "TM38 Fire Blast",
+    "map": "Cinnabar Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e864",
+    "name": "TM46 Psywave",
+    "map": "Saffron Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1230",
+    "name": "HM02 Fly",
+    "map": "Route 16 Fly House",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "s5",
+    "name": "Super Rod",
+    "map": "Route 12 Super Rod House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
     "key": "o135",
     "name": "SILPH_SCOPE",
     "map": "Rocket Hideout B4F",
@@ -237,7 +405,7 @@
    {
     "key": "o194",
     "name": "SECRET_KEY",
-    "map": "Pokemon Mansion B1F",
+    "map": "Pok\u00e9mon Mansion B1F",
     "reason": "key item",
     "after_import": "yes"
    },
@@ -249,294 +417,182 @@
     "after_import": "yes"
    },
    {
-    "key": "e57",
-    "name": "Oak's Parcel",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
+    "key": "e2176",
+    "name": "HM03 Surf",
+    "map": "Safari Zone Secret House",
+    "reason": "HM",
     "after_import": "yes"
-   },
+   }
+  ],
+  "y": [
    {
     "key": "e24",
     "name": "Town Map",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
+    "map": "Blue's House",
+    "reason": "key item",
     "after_import": "yes"
    },
    {
-    "key": "e960",
-    "name": "Potion (Route 1)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
+    "key": "e57",
+    "name": "Oak's Parcel",
+    "map": "Viridian Mart",
+    "reason": "key item",
     "after_import": "yes"
    },
    {
-    "key": "e1344",
-    "name": "Nugget (Nugget Bridge)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1372",
-    "name": "S.S. Ticket",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e337",
-    "name": "Bike Voucher",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e192",
-    "name": "Bicycle",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e105",
-    "name": "Old Amber",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e480",
-    "name": "Coin Case",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1151",
-    "name": "Itemfinder",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1200",
-    "name": "Exp.All",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e296",
-    "name": "Pok\u00e9 Flute",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1933",
-    "name": "Master Ball",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1504",
-    "name": "HM01 Cut",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1230",
-    "name": "HM02 Fly",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e2176",
-    "name": "HM03 Surf",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e568",
-    "name": "HM04 Strength",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
+    "key": "e80",
+    "name": "TM27 Fissure",
+    "map": "Viridian Gym",
+    "reason": "handed over by the Gym Leader after the battle",
     "after_import": "yes"
    },
    {
     "key": "e984",
     "name": "HM05 Flash",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
+    "map": "Route 2 Gate",
+    "reason": "HM",
+    "after_import": "yes"
+   },
+   {
+    "key": "e105",
+    "name": "Old Amber",
+    "map": "Museum 1F",
+    "reason": "key item",
     "after_import": "yes"
    },
    {
     "key": "e118",
-    "name": "TM34 Bide (Brock)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
+    "name": "TM34 Bide",
+    "map": "Pewter Gym",
+    "reason": "handed over by the Gym Leader after the battle",
     "after_import": "yes"
    },
    {
     "key": "e190",
-    "name": "TM11 BubbleBeam (Misty)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
+    "name": "TM11 BubbleBeam",
+    "map": "Cerulean Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e192",
+    "name": "Bicycle",
+    "map": "Bike Shop",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1151",
+    "name": "Itemfinder",
+    "map": "Route 11 Gate 2F",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1372",
+    "name": "S.S. Ticket",
+    "map": "Bill's House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e337",
+    "name": "Bike Voucher",
+    "map": "Pok\u00e9mon Fan Club",
+    "reason": "key item",
     "after_import": "yes"
    },
    {
     "key": "e358",
-    "name": "TM24 Thunderbolt (Lt. Surge)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
+    "name": "TM24 Thunderbolt",
+    "map": "Vermilion Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1504",
+    "name": "HM01 Cut",
+    "map": "SS Anne Captain's Room",
+    "reason": "HM",
     "after_import": "yes"
    },
    {
     "key": "e424",
-    "name": "TM21 Mega Drain (Erika)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
+    "name": "TM21 Mega Drain",
+    "map": "Celadon Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e480",
+    "name": "Coin Case",
+    "map": "Celadon Diner",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e296",
+    "name": "Pok\u00e9 Flute",
+    "map": "Mr Fuji's House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e568",
+    "name": "HM04 Strength",
+    "map": "Warden's House",
+    "reason": "HM",
     "after_import": "yes"
    },
    {
     "key": "e600",
-    "name": "TM06 Toxic (Koga)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e864",
-    "name": "TM46 Psywave (Sabrina)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e664",
-    "name": "TM38 Fire Blast (Blaine)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e80",
-    "name": "TM27 Fissure (Giovanni)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e384",
-    "name": "TM41 Softboiled",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e399",
-    "name": "TM18 Counter",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e396",
-    "name": "TM13 Ice Beam",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e397",
-    "name": "TM48 Rock Slide",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e398",
-    "name": "TM49 Tri Attack",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e727",
-    "name": "TM35 Metronome",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e832",
-    "name": "TM31 Mimic",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e944",
-    "name": "TM29 Psychic",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1152",
-    "name": "TM39 Swift",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1791",
-    "name": "TM36 Selfdestruct",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e41",
-    "name": "TM42 Dream Eater",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "o6",
-    "name": "TM28 Dig",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
+    "name": "TM06 Toxic",
+    "map": "Fuchsia Gym",
+    "reason": "handed over by the Gym Leader after the battle",
     "after_import": "yes"
    },
    {
     "key": "s3",
     "name": "Old Rod",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
+    "map": "Vermilion Old Rod House",
+    "reason": "key item",
     "after_import": "yes"
    },
    {
     "key": "s4",
     "name": "Good Rod",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
+    "map": "Fuchsia Good Rod House",
+    "reason": "key item",
+    "after_import": "yes"
+   },
+   {
+    "key": "e664",
+    "name": "TM38 Fire Blast",
+    "map": "Cinnabar Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e864",
+    "name": "TM46 Psywave",
+    "map": "Saffron Gym",
+    "reason": "handed over by the Gym Leader after the battle",
+    "after_import": "yes"
+   },
+   {
+    "key": "e1230",
+    "name": "HM02 Fly",
+    "map": "Route 16 Fly House",
+    "reason": "HM",
     "after_import": "yes"
    },
    {
     "key": "s5",
     "name": "Super Rod",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
+    "map": "Route 12 Super Rod House",
+    "reason": "key item",
     "after_import": "yes"
-   }
-  ],
-  "y": [
+   },
    {
     "key": "o139",
     "name": "SILPH_SCOPE",
@@ -561,7 +617,7 @@
    {
     "key": "o199",
     "name": "SECRET_KEY",
-    "map": "Pokemon Mansion B1F",
+    "map": "Pok\u00e9mon Mansion B1F",
     "reason": "key item",
     "after_import": "yes"
    },
@@ -573,290 +629,10 @@
     "after_import": "yes"
    },
    {
-    "key": "e57",
-    "name": "Oak's Parcel",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e24",
-    "name": "Town Map",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e960",
-    "name": "Potion (Route 1)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1344",
-    "name": "Nugget (Nugget Bridge)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1372",
-    "name": "S.S. Ticket",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e337",
-    "name": "Bike Voucher",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e192",
-    "name": "Bicycle",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e105",
-    "name": "Old Amber",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e480",
-    "name": "Coin Case",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1151",
-    "name": "Itemfinder",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1200",
-    "name": "Exp.All",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e296",
-    "name": "Pok\u00e9 Flute",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1933",
-    "name": "Master Ball",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1504",
-    "name": "HM01 Cut",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1230",
-    "name": "HM02 Fly",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
     "key": "e2176",
     "name": "HM03 Surf",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e568",
-    "name": "HM04 Strength",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e984",
-    "name": "HM05 Flash",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e118",
-    "name": "TM34 Bide (Brock)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e190",
-    "name": "TM11 BubbleBeam (Misty)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e358",
-    "name": "TM24 Thunderbolt (Lt. Surge)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e424",
-    "name": "TM21 Mega Drain (Erika)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e600",
-    "name": "TM06 Toxic (Koga)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e864",
-    "name": "TM46 Psywave (Sabrina)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e664",
-    "name": "TM38 Fire Blast (Blaine)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e80",
-    "name": "TM27 Fissure (Giovanni)",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e384",
-    "name": "TM41 Softboiled",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e399",
-    "name": "TM18 Counter",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e396",
-    "name": "TM13 Ice Beam",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e397",
-    "name": "TM48 Rock Slide",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e398",
-    "name": "TM49 Tri Attack",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e727",
-    "name": "TM35 Metronome",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e832",
-    "name": "TM31 Mimic",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e944",
-    "name": "TM29 Psychic",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1152",
-    "name": "TM39 Swift",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e1791",
-    "name": "TM36 Selfdestruct",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "e41",
-    "name": "TM42 Dream Eater",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "o7",
-    "name": "TM28 Dig",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "s3",
-    "name": "Old Rod",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "s4",
-    "name": "Good Rod",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
-    "after_import": "yes"
-   },
-   {
-    "key": "s5",
-    "name": "Super Rod",
-    "map": "",
-    "reason": "handed over by a person: no checkbox on the site",
+    "map": "Safari Zone Secret House",
+    "reason": "HM",
     "after_import": "yes"
    }
   ],
