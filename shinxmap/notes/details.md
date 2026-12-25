@@ -194,7 +194,7 @@ From 1100 px wide, 560 px high and landscape: map left, data right. The media qu
 16 routes. A move picks a neighbour, or 1 time in 8n (n neighbours) any of the 16. A walk (not a jump) never picks `wRoamMons_LastMap`, the map the player was on 2 maps ago; the hint says so. The hint gives 1 in 8n for the tapped route. That is the base chance: when the route from 2 maps ago is one of the neighbours, the game rolls again and a jump gets likelier (certain on Route 39, which has one neighbour). A jump never lands on the map the player is on. Checked row by row against `data/wild/roammon_maps.asm`.
 
 ## Mascot
-The Shinx is drawn by delta since 2.4.42 (`../mascot/mascot.png`, 44 x 44; `mascot-4x.png` is it four times larger; `shinx.py` no longer makes it), the rest by Wendy. Source `../mascot/`; `mascot-4x.png`, `title-20x.png` (the title in the games' text font), `icon-180d.png` (home screen), `embed-256.png` (link preview), `favicon-16.png` and `favicon-32.png` are copied unchanged from `../releases/live`.
+The Shinx is drawn by delta since 2.4.42 (`../mascot/mascot.png`, 44 x 44; `mascot-4x.png` is it four times larger; `shinx.py` no longer makes it), the rest by Wendy. Source `../mascot/`; `mascot-4x.png`, `title-20x.png` (the title in the games' text font), `icon-180d.png` (home screen), `embed-256.png` (link preview), `favicon-16.png` and `favicon-32.png` (new in 2.4.43, no longer from `tail_favicon.py`; `embed-256.png` is the 32 px one eight times larger) are copied unchanged from `../releases/live`.
 
 The roamer button's Suicune sprite (HGSS party icon, two frames, 4 times larger) is `suicune-icon-4x.png` and `suicune-icon-2-4x.png`, also copied unchanged.
 

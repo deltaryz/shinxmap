@@ -1,3 +1,4 @@
+# Does not make the tab icons any more: since 2.4.43 favicon-32.png, favicon-16.png and embed-256.png (favicon-32 eight times larger) are other drawings. Running this must not overwrite them.
 from PIL import Image, ImageDraw, ImageFont
 import math
 O=(255,132,34,255);OS=(222,98,20,255);OH=(255,176,84,255);K=(46,42,54,255);BG=(43,22,64,255);LT=(243,234,255,255);DK=(27,16,38,255)
