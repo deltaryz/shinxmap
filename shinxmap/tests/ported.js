@@ -23,14 +23,14 @@ const {start, ok, done} = require('./lib');
     proto.createRadialGradient = grad; proto.arc = arc; document.querySelector('#optClose').click(); v.dirty(); return {on, a, off, b, kept, again, d};
   });
   ok(vig.on && vig.a[0] === 1 && vig.a[1] > 0 && !vig.off && vig.b[0] === 0 && vig.b[1] === vig.a[1] && vig.kept === false && vig.again && vig.d.join() === vig.a.join(), 'vignette switch: on by default, off keeps the circle', vig); await wait(400);
-  // the glow of missable signs: a canvas of its own exactly over the map, no drawing at rest, gone once the entry is checked
+  // the glow of missable signs: a canvas of its own over the signs, no drawing at rest, gone once the entry is checked
   const glow = await p.evaluate(async () => {
     const sleep = t => new Promise(f => setTimeout(f, t)), at = m => [...m.vi.map((i, n) => [m.vk[n], i[0], i[1]]), ...m.hi.map((i, n) => [m.hk[n], i[0], i[1]]), ...m.xt.map((i, n) => [m.xk[n], i[1], i[2]]), ...m.pm.map(p => [p.k, p.x, p.y]), ...m.tr.map(t => [t.k, t.x, t.y])].find(q => m.mi[q[0]] && m.mi[q[0]][0] === 'gone');
     const m = Object.values(kanto.game.maps).find(at), [k, x, y] = at(m), v = kanto.local; kanto.open(m.id); await sleep(300); v.center(x * 16 + 8, y * 16 + 8, 2); await sleep(2600);
     const e = document.querySelector('#mapCanvas + canvas.glow'), a = e && e.getBoundingClientRect(), b = v.c.getBoundingClientRect(), css = e && getComputedStyle(e).animationName;
     let n = 0; const real = v.draw; v.draw = function (...q) { n++; return real.apply(this, q); }; await sleep(900); delete v.draw;
     const d = e ? e.getContext('2d').getImageData(0, 0, e.width, e.height).data : []; let red = 0; for (let i = 3; i < d.length; i += 4) red += d[i] > 0;
-    return {map: m.n, k, over: !!e && !e.hidden && a.left === b.left && a.top === b.top && a.width === b.width && e.width === v.c.width, css, n, red};
+    return {map: m.n, k, over: !!e && !e.hidden && a.left >= b.left && a.top >= b.top && Math.abs(a.width / e.width - b.width / v.c.width) < 1e-3 && v.glow.length > 0 && v.glow.every(([x, y]) => a.left < b.left + x && a.right > b.left + x && a.top < b.top + y && a.bottom > b.top + y), size: [e && e.width, v.c.width], css, n, red};
   });
   ok(glow.over && glow.css === 'throb' && glow.n === 0 && glow.red > 0, 'missable: the glow lies over the map and a resting map draws nothing', glow);
   // title row = number button, on every trainer of the map

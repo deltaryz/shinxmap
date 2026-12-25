@@ -114,8 +114,12 @@ Map pixels come from chunks: canvases of up to 512 x 512 px, one per map, step a
 - A tileset is decoded when it is first drawn (`tilePixels()`), its shrunk blocks are made per palette and step (`blockPixels()`). Full size has no such table: `chunk()` takes the pixels straight from the tiles.
 - Every chunk is put together in one shared buffer (`sketch`) and lives on a canvas without alpha, so the browser does not have to blend it.
 - The head of `gen1/index.html` and `gen2/index.html` asks for the data of the last game before the scripts load (`window.early`); `load()` takes the answer. A wrong guess costs one request. Its address has a `?v=` like the others.
+- Panning (2.4.29): `ahead()` builds the chunks just outside the window between frames, on the side the map is heading for, all round once it rests (150 ms later). A move or glide that changes nothing, at the edge or on a map that fits, draws nothing.
+- The glide runs inside the frame that `dirty()` asked for, so its position is on screen in the same frame. It goes on from the last position a frame has shown: `drawn` holds it.
+- The glow of missable signs lies on a canvas only as large as the signs need. One as large as the window made a desktop frame with a sign twice as long. On a phone 375 px wide it keeps the window's size: 562.5 canvas pixels are rounded up to 563, the browser squeezes them by one screen pixel, and only a canvas of the same size stays exactly on the map.
+- A repeated drag frame has no part left that stands out. Overlays are the largest cost with everything on the overworld only.
 - Tried and left out: chunks of 256 px (frames that reach new ground: worst 9.9 to 3.7 ms in Chromium, no gain in WebKit, and Fit would get other pixels at the seams); `willReadFrequently` chunks (first draw 32 to 18 ms in the sandbox's WebKit, which paints without a graphics card; on an iPhone they may be sent to the graphics card again in every frame, so only with a real device); one shared picture for all small maps (57 draws at 1/16, but the first draw there costs no more than a repeat).
-- Measure with `tests/render.js`, prove equal looks with `tests/same.js`.
+- Measure with `tests/render.js` and `tests/pan.js`, prove equal looks with `tests/same.js`.
 
 ## Everything on the overworld
 The stack button (`#allBtn`, `opts.all`) draws each visible map's own overlay on the overworld (`drawAll()`), 2.3.0's shops, trades, healers, overworld Pokemon and missable marks included. Under 7 px a tile everything is a dot, exits too: nothing is hidden by zoom while it is on. With a mouse `thingAt()` names what is under it; a tap or click opens the place.

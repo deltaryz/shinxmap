@@ -24,8 +24,9 @@ function blockPixels(ts, pal, level) {
 const chunks = new Map();
 let chunkPx = 0;
 const sketch = {img: new ImageData(CHUNK, CHUNK)}; sketch.px = new Uint32Array(sketch.img.data.buffer);      // every chunk is put together here
+const chunkKey = (m, level, cx, cy) => `${G.key}|${scheme}|${palKey(m)}|${m.id}|${level}|${cx}|${cy}`;
 function chunk(m, level, cx, cy) {
-  const key = `${G.key}|${scheme}|${palKey(m)}|${m.id}|${level}|${cx}|${cy}`;
+  const key = chunkKey(m, level, cx, cy);
   let c = chunks.get(key);
   if (c) { chunks.delete(key); chunks.set(key, c); return c; }
   const size = 32 >> level, per = CHUNK / size, x0 = cx * per, y0 = cy * per;
@@ -82,12 +83,14 @@ function glowDot() {
   const g = x.createRadialGradient(60, 60, 14, 60, 60, 60); g.addColorStop(0, 'rgba(255,20,40,1)'); g.addColorStop(.45, 'rgba(255,20,40,.75)'); g.addColorStop(1, 'rgba(255,20,40,0)');
   x.fillStyle = g; x.fillRect(0, 0, 120, 120); return c;
 }
+/* how many canvas pixels make a whole number of CSS pixels: 3 at a density of 1.5. Browsers only place an element exactly on such a spot. 0: none */
+const evenly = d => { for (let n = 1; n <= 128; n++) if (Math.abs(n / d - Math.round(n / d)) < 1e-6) return n; return 0; };
 class View {
   constructor(canvas, opt) {
     this.c = canvas; this.ctx = canvas.getContext('2d', {alpha: false}); this.o = opt;
     this.x = this.y = 0; this.s = 1; this.w = this.h = 0; this.maps = []; this.marks = [];
     this.fitted = false;                                    // after the Fit button: the exact scale at which everything fits, the one rest between two steps
-    this.W = this.H = 1; this.pts = new Map(); this.hover = null; this.press = null; this.v = null;
+    this.W = this.H = 1; this.pts = new Map(); this.hover = null; this.press = null; this.v = null; this.time = 0; this.drawn = null;
     canvas.addEventListener('pointerdown', e => this.down(e));
     canvas.addEventListener('pointermove', e => this.move(e));
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, e => this.up(e, t));
@@ -202,7 +205,7 @@ class View {
     if (!p) { if (e.pointerType === 'mouse') this.setHover(this.pick(e.offsetX, e.offsetY, false), e); return; }
     const all = [...this.pts.values()], two = all.length > 1 && all.slice(0, 2);
     const before = two && [(two[0].x + two[1].x) / 2, (two[0].y + two[1].y) / 2, Math.hypot(two[0].x - two[1].x, two[0].y - two[1].y)];
-    const dx = e.offsetX - p.x, dy = e.offsetY - p.y;
+    const dx = e.offsetX - p.x, dy = e.offsetY - p.y, {x, y, press} = this;
     p.x = e.offsetX; p.y = e.offsetY;
     if (this.g.tap && Math.hypot(p.x - p.sx, p.y - p.sy) > (this.g.touch ? 9 : 4)) { this.g.tap = false; this.press = null; }
     if (two) {
@@ -215,7 +218,7 @@ class View {
       const v = this.v || (this.v = {trail: []}); v.trail.push([p.x, p.y, e.timeStamp]); while (v.trail.length > 2 && e.timeStamp - v.trail[0][2] > 90) v.trail.shift();
       this.c.style.cursor = 'grabbing';
     }
-    this.dirty();
+    if (this.x !== x || this.y !== y || this.press !== press) this.dirty();      // at the edge nothing moves
   }
   up(e, type) {
     if (!this.pts.has(e.pointerId)) return;
@@ -227,19 +230,19 @@ class View {
     if (tap) { if (e.timeStamp - t < 700) { const hit = this.pick(p.x, p.y, touch); if (hit) { tapped = performance.now(); this.o.tap(hit); } } return; }
     // speed over the last 90 ms, not between two events: on a slow frame those can be 1 ms and many pixels apart
     if (!this.v || calm.matches) return; const l = this.v.trail, a = l[0], z = l[l.length - 1], dt = Math.max(16, z[2] - a[2]), cap = Math.min(1, 5 / (Math.hypot(z[0] - a[0], z[1] - a[1]) / dt || 1));
-    this.v = {x: (z[0] - a[0]) / dt * cap, y: (z[1] - a[1]) / dt * cap};
+    const seen = this.drawn && this.drawn.x === this.x && this.drawn.y === this.y;      // a frame has shown the finger's last position
+    this.v = {x: (z[0] - a[0]) / dt * cap, y: (z[1] - a[1]) / dt * cap, t: seen ? this.time : 0};
     if (e.timeStamp - z[2] < 60 && Math.hypot(this.v.x, this.v.y) > .15) this.glide();
   }
-  glide() {
-    const run = {}; let last = performance.now(), {x, y} = this.v; this.anim = run;
-    const step = now => {
-      if (this.anim !== run) return;
-      const dt = clamp(now - last, 0, 40); last = Math.max(last, now);      // a frame's time can be before the finger lifted; going back in time would throw the map
-      this.x -= x * dt / this.s; this.y -= y * dt / this.s; this.clamp(); this.dirty();
+  glide() {                                                 // goes on from the last frame under the finger, so that none stands still in between
+    let {x, y, t} = this.v;
+    this.anim = {go: now => {
+      const dt = t ? clamp(now - t, 0, 40) : 0, was = [this.x, this.y]; t = now;
+      this.x -= x * dt / this.s; this.y -= y * dt / this.s; this.clamp();
       const f = Math.pow(.995, dt); x *= f; y *= f;
-      if (Math.hypot(x, y) > .03) requestAnimationFrame(step); else this.anim = null;
-    };
-    requestAnimationFrame(step);
+      if (Math.hypot(x, y) > .03 && (!dt || this.x !== was[0] || this.y !== was[1])) this.dirty(); else this.anim = null;
+    }};
+    this.dirty();
   }
   setHover(h, e) {
     if ((h && h.key) !== (this.hover && this.hover.key)) { this.hover = h; this.dirty(); }
@@ -294,7 +297,7 @@ class View {
     return null;
   }
 
-  dirty() { if (!this.q) { this.q = true; requestAnimationFrame(now => { this.q = false; this.draw(now); }); } }
+  dirty() { if (!this.q) { this.q = true; requestAnimationFrame(now => { this.q = false; this.time = now; if (this.anim && this.anim.go) this.anim.go(now); this.draw(now); }); } }
   draw(now) {
     if (!G || !this.w || !this.maps.length || (this.o.hidden && this.o.hidden())) return;
     const {ctx, d, s} = this, k = s * d;
@@ -318,20 +321,57 @@ class View {
     drawFocus(this, ctx, now);
     this.drawGlow();
     trimChunks();
+    this.ahead(level, k);
+  }
+  /* Build the chunks just outside the window between frames, nearest first, so that they do not hold up the frame that shows them:
+     on the side a moving map is heading for, all round once it rests. The list is made once per frame, so a full cache cannot keep this going. */
+  ahead(level, k) {
+    const {x, y, drawn: was} = this, moves = was && was.k === k && (was.x !== x || was.y !== y), dx = moves ? x - was.x : 0, dy = moves ? y - was.y : 0;
+    this.drawn = {x, y, k}; clearTimeout(this.later);
+    this.later = setTimeout(() => {
+      const game = G, l = this.missing(level, CHUNK / 2 / k, dx, dy), build = () => {
+        if (G !== game || this.o.hidden && this.o.hidden()) return;
+        const t = performance.now(); while (l.length && performance.now() - t < 3) chunk(...l.shift());
+        trimChunks(); if (l.length) this.later = setTimeout(build, 8);
+      };
+      build();
+    }, moves ? 0 : 150);
+  }
+  /* chunks not built yet within `room` map pixels of the window, leaving out the side that dx, dy move away from */
+  missing(level, room, dx, dy) {
+    const span = CHUNK << level, x0 = this.x, y0 = this.y, x1 = x0 + this.w / this.s, y1 = y0 + this.h / this.s, l = [];
+    const left = x0 - (dx > 0 ? 0 : room), right = x1 + (dx < 0 ? 0 : room), top = y0 - (dy > 0 ? 0 : room), bottom = y1 + (dy < 0 ? 0 : room);
+    for (const m of this.maps) {
+      const ox = this.o.region ? m.rx : 0, oy = this.o.region ? m.ry : 0;
+      for (let cy = Math.max(0, Math.floor((top - oy) / span)); cy * span < Math.min(m.ph, bottom - oy); cy++)
+        for (let cx = Math.max(0, Math.floor((left - ox) / span)); cx * span < Math.min(m.pw, right - ox); cx++) {
+          const a = ox + cx * span, b = oy + cy * span;
+          if (!chunks.has(chunkKey(m, level, cx, cy))) l.push([Math.max(a - x1, x0 - a - span, b - y1, y0 - b - span), m, level, cx, cy]);
+        }
+    }
+    return l.sort((a, b) => a[0] - b[0]).map(q => q.slice(1));
   }
   /* The red glow behind missable signs has its own canvas on top. It is painted only when the map is; the throbbing is a CSS animation of that
-     canvas's opacity, so a map at rest costs no drawing. The sign's own shape is cut out of the glow. */
+     canvas's opacity, so a map at rest costs no drawing. The sign's own shape is cut out of the glow. The canvas is only as large as the signs need,
+     in steps of 128 px, and moves with them: one as large as the window doubles the time of a frame in WebKit. Not where the map's canvas ends between
+     two CSS pixels (375 px wide at a density of 1.5): browsers squeeze it by one screen pixel there, and only a canvas of the same size stays exactly on it. */
   drawGlow() {
-    let g = this.g2; const {c, d} = this;
-    if (!this.glow.length) { if (g) g.canvas.hidden = true; return; }
+    let g = this.g2; const {c, d, glow} = this;
+    if (!glow.length) { if (g) g.canvas.hidden = true; return; }
     if (!g) { const e = document.createElement('canvas'); e.className = 'glow'; e.setAttribute('aria-hidden', 'true'); c.after(e); g = this.g2 = e.getContext('2d'); }
-    const e = g.canvas; e.hidden = false;
-    if (e.width !== c.width || e.height !== c.height) { e.width = c.width; e.height = c.height; e.style.width = c.style.width; e.style.height = c.style.height; }
-    e.style.left = c.offsetLeft + 'px'; e.style.top = c.offsetTop + 'px';
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, e.width, e.height);
-    for (const [x, y, r] of this.glow) { const k = r * d / 10; g.setTransform(k, 0, 0, k, x * d, y * d); g.drawImage(glowDot(), -22, -22, 44, 44); }
+    const e = g.canvas, n = c.width / d % 1 || c.height / d % 1 ? 0 : evenly(d), step = n && Math.ceil(128 / n) * n, fit = (size, i) => {      // where it starts and how long it is, in canvas pixels
+      if (!n) return [0, size];
+      const from = Math.max(0, Math.floor(Math.min(...glow.map(q => q[i] - 2.3 * q[2])) * d / n) * n), to = Math.min(size, Math.max(...glow.map(q => q[i] + 2.3 * q[2])) * d);
+      return [from, Math.max(1, Math.ceil((to - from) / step)) * step];
+    };
+    const [x0, w] = fit(c.width, 0), [y0, h] = fit(c.height, 1); e.hidden = false;
+    if (e.width !== w || e.height !== h) { e.width = w; e.height = h; }
+    e.style.width = w / d + 'px'; e.style.height = h / d + 'px'; e.style.left = c.offsetLeft + 'px'; e.style.top = c.offsetTop + 'px'; e.style.transform = `translate(${Math.round(x0 / d)}px,${Math.round(y0 / d)}px)`;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+    const at = ([x, y, r]) => { const k = r * d / 10; g.setTransform(k, 0, 0, k, x * d - x0, y * d - y0); };
+    for (const q of glow) { at(q); g.drawImage(glowDot(), -22, -22, 44, 44); }
     g.globalCompositeOperation = 'destination-out'; g.lineWidth = 5; g.lineJoin = 'round';
-    for (const [x, y, r] of this.glow) { const k = r * d / 10; g.setTransform(k, 0, 0, k, x * d, y * d); g.stroke(missPath.gone[0]); g.fill(missPath.gone[0]); }
+    for (const q of glow) { at(q); g.stroke(missPath.gone[0]); g.fill(missPath.gone[0]); }
     g.globalCompositeOperation = 'source-over';
   }
 }
