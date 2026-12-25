@@ -217,7 +217,8 @@ class View {
   }
   pad() { return this.o.pad ? this.o.pad() : [0, 0, 0, 0]; }
   fitScale() { const [t, r, b, l] = this.pad(); return Math.min((this.w - l - r) / this.W, (this.h - t - b) / this.H); }
-  limits() { const d = this.d || 1, lo = floorStep(Math.min(this.fitScale(), this.o.max) * d); return [lo / d, Math.max(lo, nearest(this.o.max * d)) / d]; }
+  /* smallest and largest scale. Fit may go below the smallest step when even that is too large (Johto and Kanto on a phone) */
+  limits() { const d = this.d || 1, fit = this.fitScale(), lo = floorStep(Math.min(fit, this.o.max) * d) / d; return [fit < lo && (this.fitted || this.s < lo) ? fit : lo, Math.max(lo * d, nearest(this.o.max * d)) / d]; }
   snapped(s) { return clamp(nearest(s * this.d) / this.d, ...this.limits()); }
   clamp() {
     const [lo, hi] = this.limits(), [t, r, b, l] = this.pad();
@@ -267,7 +268,7 @@ class View {
     };
     requestAnimationFrame(go);
   }
-  step(px, py, way) { const k = (this.easing ? this.easing.s : this.s) * this.d; this.settle(px, py, (way > 0 ? stepUp(k) : stepDown(k)) / this.d); }
+  step(px, py, way) { if (way < 0 && this.s * this.d < 1 / 16 - 1e-6) return; const k = (this.easing ? this.easing.s : this.s) * this.d; this.settle(px, py, (way > 0 ? stepUp(k) : stepDown(k)) / this.d); }
   release() {                                               // after a pinch: the step it was heading for
     if (!this.pinch) return; const {k, x, y} = this.pinch, now = this.s * this.d; this.pinch = null; let to = nearest(now);
     if (Math.abs(to - k) < 1e-6) to = now > k * 1.12 ? stepUp(k) : now < k / 1.12 ? stepDown(k) : k;
@@ -276,6 +277,7 @@ class View {
   button(z) {
     this.stop();
     if (z === 'fit') return this.fly(this.W / 2, this.H / 2, 0, true);
+    if (z === 'out' && this.s * this.d < 1 / 16 - 1e-6) return;
     const [x, y] = this.mid(); this.fly(x, y, (z === 'in' ? stepUp : stepDown)(this.s * this.d) / this.d);
   }
 
