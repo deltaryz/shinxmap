@@ -25,7 +25,7 @@ Read `shinxmap/README.md` for how the code works. This file is what the code doe
 - The count beside a map name is everything on it: items, hidden items, gifts, trainers, every species. Rematches, shop goods and daily things do not count.
 - Without a save, totals only cover what can be ticked on the site. With an imported save they cover everything.
 - Section order: Pokemon categories, Roaming last of them, items, hidden items, trainers, the rest, exits.
-- Pixel art: enlarge by a whole number with nearest neighbor, then smooth down to the display size.
+- Map zoom rests only on whole steps in real screen pixels: 1/16, 1/8, 1/4, 1/2, 1, 2, 3 ... In between is allowed only during a gesture or animation. No other scaling tricks on the maps.
 - Everything that floats over the map uses the `--drop` shadow. Dark pink-purple palette, no DejaVu or Liberation fonts.
 - Call the player "the player", never "you".
 - Do not swap in a different approach or workaround without asking delta first.
