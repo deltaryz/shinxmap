@@ -16,7 +16,7 @@ import.js webkit phone gen1 | exit 0 | 48s | pass 30 | fail 0
 import.js webkit phone gen2 | exit 0 | 53s | pass 33 | fail 0
 menu.js webkit phone | exit 0 | 72s | pass 16 | fail 0
 more.js webkit phone gen1 | exit 0 | 18s | pass 15 | fail 0
-more.js webkit phone gen2 | exit 0 | 21s | pass 31 | fail 0
+more.js webkit phone gen2 | exit 0 | 22s | pass 31 | fail 0
 phone.js webkit | exit 0 | 54s | pass 26 | fail 0
 ported.js webkit phone gen1 | exit 0 | 11s | pass 10 | fail 0
 ported.js webkit phone gen2 | exit 0 | 19s | pass 13 | fail 0

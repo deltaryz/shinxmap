@@ -164,16 +164,19 @@ class More:
 
     # ---- what a later event takes away
     def missed(self, m, tr):
-        g, ev = self.g, self.ev; evn = {f'e{i}': n for n, i in ev.items()}; M = g.maps[m]; L = M['label']; at = {(o['x'], o['y']): o for o in M['objs']}
+        g, ev = self.g, self.ev; evn = {f'e{i}': n for n, i in ev.items()}; M = g.maps[m]; L = M['label']
+        def who(r):                                          # the trainer himself: two can share a tile (FAST_SHIP_B1F), but a trainer's script starts with his flag
+            here = [o for o in M['objs'] if (o['x'], o['y']) == (r['x'], r['y'])]; own = [o for o in here if o['type'] == 2 and r['k'] == f"e{int.from_bytes(g.rom[o['script']:o['script'] + 2], 'little')}"]
+            assert own or len(here) < 2 or not any(o['type'] == 2 for o in here), (m, r['k'], here); return (own or here or [None])[-1]
         if m in LEAD:
             off = {f'e{ev[n]}' for b in g.asm[m].values() if len(s := re.findall(r'^setevent (EVENT_BEAT_\w+)', '\n'.join(b), re.M)) for n in s}
-            hit = [r for r in tr if r['k'] in off and at[r['x'], r['y']]['type'] == 2]; assert hit and len(hit) == len(tr) - 1, (m, len(hit), [(r['c'], r['n']) for r in tr if r not in hit])
+            hit = [r for r in tr if r['k'] in off and (o := who(r)) and o['type'] == 2]; assert hit and len(hit) == len(tr) - 1, (m, len(hit), [(r['c'], r['n']) for r in tr if r not in hit])
             for r in hit: self.miss(m, r['k'], 'gone', f"No battle after beating {LEAD[m].replace('.S', '. S')}", f"maps/{L}.asm: the Leader's script sets {evn[r['k']]}", f"{r['c']} {r.get('n', '')}")
         for flag, text, proof in (('EVENT_SLOWPOKE_WELL_ROCKETS', 'Gone after the last Rocket in the well', 'maps/SlowpokeWellB1F.asm TrainerGruntM1: disappear for all four'), ('EVENT_TEAM_ROCKET_BASE_POPULATION', 'Gone after the Rocket hideout is cleared', 'maps/TeamRocketBaseB2F.asm: everyone goes with EVENT_TEAM_ROCKET_BASE_POPULATION'),
                                   ('EVENT_RADIO_TOWER_ROCKET_TAKEOVER', 'Gone after the Radio Tower is cleared', 'maps/RadioTower5F.asm RadioTower5FRocketBossScript: setevent EVENT_RADIO_TOWER_ROCKET_TAKEOVER'), ('EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP', 'Only on the first S.S. Aqua trip', 'maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship'),
                                   ('EVENT_WISE_TRIOS_ROOM_WISE_TRIO_2', 'Gone after battling Suicune', 'maps/WiseTriosRoom.asm WiseTriosRoomWiseTrioCallback: EVENT_FOUGHT_SUICUNE')):
             for r in tr:
-                o = at.get((r['x'], r['y'])); what = f"{r['c']} {r.get('n', '')}".strip()
+                o = who(r); what = f"{r['c']} {r.get('n', '')}".strip()
                 if not o or o['flag'] != ev.get(flag): continue
                 if r['k'] == f"e{ev['EVENT_BEAT_ROCKET_GRUNTM_1']}": self.log['not_missable'].append([m, r['k'], what, 'he is the event']); continue
                 if evn.get(r['k']) == 'EVENT_BEAT_SAGE_KOJI': self.log['not_missable'].append([m, r['k'], what, 'he opens the way to Suicune']); continue

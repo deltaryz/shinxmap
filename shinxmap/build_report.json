@@ -1,5 +1,5 @@
 {
- "version": "2.4.13",
+ "version": "2.4.14",
  "maps": {
   "rb": 222,
   "y": 223
@@ -4527,7 +4527,7 @@
  "gen2": {
   "gs": {
    "maps": 355,
-   "bytes": 657410,
+   "bytes": 657462,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",
@@ -6390,6 +6390,14 @@
      ],
      [
       "FAST_SHIP_B1F",
+      "e1402",
+      "Sailor Jeff",
+      "gone",
+      "Only on the first S.S. Aqua trip",
+      "maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship"
+     ],
+     [
+      "FAST_SHIP_B1F",
       "e1157",
       "Picnicker Debra",
       "gone",
@@ -6984,7 +6992,7 @@
   },
   "c": {
    "maps": 372,
-   "bytes": 650592,
+   "bytes": 650644,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",
@@ -9195,6 +9203,14 @@
       "gone",
       "No battle after beating Morty",
       "maps/EcruteakGym.asm: the Leader's script sets EVENT_BEAT_MEDIUM_GRACE"
+     ],
+     [
+      "FAST_SHIP_B1F",
+      "e1402",
+      "Sailor Jeff",
+      "gone",
+      "Only on the first S.S. Aqua trip",
+      "maps/VermilionPort.asm: setevent EVENT_FAST_SHIP_PASSENGERS_FIRST_TRIP on leaving the ship"
      ],
      [
       "FAST_SHIP_B1F",
