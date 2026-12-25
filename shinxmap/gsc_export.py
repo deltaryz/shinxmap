@@ -64,7 +64,7 @@ def edges(g, m, ex, walk, tiles, outdoors):
             door = lambda a, z: next(r['c'] for r in ex[a] if r['c'] and z in [q[0] for q in r['d']]); p, q = door(m, way[1]), door(t, way[-2])
             best = [min(range(lo, hi), key=lambda i: abs(cell(i)[0][0] - p[0]) + abs(cell(i)[0][1] - p[1]) + abs(cell(i)[1][0] - q[0]) + abs(cell(i)[1][1] - q[1]))]
             mid = [z for z in way[1:-1] if g.maps[z]['env'] != GATE] or way[1:-1]
-            note = dict(n='The maps join here, but you cross through ' + ' and '.join(map(mapname, mid)))
+            note = dict(n='Through ' + ' and '.join(map(mapname, mid)))
         a, b = cell(best[len(best) // 2])
         out.append(dict(k='edge', dir=d, c=[list(a)], d=[[t, *b]], **note))
     return out

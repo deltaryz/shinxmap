@@ -30,7 +30,7 @@ for v, f, ver in (('rb', 'gen1', 'red'), ('y', 'gen1', 'yellow'), ('gs', 'gen2',
             twin = [q for q in maps[str(t)]['m'] if q['k'] == 'edge' and q['dir'] == OPP[d] and str(q['d'][0][0]) == str(i)]
             ok = len(twin) == 1 and tuple(twin[0]['c'][0]) == b and tuple(twin[0]['d'][0][1:]) == a and ('n' in twin[0]) == ('n' in e) and W.beside(key(i), a, d) == (key(t), b)
             if 'n' in e:
-                notes += 1; named = {q for q, M in maps.items() if M['n'] in e['n'].split('through ')[1].split(' and ')}; own = {key(q) for q in named}; ok = ok and len(named) >= 1
+                notes += 1; named = {q for q, M in maps.items() if M['n'] in e['n'].removeprefix('Through ').split(' and ')}; own = {key(q) for q in named}; ok = ok and len(named) >= 1
                 inside = {key(q) for q, M in maps.items() if 'rx' not in M and q not in region} - LINK; ok = ok and noted(W, seen, flood, doors, key(i), key(t), d, own, inside, (m['w'] * 2, m['h'] * 2))
             else: ok = ok and (key(i), a) in seen and (key(t), b) in seen and (W.crosses(key(i), a, d, key(t), b) or W.crosses(key(t), b, OPP[d], key(i), a))
             n += 1; bad += not ok

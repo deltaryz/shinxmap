@@ -25,6 +25,7 @@ Read `shinxmap/README.md` for the files and commands, `shinxmap/notes/details.md
 
 ## Design rules from delta
 - It is a map reference: what and where, not how. Labels, at most one short line of text. No tutorials.
+- Never print a sentence that says something is absent, empty or not counted. Leave the element out.
 - No obvious statements, no walls of text. Break lines when there is more than one point.
 - Anything with variants (time of day, rod, weekday, team) is one row of buttons that swaps the data below it.
 - One game at a time: the map only shows what is in the selected version (Red, Blue, Yellow, Gold, Silver, Crystal; from phase 5 on). What a version lacks is listed only in the completion pane, and merging games happens only there.

@@ -27,7 +27,7 @@ From `gen1_more.py` and `gsc_more.py`, for each map. What each entry rests on: `
 
 ## Progress tracker
 All in the browser's localStorage. The switch is above the Options button, its settings at the bottom of the options, also while it is off. Off by default; off leaves no trace in the page and keeps the data.
-- `shinxmap.v1.options`: `{on, hide, hb, roam, spot, hd, all, v:{time,rod,swarm,tree}, id:{gold,silver,crystal}}`. Trainer IDs saved before 2.4.0 sit under `gs` and `c` and are read when the game has none of its own.
+- `shinxmap.v1.options`: `{on, hide, hb, roam, spot, vig, hd, all, v:{time,rod,swarm,tree}, id:{gold,silver,crystal}}`. Trainer IDs saved before 2.4.0 sit under `gs` and `c` and are read when the game has none of its own.
 - `shinxmap.v1.save.<red|blue|yellow|gold|silver|crystal>`: `{"k":[...]}`, the checked keys. Unreadable data is kept under `<name>.damaged`.
 - Keys are the game's own numbers, so a save file maps to them directly: Gen 1 `e` event flag, `o` toggle object, `h` hidden item, `c` hidden coin; Gen 2 `e` event flag, `t` fruit tree, `n` trade. `seen<number>` and `own<number>` are National Dex numbers. `x:<MAP>:<kind>:<WHAT>` is used where the game keeps no dependable flag; `build_report.json` lists these under `no_flag`. Never renumber or reuse a key. Added in 2.3.0: Gen 1 `n` trades; `r2:<key>` to `r5:<key>`, the rematch teams of the trainer with that key, in no total, and a row is done only with all of them. Added in 2.2.0: `sav` (a save file was imported), `s3` `s4` `s5` (the rods, Gen 1).
 - `shinxmap.v1.at.<game>`: `{p:[map,x,y], r:[[species, "group.map"]]}` from the imported save. `shinxmap.v1.undo`: what the last import replaced.
@@ -91,7 +91,7 @@ Both maps rest only on whole steps, counted in canvas pixels per map pixel: 1/16
 The stack button (`#allBtn`, `opts.all`) draws each visible map's own overlay on the overworld (`drawAll()`), 2.3.0's shops, trades, healers, overworld Pokemon and missable marks included. Under 7 px a tile everything is a dot, exits too: nothing is hidden by zoom while it is on. With a mouse `thingAt()` names what is under it; a tap or click opens the place.
 
 ## Target focus
-`drawFocus()` is shared by both canvases and runs after all overlays: a ring with the two `--drop` shadow layers and a neutral black vignette around the target (clear center, .32 at 18% of the gradient, .46 from 50%; reach 75% of the farthest corner). 175 ms in, 1500 ms hold, 600 ms out, starting with the camera flight. Reduced motion keeps the ring still. Nothing is drawn or scheduled once it is over.
+`drawFocus()` is shared by both canvases and runs after all overlays: a ring with the two `--drop` shadow layers and a neutral black vignette around the target (clear center, .32 at 18% of the gradient, .46 from 50%; reach 75% of the farthest corner). 175 ms in, 1500 ms hold, 600 ms out, starting with the camera flight. Reduced motion keeps the ring still. Nothing is drawn or scheduled once it is over. The option "Selection vignette" (`vig`, on by default) leaves out the vignette only.
 
 ## Wide layout
 From 1100 px wide, 560 px high and landscape: map left, data right. The media query is in `app.css` and as `wide` in `nav.js`; keep them the same.

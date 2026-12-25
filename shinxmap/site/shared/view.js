@@ -1,7 +1,8 @@
 /* shinxmap, 3 of 9: map pixels, zoom steps and the View class, one pannable canvas. There are two: the region and the open map. */
 'use strict';
 /* ---------- pixels: blocks -> chunks, at full size and shrunk by 2, 4, 8 and 16 ---------- */
-const palKey = m => scheme === 'sgb' ? m.sgb : scheme === 'gbc' ? m.gbc : m.nite ? 'NITE' : 'ALL';
+/* a Game Boy Color gives Red and Blue one palette each, picked by its boot ROM */
+const palKey = m => scheme === 'sgb' ? m.sgb : scheme === 'gbc' ? G.game === 'red' ? 'RED' : m.gbc : m.nite ? 'NITE' : 'ALL';
 
 function blockPixels(ts, pal, level) {
   const t = G.tilesets[ts], key = scheme + pal + level;
@@ -22,7 +23,7 @@ function blockPixels(ts, pal, level) {
 const chunks = new Map();
 let chunkPx = 0;
 function chunk(m, level, cx, cy) {
-  const key = `${G.key}|${scheme}|${m.id}|${level}|${cx}|${cy}`;
+  const key = `${G.key}|${scheme}|${palKey(m)}|${m.id}|${level}|${cx}|${cy}`;
   let c = chunks.get(key);
   if (c) { chunks.delete(key); chunks.set(key, c); return c; }
   const size = 32 >> level, per = CHUNK / size, x0 = cx * per, y0 = cy * per;

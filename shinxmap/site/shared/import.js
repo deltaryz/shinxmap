@@ -34,8 +34,7 @@ function summary() {
   if (s.games.length > 1) h.push(radios('', 'Which game?', 'name="impGame"', s.games.map(q => ({v: q, on: q === g, text: SAVES[q]}))));
   h.push(`<dl>${[['Trainer', s.name], ['Badges', s.badges], ['Play time', clock(s)]].filter(q => q[1] !== '').map(q => `<div><dt>${q[0]}</dt><dd>${esc(String(q[1]))}</dd></div>`).join('')}</dl><div class="quick">${fourHtml(four(v, found(v)))}</div>`);
   if (s.from === 'backup') h.push('<p class="warn">The main copy is damaged. This is the backup copy.</p>');
-  const say = [s.from === 'state' && 'From a savestate.', {jp: 'Japanese save.', kr: 'Korean save.'}[s.lang], gen2 && 'Not in a save: fruit trees, daily and weekly things, S.S. Aqua trainers, some rivals.', gen2 !== GEN2 && `Goes to the Gen ${gen2 ? 2 : 1} map.`].filter(Boolean);
-  if (say.length) h.push(`<p>${say.join(' ')}</p>`);
+  if (gen2 !== GEN2) h.push(`<p>Goes to the Gen ${gen2 ? 2 : 1} map.</p>`);
   const full = g && kept(g).size, off = !g;
   card(g ? SAVES[g] : `${s.games.slice(0, -1).map(q => SAVES[q]).join(', ')} or ${SAVES[s.games[s.games.length - 1]]}?`, h.join(''), full ? [['merge', 'Merge', off], ['replace', 'Replace', off], ['no', 'Cancel']] : [['replace', 'Import', off], ['no', 'Cancel']]);
 }

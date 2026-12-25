@@ -16,7 +16,7 @@ const {start, ok, done} = require('./lib');
   await tap('#ver [data-v=red]'); await p.waitForFunction(() => kanto.game.game === 'red'); await wait(150);
   await tap('#menuBtn'); await wait(200); await s.shot(tag);
   await p.fill('#search', 'mt moon'); const mm = await rows(); ok(mm.includes('Mt Moon 1F') && mm.length < 10, 'filter "mt moon"', mm); await s.shot(tag + '_filter');
-  await p.fill('#search', 'zzz'); ok(!(await rows()).length && await p.textContent('#count') === 'No maps match', 'no match message');
+  await p.fill('#search', 'zzz'); ok(!(await rows()).length && await p.textContent('#count') === '0 maps', 'no match: empty list, the number is read out');
   await p.fill('#search', 'celadon gym'); await tap('#list button'); await wait(300); ok(await open() === 'Celadon Gym', 'pick a result');
   await tap('#menuBtn'); await p.fill('#search', 'route 25'); await p.press('#search', 'Enter'); await wait(300); ok(await open() === 'Route 25', 'Enter opens the first result');
   await tap('#back'); await wait(150); ok(await open() === 'Celadon Gym', 'Back returns to the previous map');

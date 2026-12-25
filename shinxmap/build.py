@@ -13,7 +13,7 @@ from gen1_moves import fix_party, tables  # after extract, which puts the old to
 from gen1_more import More
 
 SITE = HERE / 'site/gen1'
-VERSION = '2.4.3'
+VERSION = '2.4.7'
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 hexc = lambda c: '%02x%02x%02x' % tuple(c)
 c5 = lambda v: hexc(A._c(v & 31, v >> 5 & 31, v >> 10 & 31))
@@ -22,14 +22,15 @@ c5 = lambda v: hexc(A._c(v & 31, v >> 5 & 31, v >> 10 & 31))
 # SameBoy BootROMs/cgb_boot.asm (LIJI32/SameBoy, commit ea667ad79aa28409f034b1fd6da7304e1844750d):
 #   TitleChecksums $61 with 4th title letter 'E' = POKEMON BLUE -> PalettePerChecksum 11
 #   PaletteCombinations 11 = palette_comb 4, 28, 28  (OBJ0, OBJ1, BG)  -> Palettes[28]
-#   ($14 = POKEMON RED -> 13 = palette_comb 3, 4, 4 -> Palettes[4] = 7FFF 421F 1CF2 0000, not used here)
+#   TitleChecksums $14 = POKEMON RED -> 13 = palette_comb 3, 4, 4 -> Palettes[4]
+RED_BG = [0x7FFF, 0x421F, 0x1CF2, 0x0000]
 BLUE_BG = [0x7FFF, 0x7E8C, 0x7C00, 0x0000]
 
 
 def check_boot_rom_lookup(rom):
-    title = rom[0x134:0x144]
-    assert sum(title) & 0xFF == 0x61 and chr(title[3]) == 'E', 'Blue title checksum'
-    assert rom[0x143] & 0x80 == 0, 'Blue must not be CGB-aware'
+    title = rom[0x134:0x144]; red = title.startswith(b'POKEMON RED')
+    assert sum(title) & 0xFF == 0x14 if red else sum(title) & 0xFF == 0x61 and chr(title[3]) == 'E', 'title checksum'
+    assert rom[0x143] & 0x80 == 0, 'must not be CGB-aware'
     assert rom[0x14B] == 0x01 or (rom[0x14B] == 0x33 and rom[0x144:0x146] == b'01'), 'Nintendo licensee'
 
 
@@ -102,7 +103,7 @@ def edge_markers(g, m):
             if best: break
         if not best:
             report['edges_without_crossing'].append(f'{g.ver}: {g.name(m)} {d} {g.name(t)}'); best = [(lo + hi) // 2]
-            note = dict(n='The maps join here, but you cross through Route 22 Gate')
+            note = dict(n='Through Route 22 Gate')
         else: note = {}
         a, b = cells(best[len(best) // 2])
         out.append(dict(k='edge', dir=d, c=[a], d=[(t, *b)], **note))
@@ -241,9 +242,10 @@ def export(key, g, versions):
         out['tilesets'][t] = dict(b=b64(blk), g=b64(g.rom[ts['gfx_addr']:][:(max(blk) + 1) * 16]))
     pal = dict(gray=dict(ALL=['ffffff', 'aaaaaa', '555555', '000000']), green=dict(ALL=['9bbc0f', '8bac0f', '306230', '0f380f']),
                sgb=yellow_pals('SuperPalettes') if key == 'y' else {k: [hexc(c) for c in v] for k, v in A.SGB_PALETTES.items()},
-               gbc=yellow_pals('CGBBasePalettes') if key == 'y' else dict(BLUE=[c5(c) for c in BLUE_BG]))
+               gbc=yellow_pals('CGBBasePalettes') if key == 'y' else dict(RED=[c5(c) for c in RED_BG], BLUE=[c5(c) for c in BLUE_BG]))
     for s, f in (('sgb', 'sgb'), ('gbc', 'gbc')):
-        need = {M[f] for M in out['maps'].values()}; pal[s] = {k: v for k, v in pal[s].items() if k in need}
+        need = {M[f] for M in out['maps'].values()} | {'RED'}   # Red uses its own palette on every map (palKey in view.js)
+        pal[s] = {k: v for k, v in pal[s].items() if k in need}
     out['palettes'] = pal
     ks = [k for o in out['maps'].values() for k in o['vk'] + o['hk'] + o.get('xk', []) + [t['k'] for t in o['tr'] + o.get('pm', []) + o.get('td', [])]]; assert len(ks) == len(set(ks)), 'two things share a flag'
     seen = {e[0] for o in [*out['maps'].values()] for v in o['e'].values() for l in (v['g'][1], v['s'][1], v['r']) for e in l} | {e[0] for r in out['rods'].values() for e in r} | {p['n'] for o in out['maps'].values() for p in o.get('pm', [])} | {n for o in out['maps'].values() for t in o.get('td', []) for n in (t['get'], t.get('evo')) if n} | {l[0] for o in out['maps'].values() for s in o.get('sh', []) for l in s['l'] if len(l) == 3}
@@ -285,7 +287,7 @@ if __name__ == '__main__':
     report = dict(version=VERSION, maps={}, bytes={}, unreached={}, more={}, dormant_warps=[], edges_without_crossing=[], fly=dict(blue=[], yellow=[]), fly_no=dict(blue=[], yellow=[]))
     roms = {v: (ROOT / f'pokemon_{v}.gb').read_bytes() for v in ('red', 'blue', 'yellow')}
     Game_r, Game_b, Game_y = Game('red'), Game('blue'), Game('yellow')
-    check_boot_rom_lookup(roms['blue'])
+    check_boot_rom_lookup(roms['red']); check_boot_rom_lookup(roms['blue'])
     red_equals_blue(Game_r, Game_b)
     export('rb', Game_b, ['red', 'blue']); export('y', Game_y, ['yellow'])
     from gsc_export import export as export2

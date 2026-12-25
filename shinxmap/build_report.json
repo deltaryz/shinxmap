@@ -1,12 +1,12 @@
 {
- "version": "2.4.3",
+ "version": "2.4.7",
  "maps": {
   "rb": 222,
   "y": 223
  },
  "bytes": {
-  "rb": 328991,
-  "y": 313577
+  "rb": 328967,
+  "y": 313509
  },
  "unreached": {
   "rb": {
@@ -4527,7 +4527,7 @@
  "gen2": {
   "gs": {
    "maps": 355,
-   "bytes": 658226,
+   "bytes": 657410,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",
@@ -6984,7 +6984,7 @@
   },
   "c": {
    "maps": 372,
-   "bytes": 651408,
+   "bytes": 650592,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",

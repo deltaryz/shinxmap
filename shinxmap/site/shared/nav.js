@@ -128,7 +128,7 @@ function goBack() {
 function backLabel() { const p = below(); $('back').disabled = !p; $('back').setAttribute('aria-label', p ? 'Back to ' + G.maps[p.id].n : 'Back'); }
 
 const startScale = m => floorStep(clamp(local.fitScale(), Math.min(1.375, local.w / Math.min(m.pw, 256)), 3.5) * local.d) / local.d;
-const whereIs = (id, e = entrance(G.maps[id], null)) => { const m = G.maps[id]; return outside(m) ? 'Outdoors' : e ? `${isTown(G.maps[e[0]]) ? 'In' : 'Off'} ${G.maps[e[0]].n}` : everyCenter(m) ? 'In every Pok\u00e9mon Center' : 'Reached by script'; };
+const whereIs = (id, e = entrance(G.maps[id], null)) => { const m = G.maps[id]; return outside(m) ? 'Outdoors' : e ? `${isTown(G.maps[e[0]]) ? 'In' : 'Off'} ${G.maps[e[0]].n}` : everyCenter(m) ? 'In every Pok\u00e9mon Center' : ''; };
 const slug = m => fold(m.n).replace(/ +/g, '-');              // deep link: gen2/#route-30
 const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return h && G.list.find(m => slug(m) === h); };
 function show(id, arrive, saved, spot) {
@@ -159,7 +159,7 @@ function fillMenu() {
   const hits = all.filter(m => { const t = fold(m.n + ' ' + m.w); return words.every(w => t.includes(w)); })
     .sort((a, b) => b.own - a.own || a.n.localeCompare(b.n, 'en', {numeric: true}));
   quick();
-  $('count').textContent = !hits.length ? 'No maps match' : hits.length === all.length ? `${all.length} maps` : `${hits.length} of ${all.length} maps`;
+  $('count').textContent = `${hits.length} maps`;             // for screen readers only
   $('list').innerHTML = hits.map(m => `<button type="button" data-map="${m.id}"${cur === G.maps[m.id] ? ' aria-current="true"' : ''}>${esc(m.n)}<span>${esc(m.w)}</span>${count(m.id)}</button>`).join('');
 }
 let level = 0;                                              // 0 closed, 1 list, 2 options

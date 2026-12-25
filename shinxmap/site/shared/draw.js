@@ -53,9 +53,11 @@ function drawFocus(v, ctx, now) {
   const r = v.o.region ? 14 : CELL * v.s * .7;
   const reach = Math.max(Math.hypot(x, y), Math.hypot(v.w - x, y), Math.hypot(x, v.h - y), Math.hypot(v.w - x, v.h - y));
   ctx.save(); ctx.globalAlpha = a;
-  const shade = ctx.createRadialGradient(x, y, r + 12, x, y, Math.max(r + 13, reach * .75));
-  shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(.18, 'rgba(0,0,0,.32)'); shade.addColorStop(.5, 'rgba(0,0,0,.46)'); shade.addColorStop(1, 'rgba(0,0,0,.46)');
-  ctx.fillStyle = shade; ctx.fillRect(0, 0, v.w, v.h);
+  if (opts.vig) {
+    const shade = ctx.createRadialGradient(x, y, r + 12, x, y, Math.max(r + 13, reach * .75));
+    shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(.18, 'rgba(0,0,0,.32)'); shade.addColorStop(.5, 'rgba(0,0,0,.46)'); shade.addColorStop(1, 'rgba(0,0,0,.46)');
+    ctx.fillStyle = shade; ctx.fillRect(0, 0, v.w, v.h);
+  }
   // Same two shadow layers as --drop in app.css (canvas shadows use backing pixels).
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
   const p = calm.matches ? 0 : elapsed / 800 % 1;

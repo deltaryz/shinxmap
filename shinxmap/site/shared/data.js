@@ -44,7 +44,7 @@ const files = {}, games = {};
 async function load(game) {
   const f = FILE[game];
   if (!files[f]) {
-    files[f] = fetch(`data/${f}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(prepare);
+    files[f] = fetch(`data/${f}.json?v=${VERSION}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(prepare);
     files[f].catch(() => { files[f] = null; });
   }
   const d = await files[f]; return games[game] || (games[game] = only(d, game));

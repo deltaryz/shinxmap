@@ -11,7 +11,7 @@ const allDone = n => `<p class="note all">All done (${n})</p>`;
 const listed = (rows, wrap = h => h) => { const left = rows.filter(q => !hidden(q[0])); return left.length || !rows.length ? wrap(left.map(q => q[1]).join('')) : allDone(rows.length); };
 const mons = l => listed(l.map(e => ['own' + dexOf(e[0]), mon(e)]));
 /* one wild table: [encounter rate, rows] */
-const table = ([rate, l] = [0, []]) => `<div class="cols"><div>${rate ? `<p class="rate">rate ${rate}${GEN2 ? '%' : ''}</p>` : ''}${l.length ? mons(l) : '<p class="note">None</p>'}</div></div>`;
+const table = ([rate, l] = [0, []]) => `<div class="cols"><div>${rate ? `<p class="rate">rate ${rate}${GEN2 ? '%' : ''}</p>` : ''}${l.length ? mons(l) : ''}</div></div>`;
 const team = p => p.map(p => `<div class="pk"><b>${rich(p[0])}</b> L${p[1]}${p[3] ? ` <em>holds ${esc(p[3])}</em>` : ''}<ul>${p[2].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
 /* rematches: r2:<key>, r3:<key> ... beside the key of the first battle. They have checkboxes but no part in any total. */
 const again = t => t.k ? (t.re || []).filter(q => q.t === 'Phone rematch').map((q, i) => `r${i + 2}:${t.k}`) : [];
@@ -45,7 +45,7 @@ function variants(id, kind, data, show) {
 const byTime = (e, id, key) => variants(id, 'time', HOURS.map((n, i) => e[key] && e[key][i]), i => table(e[key][i]));
 function gen2Wild(m, h) {
   const e = m.e, sec = (id, name, html, note) => h.push(`<section data-s="${id}"><h3>${name}</h3>${note ? `<p class="note">${note}</p>` : ''}${html}</section>`);
-  if (m.dark) h.push('<section><p class="note">Pitch dark until you use Flash. Colors here are the ones Flash gives.</p></section>');
+  if (m.dark) h.push('<section><p class="note">Pitch dark until Flash is used.</p></section>');
   if (e.bug) sec('bug', 'Bug-Catching Contest', table([0, e.bug]), 'Tuesday, Thursday and Saturday.');
   const SWARM = '<p class="note">After a phone call about it, for the rest of the day.</p>';
   const swarm = (id, normal, key, show) => variants(id, 'swarm', [e[normal], e[key]], i => (i ? SWARM : '') + show(i ? key : normal));
@@ -62,7 +62,7 @@ const item = (k, name, at, html, to) => { const b = `<button type="button" ${to 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 let today = null;
 function weekRows(m, day) {
-  return listed(m.wk.filter(w => day === undefined || w.d.includes(day)).map(w => [w.k, `<div${opts.on && w.k ? cls(w.k, 'wk') : ' class="wk"'}>${day === undefined ? `<b>${w.d.map(d => DAYS[d]).join(', ')}${w.w ? ', ' + w.w : ''}</b>` : w.w ? `<b>${w.w[0].toUpperCase() + w.w.slice(1)}</b>` : ''}<div class="items xt">${item(w.k, w.t, w.at.join(), esc(w.t), w.to)}</div>${w.l ? `<ul>${w.l.map(l => `<li>${esc(l[0])}<span>\u00a5${l[1]}</span></li>`).join('')}</ul>` : ''}</div>`])) || '<p class="note">Nothing</p>';
+  return listed(m.wk.filter(w => day === undefined || w.d.includes(day)).map(w => [w.k, `<div${opts.on && w.k ? cls(w.k, 'wk') : ' class="wk"'}>${day === undefined ? `<b>${w.d.map(d => DAYS[d]).join(', ')}${w.w ? ', ' + w.w : ''}</b>` : w.w ? `<b>${w.w[0].toUpperCase() + w.w.slice(1)}</b>` : ''}<div class="items xt">${item(w.k, w.t, w.at.join(), esc(w.t), w.to)}</div>${w.l ? `<ul>${w.l.map(l => `<li>${esc(l[0])}<span>\u00a5${l[1]}</span></li>`).join('')}</ul>` : ''}</div>`]));
 }
 function week(m) {
   if (!m.wkr) return `<section data-s="week"><h3>Day of the week</h3>${weekRows(m)}</section>`;
@@ -154,7 +154,7 @@ function progress(m) {
   if (!opts.on || !$('prog')) return;
   const n = mineGone(m), out = [];
   for (const [l, one, many] of [[things(m), 'item', 'items'], [fights(m), 'trainer', 'trainers'], [mine(m), 'Pok\u00e9mon caught', 'Pok\u00e9mon caught']]) if (l.length) { const [a, b] = some(l); out.push(`${a} of ${b} ${b === 1 ? one : many}`); }
-  $('prog').innerHTML = `<p><b>${SAVES[G.game]}</b> ${out.join(', ') || (m.sh.some(q => q.l.some(l => l[2])) ? 'prizes are not counted' : 'nothing to track here')}</p>${broken ? `<p class="warn">${NOSAVE}</p>` : ''}${opts.hide && n ? `<button type="button" id="reveal" aria-pressed="${reveal}">${reveal ? 'Hide' : 'Show'} completed items (${n})</button>` : ''}`;
+  $('prog').innerHTML = `${out.length ? `<p><b>${SAVES[G.game]}</b> ${out.join(', ')}</p>` : ''}${broken ? `<p class="warn">${NOSAVE}</p>` : ''}${opts.hide && n ? `<button type="button" id="reveal" aria-pressed="${reveal}">${reveal ? 'Hide' : 'Show'} completed items (${n})</button>` : ''}`;
 }
 const NOSAVE = 'This browser is not saving. Progress is lost when you close the page.';
 const mineGone = m => { const w = monsOf(m, false).map(i => 'own' + i), row = new Map(m.tr.map(t => [t.k, rowKey(t)])); return [...placed(m), ...w].filter(k => isGone(row.get(k) || k)).length; };

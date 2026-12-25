@@ -2,7 +2,7 @@
    These files are plain scripts that share one global scope and load in this order: store, data, view, draw, info, nav, options, import, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
-const VERSION = '2.4.3', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.4.7', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? 14e6 : 64e6;   // 56 MB of canvases for iPhone Safari, 256 MB on a computer: rebuilding them while panning is slow
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -34,7 +34,7 @@ const parse = (k, ok) => { const t = peek(k); if (t === null) return null; try {
 const plainObj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 function readOpts() {
   const o = parse(OPTS, v => v && typeof v === 'object') || {};
-  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, hd: !!o.hd, all: !!o.all, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
+  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, vig: o.vig !== false, hd: !!o.hd, all: !!o.all, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
 }
 const done = {};                                            // game -> Set of keys
 let opts = readOpts();

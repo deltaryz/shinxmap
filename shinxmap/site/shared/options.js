@@ -16,6 +16,7 @@ function renderOpts() {
     h.push(sw('oTree', opts.hb, 'Headbutt scores'));
     if (opts.hb) h.push(`<div class="sub"><label class="id">Trainer ID<input id="oId" type="text" inputmode="numeric" maxlength="5" placeholder="0 to 65535" value="${myId() === null ? '' : myId()}"></label><p id="idBad" class="warn" role="status"></p></div>`);
   }
+  h.push(sw('oVig', opts.vig, 'Selection vignette'));
   if (dense()) h.push(sw('oHd', opts.hd, 'Use retina resolution'));
   h.push('<section id="trackOpts"><h3>Progress tracker</h3>');                          // also while tracking is off (delta)
   h.push(sw('oHide', opts.hide, 'Hide completed items')); if (spotOf(g)) h.push(sw('oSpot', opts.spot, 'Save position'));
@@ -27,7 +28,7 @@ function renderOpts() {
   $('optBody').innerHTML = h.join('');
   if (pasted) checkPaste();
 }
-const counts = l => Object.keys(SAVES).map(g => [g, l[g].filter(k => k !== 'sav').length]).filter(q => q[1]).map(q => `${SAVES[q[0]]} ${q[1]}`).join(', ') || 'no progress';
+const counts = l => Object.keys(SAVES).map(g => [g, l[g].filter(k => k !== 'sav').length]).filter(q => q[1]).map(q => `${SAVES[q[0]]} ${q[1]}`).join(', ');
 const backup = () => { const saves = {}; for (const g of Object.keys(SAVES)) saves[g] = [...(broken && done[g] || readSave(g))].sort(); return JSON.stringify({app: 'shinxmap', v: 1, date: new Date().toISOString().slice(0, 10), saves}); };
 function readBackup(t) {
   let b; try { b = JSON.parse(t.trim()); } catch (e) { return 'This is not a complete backup.'; }
@@ -42,12 +43,13 @@ function checkPaste() {
   const b = readBackup(pasted);
   if (typeof b === 'string') { box.innerHTML = `<p class="warn" role="alert">${b}</p>`; return; }
   const now = {}; for (const g of Object.keys(SAVES)) now[g] = [...(broken && done[g] || readSave(g))];
-  box.innerHTML = `<p class="note">Backup: ${counts(b)}.<br>Now: ${counts(now)}.</p><button type="button" id="bGo">Replace all progress</button>`;
+  box.innerHTML = `<p class="note">${[['Backup', counts(b)], ['Now', counts(now)]].filter(q => q[1]).map(q => `${q[0]}: ${q[1]}.`).join('<br>')}</p><button type="button" id="bGo">Replace all progress</button>`;
 }
 const say = t => { said = t; if ($('bSaid')) $('bSaid').textContent = t; };
 $('optBody').addEventListener('change', e => {
   const i = e.target, id = i.id;
   if (id === 'oHd') { setOpt({hd: i.checked}); relayout(); }
+  else if (id === 'oVig') setOpt({vig: i.checked});
   else if (id === 'oHide') { setOpt({hide: i.checked}); refresh(); }
   else if (id === 'oTree') { setOpt({hb: i.checked}); refresh(); if (i.checked && myId() === null) $('oId').focus(); return; }
   else if (id === 'oSpot') { setOpt({spot: i.checked}); refresh(); }

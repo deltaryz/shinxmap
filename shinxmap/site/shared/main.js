@@ -71,14 +71,14 @@ $('info').addEventListener('click', e => {
 let roamOn = false, roamAt = null;
 /* a jump happens 1 time in 8n, n = neighbours (UpdateRoamMons) */
 const TAP = 'Tap a route where a roamer currently is to see where it can go on the next map change. (Check your Pok\u00e9dex!)';
-const says = n => `There is a 1 in ${8 * n} (${+(100 / (8 * n)).toFixed(n === 3 ? 2 : 3)}%) chance it ignores this and warps to any route.\nIt will never walk onto the route the player was on 2 map changes ago.`;
+const says = n => `There is a 1 in ${8 * n} (${+(100 / (8 * n)).toFixed(n === 3 ? 2 : 3)}%) chance it warps to another route.\nIt will never walk onto the route the player was on 2 map changes ago.`;
 /* n = neighbours of the picked route, 0 when none is picked or roamers never go there */
 const showSay = n => $('roamSay').replaceChildren(...(n ? says(n).split('\n') : [TAP]).map(t => Object.assign(document.createElement('span'), {textContent: t})));
 
 function roamPick(h) {
   const id = h.mark ? h.mark.from : h.area.id, m = G.maps[id];
   roamAt = G.roam[id] ? id : null;
-  $('roamNow').innerHTML = roamAt === null ? `${esc(m.n)}: roamers never come here.` : `<b class="at">${esc(m.n)}</b> leads to <b class="near">${G.roam[id].map(i => esc(G.maps[i].n)).join(', ')}</b>`;
+  $('roamNow').innerHTML = roamAt === null ? '' : `<b class="at">${esc(m.n)}</b> leads to <b class="near">${G.roam[id].map(i => esc(G.maps[i].n)).join(', ')}</b>`;
   showSay(roamAt === null ? 0 : G.roam[id].length);
   region.dirty();
 }
