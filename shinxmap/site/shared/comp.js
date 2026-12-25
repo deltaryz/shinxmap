@@ -4,19 +4,26 @@
 'use strict';
 const unfolded = new Set(); let rows = [], sets = {}, mark0 = {}, paneTop = 0;
 const compBtn = () => { $('compBtn').hidden = !opts.on; };
-const sliding = () => todo.length > 0 || !$('comp').hidden && $('comp').getAnimations({subtree: true}).some(a => a.playState === 'running');
+const sliding = () => todo.length > 0 || clearing > 0 || !$('comp').hidden && $('comp').getAnimations({subtree: true}).some(a => a.playState === 'running');
 const merged = () => GAMES.filter(g => g === G.game || opts.merge.includes(g));
 const nameList = l => l.map(g => SAVES[g]).join(', ');
 const filterNow = () => opts.f || (opts.hide ? 'miss' : 'all');
 
 /* ---------- opening and closing; the browser history entry has menu: 3 (nav.js) ---------- */
 function showPane() {
-  level = 3; $('comp').hidden = false; $('tip').hidden = true; $('region').inert = $('sheet').inert = $('bar').inert = true; region.stop(); local.stop();
+  level = 3; $('comp').hidden = false; $('comp').classList.remove('leaving'); $('tip').hidden = true; $('region').inert = $('bar').inert = true; blockSheet(); region.stop(); local.stop();
   snapshot0(); renderPane(paneTop); if (byKey) $('compClose').focus();
 }
 function hidePane() {
-  paneTop = $('compBody').scrollTop; level = 0; todo = []; $('comp').hidden = true; $('compBody').textContent = ''; $('sheet').inert = $('bar').inert = false; $('region').inert = !!cur;
+  paneTop = $('compBody').scrollTop; level = 0; todo = []; $('comp').hidden = true; $('comp').classList.add('leaving'); afterFrame(clearPane); $('bar').inert = false; blockSheet(); $('region').inert = !!cur;
   if (byKey) $('compBtn').focus({preventScroll: true});
+}
+/* hiding or removing hundreds of rows holds up the tap that closes the pane: it only leaves the window (.leaving), the rows go afterwards, a few ms at a time */
+let clearing = 0;
+function clearPane() {
+  clearTimeout(clearing); clearing = 0; if (level === 3) return;
+  const t = performance.now(); let l; while ((l = $('compBody').querySelector('li')) && performance.now() - t < 4) l.parentNode.remove();
+  if (l) clearing = setTimeout(clearPane); else { $('compBody').textContent = ''; $('comp').classList.remove('leaving'); }
 }
 function closePane() { hidePane(); const q = here(); if (q && q.menu) leave(1); }
 $('compBtn').onclick = () => { if (G && !level) { showPane(); record(3); } };
@@ -46,7 +53,7 @@ function homes() {                                          // dex number -> [{m
   for (const l of Object.values(out)) l.sort((a, b) => byName2(a.m, b.m));
   return G.homes = out;
 }
-const byName2 = (a, b) => a.n.localeCompare(b.n, 'en', {numeric: true}) || a.id - b.id;
+const byName2 = (a, b) => abc(a.n, b.n) || a.id - b.id;
 const pickSpot = ({m, x, y, el}) => {
   const same = cur === m, at = x === undefined ? null : [m.id, x, y];
   if (same || depth > DEEP) closePane(); else hidePane();
@@ -123,10 +130,10 @@ ${CATS().map(id => { const c = category(id), on = unfolded.has(id); return `<sec
   pump(() => $('compBody').scrollHeight < top + 2 * $('compBody').clientHeight); $('compBody').scrollTop = top;
 }
 function syncPane() {                                       // after a tick here or in another tab: same rows, new state
-  if (!info || !$('cNum')) return; reread();
+  if (!info || !$('cNum')) return; reread(); const others = merged().length > 1;
   $('cNum').innerHTML = numbers(); for (const s of $('compBody').querySelectorAll('section')) s.querySelector('h3 em').outerHTML = badge(category(s.dataset.c));
   for (const i of $('compBody').querySelectorAll('input[data-k]')) i.checked = has(i.dataset.k);
-  for (const l of $('compBody').querySelectorAll('li[data-r]')) { const r = rows[l.dataset.r]; if (r.goal) l.classList.toggle('done', got(r, sets)); if (r.dex) l.querySelector('em').innerHTML = letters(r.dex); }
+  for (const l of $('compBody').querySelectorAll('li[data-r]')) { const r = rows[l.dataset.r]; if (r.goal) l.classList.toggle('done', got(r, sets)); if (r.dex && others) l.querySelector('em').innerHTML = letters(r.dex); }
 }
 const redo = id => { snapshot0(); renderPane(); const el = id && $('compBody').querySelector(id); if (el) el.focus({preventScroll: true}); };
 $('compBody').addEventListener('change', e => {

@@ -133,6 +133,16 @@ Where the time goes (2.4.32): the browser's layout of the data is the largest pa
 - Tried and left out, no measurable gain in either engine: building the next map's pixels while the finger is still down; laying out a long list's end after the first frame; not drawing the overworld under a phone's open map (its work only moved to closing, 33 to 43 ms after a color change).
 - `tests/changecost.js` keeps these true.
 
+## Menus
+Where the time goes (2.4.33): laying out rows, and taking them away again, costs far more than making them. So menus keep what is there and put off what nobody sees yet.
+- The list of maps: `menuRows()` makes the buttons once per game, sorted with one `Intl.Collator` (`abc`; `localeCompare()` with options took up to 50 ms for the list). `filterMenu()` adds and removes only what differs. The first 30, or as many as fill the window, show at once, the others are `hidden` and `unveil()` shows them 40 at a time, 300 ms after the last letter. All are in the page from the start.
+- The data of a map: `renderInfo()` makes the HTML of every part, `writeParts()` replaces only the parts that differ from what was last written for this map. A part is exactly one element. State a player changes on the page (ticks, team, day) has to be in the HTML as well, or a part that is kept would show something else than a new one.
+- `blockSheet()`: making an open map `inert` under a menu restyles everything in it, so it happens one frame after the menu has come or gone. `show()` lifts it at once.
+- The completion pane: hiding hundreds of rows costs WebKit as much as removing them. Closing moves the pane out of the window (`.leaving`), `clearPane()` removes the rows afterwards, 4 ms at a time.
+- Ticks on a phone, where the open map or the pane covers the whole overworld (`covered()`): it is drawn again 300 ms after the last tick (`behind`) instead of in the frame of each one.
+- Tried and left out: no hidden tick in unchecked boxes (`::after`), `contain` or simpler boxes for the rows of the pane (no clear gain; the checkboxes and their labels are two thirds of a row), moving the list of maps out of the window like the pane (no gain).
+- `tests/menucost.js` keeps these true.
+
 ## Everything on the overworld
 The stack button (`#allBtn`, `opts.all`) draws each visible map's own overlay on the overworld (`drawAll()`), 2.3.0's shops, trades, healers, overworld Pokemon and missable marks included. Under 7 px a tile everything is a dot, exits too: nothing is hidden by zoom while it is on. With a mouse `thingAt()` names what is under it; a tap or click opens the place.
 

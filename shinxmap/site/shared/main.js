@@ -10,8 +10,12 @@ function setKeys(change) {                                  // change: {key: tru
 function syncChecks() {
   for (const i of $('info').querySelectorAll('input[data-k]')) i.checked = has(i.dataset.k);
   for (const r of $('info').querySelectorAll('[data-row]')) { r.classList.toggle('done', has(r.dataset.row)); r.classList.toggle('was', back2(r.dataset.row)); }
-  if (cur) progress(cur); if (level === 1) quick(); if (level === 3) syncPane(); local.dirty(); region.dirty();
+  if (cur) progress(cur); if (level === 1) quick(); if (level === 3) syncPane(); local.dirty();
+  clearTimeout(behind); behind = covered() ? setTimeout(() => { behind = 0; region.dirty(); }, 300) : 0; if (!behind) region.dirty();
 }
+/* on a phone an open map or the completion pane hides the whole overworld: it is drawn again when the ticking pauses. `roomy` is the query of the larger windows in app.css, 440 px the pane's width there */
+let behind = 0;
+const roomy = matchMedia('(min-width:800px) and (min-height:560px)'), covered = () => !roomy.matches && (!!cur || level === 3 && innerWidth <= 440);
 function pickVariant(i) {                                   // draw the map's tables again; the row stays under the finger
   const {pick} = i.dataset, name = i.name, y = i.getBoundingClientRect().top;
   setOpt({v: {...opts.v, [pick]: +i.value}}); renderInfo(cur);
@@ -146,7 +150,7 @@ $('ver').addEventListener('click', e => { const b = e.target.closest('button'); 
 $('pal').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) setScheme(b.dataset.v); });
 for (const [id, v] of [['regionZoom', region], ['mapZoom', local]])
   $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { v.button(b.dataset.z); } });
-$('back').onclick = goBack; $('close').onclick = closeSheet; $('scrim').onclick = closeSheet; $('find').onclick = findOnRegion;
+$('back').onclick = goBack; $('close').onclick = closeSheet; $('scrim').onclick = () => { if (!$('sheet').inert) closeSheet(); }; $('find').onclick = findOnRegion;
 $('chooserCancel').onclick = closeChooser; $('chooser').onclick = e => { if (e.target === $('chooser')) closeChooser(); };
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!$('shot').hidden) closeShot(); else if (!$('imp').hidden) closeImport(); else if (!$('menu').hidden) closeMenu(); else if (level === 3) closePane(); else if (!$('chooser').hidden) closeChooser(); else closeSheet(); return; }
@@ -193,4 +197,4 @@ function lastGame() {
 const ready = setVersion(lastGame());
 if (shinxPass.waiting()) ready.then(() => shinxPass.take()).then(l => { if (l.length) takeFiles(l); });      // chosen on the front page
 /* read-only handle for the acceptance tests. idle: nothing moves, nothing waits to be drawn, and the guard against ghost clicks is over */
-window.kanto = {get idle() { return !!G && ![region, local].some(v => v.anim || v.easing || v.q || v.pts.size) && !leaving && !sliding() && performance.now() - tapped > 160; }, four: () => info && four(G.game, checks()), get info() { return info; }, savedSpot, get master() { return master; }, fullOn, VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }, get opts() { return opts; }, get level() { return level; }, get wide() { return wide.matches; }, checks: () => [...checks()], scroller, treeTier, hidden, myId, open: id => { from = null; show(id, null, null); }};
+window.kanto = {get idle() { return !!G && ![region, local].some(v => v.anim || v.easing || v.q || v.pts.size) && !leaving && !behind && !pending && !unveiling && !sliding() && performance.now() - tapped > 160; }, four: () => info && four(G.game, checks()), get info() { return info; }, savedSpot, get master() { return master; }, fullOn, VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }, get opts() { return opts; }, get level() { return level; }, get wide() { return wide.matches; }, checks: () => [...checks()], scroller, treeTier, hidden, myId, open: id => { from = null; show(id, null, null); }};

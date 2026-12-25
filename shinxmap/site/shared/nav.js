@@ -132,7 +132,7 @@ const slug = m => fold(m.n).replace(/ +/g, '-');              // deep link: gen2
 const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return h && G.list.find(m => slug(m) === h); };
 function show(id, arrive, saved, spot) {
   const m = G.maps[id], first = !cur;
-  cur = m; document.body.classList.add('open'); $('sheet').hidden = $('scrim').hidden = false; $('region').inert = true; $('tip').hidden = true;
+  cur = m; document.body.classList.add('open'); $('sheet').hidden = $('scrim').hidden = $('sheet').inert = false; $('region').inert = true; $('tip').hidden = true;
   $('title').textContent = m.n;
   const e = entrance(m); $('where').textContent = whereIs(id, e); $('find').hidden = !e && !outside(m);
   backLabel();
@@ -149,39 +149,59 @@ function show(id, arrive, saved, spot) {
   $('body').scrollTop = 0; scroller().scrollTop = saved && saved.top || 0;
   if (first || document.activeElement === document.body) $('title').focus({preventScroll: true});
 }
+/* Making the open map unreachable below a menu, or reachable again, restyles everything in it: one frame later, so that the menu itself comes and goes at once */
+let pending = 0;                                            // steps put off by afterFrame()
+const afterFrame = f => { pending++; requestAnimationFrame(() => setTimeout(() => { pending--; f(); })); }, blockSheet = () => afterFrame(() => { $('sheet').inert = level > 0 || !$('imp').hidden; });
 /* ---------- list of every map ---------- */
 const fold = s => s.normalize('NFD').replace(/[^a-z0-9 ]/gi, '').toLowerCase();   // ignore accents and punctuation
-const count = id => { if (!opts.on) return ''; const [a, b] = tally(G.maps[id]); return b ? `<em${a === b ? ' class="all"' : ''}>${a}/${b}</em>` : ''; };
-function fillMenu() {
-  const words = fold($('search').value).split(' ').filter(Boolean);
-  const all = Object.keys(G.maps).map(id => ({id: +id, n: G.maps[id].n, w: whereIs(id), own: words.every(w => fold(G.maps[id].n).includes(w))}));
-  const hits = all.filter(m => { const t = fold(m.n + ' ' + m.w); return words.every(w => t.includes(w)); })
-    .sort((a, b) => b.own - a.own || a.n.localeCompare(b.n, 'en', {numeric: true}));
-  quick();
-  $('count').textContent = `${hits.length} maps`;             // for screen readers only
-  $('list').innerHTML = hits.map(m => `<button type="button" data-map="${m.id}"${cur === G.maps[m.id] ? ' aria-current="true"' : ''}>${esc(m.n)}<span>${esc(m.w)}</span>${count(m.id)}</button>`).join('');
+const count = m => { if (!opts.on) return ''; const [a, b] = tally(m); return b ? `<em${a === b ? ' class="all"' : ''}>${a}/${b}</em>` : ''; };
+/* its rows, made once per game and sorted by name: the map, its button, and what the filter looks in */
+function menuRows() {
+  return G.rows = G.rows || G.list.map(m => {
+    const el = document.createElement('button'), w = whereIs(m.id); el.type = 'button'; el.dataset.map = m.id; el.innerHTML = `${esc(m.n)}<span>${esc(w)}</span>`;
+    return {m, el, count: '', name: fold(m.n), text: fold(m.n + ' ' + w)};
+  }).sort((a, b) => abc(a.m.n, b.m.n));
 }
+function fillMenu(opened) {
+  quick();
+  for (const r of menuRows()) {
+    if (cur === r.m) r.el.setAttribute('aria-current', 'true'); else r.el.removeAttribute('aria-current');
+    const c = count(r.m); if (c !== r.count) { if (r.count) r.el.lastElementChild.remove(); r.el.insertAdjacentHTML('beforeend', c); r.count = c; }
+  }
+  filterMenu(opened);
+}
+/* Only what comes or goes is touched, the other buttons keep their layout. What fills the window (a button is at least 48 px high) shows at once; what is new after that follows in parts once the typing pauses, so that no tap waits for 400 */
+let waiting = [], unveiling = 0;
+function filterMenu(opened) {
+  const words = fold($('search').value).split(' ').filter(Boolean), hits = menuRows().filter(r => words.every(w => r.text.includes(w))), own = r => words.every(w => r.name.includes(w));
+  const l = [...hits.filter(own), ...hits.filter(r => !own(r))].map(r => r.el), keep = new Set(l), list = $('list'), first = Math.max(30, Math.ceil(innerHeight / 48));
+  $('count').textContent = `${l.length} maps`;               // for screen readers only
+  if (l.length > first) { for (const el of [...list.children]) if (!keep.has(el)) el.remove(); } else list.replaceChildren(...l);      // a short list is quicker to put back than the rest to take out one by one
+  l.forEach((el, i) => { const at = list.children[i]; if (i < first) el.hidden = false; else if (opened || at !== el) el.hidden = true; if (at !== el) list.insertBefore(el, at || null); });
+  waiting = l.filter(el => el.hidden); clearTimeout(unveiling); unveiling = setTimeout(unveil, 300);
+}
+function unveil() { for (const el of waiting.splice(0, 40)) el.hidden = false; unveiling = waiting.length ? setTimeout(unveil) : 0; }
 let level = 0;                                              // 0 closed, 1 list, 2 options, 3 completion pane (comp.js)
 function openMenu() { if (G && !level) { showMenu(1); record(1); } }
 function openOptions() { if (level === 1) { showOptions(); record(2); } }
 function showOptions() { level = 2; $('listView').hidden = true; $('optView').hidden = false; $('search').blur(); renderOpts(); $('optBody').scrollTop = 0; if (byKey) $('optBack').focus(); }
 function showMenu(l) {
-  $('menu').hidden = false; $('tip').hidden = true; $('region').inert = $('sheet').inert = $('bar').inert = true; region.stop(); local.stop();
+  $('menu').hidden = false; $('tip').hidden = true; $('region').inert = $('bar').inert = true; blockSheet(); region.stop(); local.stop();
   if (l === 2) return showOptions();
   level = 1; $('listView').hidden = false; $('optView').hidden = true; $('search').value = '';
-  fillMenu(); $('list').scrollTop = 0;
+  fillMenu(true); $('list').scrollTop = 0;
   if (matchMedia('(hover:hover)').matches) $('search').focus();   // on phones the keyboard would hide the list
 }
 function closeMenu() { hideMenu(); const q = here(); if (q && q.menu) leave(q.menu === 2 ? 2 : 1); }
 function hideMenu() {
-  level = 0;
-  $('menu').hidden = true; $('search').blur(); $('sheet').inert = $('bar').inert = false; $('region').inert = !!cur;
+  level = 0; clearTimeout(unveiling); unveiling = 0;
+  $('menu').hidden = true; $('search').blur(); $('bar').inert = false; blockSheet(); $('region').inert = !!cur;
   if (byKey) $('menuBtn').focus({preventScroll: true});
 }
 const pickMap = id => { const same = cur && cur === G.maps[id]; if (same || depth > DEEP) closeMenu(); else hideMenu(); if (!same) openMap(id, null, false); };
 $('optBtn').onclick = openOptions; $('optBack').onclick = () => { if (here() && here().menu === 2) history.back(); else { showMenu(1); } }; $('optClose').onclick = closeMenu;
 $('menuBtn').onclick = openMenu; $('menuClose').onclick = closeMenu; $('menu').onclick = e => { if (e.target === $('menu')) closeMenu(); };
-$('search').addEventListener('input', () => { fillMenu(); $('list').scrollTop = 0; });
+$('search').addEventListener('input', () => { filterMenu(); $('list').scrollTop = 0; });
 $('search').addEventListener('keydown', e => { const b = $('list').firstElementChild; if (e.key === 'Enter' && b && !e.isComposing) { e.preventDefault(); pickMap(+b.dataset.map); } });
 $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickMap(+b.dataset.map); });
 $('list').addEventListener('touchmove', () => $('search').blur(), {passive: true});

@@ -55,6 +55,7 @@ async function load(game) {
 }
 
 /* ---------- words ---------- */
+const abc = new Intl.Collator('en', {numeric: true}).compare;      // made once: localeCompare() with options makes one for every pair
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const MALE = '<svg class="sx" viewBox="0 0 12 12" role="img" aria-label="male"><circle cx="4.6" cy="7.4" r="3.2"/><path d="M7 5l3.6-3.6M7.6 1.2h3.2v3.2"/></svg>';
 const FEMALE = '<svg class="sx" viewBox="0 0 12 12" role="img" aria-label="female"><circle cx="6" cy="4.2" r="3.2"/><path d="M6 7.4v4.2M4 9.6h4"/></svg>';
