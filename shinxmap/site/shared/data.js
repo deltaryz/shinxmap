@@ -3,24 +3,27 @@
 /* ---------- data ---------- */
 let G = null, scheme = 'sgb', tapped = -1e3;
 
-const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+function bytes(s) { const t = atob(s), out = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) out[i] = t.charCodeAt(i); return out; }
+
+/* the color index, 0-3 plus 4 times the tile's palette, of every pixel of every block. Worked out when a tileset is first drawn */
+function tilePixels(t) {
+  if (t.px) return t.px;
+  const blocks = bytes(t.b), gfx = bytes(t.g), pal = t.p ? bytes(t.p) : null; t.n = blocks.length / 16;
+  const px = new Uint8Array(t.n * 1024);
+  for (let b = 0; b < t.n; b++) for (let i = 0; i < 16; i++) {
+    const g = blocks[b * 16 + i] * 16, hue = pal ? pal[b * 16 + i] << 2 : 0, at = b * 1024 + (i >> 2) * 256 + (i & 3) * 8;
+    for (let y = 0; y < 8; y++) {
+      const lo = gfx[g + y * 2], hi = gfx[g + y * 2 + 1];
+      for (let x = 0; x < 8; x++) px[at + y * 32 + x] = hue | (hi >> (7 - x) & 1) << 1 | (lo >> (7 - x) & 1);
+    }
+  }
+  return t.px = px;
+}
 
 function prepare(d) {
   for (const m of Object.values(d.maps)) { for (const k of ['sh', 'td', 'pm', 'hl', 'xt', 'xk']) m[k] = m[k] || []; m.mi = m.mi || {}; m.rp = m.rp || []; }
   for (const m of Object.values(d.maps)) if (m.vk) { const ok = m.vi.map(i => i[2] !== 'NO_ITEM'); m.vk = m.vk.filter((_, i) => ok[i]); m.vi = m.vi.filter((_, i) => ok[i]); }   // Blue's House: Daisy and the map on the table
-  for (const t of Object.values(d.tilesets)) {
-    const blocks = bytes(t.b), gfx = bytes(t.g), pal = t.p ? bytes(t.p) : null, n = blocks.length / 16;
-    const px = new Uint8Array(n * 1024);                   // colour index 0-3 for every block pixel
-    for (let b = 0; b < n; b++) for (let i = 0; i < 16; i++) {
-      const g = blocks[b * 16 + i] * 16, hue = pal ? pal[b * 16 + i] << 2 : 0, ox = (i & 3) * 8, oy = (i >> 2) * 8;
-      for (let y = 0; y < 8; y++) {
-        const lo = gfx[g + y * 2], hi = gfx[g + y * 2 + 1];
-        for (let x = 0; x < 8; x++)
-          px[b * 1024 + (oy + y) * 32 + ox + x] = hue | (hi >> (7 - x) & 1) << 1 | (lo >> (7 - x) & 1);
-      }
-    }
-    t.px = px; t.n = n; t.lv = {};
-  }
+  for (const t of Object.values(d.tilesets)) t.lv = {};     // the shrunk blocks, see blockPixels()
   d.list = [];
   for (const [id, m] of Object.entries(d.maps)) {
     m.id = +id; m.blk = bytes(m.b); m.b = null;
@@ -44,7 +47,8 @@ const files = {}, games = {};
 async function load(game) {
   const f = FILE[game];
   if (!files[f]) {
-    files[f] = fetch(`data/${f}.json?v=${VERSION}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(prepare);
+    const asked = early[f] || fetch(`data/${f}.json?v=${VERSION}`); early[f] = null;      // the page's head has asked for one already
+    files[f] = asked.then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(prepare);
     files[f].catch(() => { files[f] = null; });
   }
   const d = await files[f]; return games[game] || (games[game] = only(d, game));

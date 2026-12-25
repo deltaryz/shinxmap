@@ -71,7 +71,7 @@ function drawRegionOverlay(v, ctx, now) {
   const s = v.s, box = m => [(m.rx - v.x) * s, (m.ry - v.y) * s, m.pw * s, m.ph * s];
   if (G.inset) drawInsets(v, ctx, box);
   ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,.55)';
-  for (const m of v.maps) { const b = box(m); ctx.strokeRect(...b); }
+  for (const m of v.maps) { const b = box(m); if (b[0] < v.w + 1 && b[1] < v.h + 1 && b[0] + b[2] > -1 && b[1] + b[3] > -1) ctx.strokeRect(...b); }
   if (roamOn) drawRoam(ctx, box);
   opts.all ? drawAll(v, ctx, now) : v.maps.forEach(m => drawTrees(v, ctx, m, m.rx, m.ry));
   const hot = v.hover || v.press;

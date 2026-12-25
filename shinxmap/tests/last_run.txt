@@ -1,15 +1,15 @@
 all.js webkit phone gen1 | exit 0 | 15s | pass 15 | fail 0
-all.js webkit phone gen2 | exit 0 | 19s | pass 19 | fail 0
+all.js webkit phone gen2 | exit 0 | 17s | pass 19 | fail 0
 comp.js webkit phone gen1 | exit 0 | 107s | pass 92 | fail 0
 comp.js webkit phone gen2 | exit 0 | 157s | pass 92 | fail 0
 desktop.js chromium | exit 0 | 4s | pass 9 | fail 0
 entrance.js webkit phone gen1 | exit 0 | 22s | pass 16 | fail 0
 entrance.js webkit phone gen2 | exit 0 | 34s | pass 17 | fail 0
-export.js webkit phone gen1 quick | exit 0 | 49s | pass 13 | fail 0
-export.js webkit phone gen2 quick | exit 0 | 69s | pass 13 | fail 0
-first.js webkit | exit 0 | 6s | pass 4 | fail 0
+export.js webkit phone gen1 quick | exit 0 | 38s | pass 13 | fail 0
+export.js webkit phone gen2 quick | exit 0 | 61s | pass 13 | fail 0
+first.js webkit | exit 0 | 5s | pass 4 | fail 0
 fit.js webkit | exit 0 | 11s | pass 9 | fail 0
-front.js webkit phone | exit 0 | 10s | pass 12 | fail 0
+front.js webkit phone | exit 0 | 8s | pass 12 | fail 0
 gen2.js webkit phone crystal a | exit 0 | 87s | pass 11 | fail 0
 gen2.js webkit phone crystal b | exit 0 | 35s | pass 20 | fail 0
 gen2.js webkit phone gold a | exit 0 | 84s | pass 11 | fail 0
@@ -21,7 +21,7 @@ import.js webkit phone gen2 | exit 0 | 49s | pass 33 | fail 0
 menu.js webkit phone | exit 0 | 59s | pass 16 | fail 0
 more.js webkit phone gen1 | exit 0 | 13s | pass 15 | fail 0
 more.js webkit phone gen2 | exit 0 | 23s | pass 31 | fail 0
-phone.js webkit | exit 0 | 52s | pass 26 | fail 0
+phone.js webkit | exit 0 | 46s | pass 26 | fail 0
 ported.js webkit phone gen1 | exit 0 | 12s | pass 10 | fail 0
 ported.js webkit phone gen2 | exit 0 | 21s | pass 13 | fail 0
 reach.js crystal webkit | exit 0 | 59s | pass 5 | fail 0
@@ -40,6 +40,6 @@ toc.js webkit phone gen2 | exit 0 | 33s | pass 5 | fail 0
 tracker.js webkit phone gen1 | exit 0 | 16s | pass 41 | fail 0
 tracker.js webkit phone gen2 | exit 0 | 21s | pass 44 | fail 0
 trainer.js webkit phone | exit 0 | 41s | pass 6 | fail 0
-versions.js webkit phone | exit 0 | 100s | pass 40 | fail 0
+versions.js webkit phone | exit 0 | 95s | pass 40 | fail 0
 zoom.js webkit phone gen1 3 | exit 0 | 192s | pass 57 | fail 0
 zoom.js webkit phone gen2 3 | exit 0 | 190s | pass 57 | fail 0

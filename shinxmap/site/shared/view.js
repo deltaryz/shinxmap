@@ -4,38 +4,44 @@
 /* a Game Boy Color gives Red and Blue one palette each, picked by its boot ROM */
 const palKey = m => scheme === 'sgb' ? m.sgb : scheme === 'gbc' ? G.game === 'red' ? 'RED' : m.gbc : m.nite ? 'NITE' : 'ALL';
 
+/* a palette as canvas pixels: one number per color index */
+const inks = pal => Uint32Array.from(G.palettes[scheme][pal], h => 0xff000000 | parseInt(h.substr(4, 2), 16) << 16 | parseInt(h.substr(2, 2), 16) << 8 | parseInt(h.substr(0, 2), 16));
+/* every block of a tileset shrunk by 2 to the power of level, each pixel the average of those it stands for */
 function blockPixels(ts, pal, level) {
   const t = G.tilesets[ts], key = scheme + pal + level;
   if (t.lv[key]) return t.lv[key];
-  const rgb = G.palettes[scheme][pal].map(h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)));
-  const mask = rgb.length - 1, size = 32 >> level, f = 1 << level, out = new Uint32Array(t.n * size * size);
-  for (let b = 0; b < t.n; b++) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+  const ink = inks(pal), mask = ink.length - 1, px = tilePixels(t), size = 32 >> level, f = 1 << level, half = f * f / 2, out = new Uint32Array(t.n * size * size);
+  for (let b = 0, o = 0; b < t.n; b++) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     let r = 0, g = 0, l = 0;
-    for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) {
-      const c = rgb[t.px[b * 1024 + (y * f + j) * 32 + x * f + i] & mask]; r += c[0]; g += c[1]; l += c[2];
+    for (let j = 0, q = b * 1024 + y * f * 32 + x * f; j < f; j++, q += 32) for (let i = 0; i < f; i++) {
+      const c = ink[px[q + i] & mask]; r += c & 255; g += c >> 8 & 255; l += c >> 16 & 255;
     }
-    const n = f * f;
-    out[(b * size + y) * size + x] = (0xff000000 | Math.round(l / n) << 16 | Math.round(g / n) << 8 | Math.round(r / n)) >>> 0;
+    out[o++] = 0xff000000 | (l + half) >> 2 * level << 16 | (g + half) >> 2 * level << 8 | (r + half) >> 2 * level;
   }
   return t.lv[key] = out;
 }
 
 const chunks = new Map();
 let chunkPx = 0;
+const sketch = {img: new ImageData(CHUNK, CHUNK)}; sketch.px = new Uint32Array(sketch.img.data.buffer);      // every chunk is put together here
 function chunk(m, level, cx, cy) {
   const key = `${G.key}|${scheme}|${palKey(m)}|${m.id}|${level}|${cx}|${cy}`;
   let c = chunks.get(key);
   if (c) { chunks.delete(key); chunks.set(key, c); return c; }
   const size = 32 >> level, per = CHUNK / size, x0 = cx * per, y0 = cy * per;
   const w = Math.min(per, m.w - x0), h = Math.min(per, m.h - y0), W = w * size;
-  const src = blockPixels(m.t, palKey(m), level);
   c = document.createElement('canvas'); c.width = W; c.height = h * size;
-  const ctx = c.getContext('2d'), img = ctx.createImageData(W, h * size), dst = new Uint32Array(img.data.buffer);
-  for (let by = 0; by < h; by++) for (let bx = 0; bx < w; bx++) {
-    let s = m.blk[(y0 + by) * m.w + x0 + bx] * size * size, d = by * size * W + bx * size;
-    for (let y = 0; y < size; y++, s += size, d += W) dst.set(src.subarray(s, s + size), d);
+  const ctx = c.getContext('2d', {alpha: false}), dst = sketch.px, at = (bx, by) => m.blk[(y0 + by) * m.w + x0 + bx] * size * size;
+  if (level) {
+    const src = blockPixels(m.t, palKey(m), level);
+    for (let by = 0; by < h; by++) for (let bx = 0; bx < w; bx++)
+      for (let y = 0, s = at(bx, by), d = by * size * CHUNK + bx * size; y < size; y++, d += CHUNK) for (let x = 0; x < size; x++) dst[d + x] = src[s++];
+  } else {                                                  // full size: straight from the tiles, a table of finished blocks would only take memory
+    const px = tilePixels(G.tilesets[m.t]), ink = inks(palKey(m)), mask = ink.length - 1;
+    for (let by = 0; by < h; by++) for (let bx = 0; bx < w; bx++)
+      for (let y = 0, s = at(bx, by), d = by * size * CHUNK + bx * size; y < size; y++, d += CHUNK) for (let x = 0; x < size; x++) dst[d + x] = ink[px[s++] & mask];
   }
-  ctx.putImageData(img, 0, 0);
+  ctx.putImageData(sketch.img, 0, 0, 0, 0, W, h * size);
   chunks.set(key, c); chunkPx += W * h * size;
   return c;
 }

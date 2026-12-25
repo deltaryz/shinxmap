@@ -108,6 +108,15 @@ A tile counts when a trainer sees it although he was off screen one step earlier
 ## Zoom
 Both maps rest only on whole steps, counted in canvas pixels per map pixel: 1/16, 1/8, 1/4, 1/2, 1, 2, 3 ... Anything between is a gesture or an animation, with one exception: the Fit button shows the map at exactly the scale where it fits (`View.fitted`), kept while panning and resizing; the next zoom goes back to whole steps. It may go below 1/16, the smallest step, when the overworld needs that (Gen 2 on a phone): minus then does nothing, plus goes to 1/16. On screens with a pixel ratio of 2 or more one canvas pixel is 2x2 screen pixels (`density()`), or 1x1 with "Use retina resolution" (`opts.hd`). `realRatio()` and `pageZoom()` allow for Safari's page zoom on iPhones. `tests/zoom.js` checks it.
 
+## Drawing speed (2.4.28)
+Map pixels come from chunks: canvases of up to 512 x 512 px, one per map, step and place, kept up to `CACHE_PX`, least recently used out first.
+- First use costs, repeats do not. The script of a repeated region frame takes 0.2 ms in the sandbox, the rest is the browser painting. Caching name widths, marker positions or the order of names would gain nothing.
+- A tileset is decoded when it is first drawn (`tilePixels()`), its shrunk blocks are made per palette and step (`blockPixels()`). Full size has no such table: `chunk()` takes the pixels straight from the tiles.
+- Every chunk is put together in one shared buffer (`sketch`) and lives on a canvas without alpha, so the browser does not have to blend it.
+- The head of `gen1/index.html` and `gen2/index.html` asks for the data of the last game before the scripts load (`window.early`); `load()` takes the answer. A wrong guess costs one request. Its address has a `?v=` like the others.
+- Tried and left out: chunks of 256 px (frames that reach new ground: worst 9.9 to 3.7 ms in Chromium, no gain in WebKit, and Fit would get other pixels at the seams); `willReadFrequently` chunks (first draw 32 to 18 ms in the sandbox's WebKit, which paints without a graphics card; on an iPhone they may be sent to the graphics card again in every frame, so only with a real device); one shared picture for all small maps (57 draws at 1/16, but the first draw there costs no more than a repeat).
+- Measure with `tests/render.js`, prove equal looks with `tests/same.js`.
+
 ## Everything on the overworld
 The stack button (`#allBtn`, `opts.all`) draws each visible map's own overlay on the overworld (`drawAll()`), 2.3.0's shops, trades, healers, overworld Pokemon and missable marks included. Under 7 px a tile everything is a dot, exits too: nothing is hidden by zoom while it is on. With a mouse `thingAt()` names what is under it; a tap or click opens the place.
 

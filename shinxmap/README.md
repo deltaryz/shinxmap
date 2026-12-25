@@ -1,4 +1,4 @@
-# shinxmap 2.4.27
+# shinxmap 2.4.28
 
 Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -55,6 +55,7 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/suite.js tracker more      # only these; replaces their lines in last_run.txt
     node tests/suite.js full              # both engines, both sizes, both generations
     node tests/same.js webkit phone OLD_SITE      # two builds look and read the same
+    node tests/render.js webkit phone gen2        # where the time goes when a map is drawn (SITE=folder for another build)
     node tests/sav.js                     # every save format, good and damaged; 3 minutes
     python3 tests/edges_check.py          # also parity2, more_check, gen1_regress, fly_reach, unreachable, unreachable2
     python3 -I tests/release_check.py     # last: checksums, version, links, leftovers, nothing private
