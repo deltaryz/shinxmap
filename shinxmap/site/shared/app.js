@@ -1,7 +1,7 @@
 /* shinxmap: shared by gen1/ and gen2/. Data comes from data/<game>.json beside each page (see build.py). */
 (() => {
 'use strict';
-const VERSION = '2.0.1', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.1.0', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = 14e6;           // CACHE_PX keeps canvases near 56 MB for iPhone Safari
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -11,6 +11,47 @@ const store = {
   get(k) { try { return localStorage.getItem((GEN2 ? 'gen2.' : 'kanto.') + k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem((GEN2 ? 'gen2.' : 'kanto.') + k, v); } catch (e) { /* private mode */ } },
 };
+
+/* ---------- options and progress, shared by both pages ----------
+   shinxmap.v1.options       {on, hide, hb, roam, pick: {view: game}, id: {view: trainer ID}}
+   shinxmap.v1.save.<game>   {"k": [keys]}; keys name bits of the game's own save (README), seen25 and own25 are dex numbers */
+const SAVES = {red: 'Red', blue: 'Blue', yellow: 'Yellow', gold: 'Gold', silver: 'Silver', crystal: 'Crystal'};
+const VIEWS = {rb: ['red', 'blue'], y: ['yellow'], gs: ['gold', 'silver'], c: ['crystal']};
+const OPTS = 'shinxmap.v1.options', SAVE = 'shinxmap.v1.save.', KEY = /^(?:[eohctn]\d{1,4}|(?:seen|own)\d{1,3}|x:[A-Z0-9_]+:[a-z]+:[A-Z0-9_,]+)$/;
+let broken = false;                                         // storage refused a read or a write
+function peek(k) { try { return localStorage.getItem(k); } catch (e) { broken = true; return null; } }
+function put(k, v) {
+  const was = broken;
+  try { localStorage.setItem(k, v); broken = localStorage.getItem(k) !== v; } catch (e) { broken = true; }
+  if (was && !broken) for (const g of Object.keys(done)) writeSave(g, done[g]);      // saving works again: catch up
+  return !broken;
+}
+const parse = (k, ok) => { const t = peek(k); if (t === null) return null; try { const v = JSON.parse(t); if (ok(v)) return v; } catch (e) { /* damaged */ } put(k + '.damaged', t); return null; };
+const plainObj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+function readOpts() {
+  const o = parse(OPTS, v => v && typeof v === 'object') || {};
+  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
+}
+const done = {};                                            // game -> Set of keys
+let opts = readOpts();
+function readSave(g) { const v = parse(SAVE + g, v => v && Array.isArray(v.k)); return done[g] = v ? new Set(v.k.filter(k => typeof k === 'string' && KEY.test(k))) : broken && done[g] || new Set(); }
+const writeSave = (g, set) => { done[g] = set; return put(SAVE + g, JSON.stringify({k: [...set].sort()})); };
+const setOpt = o => { opts = {...(broken ? opts : readOpts()), ...o}; put(OPTS, JSON.stringify(opts)); };
+const saveOf = () => { const l = VIEWS[G.key], p = opts.pick[G.key]; return l.includes(p) ? p : l[0]; };
+const checks = () => done[saveOf()] || readSave(saveOf());
+const has = k => opts.on && !!k && checks().has(k);
+let gone = new Set(), reveal = false;                       // what was complete when this map was opened
+const doneKey = (k, set) => set.has(k.startsWith('seen') ? 'own' + k.slice(4) : k);
+const hidden = k => opts.on && opts.hide && !reveal && !!k && gone.has(k);
+const back2 = k => opts.on && opts.hide && reveal && gone.has(k) && has(k);   // brought back by "Show completed items"
+const LIME = '#b6f23c', FLY = '#00e5ff';
+const placed = m => m.keys || (m.keys = [...new Set([...(m.vk || []), ...(m.hk || []), ...(m.xk || []), ...m.tr.map(t => t.k)].filter(Boolean))]);
+const tally = m => { const c = checks(), k = placed(m); return [k.filter(q => c.has(q)).length, k.length]; };
+const dexOf = n => G.dex[n];
+function monsOf(m) {                                        // dex numbers in this save's wild tables
+  const out = new Set(), walk = v => { if (Array.isArray(v)) typeof v[0] === 'string' && v.length > 2 && typeof v[1] === 'number' ? out.add(dexOf(v[0])) : v.forEach(walk); else if (v && typeof v === 'object') Object.entries(v).forEach(([k, q]) => { if (k === 'roam') q.forEach(n => out.add(dexOf(n))); else walk(q); }); };
+  walk(m.e[saveOf()]); if (!GEN2 && m.water) walk(G.rods); out.delete(undefined); return [...out];
+}
 
 /* ---------- data ---------- */
 const games = {};
@@ -111,7 +152,7 @@ class View {
     // Safari sends a click after the finger lifts; by then a sheet may be under it. Stop it here, and see ghost guard below.
     canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, {passive: false});
     canvas.addEventListener('wheel', e => {
-      if (opt.wheelNeedsCtrl && !e.ctrlKey && !e.metaKey) return;
+      if (opt.wheelNeedsCtrl && opt.wheelNeedsCtrl() && !e.ctrlKey && !e.metaKey) return;
       e.preventDefault(); this.stop();
       this.zoomAt(e.offsetX, e.offsetY, Math.exp(-clamp(e.deltaY * (e.deltaMode ? 16 : 1), -120, 120) * (e.ctrlKey ? .01 : .0022)));
       opt.touched && opt.touched();
@@ -260,6 +301,7 @@ class View {
     if (!this.o.region) {                                   // trainers get the same finger-sized reach as doors
       let near = null, nd = 1e9;
       for (const t of this.maps[0].tr) {
+        if (hidden(t.k)) continue;
         const x = (t.x * CELL - this.x) * this.s, y = (t.y * CELL - this.y) * this.s;
         const d = Math.hypot(Math.max(x - px, 0, px - x - cell), Math.max(y - py, 0, py - y - cell)) + Math.hypot(px - x - cell / 2, py - y - cell / 2) * 1e-3;
         if (d < nd) { nd = d; near = t; }
@@ -333,6 +375,7 @@ function drawRegionOverlay(v, ctx, now) {
   ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(27,16,38,.55)';
   for (const m of v.maps) { const b = box(m); ctx.strokeRect(...b); }
   if (roamOn) drawRoam(ctx, box);
+  for (const m of v.maps) drawTrees(v, ctx, m, m.rx, m.ry);
   const hot = v.hover || v.press;
   if (hot && hot.area) {
     const b = box(hot.area);
@@ -357,13 +400,15 @@ function drawRegionOverlay(v, ctx, now) {
     if (x1 - x0 < 14 || y1 - y0 < 8) continue;
     const town = isTown(m), px = zoomed ? 14 : clamp(8 + s * 40, 10, 13);
     const text = zoomed ? m.n : town ? m.n.replace(/ (City|Town|Island|Plateau)$/, '') : m.n.replace('Route ', '');
-    ctx.font = font(px); const w = ctx.measureText(text).width + 8, h = px + 5;
+    const n = zoomed && opts.on ? tally(m) : [0, 0], count = n[1] ? `  ${n[0]}/${n[1]}` : '';
+    ctx.font = font(px); const w0 = ctx.measureText(text).width, w = w0 + (count ? ctx.measureText(count).width : 0) + 8, h = px + 5;
     if (!town && !zoomed && (w > bw + 2 || h > bh + 2)) continue;
     const cx = clamp((x0 + x1) / 2, w / 2 + 2, v.w - w / 2 - 2), cy = zoomed && bh > 90 ? y0 + h / 2 + 6 : (y0 + y1) / 2;
     if (used.some(u => Math.abs(u[0] - cx) < (u[2] + w) / 2 && Math.abs(u[1] - cy) < (u[3] + h) / 2)) continue;
     used.push([cx, cy, w, h]);
     ctx.fillStyle = 'rgba(27,16,38,.86)'; ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
-    ctx.fillStyle = town ? '#ffd23f' : '#f3eaff'; ctx.fillText(text, cx, cy + .5);
+    ctx.fillStyle = town ? '#ffd23f' : '#f3eaff'; ctx.fillText(text, count ? cx - w / 2 + 4 + w0 / 2 : cx, cy + .5);
+    if (count) { ctx.fillStyle = n[0] === n[1] ? LIME : '#b9a3d6'; ctx.textAlign = 'right'; ctx.fillText(count, cx + w / 2 - 4, cy + .5); ctx.textAlign = 'center'; }
   }
 }
 
@@ -387,20 +432,31 @@ function drawMapOverlay(v, ctx, now) {
   const inside = ([x, y]) => x >= 0 && y >= 0 && x < m.w * 2 && y < m.h * 2;
   const tile = (x, y, fill, line, lw) => { ctx.fillStyle = fill; ctx.fillRect(X(x), Y(y), c, c); ctx.lineWidth = lw; ctx.strokeStyle = line; ctx.strokeRect(X(x) + lw / 2, Y(y) + lw / 2, c - lw, c - lw); };
   const lw = clamp(c / 14, 1, 3);
-  for (const t of m.tr) {
-    const z = sightTiles(t);
+  const faint = k => { ctx.globalAlpha = has(k) && !back2(k) ? .3 : 1; };
+  const trs = m.tr.filter(t => !hidden(t.k));
+  drawTrees(v, ctx, m, 0, 0);
+  for (const t of trs) {
+    const z = sightTiles(t); faint(t.k);
     for (const p of z.patrol) if (inside(p)) tile(p[0], p[1], 'rgba(255,100,40,.22)', 'rgba(220,50,0,.6)', lw);
     for (const p of z.beam) if (inside(p)) tile(p[0], p[1], 'rgba(255,100,0,.42)', 'rgba(200,45,0,.95)', lw);
   }
+  for (const t of trs) if (t.fl) {                          // Trainer Fly: arrow = the step that brings you onto the tile
+    const [x, y, way] = t.fl, [dx, dy] = WAY[way], mx = X(x) + c / 2, my = Y(y) + c / 2, q = c * .26; faint(t.k);
+    tile(x, y, FLY, '#1b1026', lw); ctx.strokeStyle = '#1b1026'; ctx.lineWidth = Math.max(1.5, c * .12); ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(mx - dx * q, my - dy * q); ctx.lineTo(mx + dx * q, my + dy * q); ctx.moveTo(mx + dy * q, my + dx * q); ctx.lineTo(mx + dx * q, my + dy * q); ctx.lineTo(mx - dy * q, my - dx * q); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
   const hot = v.hover;
   for (const k of v.marks) drawMarker(v, ctx, k, hot && hot.mark === k);
   const box = (x, y, col) => { ctx.lineWidth = lw + 1; ctx.strokeStyle = '#1b1026'; ctx.strokeRect(X(x), Y(y), c, c); ctx.lineWidth = lw + .5; ctx.strokeStyle = col; ctx.strokeRect(X(x) + lw, Y(y) + lw, c - lw * 2, c - lw * 2); };
-  for (const i of m.vi) box(i[0], i[1], '#5a96ff');
-  for (const i of m.xt || []) box(i[1], i[2], XT[i[0]][0]);
-  for (const i of m.hi) box(i[0], i[1], '#ff3b3b');
+  const put1 = (x, y, col, k) => { faint(k); box(x, y, back2(k) ? LIME : col); };
+  const vi = m.vi.map((i, n) => [i, m.vk[n]]).filter(q => !hidden(q[1])), hi = m.hi.map((i, n) => [i, m.hk[n]]).filter(q => !hidden(q[1])), xt = (m.xt || []).map((i, n) => [i, m.xk[n]]).filter(q => !hidden(q[1]));
+  for (const [i, k] of vi) put1(i[0], i[1], '#5a96ff', k);
+  for (const [i, k] of xt) put1(i[1], i[2], XT[i[0]][0], k);
+  for (const [i, k] of hi) put1(i[0], i[1], '#ff3b3b', k);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const t of m.tr) {
-    tile(t.x, t.y, t.w ? '#8a4fd0' : '#ff7800', '#1b1026', lw);
+  for (const t of trs) {
+    faint(t.k); tile(t.x, t.y, back2(t.k) ? '#6f9a12' : t.w ? '#8a4fd0' : '#ff7800', '#1b1026', lw);
     const mx = X(t.x) + c / 2, my = Y(t.y) + c / 2, r = c * .4;
     ctx.fillStyle = 'rgba(255,255,255,.9)';
     if (!t.w) for (const [dx, dy] of facings(t)) {
@@ -412,19 +468,20 @@ function drawMapOverlay(v, ctx, now) {
     ctx.font = font(Math.max(10, c * .62)); ctx.lineWidth = Math.max(2.5, c * .16); ctx.lineJoin = 'round';
     ctx.strokeStyle = '#000'; ctx.strokeText(t.id, mx, my + .5); ctx.fillStyle = '#fff'; ctx.fillText(t.id, mx, my + .5);
   }
+  ctx.globalAlpha = 1;
   // item labels: above the tile, or wherever the first free slot is
   if (c >= 12) {
     const px = clamp(c * .5, 11, 15), h = px + 5;
-    const used = m.tr.map(t => [X(t.x) + c / 2, Y(t.y) + c / 2, c]);       // keep trainer numbers readable
+    const used = trs.map(t => [X(t.x) + c / 2, Y(t.y) + c / 2, c]);       // keep trainer numbers readable
     ctx.font = font(px, 600);
-    for (const [list, bg] of [[m.vi, '#143ca0'], [m.hi, '#a00a0a'], [(m.xt || []).map(i => [i[1], i[2], i[3]]), '#1d5a34']]) for (const [x, y, n] of list) {
+    for (const [list, bg] of [[vi, '#143ca0'], [hi, '#a00a0a'], [xt.map(([i, k]) => [[i[1], i[2], i[3]], k]), '#1d5a34']]) for (const [[x, y, n], k] of list) {
       if (X(x) < -c || Y(y) < -c || X(x) > v.w || Y(y) > v.h) continue;
       const text = itemName(n), w = ctx.measureText(text).width + 8;
       const lx = clamp(X(x) + c / 2, w / 2 + 1, v.w - w / 2 - 1);
       const spots = [Y(y) - h / 2 - 2, Y(y) + c + h / 2 + 2, Y(y) - h * 1.5 - 3, Y(y) + c + h * 1.5 + 3];
       const ly = spots.find(q => q > h / 2 - 1 && q < v.h - h / 2 + 1 && !used.some(u => Math.abs(u[0] - lx) < (u[2] + w) / 2 && Math.abs(u[1] - q) < (h + (u[2] === c ? c : h)) / 2)) || spots[0];
       used.push([lx, ly, w]);
-      ctx.fillStyle = bg; ctx.fillRect(lx - w / 2, ly - h / 2, w, h); ctx.fillStyle = '#fff'; ctx.fillText(text, lx, ly + .5);
+      faint(k); ctx.fillStyle = back2(k) ? LIME : bg; ctx.fillRect(lx - w / 2, ly - h / 2, w, h); ctx.fillStyle = back2(k) ? '#1b1026' : '#fff'; ctx.fillText(text, lx, ly + .5); ctx.globalAlpha = 1;
     }
   }
   if (v.pulse) {
@@ -454,6 +511,11 @@ const VERB = {warp: 'To', lift: 'Elevator to', edge: 'Walk to', hole: 'Fall to',
 const markLabel = k => k.d.length > 1 ? (k.k === 'lift' ? `Elevator: ${k.d.length} floors` : `${k.d.length} destinations`) : `${VERB[k.k]} ${names(k)[0]}`;
 
 /* ---------- the two views ---------- */
+/* big landscape windows: map left at full height, data right and scrolling on its own. Same query in app.css. */
+const wide = matchMedia('(min-width:1100px) and (min-height:560px) and (orientation:landscape)');
+const scroller = () => wide.matches ? $('info') : $('body');
+const jump = top => scroller().scrollTo({top, behavior: calm.matches ? 'auto' : 'smooth'});
+const offsetIn = el => scroller().scrollTop + el.getBoundingClientRect().top - scroller().getBoundingClientRect().top;
 document.addEventListener('click', e => { if (e.isTrusted && performance.now() - tapped < 150) { e.stopPropagation(); e.preventDefault(); } }, true);
 let stack = [], cur = null;
 const barH = () => $('bar').offsetHeight;
@@ -463,20 +525,21 @@ const region = new View($('regionCanvas'), {
   tap: h => roamOn ? roamPick(h) : h.mark ? follow(h.mark, true) : openMap(h.area.id, null, true, h.spot),
 });
 const local = new View($('mapCanvas'), {
-  max: 5, wheelNeedsCtrl: true, hidden: () => !cur,
-  moved: v => { v.c.style.touchAction = v.H * v.s <= v.h + 1 ? 'pan-y' : 'none'; },   // short maps let the page scroll
+  max: 5, wheelNeedsCtrl: () => !wide.matches, hidden: () => !cur,
+  moved: v => { v.c.style.touchAction = !wide.matches && v.H * v.s <= v.h + 1 ? 'pan-y' : 'none'; },   // short maps let the page scroll
   tap: h => h.mark ? follow(h.mark, false) : h.trainer && showTrainer(h.trainer.id),
 });
 
 /* ---------- modal ---------- */
 function follow(k, fresh) {
-  if (k.d.length === 1) return openMap(k.d[0][0], k.d[0], fresh);
+  const way = [k.from, k];
+  if (k.d.length === 1) return openMap(k.d[0][0], k.d[0], fresh, null, way);
   $('chooserTitle').textContent = k.k === 'lift' ? 'Which floor?' : 'Where to?';
   $('chooserNote').textContent = k.n || ''; $('chooserNote').hidden = !k.n;
   const list = $('chooserList'); list.textContent = '';
   for (const d of k.d) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = G.maps[d[0]].n; b.dataset.map = d[0];
-    b.onclick = () => { closeChooser(); openMap(d[0], d, fresh); }; list.append(b);
+    b.onclick = () => { closeChooser(); openMap(d[0], d, fresh, null, way); }; list.append(b);
   }
   $('chooser').hidden = false; $('tip').hidden = true; list.firstChild.focus({preventScroll: true});
 }
@@ -486,7 +549,7 @@ const closeChooser = () => { $('chooser').hidden = true; };
 
 /* Browser history. The plain region is entry 0; opening a map or the list adds one entry, always from a tap, never while
    going back (Chrome and Safari skip entries a page adds on its own). An entry's state says what it shows:
-   d = steps above entry 0, c = map key, was = keys of the maps under it, menu = the list is open,
+   d = steps above entry 0, c = map key, was = keys of the maps under it, menu = 1 the list is open, 2 the options,
    over = how many of the newest maps in `was` have no entry of their own. */
 const DEEP = 40;                                            // browsers keep about 50 entries; more would push out the front page
 const START = location.pathname + location.search;
@@ -494,13 +557,13 @@ let depth = 0, over = 0, leaving = false, blank = false;
 const keyOf = m => GEN2 ? m.c : m.id, byName = c => c === null || c === undefined ? undefined : GEN2 ? G.list.find(m => m.c === c) : G.maps[c];
 const here = () => { const q = history.state; return q && q.d !== undefined ? q : null; };
 function write(how, menu) {
-  try { history[how]({d: depth, c: cur ? keyOf(cur) : null, was: stack.map(p => p.c), over, menu: !!menu}, '', cur ? '#' + slug(cur) : START); return here().d === depth; }
+  try { history[how]({d: depth, c: cur ? keyOf(cur) : null, was: stack.map(p => p.c), from: [...stack.map(p => p.from || null), cur ? from : null], over, menu: menu || 0}, '', cur ? '#' + slug(cur) : START); return here().d === depth; }
   catch (e) { return false; }                               // browsers limit how often this may be called
 }
 function record(menu) {                                     // call after something new was opened
   if (leaving) return;                                      // settle() does it on arrival
   const q = here(), under = q && q.c !== null ? q.was.length : -1, old = over;
-  if (menu) { depth++; if (!write('pushState', true)) depth--; return; }
+  if (menu) { depth++; if (!write('pushState', menu)) depth--; return; }
   if (q && q.menu) { over = Math.max(0, stack.length - under - 1); write('replaceState'); }        // the map takes the list's entry
   else if (depth >= DEEP) { over = Math.max(0, stack.length - under + old); write('replaceState'); }
   else { over = Math.max(0, stack.length - under - 1); depth++; if (!write('pushState')) { depth--; over = old + 1; } }
@@ -518,7 +581,7 @@ function settle() {
   blank = false;
   if (extra) { over = Math.max(0, want.length - (have.length - over)); write('replaceState'); }
   else if (want.length > have.length) record();
-  if (!$('menu').hidden) record(true);
+  if (level) { const l = level; record(1); if (l > 1) record(2); }
 }
 function land(q) {                                          // show what an entry holds
   closeChooser(); if (!$('menu').hidden) hideMenu();
@@ -526,10 +589,10 @@ function land(q) {                                          // show what an entr
   if (!m) hideSheet();
   else {
     const known = cur ? [...stack, snapshot()] : stack, was = q ? q.was : [], saved = known[was.length];
-    stack = was.map((c, i) => known[i] && known[i].c === c ? known[i] : {c, id: (byName(c) || {}).id});
+    const doors = q && q.from || []; stack = was.map((c, i) => known[i] && known[i].c === c ? known[i] : {c, id: (byName(c) || {}).id, from: doors[i]}); from = doors[was.length] || null;
     if (cur !== m) show(m.id, null, saved && saved.c === keyOf(m) ? saved : null); else backLabel();
   }
-  if (q && q.menu) showMenu();
+  if (q && q.menu) showMenu(q.menu === 2 ? 2 : 1);
 }
 addEventListener('popstate', () => {
   if (!G) return;                                           // setVersion reads the entry when the data is there
@@ -540,66 +603,93 @@ addEventListener('popstate', () => {
 });
 addEventListener('pageshow', () => { leaving = false; });
 
-function openMap(id, arrive, fresh, spot) {
+/* `from` is the outdoor door the player came in by, [map key, x, y], carried from map to map; null when he did not walk in.
+   A map with its own doors to the outside goes by those, unless he came through one of them. */
+let from = null;
+const outside = m => m.rx !== undefined, doorsOf = m => m.doors || (m.doors = new Set(m.m.flatMap(k => k.d.map(d => d[0])).filter(i => outside(G.maps[i]))));
+const everyCenter = m => GEN2 ? /^(POKECENTER_2F|TRADE_CENTER|COLOSSEUM|TIME_CAPSULE)$/.test(m.c) : m.id === 239 || m.id === 240;
+function entrance(m, f = from) {                            // [map id, x, y] or null
+  if (outside(m)) return null;
+  const o = f && byName(f[0]);
+  return o && (!doorsOf(m).size || doorsOf(m).has(o.id)) ? [o.id, f[1], f[2]] : everyCenter(m) ? null : m.up || null;
+}
+const keyed = e => e && [keyOf(G.maps[e[0]]), e[1], e[2]];
+function trace(id, way) {
+  const m = G.maps[id], a = way && G.maps[way[0]]; if (!a || outside(m)) return null;
+  if (outside(a)) return [keyOf(a), ...(way[1].c[0] || [])];
+  const f = a === cur && from || keyed(entrance(a, null)), o = f && byName(f[0]), jump = way[1].d.length > 1 || way[1].k === 'script';     // trains, link club stairs: you may come out elsewhere
+  return jump && doorsOf(m).size && !(o && doorsOf(m).has(o.id)) ? keyed(entrance(m, null)) : f;
+}
+function openMap(id, arrive, fresh, spot, way) {
+  const f = trace(id, way);
   if (fresh || !cur) stack = []; else stack.push(snapshot());
+  from = f;
   $('hint').classList.add('gone'); show(id, arrive, null, spot); record();
 }
-const snapshot = () => ({id: cur.id, c: keyOf(cur), top: $('body').scrollTop, v: [...local.mid(), local.s]});
+const snapshot = () => ({id: cur.id, c: keyOf(cur), from, top: scroller().scrollTop, v: [...local.mid(), local.s]});
 const below = () => stack.filter(p => G.maps[p.id]).pop();  // maps the other version lacks are passed over
 function goBack() {
   const p = below(); if (!p) return;
   const n = stack.length - stack.indexOf(p), mine = Math.min(over, n);
-  stack.length -= n; show(p.id, null, p); if (leaving) return;   // settle() catches up
+  stack.length -= n; from = p.from || null; show(p.id, null, p); if (leaving) return;   // settle() catches up
   over -= mine;
   if (n > mine) leave(n - mine); else write('replaceState');
 }
 function backLabel() { const p = below(); $('back').disabled = !p; $('back').setAttribute('aria-label', p ? 'Back to ' + G.maps[p.id].n : 'Back'); }
 
-const linkRoom = m => GEN2 ? /^(TRADE_CENTER|COLOSSEUM|TIME_CAPSULE)$/.test(m.c) : m.id === 239 || m.id === 240;
-const whereIs = id => { const m = G.maps[id]; return m.up ? `${isTown(G.maps[m.up[0]]) ? 'In' : 'Off'} ${G.maps[m.up[0]].n}` : linkRoom(m) ? 'Link cable room' : m.rx === undefined ? 'Reached by script' : 'Outdoors'; };
+const startScale = m => clamp(local.fitScale(), Math.min(1.375, local.w / Math.min(m.pw, 256)), 3.5);
+const whereIs = (id, e = entrance(G.maps[id], null)) => { const m = G.maps[id]; return outside(m) ? 'Outdoors' : e ? `${isTown(G.maps[e[0]]) ? 'In' : 'Off'} ${G.maps[e[0]].n}` : everyCenter(m) ? 'In every Pok\u00e9mon Center' : 'Reached by script'; };
 const slug = m => fold(m.n).replace(/ +/g, '-');              // deep link: gen2/#route-30
 const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return h && G.list.find(m => slug(m) === h); };
 function show(id, arrive, saved, spot) {
   const m = G.maps[id], first = !cur;
   cur = m; document.body.classList.add('open'); $('sheet').hidden = $('scrim').hidden = false; $('region').inert = true; $('tip').hidden = true;
   $('title').textContent = m.n;
-  $('where').textContent = whereIs(id);
+  const e = entrance(m); $('where').textContent = whereIs(id, e); $('find').hidden = !e && !outside(m);
   backLabel();
   local.stop(); local.pts.clear(); local.hover = local.press = local.pulse = null;
   local.maps = [m]; local.marks = m.m.filter(k => k.c.length); local.W = m.pw; local.H = m.ph;
-  renderInfo(m); layoutPane();
+  freeze(); renderInfo(m); layoutPane();
   if (saved && saved.v) local.center(...saved.v);
   else {
-    const s = clamp(local.fitScale(), Math.min(1.375, local.w / Math.min(m.pw, 256)), 3.5);
+    const s = startScale(m);
     const p = arrive && arrive[1] !== null ? [(arrive[1] + .5) * CELL, (arrive[2] + .5) * CELL] : spot || [m.pw / 2, m.ph / 2];
     local.center(p[0], p[1], s);
     if (arrive && arrive[1] !== null) local.pulse = {x: p[0], y: p[1], t: performance.now()};
   }
-  $('body').scrollTop = saved && saved.top || 0;
+  $('body').scrollTop = 0; scroller().scrollTop = saved && saved.top || 0;
   if (first || document.activeElement === document.body) $('title').focus({preventScroll: true});
 }
 /* ---------- list of every map ---------- */
 const fold = s => s.normalize('NFD').replace(/[^a-z0-9 ]/gi, '').toLowerCase();   // ignore accents and punctuation
+const count = id => { if (!opts.on) return ''; const [a, b] = tally(G.maps[id]); return b ? `<em${a === b ? ' class="all"' : ''}>${a}/${b}</em>` : ''; };
 function fillMenu() {
   const words = fold($('search').value).split(' ').filter(Boolean);
   const all = Object.keys(G.maps).map(id => ({id: +id, n: G.maps[id].n, w: whereIs(id), own: words.every(w => fold(G.maps[id].n).includes(w))}));
   const hits = all.filter(m => { const t = fold(m.n + ' ' + m.w); return words.every(w => t.includes(w)); })
     .sort((a, b) => b.own - a.own || a.n.localeCompare(b.n, 'en', {numeric: true}));
   $('count').textContent = !hits.length ? 'No maps match' : hits.length === all.length ? `${all.length} maps` : `${hits.length} of ${all.length} maps`;
-  $('list').innerHTML = hits.map(m => `<button type="button" data-map="${m.id}"${cur === G.maps[m.id] ? ' aria-current="true"' : ''}>${esc(m.n)}<span>${esc(m.w)}</span></button>`).join('');
+  $('list').innerHTML = hits.map(m => `<button type="button" data-map="${m.id}"${cur === G.maps[m.id] ? ' aria-current="true"' : ''}>${esc(m.n)}<span>${esc(m.w)}</span>${count(m.id)}</button>`).join('');
 }
-function openMenu() { if (G && $('menu').hidden) { showMenu(); record(true); } }
-function showMenu() {
+let level = 0;                                              // 0 closed, 1 list, 2 options
+function openMenu() { if (G && !level) { showMenu(1); record(1); } }
+function openOptions() { if (level === 1) { showOptions(); record(2); } }
+function showOptions() { level = 2; $('listView').hidden = true; $('optView').hidden = false; $('search').blur(); renderOpts(); $('optBody').scrollTop = 0; if (byKey) $('optBack').focus(); }
+function showMenu(l) {
+  if (l === 2) { $('menu').hidden = false; $('tip').hidden = true; $('region').inert = $('sheet').inert = $('bar').inert = true; region.stop(); local.stop(); return showOptions(); }
+  level = 1; $('listView').hidden = false; $('optView').hidden = true;
   $('search').value = ''; $('menu').hidden = false; $('tip').hidden = true; $('region').inert = $('sheet').inert = $('bar').inert = true; region.stop(); local.stop();
   fillMenu(); $('list').scrollTop = 0;
   if (matchMedia('(hover:hover)').matches) $('search').focus();   // on phones the keyboard would hide the list
 }
-function closeMenu() { hideMenu(); if (here() && here().menu) leave(1); }
+function closeMenu() { hideMenu(); const q = here(); if (q && q.menu) leave(q.menu === 2 ? 2 : 1); }
 function hideMenu() {
+  level = 0;
   $('menu').hidden = true; $('search').blur(); $('sheet').inert = $('bar').inert = false; $('region').inert = !!cur;
   if (byKey) $('menuBtn').focus({preventScroll: true});
 }
 const pickMap = id => { const same = cur && cur === G.maps[id]; if (same || depth > DEEP) closeMenu(); else hideMenu(); if (!same) openMap(id, null, false); };
+$('optBtn').onclick = openOptions; $('optBack').onclick = () => { if (here() && here().menu === 2) history.back(); else { showMenu(1); } }; $('optClose').onclick = closeMenu;
 $('menuBtn').onclick = openMenu; $('menuClose').onclick = closeMenu; $('menu').onclick = e => { if (e.target === $('menu')) closeMenu(); };
 $('search').addEventListener('input', () => { fillMenu(); $('list').scrollTop = 0; });
 $('search').addEventListener('keydown', e => { const b = $('list').firstElementChild; if (e.key === 'Enter' && b && !e.isComposing) { e.preventDefault(); pickMap(+b.dataset.map); } });
@@ -608,6 +698,7 @@ $('list').addEventListener('touchmove', () => $('search').blur(), {passive: true
 
 function layoutPane() {
   if (!cur) return;
+  if (wide.matches) { $('mapCanvas').style.height = $('body').clientHeight + 'px'; return local.resize($('pane').clientWidth, $('body').clientHeight); }
   const w = $('body').clientWidth, room = $('body').clientHeight, s = Math.min(3.5, w / cur.pw);
   const h = Math.round(clamp(Math.max(cur.ph * s, Math.min(cur.ph * 1.375, room * .5)), 170, room * .56));
   $('mapCanvas').style.height = h + 'px'; local.resize(w, h);
@@ -622,7 +713,7 @@ function hideSheet() {
   document.body.classList.remove('open'); region.dirty(); if (byKey) $('regionCanvas').focus({preventScroll: true});
 }
 function findOnRegion() {
-  const m = cur; let [id, x, y] = m.up || [m.rx === undefined ? +Object.keys(G.region)[0] : m.id];
+  const m = cur, e = entrance(m); if (!e && !outside(m)) return; let [id, x, y] = e || [m.id];
   closeSheet(); const o = G.maps[id];
   $('hint').classList.add('gone');
   if (x === undefined) {
@@ -634,12 +725,20 @@ function findOnRegion() {
 
 /* ---------- tables ---------- */
 const VERS = {red: 'Red', blue: 'Blue', yellow: 'Yellow', gold: 'Gold', silver: 'Silver', crystal: 'Crystal'};
-const mon = e => `<div class="mon"><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small></div>`;
+const mon = e => `<div class="mon"${opts.on ? cls('own' + dexOf(e[0])) : ''}><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small>${dexCheck(e[0])}</div>`;
+/* checkboxes. With the tracker off all of these return nothing. */
+const cls = (k, c = '') => { const l = [c, has(k) ? 'done' : '', back2(k) ? 'was' : ''].filter(Boolean).join(' '); return ` data-row="${k}"${l ? ` class="${l}"` : ''}`; };
+const tick = (k, name, text = '') => !opts.on || !k ? '' : `<label class="ck"><input type="checkbox" data-k="${esc(k)}" aria-label="${esc(name)}"${has(k) ? ' checked' : ''}>${text ? `<span>${text}</span>` : ''}</label>`;
+const dexCheck = n => { const i = dexOf(n), s = plain(species(n)); return opts.on && i ? `<div class="dex">${tick('seen' + i, 'Seen ' + s, 'Seen')}${tick('own' + i, 'Caught ' + s, 'Caught')}</div>` : ''; };
+const allDone = n => `<p class="note all">All done (${n})</p>`;
+/* a list without its hidden rows: rows is [key, html] */
+const listed = (rows, wrap = h => h) => { const left = rows.filter(q => !hidden(q[0])); return left.length || !rows.length ? wrap(left.map(q => q[1]).join('')) : allDone(rows.length); };
+const mons = l => listed(l.map(e => ['own' + dexOf(e[0]), mon(e)]));
 function columns(m, pick, empty) {
   const vs = Object.keys(m.e);
   return `<div class="cols${vs.length > 1 ? ' two' : ''}">` + vs.map(v => {
     const [rate, list] = pick(m.e[v]);
-    return `<div data-ver="${v}"><p class="vh ${v}">${VERS[v]}${rate ? `<span>rate ${rate}</span>` : ''}</p>${list.length ? list.map(mon).join('') : `<p class="note">${empty}</p>`}</div>`;
+    return `<div data-ver="${v}"><p class="vh ${v}">${VERS[v]}${rate ? `<span>rate ${rate}</span>` : ''}</p>${list.length ? mons(list) : `<p class="note">${empty}</p>`}</div>`;
   }).join('') + '</div>';
 }
 const team = p => p.map(p => `<div class="pk"><b>${rich(p[0])}</b> L${p[1]}${p[3] ? ` <em>holds ${esc(p[3])}</em>` : ''}<ul>${p[2].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
@@ -647,37 +746,54 @@ const HOURS = ['Morning', 'Day', 'Night'];
 /* rows -> two version columns, or one when Gold and Silver agree */
 function byVersion(m, pick) {
   const vs = Object.keys(m.e), list = vs.map(v => pick(m.e[v])), same = list.every(l => JSON.stringify(l) === JSON.stringify(list[0]));
-  const col = (l, head) => `<div>${head}${l && l[1].length ? l[1].map(mon).join('') : '<p class="note">None</p>'}</div>`;
+  const col = (l, head) => `<div>${head}${l && l[1].length ? mons(l[1]) : '<p class="note">None</p>'}</div>`;
   const rate = l => l && l[0] ? `<span>rate ${l[0]}%</span>` : '';
   if (same) return `<div class="cols">${col(list[0], vs.length > 1 ? `<p class="vh both">Gold and Silver${rate(list[0])}</p>` : `<p class="vh ${vs[0]}">${VERS[vs[0]]}${rate(list[0])}</p>`)}</div>`;
   return `<div class="cols two">${list.map((l, i) => col(l, `<p class="vh ${vs[i]}">${VERS[vs[i]]}${rate(l)}</p>`)).join('')}</div>`;
 }
-/* three times of day; equal neighbours are merged into one heading */
-function byTime(m, key, times) {
-  const at = i => JSON.stringify(Object.values(m.e).map(e => e[key] && e[key][i])), out = [];
-  for (let i = 0; i < times.length; i++) { let j = i; while (j + 1 < times.length && at(j + 1) === at(i)) j++; out.push(`<h4>${j - i === times.length - 1 ? 'Any time' : times.slice(i, j + 1).join(' and ')}</h4>${byVersion(m, e => e[key] && e[key][i])}`); i = j; }
-  return out.join('');
+/* variants of one table (time of day, rod, swarm, tree) share one row of radio buttons; the choice is kept in opts.v and holds on every map.
+   data: what each option would show, null when it does not exist here. Equal data everywhere: shown once, no row. */
+const VARIANTS = {time: ['Time of day', HOURS], rod: ['Rod', ['Old Rod', 'Good Rod', 'Super Rod']], swarm: ['Swarm', ['No swarm', 'Swarm']], tree: ['Tree', ['Rare', 'Good', 'Bad']]};
+const hourNow = () => { const h = new Date().getHours(); return h >= 4 && h < 10 ? 0 : h >= 10 && h < 18 ? 1 : 2; };
+function variants(id, kind, data, show) {
+  const [label, names] = VARIANTS[kind], keys = data.map(d => JSON.stringify(d)), here = names.map((n, i) => i).filter(i => data[i] != null);
+  if (!here.length) return '';
+  if (here.every(i => keys[i] === keys[here[0]])) return (kind === 'rod' ? `<h4>${here.map(i => names[i]).join(', ')}</h4>` : '') + show(here[0]);
+  const v = opts.v[kind], want = Number.isInteger(v) ? v : kind === 'time' ? hourNow() : 0, at = here.includes(want) ? want : here.filter(i => i < want).pop() ?? here[0];
+  return `<div class="days pick" role="radiogroup" aria-label="${label}">${here.map(i => `<label><input type="radio" name="${kind}-${id}" data-pick="${kind}" value="${i}"${i === at ? ' checked' : ''}><span>${kind === 'tree' ? tier(i) : ''}${names[i]}</span></label>`).join('')}</div>${show(at)}`;
 }
+const each = (m, f) => { const l = Object.values(m.e).map(f); return l.some(q => q != null) ? l : null; };
+const byTime = (m, id, key) => variants(id, 'time', HOURS.map((n, i) => each(m, e => e[key] && e[key][i])), i => byVersion(m, e => e[key] && e[key][i]));
 function gen2Wild(m, h, none) {
   const any = k => Object.values(m.e).some(e => e[k]), sec = (id, name, html, note) => h.push(`<section data-s="${id}"><h3>${name}</h3>${note ? `<p class="note">${note}</p>` : ''}${html}</section>`);
   if (m.dark) h.push('<section><p class="note">Pitch dark until you use Flash. Colors here are the ones Flash gives.</p></section>');
   if (any('bug')) sec('bug', 'Bug-Catching Contest', byVersion(m, e => [0, e.bug || []]), 'Tuesday, Thursday and Saturday.');
-  if (any('g')) sec('grass', m.cave ? 'Wild Pok\u00e9mon' : 'Wild Pok\u00e9mon in grass', byTime(m, 'g', HOURS));
-  if (any('sg')) sec('swarm', 'During a swarm', byTime(m, 'sg', HOURS), 'After a phone call about it, for the rest of the day.');
-  if (any('roam')) sec('roam', 'Roaming', `<p>${Object.values(m.e)[0].roam.join(', ')} at level 40, once they are released from Burned Tower.</p>`);
-  if (any('s')) sec('surf', 'Surfing', byVersion(m, e => e.s));
-  if (any('ss')) sec('surfswarm', 'Surfing during a swarm', byVersion(m, e => e.ss));
-  const rods = k => ['Old Rod', 'Good Rod', 'Super Rod'].map((n, i) => { const f = e => e[k] && e[k][i], vs = Object.values(m.e), one = vs.every(e => !f(e) || JSON.stringify(f(e)[0]) === JSON.stringify(f(e)[1]));
-    return `<h4>${n}</h4>` + (one ? byVersion(m, e => f(e) && [0, f(e)[0]]) : `<p class="tod">Morning and day</p>${byVersion(m, e => f(e) && [0, f(e)[0]])}<p class="tod">Night</p>${byVersion(m, e => f(e) && [0, f(e)[1]])}`); }).join('');
-  if (any('r')) sec('fish', 'Fishing', rods('r'), 'Something bites about half the time.');
-  if (any('sr')) sec('fishswarm', 'Fishing during a swarm', rods('sr'));
-  if (any('tree')) sec('tree', 'Headbutt trees', '<h4>Most trees</h4>' + byVersion(m, e => e.tree && [0, e.tree[0]]) + '<h4>Rare trees</h4>' + byVersion(m, e => e.tree && [0, e.tree[1]]), 'Which trees are rare depends on your Trainer ID.');
+  const SWARM = '<p class="note">After a phone call about it, for the rest of the day.</p>';
+  const swarm = (id, normal, key, show) => variants(id, 'swarm', [each(m, e => e[normal]), each(m, e => e[key])], i => (i ? SWARM : '') + show(i ? key : normal));
+  if (any('g') || any('sg')) sec('grass', m.cave ? 'Wild Pok\u00e9mon' : 'Wild Pok\u00e9mon in grass', swarm('grass', 'g', 'sg', k => byTime(m, 'grass', k)));
+  if (any('roam')) sec('roam', 'Roaming', `<p>${Object.values(m.e)[0].roam.join(', ')} at level 40, once they are released from Burned Tower.</p>${opts.on ? listed(Object.values(m.e)[0].roam.map(n => ['own' + dexOf(n), `<div class="mon"${cls('own' + dexOf(n))}><b>${n}</b>${dexCheck(n)}</div>`]), h => `<div class="cols">${h}</div>`) : ''}`);
+  if (any('s') || any('ss')) sec('surf', 'Surfing', swarm('surf', 's', 'ss', k => byVersion(m, e => e[k])));
+  const rod = (k, i) => { const at = t => e => e[k] && e[k][i] && [0, e[k][i][t]]; return variants('fish', 'time', [0, 0, 1].map(t => each(m, at(t))), t => byVersion(m, at(t === 2 ? 1 : 0))); };
+  if (any('r') || any('sr')) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => each(m, e => e[k] && e[k][i])), i => rod(k, i))), 'Something bites about half the time.');
+  if (any('tree')) sec('tree', 'Headbutt trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, each(m, e => e.tree && e.tree[j])]), i => `<p class="note">Something falls out ${['80%', '50%', '10%'][i]} of the time.</p>${byVersion(m, e => e.tree && [0, e.tree[i ? 0 : 1]])}`), 'Which trees are rare depends on your Trainer ID.');
   if (any('rock')) sec('rock', 'Rock Smash', byVersion(m, e => e.rock && [0, e.rock[0]]), 'A broken rock hides something 40% of the time.');
   if (!['g', 's', 'r', 'tree', 'rock', 'bug'].some(any)) none.push('wild Pok\u00e9mon');
 }
+const item = (k, name, at, html) => { const b = `<button type="button" data-at="${at}">${html}</button>`; return opts.on && k ? `<span${cls(k, 'it')}>${tick(k, name)}${b}</span>` : b; };
+/* what depends on the day of the week; maps with a lot of it get one radio button per day */
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+let today = null;
+function weekRows(m, day) {
+  return listed(m.wk.filter(w => day === undefined || w.d.includes(day)).map(w => [w.k, `<div${opts.on && w.k ? cls(w.k, 'wk') : ' class="wk"'}>${day === undefined ? `<b>${w.d.map(d => DAYS[d]).join(', ')}${w.w ? ', ' + w.w : ''}</b>` : w.w ? `<b>${w.w[0].toUpperCase() + w.w.slice(1)}</b>` : ''}<div class="items xt">${item(w.k, w.t, w.at.join(), esc(w.t))}</div>${w.l ? `<ul>${w.l.map(l => `<li>${esc(l[0])}<span>\u00a5${l[1]}</span></li>`).join('')}</ul>` : ''}</div>`])) || '<p class="note">Nothing</p>';
+}
+function week(m) {
+  if (!m.wkr) return `<section data-s="week"><h3>Day of the week</h3>${weekRows(m)}</section>`;
+  if (today === null) today = new Date().getDay();
+  return `<section data-s="week"><h3>Day of the week</h3><div class="days" role="radiogroup" aria-label="Day">${DAYS.map((d, i) => `<label><input type="radio" name="day" value="${i}" aria-label="${d}"${i === today ? ' checked' : ''}><span aria-hidden="true">${d[0]}</span></label>`).join('')}</div><div id="day">${weekRows(m, today)}</div></section>`;
+}
 function gen2Extra(m) {
-  const row = i => { const [k, x, y, n, a] = i, t = {tree: `Tree: ${n}`, item: `Gift: ${n}`, gift: `Gift: ${n} L${a}`, egg: `Gift: ${n} egg`, static: `${n} L${a}${i[5] ? ` (${i[5]})` : ''}`, trade: `Trade: your ${a} for ${n}`}[k]; return `<button type="button" data-at="${x},${y}">${rich(t)}</button>`; };
-  return `<section data-s="extra"><h3>Trees, gifts and set encounters</h3><div class="items xt">${m.xt.map(row).join('')}</div></section>`;
+  const row = (i, j) => { const K = m.xk[j], [k, x, y, n, a] = i, t = {tree: `Tree: ${n}`, item: `Gift: ${n}`, gift: `Gift: ${n} L${a}`, egg: `Gift: ${n} egg`, static: `${n} L${a}${i[5] ? ` (${i[5]})` : ''}`, trade: `Trade: your ${a} for ${n}`}[k]; return [K, item(K, t, `${x},${y}`, rich(t))]; };
+  return `<section data-s="extra"><h3>Trees, gifts and set encounters</h3>${listed(m.xt.map(row), h => `<div class="items xt">${h}</div>`)}</section>`;
 }
 function renderInfo(m) {
   const vs = Object.values(m.e), any = f => vs.some(f), h = [], none = [];
@@ -690,49 +806,211 @@ function renderInfo(m) {
   if (m.vi.length) key.push(['#5a96ff', 'item']);
   if (m.hi.length) key.push(['#ff3b3b', 'hidden item']);
   for (const k of new Set((m.xt || []).map(i => XT[i[0]].join('|')))) key.push(k.split('|'));
-  h.push(`<p class="key">${key.map(k => `<span><i style="border-color:${k[0]}"></i>${k[1]}</span>`).join('')}</p>`);
+  if (m.tr.some(t => t.fl)) key.push([FLY, 'Trainer Fly tile', 'full']);
+  if (opts.hb && m.hb && myId() !== null) for (const t of TIERS) key.push([t[1], t[0].toLowerCase() + ' tree', t[2]]);
+  h.push(`<p class="key">${key.map(k => `<span>${k[2] && k[2] !== 'full' ? tierIcon(k[2]) : `<i style="border-color:${k[0]}${k[2] ? `;background-color:${k[0]}` : ''}"></i>`}${k[1]}</span>`).join('')}</p>`);
 
   if (GEN2) gen2Wild(m, h, none); else {
   if (any(e => e.g[1].length)) h.push(`<section data-s="grass"><h3>${m.t === 0 || m.t === 3 || m.t === 23 ? 'Wild Pok\u00e9mon in grass' : 'Wild Pok\u00e9mon'}</h3>${columns(m, e => e.g, 'None')}</section>`);
   if (any(e => e.s[1].length)) h.push(`<section data-s="surf"><h3>Surfing</h3>${columns(m, e => e.s, 'None')}</section>`);
   if (m.water || any(e => e.r.length)) {
-    const rod = (n, l) => `<h4>${n}</h4><div class="cols">${l.map(mon).join('')}</div>`;
-    h.push(`<section data-s="fish"><h3>Fishing</h3>${rod('Old Rod', G.rods.old)}${rod('Good Rod', G.rods.good)}<h4>Super Rod</h4>${any(e => e.r.length) ? columns(m, e => [0, e.r], 'None') : '<p class="note">Nothing bites here.</p>'}</section>`);
+    const one = l => l.length ? l : null, all = [m.water ? G.rods.old : null, m.water ? G.rods.good : null, each(m, e => one(e.r))];
+    h.push(`<section data-s="fish"><h3>Fishing</h3>${variants('fish', 'rod', all, i => i < 2 ? `<div class="cols">${mons(all[i])}</div>` : columns(m, e => [0, e.r], 'None'))}</section>`);
   }
   if (!any(e => e.g[1].length || e.s[1].length || e.r.length) && !m.water) none.push('wild Pok\u00e9mon');
   }
 
-  const items = (l, c) => `<div class="items ${c}">${l.map(i => `<button type="button" data-at="${i[0]},${i[1]}">${esc(itemName(i[2]))}</button>`).join('')}</div>`;
-  if (m.vi.length) h.push(`<section data-s="items"><h3>Items</h3>${items(m.vi, '')}</section>`);
-  if (m.hi.length) h.push(`<section data-s="hidden"><h3>Hidden items</h3>${items(m.hi, 'hid')}</section>`);
+  const items = (l, ks, c) => listed(l.map((i, j) => [ks[j], item(ks[j], itemName(i[2]), `${i[0]},${i[1]}`, esc(itemName(i[2])))]), h => `<div class="items ${c}">${h}</div>`);
+  if (m.vi.length) h.push(`<section data-s="items"><h3>Items</h3>${items(m.vi, m.vk, '')}</section>`);
+  if (m.hi.length) h.push(`<section data-s="hidden"><h3>Hidden items</h3>${items(m.hi, m.hk, 'hid')}</section>`);
   if (m.xt && m.xt.length) h.push(gen2Extra(m));
+  if (m.wk) h.push(week(m));
   if (!m.vi.length && !m.hi.length && !(m.xt || []).length) none.push('items');
 
   if (m.tr.length) {
     const sees = t => t.w ? 'Standing Pok\u00e9mon, one time only' : t.s ? `Sees ${t.s} tile${t.s > 1 ? 's' : ''} ahead` : t.s === 0 ? (GEN2 ? 'Sees you only when you are right beside them' : 'Battles when you talk') : 'No sight line: battles by talking or by script';
-    h.push(`<section data-s="trainers"><h3>${m.tr.every(t => t.w) ? 'Standing Pok\u00e9mon' : 'Trainers'}</h3>${G.key === 'rb' && m.tr.some(t => t.p) ? '<p class="note">Same teams in Red and Blue.</p>' : ''}<div class="trs">` + m.tr.map(t =>
-      `<article class="tr${t.w ? ' mon1' : ''}" id="t${t.id}"><header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b><span>${sees(t)}</span></header>` +
-      team(t.p || []) + (t.re || []).map((q, i) => `<h5>${q.t}${t.re.filter(z => z.t === q.t).length > 1 ? ' ' + (t.re.slice(0, i + 1).filter(z => z.t === q.t).length) : ''}${q.n && q.n !== t.n ? ': ' + esc(q.n) : ''}</h5>${team(q.p)}`).join('') + '</article>').join('') + '</div></section>');
+    h.push(`<section data-s="trainers"><h3>${m.tr.every(t => t.w) ? 'Standing Pok\u00e9mon' : 'Trainers'}</h3>${G.key === 'rb' && m.tr.some(t => t.p) ? '<p class="note">Same teams in Red and Blue.</p>' : ''}` + listed(m.tr.map(t => [t.k,
+      `<article class="tr${t.w ? ' mon1' : ''}${has(t.k) ? ' done' : ''}${back2(t.k) ? ' was' : ''}"${opts.on ? ` data-row="${t.k}"` : ''} id="t${t.id}"><header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b><span>${sees(t)}</span>${tick(t.k, `#${t.id} ${plain(trainerName(t))}`)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}"><i></i>Trainer Fly tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}` +
+      team(t.p || []) + (t.re || []).map((q, i) => `<h5>${q.t}${t.re.filter(z => z.t === q.t).length > 1 ? ' ' + (t.re.slice(0, i + 1).filter(z => z.t === q.t).length) : ''}${q.n && q.n !== t.n ? ': ' + esc(q.n) : ''}</h5>${team(q.p)}`).join('') + '</article>']), h => `<div class="trs">${h}</div>`) + '</section>');
   } else none.push('trainers');
   if (none.length) h.push(`<section><p class="note">No ${none.length > 1 ? none.slice(0, -1).join(', ') + ' or ' + none[none.length - 1] : none[0]} on this map.</p></section>`);
 
   h.push('<section data-s="ways"><h3>Ways out</h3><div class="ways">' + m.m.map((k, i) =>
     `<div>${k.n ? `<p>${esc(k.n)}</p>` : k.k === 'lift' ? '<p>Elevator</p>' : ''}<div class="to">${k.d.map((d, j) => `<button type="button" class="${k.k}" data-way="${i},${j}"><i></i>${esc(G.maps[d[0]].n)}</button>`).join('')}</div></div>`).join('') + '</div></section>');
-  $('info').innerHTML = h.join('');
+  $('info').innerHTML = `<nav class="toc" aria-label="On this map"></nav>${opts.on ? '<div id="prog"></div>' : ''}` + h.join('');
+  const toc = $('info').firstChild;
+  for (const s of $('info').querySelectorAll('section[data-s]')) {   // from what was really rendered
+    const t = s.querySelector('h3'), b = document.createElement('button'); t.tabIndex = -1; b.type = 'button'; b.dataset.to = s.dataset.s; b.textContent = t.textContent; toc.append(b);
+  }
+  progress(m);
 }
+function progress(m) {
+  if (!opts.on || !$('prog')) return;
+  const [a, b] = tally(m), c = checks(), wild = monsOf(m), n = mineGone(m), out = [];
+  if (b) out.push(`${a} of ${b} done`); if (wild.length) out.push(`${wild.filter(i => c.has('own' + i)).length} of ${wild.length} Pok\u00e9mon caught`);
+  $('prog').innerHTML = `<p><b>${SAVES[saveOf()]}</b> ${out.join(', ') || 'nothing to track here'}</p>${broken ? `<p class="warn">${NOSAVE}</p>` : ''}${opts.hide && n ? `<button type="button" id="reveal" aria-pressed="${reveal}">${reveal ? 'Hide' : 'Show'} completed items (${n})</button>` : ''}`;
+}
+const NOSAVE = 'This browser is not saving. Progress is lost when you close the page.';
+const mineGone = m => { const w = monsOf(m).map(i => 'own' + i); return [...placed(m), ...w].filter(k => gone.has(k)).length; };
+/* what is complete now is what the "hide" option leaves out until the map is opened again */
+function freeze() { reveal = false; gone = opts.on && opts.hide ? new Set(checks()) : new Set(); }
+function setKeys(change) {                                  // change: {key: true or false}
+  const g = saveOf(), set = broken ? new Set(checks()) : readSave(g);
+  for (const [k, on] of Object.entries(change)) on ? set.add(k) : set.delete(k);
+  writeSave(g, set); syncChecks();
+}
+function syncChecks() {
+  for (const i of $('info').querySelectorAll('input[data-k]')) i.checked = has(i.dataset.k);
+  for (const r of $('info').querySelectorAll('[data-row]')) { r.classList.toggle('done', has(r.dataset.row)); r.classList.toggle('was', back2(r.dataset.row)); }
+  if (cur) progress(cur); local.dirty(); region.dirty();
+}
+function pickVariant(i) {                                   // draw the map's tables again; the row stays under the finger
+  const {pick} = i.dataset, name = i.name, y = i.getBoundingClientRect().top;
+  setOpt({v: {...opts.v, [pick]: +i.value}}); renderInfo(cur);
+  const n = $('info').querySelector(`input[name="${name}"]:checked`);
+  if (n) { n.focus({preventScroll: true}); scroller().scrollTop += n.getBoundingClientRect().top - y; }
+}
+$('info').addEventListener('change', e => {
+  const i = e.target;
+  if (i.dataset.pick) { pickVariant(i); return; }
+  if (i.name === 'day') { today = +i.value; $('day').innerHTML = weekRows(cur, today); return; }
+  if (!i.dataset.k) return;
+  const k = i.dataset.k, on = i.checked, c = {[k]: on};
+  if (on && k.startsWith('own')) c['seen' + k.slice(3)] = true;           // caught means seen
+  if (!on && k.startsWith('seen')) c['own' + k.slice(4)] = false;
+  setKeys(c);
+});
+/* another tab changed something */
+addEventListener('storage', e => {
+  if (!G || (e.key !== null && !e.key.startsWith('shinxmap.v1.'))) return;
+  const was = JSON.stringify(opts); opts = readOpts(); for (const g of Object.keys(done)) readSave(g);
+  if (JSON.stringify(opts) !== was) refresh(); else syncChecks();
+});
+function refresh() {                                        // after an option changed: the same map, the same place
+  if (cur) { const y = scroller().scrollTop; freeze(); renderInfo(cur); scroller().scrollTop = y; }
+  if (GEN2) { if (roamOn !== opts.roam) setRoam(opts.roam, true); hbBox(); }
+  if (level === 2) renderOpts(); region.dirty(); local.dirty();
+}
+
+/* ---------- headbutt trees (gen 2): GetTreeScore in engine/events/treemons.asm ---------- */
+const TIERS = [['Rare', '#ffffff', 'star'], ['Good', '#35d6ff', 'ring'], ['Bad', '#ff9a3d', 'cross']];
+const SHAPE = {star: 'M0-7L2-2.2 7-2 3 1.2 4.4 6.4 0 3.4-4.4 6.4-3 1.2-7-2-2-2.2Z', ring: 'M5 0A5 5 0 1 1-5 0A5 5 0 1 1 5 0Z', cross: 'M-4.2-4.2L4.2 4.2M4.2-4.2L-4.2 4.2'};
+const tierIcon = s => { const t = TIERS.find(t => t[2] === s); return `<svg class="ti" viewBox="-9 -9 18 18" aria-hidden="true"><path d="${SHAPE[s]}" style="stroke:${t[1]};fill:${s === 'star' ? t[1] : 'none'}"/></svg>`; };
+const tier = i => opts.hb ? tierIcon(TIERS[i][2]) : '';
+const myId = () => { const v = opts.id[G.key]; return Number.isInteger(v) && v >= 0 && v <= 65535 ? v : null; };
+/* the game counts from the corner of the border, 4 tiles outside the map */
+const treeTier = (x, y, id) => { const a = x + 4, b = y + 4, d = (Math.floor((a * b + a + b) / 5) % 10 - id % 10 + 10) % 10; return d === 0 ? 0 : d < 5 ? 1 : 2; };
+const paths = GEN2 ? Object.fromEntries(Object.entries(SHAPE).map(([k, d]) => [k, new Path2D(d)])) : {};
+function drawTrees(v, ctx, m, ox, oy) {
+  if (!opts.hb || !m.hb) return;
+  const id = myId(); if (id === null) return;
+  const c = CELL * v.s, r = Math.max(c, 5);
+  for (const [x, y] of m.hb) {
+    const px = (ox + (x + .5) * CELL - v.x) * v.s, py = (oy + (y + .5) * CELL - v.y) * v.s, t = treeTier(x, y, id);
+    if (px < -c || py < -c || px > v.w + c || py > v.h + c) continue;
+    if (c < 7) { const q = t === 0 ? 3 : 2; ctx.fillStyle = '#1b1026'; ctx.fillRect(px - q - 1, py - q - 1, q * 2 + 2, q * 2 + 2); ctx.fillStyle = TIERS[t][1]; ctx.fillRect(px - q, py - q, q * 2, q * 2); continue; }
+    ctx.fillStyle = 'rgba(27,16,38,.8)'; ctx.fillRect(px - r / 2, py - r / 2, r, r);
+    if (t === 0) { ctx.lineWidth = Math.max(1.5, c / 12); ctx.strokeStyle = '#fff'; ctx.strokeRect(px - r / 2 + 1, py - r / 2 + 1, r - 2, r - 2); }
+    ctx.save(); ctx.translate(px, py); ctx.scale(r / 18, r / 18); ctx.lineWidth = 3; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = ctx.fillStyle = TIERS[t][1];
+    t === 0 ? ctx.fill(paths.star) : ctx.stroke(paths[TIERS[t][2]]); ctx.restore();
+  }
+}
+function hbBox() {
+  if (!GEN2 || !G) return;
+  $('hbBox').hidden = !opts.hb; if (!opts.hb) return;
+  $('hbBox').innerHTML = myId() === null ? 'Enter your Trainer ID in the options.' : TIERS.map((t, i) => `<span>${tierIcon(t[2])}${t[0]} ${['80%', '50%', '10%'][i]}</span>`).join('');
+}
+
+/* ---------- options ---------- */
+const sw = (id, on, text) => `<label class="sw"><span>${text}</span><input type="checkbox" role="switch" id="${id}"${on ? ' checked' : ''}><i></i></label>`;
+let pasted = null, said = '';
+function renderOpts() {
+  const g = saveOf(), l = VIEWS[G.key], h = [sw('oTrack', opts.on, 'Progress tracker')];
+  if (opts.on) {
+    h.push('<div class="sub">');
+    if (l.length > 1) h.push(`<div class="days save" role="radiogroup" aria-label="Save to track">${l.map(v => `<label><input type="radio" name="save" value="${v}"${v === g ? ' checked' : ''}><span>${SAVES[v]}</span></label>`).join('')}</div>`);
+    h.push(sw('oHide', opts.hide, 'Hide completed items'));
+    h.push(`<h4>Backup</h4><p class="note">Safari deletes this after 7 days of browsing without a visit, unless the page is on your Home Screen.</p><div class="row"><button type="button" id="bCopy">Copy</button><button type="button" id="bSave">Download</button><button type="button" id="bLoad" aria-expanded="${pasted !== null}">Restore</button></div>`);
+    if (pasted !== null) h.push(`<div id="paste"><textarea id="bText" aria-label="Backup text" placeholder="Paste a backup" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(pasted)}</textarea><label class="file">Choose a file<input type="file" id="bFile" accept=".json,.txt,application/json,text/plain"></label><div id="bInfo"></div></div>`);
+    h.push(`<p id="bSaid" role="status">${esc(said)}</p>`);
+    h.push(`<details id="wipe"><summary>Reset ${SAVES[g]}</summary><p class="note">Erases all ${SAVES[g]} progress. Type ${SAVES[g]} to confirm.</p><div class="row"><input id="wText" type="text" aria-label="Type ${SAVES[g]} to confirm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button type="button" id="wGo" disabled>Erase ${SAVES[g]}</button></div></details>`);
+    h.push('</div>');
+  }
+  if (broken) h.push(`<p class="warn">${NOSAVE}</p>`);
+  if (GEN2) {
+    h.push(sw('oTree', opts.hb, 'Headbutt scores'));
+    if (opts.hb) h.push(`<div class="sub"><label class="id">Trainer ID<input id="oId" type="text" inputmode="numeric" maxlength="5" placeholder="0 to 65535" value="${myId() === null ? '' : myId()}"></label><p id="idBad" class="warn" role="status"></p></div>`);
+    h.push(sw('oRoam', opts.roam, 'Roamer paths'));
+  }
+  $('optBody').innerHTML = h.join('');
+  if (pasted) checkPaste();
+}
+const counts = l => Object.keys(SAVES).filter(g => l[g].length).map(g => `${SAVES[g]} ${l[g].length}`).join(', ') || 'no progress';
+const backup = () => { const saves = {}; for (const g of Object.keys(SAVES)) saves[g] = [...(broken && done[g] || readSave(g))].sort(); return JSON.stringify({app: 'shinxmap', v: 1, date: new Date().toISOString().slice(0, 10), saves}); };
+function readBackup(t) {
+  let b; try { b = JSON.parse(t.trim()); } catch (e) { return 'This is not a complete backup.'; }
+  if (!b || b.app !== 'shinxmap' || !b.saves || typeof b.saves !== 'object') return 'This is not a shinxmap backup.';
+  if (b.v !== 1) return 'This backup is from a newer version.';
+  const out = {};
+  for (const g of Object.keys(SAVES)) { const l = b.saves[g] === undefined ? [] : b.saves[g]; if (!Array.isArray(l) || !l.every(k => typeof k === 'string' && KEY.test(k))) return `The ${SAVES[g]} part of this backup is damaged.`; out[g] = l; }
+  return out;
+}
+function checkPaste() {
+  const box = $('bInfo'); if (!pasted.trim()) { box.innerHTML = ''; return; }
+  const b = readBackup(pasted);
+  if (typeof b === 'string') { box.innerHTML = `<p class="warn" role="alert">${b}</p>`; return; }
+  const now = {}; for (const g of Object.keys(SAVES)) now[g] = [...(broken && done[g] || readSave(g))];
+  box.innerHTML = `<p class="note">Backup: ${counts(b)}.<br>Now: ${counts(now)}.</p><button type="button" id="bGo">Replace all progress</button>`;
+}
+const say = t => { said = t; if ($('bSaid')) $('bSaid').textContent = t; };
+$('optBody').addEventListener('change', e => {
+  const i = e.target, id = i.id;
+  if (id === 'oTrack') { pasted = null; said = ''; setOpt({on: i.checked}); refresh(); }
+  else if (id === 'oHide') { setOpt({hide: i.checked}); refresh(); }
+  else if (i.name === 'save') { said = ''; setOpt({pick: {...opts.pick, [G.key]: i.value}}); refresh(); }
+  else if (id === 'oTree') { setOpt({hb: i.checked}); refresh(); if (i.checked && myId() === null) $('oId').focus(); return; }
+  else if (id === 'oRoam') { setOpt({roam: i.checked}); refresh(); }
+  else if (id === 'bFile') { const f = i.files[0]; if (f) f.text().then(t => { pasted = t; if ($('bText')) { $('bText').value = t; checkPaste(); } }, () => say('That file could not be read.')); return; }
+  else return;
+  const again = id ? $(id) : $('optBody').querySelector(`[name=save][value=${i.value}]`); if (again) again.focus({preventScroll: true});
+});
+$('optBody').addEventListener('input', e => {
+  const i = e.target;
+  if (i.id === 'oId') {
+    const t = i.value.trim(), ok = /^\d{1,5}$/.test(t) && +t <= 65535; $('idBad').textContent = t && !ok ? '0 to 65535' : '';
+    if (ok || !t) { const id = {...opts.id}; if (ok) id[G.key] = +t; else delete id[G.key]; setOpt({id}); hbBox(); region.dirty(); local.dirty(); if (cur) { const y = scroller().scrollTop; renderInfo(cur); scroller().scrollTop = y; } }
+  }
+  if (i.id === 'wText') $('wGo').disabled = i.value.trim().toLowerCase() !== SAVES[saveOf()].toLowerCase();
+  if (i.id === 'bText') { pasted = i.value; checkPaste(); }
+});
+$('optBody').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'bCopy') {
+    const t = backup(), old = () => { const a = document.createElement('textarea'); a.value = t; a.readOnly = true; $('optBody').append(a); a.select(); a.setSelectionRange(0, t.length); let ok = false; try { ok = document.execCommand('copy'); } catch (err) { /* not allowed */ } a.remove(); say(ok ? 'Copied.' : 'Copying was blocked. Use Download.'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => say('Copied.'), old); else old();
+  }
+  if (b.id === 'bSave') {
+    const a = document.createElement('a'), u = URL.createObjectURL(new Blob([backup()], {type: 'application/json'}));
+    a.href = u; a.download = `shinxmap-${new Date().toISOString().slice(0, 10)}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  }
+  if (b.id === 'bLoad') { pasted = pasted === null ? '' : null; said = ''; renderOpts(); (pasted === null ? $('bLoad') : $('bText')).focus(); }
+  if (b.id === 'bGo') { const n = readBackup(pasted); if (typeof n === 'string') return; for (const g of Object.keys(SAVES)) writeSave(g, new Set(n[g])); pasted = null; said = broken ? '' : 'Restored.'; refresh(); }
+  if (b.id === 'wGo' && !b.disabled) { const g = saveOf(); writeSave(g, new Set()); said = broken ? '' : `${SAVES[g]} erased.`; refresh(); }
+});
 function showTrainer(id) {
   const el = $('t' + id); if (!el) return;
   for (const o of $('info').querySelectorAll('.tr.on')) o.classList.remove('on');
   void el.offsetWidth; el.classList.add('on');             // stays lit until another trainer is picked; reflow restarts the pulse
-  const body = $('body'), top = body.scrollTop + el.getBoundingClientRect().top - body.getBoundingClientRect().top - 16;
-  body.scrollTo({top, behavior: calm.matches ? 'auto' : 'smooth'});
+  jump(offsetIn(el) - 16);
 }
 $('info').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.way) { const [i, j] = b.dataset.way.split(','), d = cur.m[i].d[j]; openMap(d[0], d, false); }
+  if (b.dataset.to) { const h = $('info').querySelector(`section[data-s="${b.dataset.to}"] h3`); jump(offsetIn(h) - 12); h.focus({preventScroll: true}); return; }
+  if (b.id === 'reveal') { reveal = !reveal; const y = scroller().scrollTop; renderInfo(cur); scroller().scrollTop = y; local.dirty(); $('reveal').focus({preventScroll: true}); return; }
+  if (b.dataset.way) { const [i, j] = b.dataset.way.split(','), d = cur.m[i].d[j]; openMap(d[0], d, false, null, [cur.id, cur.m[i]]); }
   if (b.dataset.at) {
     const [x, y] = b.dataset.at.split(',').map(v => (+v + .5) * CELL);
-    $('body').scrollTo({top: 0, behavior: calm.matches ? 'auto' : 'smooth'});
+    if (!wide.matches) jump(0);
     local.fly(x, y, Math.max(local.s, 1.5)); local.pulse = {x, y, t: performance.now() + 300}; local.dirty();
   }
 });
@@ -758,9 +1036,10 @@ function roamPick(h) {
   showSay(roamAt === null ? 0 : G.roam[id].length);
   region.dirty();
 }
-function setRoam(on) {
+function setRoam(on, quiet) {
+  if (!quiet) setOpt({roam: on});
   roamOn = on; roamAt = null; $('roamBtn').setAttribute('aria-pressed', on); $('roamBox').hidden = !on; $('roamNow').textContent = ''; showSay(0);
-  $('hint').classList.add('gone'); region.hover = region.press = null; region.dirty();
+  if (on || !quiet) $('hint').classList.add('gone'); region.hover = region.press = null; region.dirty();
 }
 if (GEN2) $('roamBtn').onclick = () => setRoam(!roamOn);
 /* outdoor maps with no walkable edge sit in a free spot beside the place they belong to, tied by a dashed line */
@@ -791,7 +1070,8 @@ async function setVersion(key) {
   clearTimeout(slow); if (wanted !== key) return;
   $('status').textContent = '';
   const first = !G; G = d; store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
-  limitSchemes();
+  if (first) { readSave(saveOf()); if (GEN2 && opts.roam) setRoam(true, true); }
+  hbBox(); if (level === 2) renderOpts(); limitSchemes();
   region.maps = d.list.filter(m => m.rx !== undefined); region.marks = region.maps.flatMap(m => m.m.filter(k => k.c.length));
   region.W = d.size[0] * 32; region.H = d.size[1] * 32; region.hover = region.press = null;
   if (first) { region.resize(innerWidth, $('region').clientHeight); GEN2 ? region.center(120 * 32, 80 * 32, region.w / (246 * 32)) : region.center(region.W / 2, region.H / 2, 0); }   // gen 2 opens on Johto
@@ -809,7 +1089,6 @@ async function setVersion(key) {
 let liked = 'sgb';
 function limitSchemes() {
   const only = !!G.crystal; for (const b of $('pal').children) b.disabled = only && b.dataset.v !== 'gbc';
-  if ($('palNote')) $('palNote').hidden = !only;
   setScheme(only ? 'gbc' : liked, true);
 }
 function setScheme(v, auto) { scheme = v; press('pal', v); if (!auto) { liked = v; store.set('pal', v); } region.dirty(); local.dirty(); }
@@ -836,7 +1115,14 @@ addEventListener('keydown', e => {
 for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, e => e.preventDefault(), {passive: false});
 document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, {passive: false});
 
-const relayout = () => { region.resize($('region').clientWidth, $('region').clientHeight); if (cur) { const p = [...local.mid(), local.s]; layoutPane(); local.center(...p); } };
+let wasWide = wide.matches;
+const relayout = () => {
+  if (cur && wasWide !== wide.matches) {                    // the data moves to the other scroller, the map gets a new frame
+    wasWide = wide.matches; const top = wasWide ? Math.max(0, $('body').scrollTop - $('pane').offsetHeight) : $('info').scrollTop && $('info').scrollTop + $('mapCanvas').offsetHeight;
+    $('body').scrollTop = $('info').scrollTop = 0; region.resize($('region').clientWidth, $('region').clientHeight); layoutPane(); local.stop(); local.center(cur.pw / 2, cur.ph / 2, startScale(cur)); scroller().scrollTop = top; return;
+  }
+  wasWide = wide.matches;
+  region.resize($('region').clientWidth, $('region').clientHeight); if (cur) { const p = [...local.mid(), local.s]; layoutPane(); local.center(...p); } };
 new ResizeObserver(relayout).observe($('region')); addEventListener('orientationchange', relayout);
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 12px Grotesk'), document.fonts.load('400 12px Inter')]).then(() => { region.dirty(); local.dirty(); }, () => {});
 
@@ -844,5 +1130,5 @@ liked = ['gray', 'green', 'sgb', 'gbc'].includes(store.get('pal')) ? store.get('
 setScheme(liked, true);
 const KEYS = [...$('ver').children].map(b => b.dataset.v); setVersion(KEYS.includes(store.get('ver')) ? store.get('ver') : KEYS[0]);
 /* read-only handle for the acceptance tests */
-window.kanto = {VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }};
+window.kanto = {VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }, get opts() { return opts; }, get level() { return level; }, get wide() { return wide.matches; }, checks: () => [...checks()], scroller, treeTier, hidden, open: id => { from = null; show(id, null, null); }};
 })();
