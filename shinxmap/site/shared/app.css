@@ -324,7 +324,6 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #compBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 14px calc(var(--sb) + 24px)}
 #comp .line{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;min-height:46px;font-size:14px;font-weight:600}
 #comp .line>span{min-width:74px;font-weight:400;color:var(--muted)}
-#comp .line .seg{box-shadow:var(--lift)}
 #comp .ck input:disabled{opacity:.6}
 #cNum{padding:10px 0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 #cNum table{width:100%;border-collapse:collapse}

@@ -94,7 +94,7 @@ const share = (l, c) => [l.filter(k => k.split('|').some(q => c.has(q))).length,
 function four(g, c, full = fullOn()) {                      // [[done, all] for items, trainers, seen, caught]
   const mons = dexList(g, full); return [itemList(g, full), info[FILE[g]].n.t, mons.map(i => 'seen' + i), mons.map(i => 'own' + i)].map(l => share(l, c));
 }
-const fourHtml = l => l.map(([a, b], i) => `<div${a === b ? ' class="all4"' : ''}><b>${a}/${b}</b> <span>${['Items/TMs', 'Trainers', 'Seen', 'Caught'][i]}</span></div>`).join('');
+const fourHtml = l => l.map(([a, b], i) => `<div${a === b ? ' class="all4"' : ''}><b>${a}/${b}</b> <span>${['Items', 'Trainers', 'Seen', 'Caught'][i]}</span></div>`).join('');
 function quick() {
   const q = $('quick'), on = opts.on && !!info; q.hidden = !on; if (!on) return;
   q.setAttribute('aria-label', SAVES[G.game] + ' progress'); q.innerHTML = fourHtml(four(G.game, checks()));

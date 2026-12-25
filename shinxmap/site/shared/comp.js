@@ -76,7 +76,7 @@ function category(id) {                                     // {name, goals for 
   const f = master.f[G.key], n = info[G.key].n, full = fullOn();
   if (id === 'mon') { const [a, b] = species0(); return {name: 'Pok\u00e9mon', count: [...a, ...b].map(r => r.goal), groups: () => [['', a], ['Not in ' + SAVES[G.game], b]]}; }
   if (id === 'pm') { const l = special(); return {name: 'Gift, trade and overworld Pok\u00e9mon', count: l, groups: () => byMap(l.flatMap(q => q.map(keyRow(q, 'pm'))))}; }
-  const [name, list, lack] = {i: [full ? 'Map items' : 'Items/TMs', n.i, 'i'], key: ['Key items', f.key], hm: ['HMs', f.hm], out: ['Story items', f.out], t: ['Trainers', n.t, 't']}[id];
+  const [name, list, lack] = {i: ['Map items', n.i, 'i'], key: ['Key items', f.key], hm: ['HMs', f.hm], out: ['Story items', f.out], t: ['Trainers', n.t, 't']}[id];
   return {name, count: list.map(k => k.split('|')), groups: () => lack ? [...byMap(keyRows(list, lack)), ...(full ? [['Not in ' + SAVES[G.game], master.no[G.game][lack].map(([n, m, l, c]) => ({n: `${lack === 'i' ? esc(itemName(n)) : rich(n)}${c ? ` \u00d7${c}` : ''}`, sub: `${esc(m)} \u00b7 ${nameList(l)}`, at: []}))]] : [])] : [['', keyRows(list).map(r => ({...r, sub: r.at.length === 1 ? esc(r.at[0].m.n) : ''}))]]};
 }
 const byMap = l => { const by = new Map(); for (const r of l) { const m = r.at[0].m; if (!by.has(m)) by.set(m, []); by.get(m).push(r); } return [...by].sort((a, b) => byName2(a[0], b[0])).map(([m, q]) => [m.n, q, m]); };
@@ -94,7 +94,7 @@ const tallyOf = (l, dex) => [l.filter(goal => got({goal, dex}, sets)).length, l.
 function numbers() {
   const l = merged(), full = fullOn(); if (l.length === 1) return `<div class="quick">${fourHtml(four(G.game, sets[G.game]))}</div>`;
   const cell = ([a, b]) => `<td${a === b ? ' class="full"' : ''}>${a}/${b}</td>`, mons = [...new Set(l.flatMap(g => dexList(g, full)))], sum = k => [mons.filter(i => l.some(g => sets[g].has(k + i))).length, mons.length];
-  return `<table><thead><tr><td></td>${['Items/TMs', 'Trainers', 'Seen', 'Caught'].map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${l.map(g => `<tr><th scope="row">${SAVES[g]}</th>${four(g, sets[g], full).map(cell).join('')}</tr>`).join('')}<tr class="sum"><th scope="row" colspan="3">${l.map(g => SAVES[g]).join(' + ')}</th>${cell(sum('seen'))}${cell(sum('own'))}</tr></tbody></table>`;
+  return `<table><thead><tr><td></td>${['Items', 'Trainers', 'Seen', 'Caught'].map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${l.map(g => `<tr><th scope="row">${SAVES[g]}</th>${four(g, sets[g], full).map(cell).join('')}</tr>`).join('')}<tr class="sum"><th scope="row" colspan="3">${l.map(g => SAVES[g]).join(' + ')}</th>${cell(sum('seen'))}${cell(sum('own'))}</tr></tbody></table>`;
 }
 const letters = i => merged().filter(g => g !== G.game).map(g => { const s = sets[g], st = s.has('own' + i) ? 'caught' : s.has('seen' + i) ? 'seen' : ''; return st ? `<b class="${st}" role="img" aria-label="${SAVES[g]}: ${st}">${SAVES[g][0]}</b>` : ''; }).join('');
 function rowHtml(r) {
@@ -120,10 +120,10 @@ function pump(more) {                                       // write one part, t
 const badge = c => { const [a, b] = tallyOf(c.count, c.name === 'Pok\u00e9mon'); return `<em${a === b ? ' class="all"' : ''}>${a}/${b}</em>`; };
 function renderPane(at) {
   if (level !== 3 || !G) return; const top = at >= 0 ? at : $('compBody').scrollTop, g = G.game;
+  $('compTitle').textContent = SAVES[g] + ' completion';
   if (!info) { $('compBody').innerHTML = '<p class="note" role="status">Loading</p>'; loadInfo().then(() => renderPane(paneTop), () => { if (level === 3) $('compBody').innerHTML = '<p class="warn" role="alert">The list did not load.</p><div class="row"><button type="button" id="cAgain">Try again</button></div>'; }); return; }
   if (!sets[g] || merged().some(q => !sets[q])) snapshot0(); else reread(); rows = [];
-  $('compBody').innerHTML = `${broken ? `<p class="warn">${NOSAVE}</p>` : ''}<div class="line"><span id="cTo">Ticks go to</span><div class="seg" role="group" aria-labelledby="cTo" id="cVer">${GAMES.map(q => `<button type="button" data-v="${q}" aria-pressed="${q === g}">${SAVES[q]}</button>`).join('')}</div></div>
-<div class="line" role="group" aria-label="Merge"><span>Merge</span>${GAMES.map(q => `<label class="ck"><input type="checkbox" data-merge="${q}"${merged().includes(q) ? ' checked' : ''}${q === g ? ' disabled' : ''}><span>${SAVES[q]}</span></label>`).join('')}</div>
+  $('compBody').innerHTML = `${broken ? `<p class="warn">${NOSAVE}</p>` : ''}<div class="line" role="group" aria-label="Merge"><span>Merge</span>${GAMES.map(q => `<label class="ck"><input type="checkbox" data-merge="${q}"${merged().includes(q) ? ' checked' : ''}${q === g ? ' disabled' : ''}><span>${SAVES[q]}</span></label>`).join('')}</div>
 <div id="cNum">${numbers()}</div>${sw('cFull', fullOn(), 'Full Completion Mode')}${radios(' show', 'Show', 'name="cShow"', [['all', 'All'], ['miss', 'Missing'], ['have', 'Have']].map(([v, text]) => ({v, text, on: v === filterNow()})))}
 ${CATS().map(id => { const c = category(id), on = unfolded.has(id); return `<section data-c="${id}"><h3><button type="button" aria-expanded="${on}"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span>${c.name}</span>${badge(c)}</button></h3><div></div></section>`; }).join('')}`;
   todo = CATS().filter(id => unfolded.has(id)).flatMap(id => { const d = $('compBody').querySelector(`[data-c=${id}] > div`); return parts(category(id)).map(h => [d, h]); });
@@ -146,7 +146,6 @@ $('compBody').addEventListener('change', e => {
 $('compBody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'cAgain') return renderPane();
-  if (b.dataset.v) { if (b.dataset.v !== wanted) { sets = {}; setVersion(b.dataset.v); } return; }
   if (b.dataset.map) return pickSpot({m: G.maps[b.dataset.map]});
   if (b.dataset.at) return pickSpot(rows[b.closest('li').dataset.r].at[b.dataset.at]);
   const s = b.closest('section'), li = b.closest('li');
