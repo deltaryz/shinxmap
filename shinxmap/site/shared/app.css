@@ -125,7 +125,8 @@ body.open #roam{display:none}
 .key i{width:12px;height:12px;border-radius:3px;border:2px solid}
 
 .key{align-items:center}
-#png{min-height:30px;margin-left:auto;padding:3px 9px;border-radius:var(--r);color:var(--yellow);font-weight:600}
+#png{position:relative;min-height:30px;margin-left:auto;padding:3px 9px;border-radius:var(--r);color:var(--yellow);font-weight:600}
+#png::after{content:'';position:absolute;inset:-8px -5px}      /* 44 px to tap */
 #png[aria-busy=true]{opacity:.5;cursor:progress}
 #png.failed{color:var(--warn);text-decoration:line-through}
 /* the exported image on a phone without a share sheet: pressing and holding it has to work, unlike everywhere else */
