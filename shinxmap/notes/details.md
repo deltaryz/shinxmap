@@ -117,12 +117,22 @@ Map pixels come from chunks: canvases of up to 512 x 512 px, one per map, step a
 - Panning (2.4.29): `ahead()` builds the chunks just outside the window between frames, on the side the map is heading for, all round once it rests (150 ms later). A move or glide that changes nothing, at the edge or on a map that fits, draws nothing.
 - The glide runs inside the frame that `dirty()` asked for, so its position is on screen in the same frame. It goes on from the last position a frame has shown: `drawn` holds it.
 - The glow of missable signs lies on a canvas only as large as the signs need. One as large as the window made a desktop frame with a sign twice as long. On a phone 375 px wide it keeps the window's size: 562.5 canvas pixels are rounded up to 563, the browser squeezes them by one screen pixel, and only a canvas of the same size stays exactly on the map.
-- A repeated drag frame has no part left that stands out. Overlays are the largest cost with everything on the overworld only.
+- A repeated drag frame has no part left that stands out.
 - Tried and left out: chunks of 256 px (frames that reach new ground: worst 9.9 to 3.7 ms in Chromium, no gain in WebKit, and Fit would get other pixels at the seams); `willReadFrequently` chunks (first draw 32 to 18 ms in the sandbox's WebKit, which paints without a graphics card; on an iPhone they may be sent to the graphics card again in every frame, so only with a real device); one shared picture for all small maps (57 draws at 1/16, but the first draw there costs no more than a repeat).
 - Measure with `tests/render.js` and `tests/pan.js`, prove equal looks with `tests/same.js`.
 
 ## Everything on the overworld
 The stack button (`#allBtn`, `opts.all`) draws each visible map's own overlay on the overworld (`drawAll()`), 2.3.0's shops, trades, healers, overworld Pokemon and missable marks included. Under 7 px a tile everything is a dot, exits too: nothing is hidden by zoom while it is on. With a mouse `thingAt()` names what is under it; a tap or click opens the place.
+
+Its speed (2.4.30): a frame had up to 3600 small rectangles or 700 outlines, the same ones as in the frame before. Up to 12 px a tile, map and overlay are now kept together in finished tiles of 256 x 256 canvas pixels (`View.onTiles()`, `tile()`; none where there is only background, `inUse()`), in the same store and under the same limit as the chunks. A pan only moves them; names, glow and the focus ring are drawn on top in every frame.
+- A frame is painted directly (`paint()`) when the scale has just changed, after any change of content, and while more than three tiles are missing. `ahead()` makes the tiles between frames.
+- `dirty()` means "the content may have changed" and throws the tiles away. Only what merely moves the picture calls `dirty(true)`. New code that changes what is shown needs nothing but `dirty()`.
+- During a pan everything on the map keeps the part of a pixel it had when the pan began (`hold`) and moves by whole pixels with the map. `center()` and a new scale take the exact position again, so a map at rest there looks as before.
+- `patch()` paints only the surroundings of what is under the mouse.
+- From 12 px a tile on there are no tiles: item names look for a free spot in the window, and markers lie over them.
+- Tried and left out: ready pictures for sight tiles (200 of them 1.6 to 1.3 ms in Chromium, other pixels), a stored order of the names (0.01 ms).
+- WebKit without a graphics card pays for every copied pixel (27 ms for a phone's window), so in the sandbox its frames get no shorter, on a desktop even a little longer, although the script takes a third or less. That is why empty tiles are left out: with tiles of 512 px, sea included, a desktop frame took twice as long there. Only a real iPhone can show the difference.
+- `tests/all.js` compares tiles with a direct painting after every kind of change; `tests/pan.js ... all` measures.
 
 ## Target focus
 `drawFocus()` is shared by both canvases and runs after all overlays: a ring with the two `--drop` shadow layers and a neutral black vignette around the target (clear center, .32 at 18% of the gradient, .46 from 50%; reach 75% of the farthest corner). 175 ms in, 1500 ms hold, 600 ms out, starting with the camera flight. Reduced motion keeps the ring still. Nothing is drawn or scheduled once it is over. The option "Selection vignette" (`vig`, on by default) leaves out the vignette only.

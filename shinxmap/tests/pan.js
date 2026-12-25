@@ -1,14 +1,15 @@
-// What panning costs: pan.js webkit|chromium phone|desktop gen1|gen2 [OUT.json]    (SITE=folder for another build)
+// What panning costs: pan.js webkit|chromium phone|desktop gen1|gen2 [all] [OUT.json]    (SITE=folder for another build; all: with everything shown on the overworld)
 // A finger drags the map in real frames, over ground never drawn before (new) and back again (seen), at each zoom step; then a flick and a push against the edge.
 // work = ms per frame for the pointer event and the drawing; in Chromium painting included (one pixel is read back; in WebKit that alone would take 70 ms here).
 // gap = ms from one frame to the next. Not phone times: compare two builds on the same machine, one browser at a time.
-const L = require('./lib.js'), fs = require('fs'), [eng, dev, gen, out] = process.argv.slice(2);
+const L = require('./lib.js'), fs = require('fs'), [eng, dev, gen, ...rest] = process.argv.slice(2), all = rest[0] === 'all', out = rest[+all];
 (async () => {
   const phone = dev === 'phone', s = await L.start(eng, phone, 3, gen + '/index.html'), p = s.page;
   if (!phone) { await p.setViewportSize({width: 2560, height: 1300}); await p.sleep(500); }
   const file = gen === 'gen1' ? 'yellow' : 'crystal';
   await p.evaluate(g => document.querySelector(`#ver [data-v=${g}]`).click(), file); await p.waitForFunction(g => kanto.game.game === g, file); await p.waitForTimeout(500);
-  const rows = await p.evaluate(async ([inside, flush]) => {
+  if (all) { await p.evaluate(() => { localStorage.setItem('shinxmap.v1.options', JSON.stringify({all: true, hb: true, id: {crystal: 7}})); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); }); await p.waitForTimeout(300); }
+  const rows = await p.evaluate(async ([inside, flush, all]) => {
     const rows = {}, raf = () => new Promise(f => requestAnimationFrame(f)), rest = t => new Promise(f => setTimeout(f, t));
     const at = (l, q) => +l.slice().sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * q))].toFixed(2);
     const forget = () => { for (const c of chunks.values()) c.width = c.height = 0; chunks.clear(); chunkPx = 0; for (const t of Object.values(G.tilesets)) t.lv = {}; };
@@ -23,7 +24,7 @@ const L = require('./lib.js'), fs = require('fs'), [eng, dev, gen, out] = proces
     };
     const row = (name, l) => { for (const [i, what] of ['work', 'gap'].entries()) { const q = l.map(z => z[i]); rows[`${name}: ${what}`] = [at(q, .5), at(q, .95), at(q, 1)]; } };
     const v = region; v.pulse = null;
-    for (const k of [1 / 8, 1 / 4, 1 / 2, 1, 2]) {
+    for (const k of [1 / 16, 1 / 8, 1 / 4, 1 / 2, 1, 2]) {
       if (Math.abs(v.snapped(k / v.d) * v.d - k) > 1e-6) continue;
       const l = {new: [], seen: []}, name = k < 1 ? '1/' + 1 / k : k;
       for (let r = 0; r < (flush ? 3 : 1); r++) {      // WebKit is slow here
@@ -38,9 +39,11 @@ const L = require('./lib.js'), fs = require('fs'), [eng, dev, gen, out] = proces
       const steps = path.map((x, i) => i ? Math.round(x - path[i - 1]) : 0); rows['flick' + (quick ? ', lifted between frames' : '')] = [steps.slice(from - 2, from + 6).join(' '), 'frames', path.length - from];
     }
     // the picture after a gesture is the one drawn from nothing at that place, and memory stays within its limit on a long way
-    const look = () => { const d = new Uint32Array(v.ctx.getImageData(0, 0, v.c.width, v.c.height).data.buffer); let h = 7; for (let i = 0; i < d.length; i++) h = (Math.imul(h, 31) + d[i]) | 0; return h; };
+    const look = () => v.ctx.getImageData(0, 0, v.c.width, v.c.height).data, W = v.c.width, H = v.c.height;
+    // with everything shown, soft edges on the seams of tiles may differ a little, and dots at the window's edge
+    const differ = (a, b) => a.some((q, i) => { const x = (i >> 2) % W, y = (i >> 2) / W | 0; return all ? Math.abs(q - b[i]) > 80 && x > 40 && y > 40 && x < W - 40 && y < H - 40 : q !== b[i]; });
     rows.wrong = [0]; let most = 0, step = 0;
-    for (const k of [1 / 4, 1]) for (const end of ['pointercancel', 'pointerup']) { v.center(v.W * .5, v.H * .4, k / v.d); await rest(50); await drag(v, 9, -21, 13, end); while (v.anim || v.q) await raf(); const a = look(); forget(); v.draw(performance.now()); if (a !== look()) rows.wrong[0]++; }
+    for (const k of [1 / 4, 1]) for (const end of ['pointercancel', 'pointerup']) { v.center(v.W * .5, v.H * .4, k / v.d); await rest(50); await drag(v, 9, -21, 13, end); while (v.anim || v.q) await raf(); const a = look(); forget(); v.draw(performance.now()); if (differ(a, look())) rows.wrong[0]++; }
     for (const k of [1 / 2, 1]) for (let i = 0; i < 40; i++) { v.center(v.W * (.1 + i % 8 * .1), v.H * (.1 + (i >> 3) * .18), k / v.d); await rest(i % 8 ? 20 : 260); most = Math.max(most, chunkPx); }
     rows['memory: MB of chunks, limit'] = [Math.round(most * 4e-6), CACHE_PX * 4e-6];
     // against the edge: nothing can move
@@ -50,7 +53,7 @@ const L = require('./lib.js'), fs = require('fs'), [eng, dev, gen, out] = proces
       const k = w.snapped(2 / w.d); w.stop(); w.center(w.W / 2, w.H * .3, k); await rest(200); l.push(...await drag(w, 40, 0, -8)); l.push(...await drag(w, 40, 0, 8)); row(`${n}, step ${k * w.d}`, l);
     }
     return rows;
-  }, [gen === 'gen1' ? ['Viridian Forest', 'Route 17'] : ['Ilex Forest', 'Route 32'], eng === 'chromium']);
+  }, [gen === 'gen1' ? ['Viridian Forest', 'Route 17'] : ['Ilex Forest', 'Route 32'], eng === 'chromium', all]);
   console.log(`${eng} ${dev} ${gen}: median, 95%, worst`); for (const [k, l] of Object.entries(rows)) console.log(k.padEnd(34), l.map(x => String(x).padStart(8)).join(''));
   if (out) fs.writeFileSync(out, JSON.stringify(rows));
   L.ok(!rows.wrong[0], 'after a drag or a glide the picture is right', rows.wrong); L.ok(rows['edge: frames drawn of 30'][0] < 5, 'a push against the edge draws nothing', rows['edge: frames drawn of 30']);

@@ -119,7 +119,7 @@ async function exportCanvas(m, area) {
   const mx = (W - m.pw * s) >> 1; for (let cy = 0; cy * CHUNK < m.ph; cy++) for (let cx = 0; cx * CHUNK < m.pw; cx++) { const q = chunk(m, 0, cx, cy); ctx.drawImage(q, mx + cx * CHUNK * s, p.bar + cy * CHUNK * s, q.width * s, q.height * s); }
   const d = clamp(s / 2, 1, 2), v = Object.assign(Object.create(View.prototype), {maps: [m], marks: m.m.filter(k => k.c.length), x: 0, y: 0, s: s / d, d, w: m.pw * s / d, h: m.ph * s / d, o: {}, hover: null, press: null, glow: []}), was = opts;
   ctx.save(); ctx.beginPath(); ctx.rect(0, p.bar, W, m.ph * s); ctx.clip(); ctx.setTransform(d, 0, 0, d, mx, p.bar);
-  try { opts = {...opts, on: false, hb: false}; drawMapOverlay(v, ctx, 0); } finally { opts = was; }
+  try { opts = {...opts, on: false, hb: false}; drawMapOverlay(v, ctx); } finally { opts = was; }
   ctx.restore(); trimChunks();
   // the game, then the grid
   let y = p.bar + m.ph * s; ctx.fillStyle = TINT[G.game]; ctx.fillRect(0, y, W, p.head); const px = Math.round(18 * u), gw = write1(ctx, SAVES[G.game].toUpperCase(), 0, 0, px, null, 700); write1(ctx, SAVES[G.game].toUpperCase(), (W - gw) / 2, y + p.head / 2 + px * .36, px, '#fff', 700); y += p.head;

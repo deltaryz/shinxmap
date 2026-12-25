@@ -67,21 +67,25 @@ function drawFocus(v, ctx, now) {
   ctx.restore();
 }
 
-function drawRegionOverlay(v, ctx, now) {
+const drawRegionOverlay = (v, ctx) => { drawRegionThings(v, ctx, v.hover || v.press); drawNames(v, ctx); };
+/* what stands on the overworld. hot: what is under the mouse or finger */
+function drawRegionThings(v, ctx, hot) {
   const s = v.s, box = m => [(m.rx - v.x) * s, (m.ry - v.y) * s, m.pw * s, m.ph * s];
   if (G.inset) drawInsets(v, ctx, box);
   ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,.55)';
   for (const m of v.maps) { const b = box(m); if (b[0] < v.w + 1 && b[1] < v.h + 1 && b[0] + b[2] > -1 && b[1] + b[3] > -1) ctx.strokeRect(...b); }
   if (roamOn) drawRoam(ctx, box);
-  opts.all ? drawAll(v, ctx, now) : v.maps.forEach(m => drawTrees(v, ctx, m, m.rx, m.ry));
-  const hot = v.hover || v.press;
+  opts.all ? drawAll(v, ctx) : v.maps.forEach(m => drawTrees(v, ctx, m, m.rx, m.ry));
   if (hot && hot.area) {
     const b = box(hot.area);
     ctx.fillStyle = 'rgba(255,210,63,.28)'; ctx.fillRect(...b);
     ctx.lineWidth = 3; ctx.strokeStyle = '#ffd23f'; ctx.strokeRect(...b);
   }
   if (!roamOn || opts.all) for (const k of v.marks) if (v.shows(k)) drawMarker(v, ctx, k, hot && hot.mark === k);
-  // place names, towns first, skipping any that would collide
+}
+/* place names, towns first, skipping any that would collide; then where the save was made */
+function drawNames(v, ctx) {
+  const s = v.s, box = m => [(m.rx - v.x) * s, (m.ry - v.y) * s, m.pw * s, m.ph * s];
   const [top] = v.pad(), used = [], zoomed = s * CELL >= 5;
   const order = v.maps.slice().sort((a, b) => isTown(b) - isTown(a) || a.id - b.id);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -130,12 +134,12 @@ function sightTiles(t) {
 }
 
 /* everything on the overworld: each map in view draws its own overlay, seen from that map's corner. Anything outside the window is skipped. */
-function drawAll(v, ctx, now) {
+function drawAll(v, ctx) {
   const used = [], far = CELL * v.s;
   for (const m of v.maps) {
     const x = v.x - m.rx, y = v.y - m.ry;
     if (-x * v.s > v.w + far || -y * v.s > v.h + far || (m.pw - x) * v.s < -far || (m.ph - y) * v.s < -far) continue;
-    drawMapOverlay({maps: [m], marks: [], x, y, s: v.s, w: v.w, h: v.h, o: {}, used, glow: v.glow}, ctx, now);
+    drawMapOverlay({maps: [m], marks: [], x, y, s: v.s, w: v.w, h: v.h, o: {}, used, glow: v.glow}, ctx);
   }
 }
 
@@ -162,7 +166,7 @@ function thingAt(v, px, py, reach) {
   return hit;
 }
 
-function drawMapOverlay(v, ctx, now) {
+function drawMapOverlay(v, ctx) {
   const m = v.maps[0], c = CELL * v.s, X = x => (x * CELL - v.x) * v.s, Y = y => (y * CELL - v.y) * v.s;
   const inside = ([x, y]) => x >= 0 && y >= 0 && x < m.w * 2 && y < m.h * 2;
   const off = (x, y) => X(x) < -c || Y(y) < -c || X(x) > v.w || Y(y) > v.h, tiny = v.used && c < 7;
