@@ -1,4 +1,4 @@
-/* shinxmap, 5 of 9: the data beside or below an open map, as HTML text. With the tracker off no checkbox and no data-row is written at all. */
+/* shinxmap, 5 of 10: the data beside or below an open map, as HTML text. With the tracker off no checkbox and no data-row is written at all. */
 'use strict';
 /* ---------- tables ---------- */
 const mon = e => `<div${opts.on ? cls('own' + dexOf(e[0]), 'mon') : ' class="mon"'}><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small>${dexCheck(e[0])}</div>`;
@@ -10,8 +10,10 @@ const allDone = n => `<p class="note all">All done (${n})</p>`;
 /* a list without its hidden rows: rows is [key, html] */
 const listed = (rows, wrap = h => h) => { const left = rows.filter(q => !hidden(q[0])); return left.length || !rows.length ? wrap(left.map(q => q[1]).join('')) : allDone(rows.length); };
 const mons = l => listed(l.map(e => ['own' + dexOf(e[0]), mon(e)]));
-/* one wild table: [encounter rate, rows] */
-const table = ([rate, l] = [0, []]) => `<div class="cols"><div>${rate ? `<p class="rate">rate ${rate}${GEN2 ? '%' : ''}</p>` : ''}${l.length ? mons(l) : ''}</div></div>`;
+/* one wild table: [encounter rate, rows]. The rate belongs under the section title, above any tabs, so table() only notes it and rateLine() writes it. */
+let shownRate = 0;
+const table = ([rate, l] = [0, []]) => { shownRate = rate; return `<div class="cols"><div>${l.length ? mons(l) : ''}</div></div>`; };
+const rateLine = html => (shownRate ? `<p class="note">Rate ${shownRate}${GEN2 ? '%' : ''}</p>` : '') + html;
 const team = p => p.map(p => `<div class="pk"><b>${rich(p[0])}</b> L${p[1]}${p[3] ? ` <em>holds ${esc(p[3])}</em>` : ''}<ul>${p[2].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
 /* rematches: r2:<key>, r3:<key> ... beside the key of the first battle. They have checkboxes but no part in any total. */
 const again = t => t.k ? (t.re || []).filter(q => q.t === 'Phone rematch').map((q, i) => `r${i + 2}:${t.k}`) : [];
@@ -26,10 +28,12 @@ function teams(m, t) {                                      // one team at a tim
   const next = opts.on && phone && t.k ? Math.max(0, keys.findIndex(k => !has(k))) : 0, at = Math.min(teamAt[id] === undefined ? next : teamAt[id], l.length - 1);   // tracking: the first battle left
   const short = phone && l.length > 3;
   const boxes = opts.on && phone && t.k ? `<div class="again">${keys.map((k, i) => tick(k, `#${t.id} ${plain(trainerName(t))}, ${i ? 'rematch ' + i : 'first battle'}`, i + 1)).join('')}</div>` : '';
-  return `${boxes}${kind === 'Depends on your starter' ? '<p class="note">Player’s starter</p>' : ''}${radios(' teams', kind === 'Depends on your starter' ? 'Player’s starter' : 'Team', `name="team-${id}" data-team="${id}"`, l.map((q, i) => ({v: i, on: i === at, say: name(q, i), text: short ? i + 1 : t.th ? q.t.split(' ').pop() : name(q, i)})))}${l.map((q, i) => `<div data-party="${i}"${i === at ? '' : ' hidden'}>${t.th ? `<h5>${esc(q.t)}</h5>` : ''}${q.n && q.n !== t.n ? `<h5>${esc(q.n)}</h5>` : ''}${team(q.p)}</div>`).join('')}`;
+  return `${boxes}${kind === 'Depends on your starter' ? '<p class="note">Player’s starter</p>' : ''}${tabs(radios(' teams', kind === 'Depends on your starter' ? 'Player’s starter' : 'Team', `name="team-${id}" data-team="${id}"`, l.map((q, i) => ({v: i, on: i === at, say: name(q, i), text: short ? i + 1 : t.th ? q.t.split(' ').pop() : name(q, i)}))), l.map((q, i) => `<div data-party="${i}"${i === at ? '' : ' hidden'}>${t.th ? `<h5>${esc(q.t)}</h5>` : ''}${q.n && q.n !== t.n ? `<h5>${esc(q.n)}</h5>` : ''}${team(q.p)}</div>`).join(''))}`;
 }
 /* a row of choices: options are {v: value, text, on: chosen, say: spoken name when the text is only a letter or a number} */
 const radios = (cls, label, attrs, options) => `<div class="days${cls}" role="radiogroup" aria-label="${label}">${options.map(o => `<label><input type="radio" ${attrs} value="${o.v}"${o.say ? ` aria-label="${o.say}"` : ''}${o.on ? ' checked' : ''}><span${o.say ? ' aria-hidden="true"' : ''}>${o.text}</span></label>`).join('')}</div>`;
+/* tabs and what they switch, as one box: the choices are its top row. Boxes can be nested (rod, then time of day). */
+const tabs = (bar, body) => `<div class="tabs">${bar}${body}</div>`;
 const HOURS = ['Morning', 'Day', 'Night'];
 /* variants of one table (time of day, rod, swarm, tree) share one row of radio buttons; the choice is kept in opts.v and holds on every map.
    data: what each option would show, null when it does not exist here. Equal data everywhere: shown once, no row. */
@@ -40,7 +44,7 @@ function variants(id, kind, data, show) {
   if (!here.length) return '';
   if (here.every(i => keys[i] === keys[here[0]])) return (kind === 'rod' ? `<h4>${here.map(i => names[i]).join(', ')}</h4>` : '') + show(here[0]);
   const v = opts.v[kind], want = Number.isInteger(v) ? v : kind === 'time' ? hourNow() : 0, at = here.includes(want) ? want : here.filter(i => i < want).pop() ?? here[0];
-  return radios(' pick', label, `name="${kind}-${id}" data-pick="${kind}"`, here.map(i => ({v: i, on: i === at, text: (kind === 'tree' ? tier(i) : '') + names[i]}))) + show(at);
+  return tabs(radios(' pick', label, `name="${kind}-${id}" data-pick="${kind}"`, here.map(i => ({v: i, on: i === at, text: (kind === 'tree' ? tier(i) : '') + names[i]}))), show(at));
 }
 const byTime = (e, id, key) => variants(id, 'time', HOURS.map((n, i) => e[key] && e[key][i]), i => table(e[key][i]));
 function gen2Wild(m, h) {
@@ -49,10 +53,10 @@ function gen2Wild(m, h) {
   if (e.bug) sec('bug', 'Bug-Catching Contest', table([0, e.bug]), 'Tuesday, Thursday and Saturday.');
   const SWARM = '<p class="note">After a phone call about it, for the rest of the day.</p>';
   const swarm = (id, normal, key, show) => variants(id, 'swarm', [e[normal], e[key]], i => (i ? SWARM : '') + show(i ? key : normal));
-  if (e.g || e.sg) sec('grass', m.cave ? 'Wild Pok\u00e9mon' : 'Grass', swarm('grass', 'g', 'sg', k => byTime(e, 'grass', k)));
-  if (e.s || e.ss) sec('surf', 'Surfing', swarm('surf', 's', 'ss', k => table(e[k])));
+  if (e.g || e.sg) sec('grass', m.cave ? 'Wild Pok\u00e9mon' : 'Grass', rateLine(swarm('grass', 'g', 'sg', k => byTime(e, 'grass', k))));
+  if (e.s || e.ss) sec('surf', 'Surfing', rateLine(swarm('surf', 's', 'ss', k => table(e[k]))));
   const rod = (k, i) => { const at = [0, 0, 1].map(t => e[k][i] && [0, e[k][i][t]]); return variants('fish', 'time', at, t => table(at[t])); };      // fish know only day and night
-  if (e.r || e.sr) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => e[k][i]), i => rod(k, i))), 'Something bites about half the time.');
+  if (e.r || e.sr) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => e[k][i]), i => rod(k, i))), 'Something bites 50% of the time.');
   if (e.tree) sec('tree', 'Headbutt trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, e.tree[j]]), i => `<p class="note">Something falls out ${['80%', '50%', '10%'][i]} of the time.</p>${table([0, e.tree[i ? 0 : 1]])}`), 'Which trees are rare depends on your Trainer ID.');
   if (e.rock) sec('rock', 'Rock Smash', table([0, e.rock[0]]), 'A broken rock hides something 40% of the time.');
   if (e.roam) sec('roam', 'Roaming', `<p>${e.roam.join(', ')} at level 40, once they are released from Burned Tower.</p>${opts.on ? listed(e.roam.map(n => ['own' + dexOf(n), `<div${cls('own' + dexOf(n), 'mon')}><b>${n}</b>${dexCheck(n)}</div>`]), h => `<div class="cols">${h}</div>`) : ''}`);
@@ -67,7 +71,7 @@ function weekRows(m, day) {
 function week(m) {
   if (!m.wkr) return `<section data-s="week"><h3>Weekday</h3>${weekRows(m)}</section>`;
   if (today === null) today = new Date().getDay();
-  return `<section data-s="week"><h3>Weekday</h3>${radios('', 'Day', 'name="day"', DAYS.map((d, i) => ({v: i, on: i === today, say: d, text: d[0]})))}<div id="day">${weekRows(m, today)}</div></section>`;
+  return `<section data-s="week"><h3>Weekday</h3>${tabs(radios('', 'Day', 'name="day"', DAYS.map((d, i) => ({v: i, on: i === today, say: d, text: d[0]}))), `<div id="day">${weekRows(m, today)}</div>`)}</section>`;
 }
 /* ---------- shops, trades, gifts, overworld Pokemon, what can be missed ---------- */
 const mark = (m, k) => m.mi[k] ? missIcon(...m.mi[k]) : '';
@@ -115,11 +119,11 @@ function renderInfo(m) {
   if (m.tr.some(t => t.fl)) key.push([, 'Fly glitch tile', FLYICON]);
   if (opts.hb && m.hb && myId() !== null) for (const t of TIERS) key.push([, t[0].toLowerCase() + ' tree', tierIcon(t[2])]);
   for (const k of ['gone', 'one']) if ([...Object.values(m.mi), ...m.sh.map(q => q.mi)].some(q => q && q[0] === k)) key.push([, MISS[k][2], missIcon(k)]);
-  h.push(`<p class="key">${key.map(k => `<span>${k[2] || `<i style="border-color:${k[0]}"></i>`}${k[1]}</span>`).join('')}</p>${opts.on ? '<div id="prog"></div>' : ''}<nav class="toc" aria-label="On this map"></nav>`);
+  h.push(`<p class="key">${key.map(k => `<span>${k[2] || `<i style="border-color:${k[0]}"></i>`}${k[1]}</span>`).join('')}<button type="button" id="png">Export PNG</button></p>${opts.on ? '<div id="prog"></div>' : ''}<nav class="toc" aria-label="On this map"></nav>`);
 
   if (GEN2) gen2Wild(m, h); else {
-  if (e.g[1].length) h.push(`<section data-s="grass"><h3>${m.t === 0 || m.t === 3 || m.t === 23 ? 'Grass' : 'Wild Pok\u00e9mon'}</h3>${table(e.g)}</section>`);
-  if (e.s[1].length) h.push(`<section data-s="surf"><h3>Surfing</h3>${table(e.s)}</section>`);
+  if (e.g[1].length) h.push(`<section data-s="grass"><h3>${m.t === 0 || m.t === 3 || m.t === 23 ? 'Grass' : 'Wild Pok\u00e9mon'}</h3>${rateLine(table(e.g))}</section>`);
+  if (e.s[1].length) h.push(`<section data-s="surf"><h3>Surfing</h3>${rateLine(table(e.s))}</section>`);
   if (m.water || e.r.length) {
     const rods = [m.water ? G.rods.old : null, m.water ? G.rods.good : null, e.r.length ? e.r : null];
     h.push(`<section data-s="fish"><h3>Fishing</h3>${variants('fish', 'rod', rods, i => table([0, rods[i]]))}</section>`);

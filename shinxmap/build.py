@@ -13,7 +13,7 @@ from gen1_moves import fix_party, tables  # after extract, which puts the old to
 from gen1_more import More
 
 SITE = HERE / 'site/gen1'
-VERSION = '2.4.14'
+VERSION = '2.4.18'
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 hexc = lambda c: '%02x%02x%02x' % tuple(c)
 c5 = lambda v: hexc(A._c(v & 31, v >> 5 & 31, v >> 10 & 31))

@@ -1,4 +1,4 @@
-/* shinxmap, 9 of 9: ticking, the roamer button, the buttons on top, resizing, and the start of the page. */
+/* shinxmap, 10 of 10: ticking, the roamer button, the buttons on top, resizing, and the start of the page. */
 'use strict';
 /* what is complete now is what the "hide" option leaves out until the map is opened again */
 function freeze() { reveal = false; gone = opts.on && opts.hide ? new Set(checks()) : null; }
@@ -55,6 +55,7 @@ function showEntry(id) {
 $('info').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.to) { const h = $('info').querySelector(`section[data-s="${b.dataset.to}"] h3`); jump(offsetIn(h) - 12); h.focus({preventScroll: true}); return; }
+  if (b.id === 'png') { exportMap(b); return; }
   if (b.id === 'reveal') { reveal = !reveal; redraw(); local.dirty(); $('reveal').focus({preventScroll: true}); return; }
   if (b.dataset.way) { const [i, j] = b.dataset.way.split(','), d = cur.m[i].d[j]; openMap(d[0], d, false, null, [cur.id, cur.m[i]]); }
   if (b.dataset.go) { const to = b.dataset.go.split(',').map(Number); openMap(to[0], to, false); }      // stands on another map
@@ -146,7 +147,7 @@ for (const [id, v] of [['regionZoom', region], ['mapZoom', local]])
 $('back').onclick = goBack; $('close').onclick = closeSheet; $('scrim').onclick = closeSheet; $('find').onclick = findOnRegion;
 $('chooserCancel').onclick = closeChooser; $('chooser').onclick = e => { if (e.target === $('chooser')) closeChooser(); };
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!$('imp').hidden) closeImport(); else if (!$('menu').hidden) closeMenu(); else if (!$('chooser').hidden) closeChooser(); else closeSheet(); return; }
+  if (e.key === 'Escape') { if (!$('shot').hidden) closeShot(); else if (!$('imp').hidden) closeImport(); else if (!$('menu').hidden) closeMenu(); else if (!$('chooser').hidden) closeChooser(); else closeSheet(); return; }
   if (document.activeElement !== $('regionCanvas') || !G) return;
   const [x, y] = region.mid(), d = 120 / region.s;
   const go = {ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d]}[e.key];

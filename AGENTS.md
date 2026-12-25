@@ -25,9 +25,10 @@ Read `shinxmap/README.md` for the files and commands, `shinxmap/notes/details.md
 
 ## Design rules from delta
 - It is a map reference: what and where, not how. Labels, at most one short line of text. No tutorials.
+- No "about" or "roughly" when the exact number is in the ROM.
 - Never print a sentence that says something is absent, empty or not counted. Leave the element out.
 - No obvious statements, no walls of text. Break lines when there is more than one point.
-- Anything with variants (time of day, rod, weekday, team) is one row of buttons that swaps the data below it.
+- Anything with variants (time of day, rod, weekday, team) is one row of buttons that swaps the data below it, both in one box: `tabs(bar, body)` in `info.js`.
 - One game at a time: the map only shows what is in the selected version (Red, Blue, Yellow, Gold, Silver, Crystal; from phase 5 on). What a version lacks is listed only in the completion pane, and merging games happens only there.
 - The count beside a map name is everything on it: items, hidden items, gifts, trainers, every species. Rematches, shop goods and daily things do not count.
 - Without a save, totals only cover what can be ticked on the site. With an imported save they cover everything.

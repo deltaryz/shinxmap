@@ -78,6 +78,15 @@ Time of day, rod, swarm or not, and headbutt tree share one component (`variants
 ## Map edge markers
 On the crossing with the shortest walk between the doors of the two maps, then the widest; only tiles the player can reach, on both sides. Plain "reachable" is not enough: some cliff tops are walkable. Where the border is fenced off along its whole length, the note names the gate house (or Ilex Forest) the player goes through and the mark sits where the road meets the border (`gate_way()`). `tests/edges_check.py` checks both kinds, the noted ones by walking with and without the named map.
 
+## Export PNG
+`site/shared/export.js`. One image per open map, laid out like `../area_overview.py`: title bar, map, a bar with the game's name, then a grid with everything the page lists.
+
+- `exportSections(m)` is the content, as lines of `[kind, text ...]`, from the same data as `info.js`. A new kind of data on the page has to be added in both; `tests/export.js` compares them for every map.
+- All times, rods, swarms and trees are in the image. Tables that are equal are shown once, under both names.
+- The map is `chunk()` at a whole-number scale with `drawMapOverlay()` on top, called with the tracker and the headbutt scores off: no ticks, no Trainer ID, no saved position, no glow.
+- Size: `exportPlan()` takes the largest scale (6 to 1) that stays within 8192 pixels a side and 9 million pixels in total on phones, 16 million on computers (iPhone Safari allows 16.7 million). If the canvas still comes out blank or gives no file, it tries again with half the area.
+- Phones get the share sheet with the file. Without one, the image opens in `#shot`, the one place where press and hold works. Computers download it.
+
 ## Fly glitch tiles (Trainer Fly; Red, Blue, Yellow)
 A tile counts when a trainer sees it although he was off screen one step earlier (4 tiles away, 5 for one who faces left; one who faces down never sees that far), the player can reach the tile and the one before it, nobody stands there, and Fly or Dig works on the map. If another trainer also sees the way, the entry says which. Trainers with a sight of 4 that fail are listed with the reason in `build_report.json` (`fly_no`). Each tile was played in an emulator: `tests/fly_proof.py`.
 

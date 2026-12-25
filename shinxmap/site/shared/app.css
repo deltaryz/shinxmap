@@ -127,6 +127,14 @@ body.open #roam{display:none}
 .key span{display:flex;align-items:center;gap:6px}
 .key i{width:12px;height:12px;border-radius:3px;border:2px solid}
 
+.key{align-items:center}
+#png{min-height:30px;margin-left:auto;padding:3px 9px;border-radius:var(--r);color:var(--yellow);font-weight:600}
+#png[aria-busy=true]{opacity:.5;cursor:progress}
+#png.failed{color:var(--warn);text-decoration:line-through}
+/* the exported image on a phone without a share sheet: pressing and holding it has to work, unlike everywhere else */
+#shot{position:fixed;inset:0;z-index:55;overflow:auto;padding:calc(var(--st) + 16px) 16px calc(var(--sb) + 16px);background-color:var(--veil)}
+#shot img{display:block;max-width:100%;margin:0 auto;box-shadow:var(--drop);-webkit-touch-callout:default !important;-webkit-user-select:auto !important;user-select:auto !important}
+
 /* small signs: headbutt tier, missable, shop and trade. The same paths are drawn on the map */
 svg.ti{display:inline-block;width:18px;height:18px;margin-right:6px;padding:1px;border-radius:4px;vertical-align:-4px;background-color:var(--bg);stroke-width:3}
 canvas.glow{position:absolute;pointer-events:none;animation:throb 1.6s ease-in-out infinite alternate}
@@ -144,8 +152,8 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .sx{display:inline-block;width:.8em;height:.8em;vertical-align:-.04em;margin-left:.1em;stroke-width:2.6}
 
 /* wild tables */
-.rate{padding-bottom:5px;border-bottom:2px solid var(--line);font-size:13px;color:var(--muted);text-align:right}
-.mon{display:grid;grid-template-columns:1fr auto;gap:0 6px;padding:6px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.mon{display:grid;grid-template-columns:1fr auto;gap:0 6px;margin:0 -8px;padding:7px 8px;font-variant-numeric:tabular-nums}
+.mon:nth-of-type(odd),.shop li:nth-child(odd){background-color:rgba(255,255,255,.045)}
 .mon b{font-weight:600}
 .mon i{font-style:normal;font-weight:600;text-align:right}
 .mon small{font-size:13px;color:var(--muted)}
@@ -221,7 +229,7 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .shop header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:var(--muted)}
 .shop header button{min-height:44px;padding:6px 12px;border-radius:var(--r);background-color:#3558c8;color:#fff;font-weight:600;font-size:14px}
 .shop ul{list-style:none;margin:6px 0 0;padding:0}
-.shop li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.shop li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;margin:0 -8px;padding:6px 8px;font-size:14px}
 .shop li>b{flex:1;min-width:0;font-weight:500}
 .shop li>span{color:var(--muted);font-variant-numeric:tabular-nums}
 .shop li small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
@@ -364,8 +372,8 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 
 /* ---- raised controls ---- */
 .seg,.zoom,#menuBtn,#allBtn,#roamBtn{border-color:#5a3a80;background-image:var(--up)}
-#find,#optBtn,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,.items button,.shop header button,.tr header button,.fly button,.game{background-image:var(--up);box-shadow:var(--lift)}
-#find,#optBtn,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo{background-color:#3b2358;border-color:transparent}
+#find,#png,#optBtn,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,.items button,.shop header button,.tr header button,.fly button,.game{background-image:var(--up);box-shadow:var(--lift)}
+#find,#png,#optBtn,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo{background-color:#3b2358;border-color:transparent}
 .items button{border-color:transparent}
 .fly button{padding:0 12px;border-radius:var(--r);background-color:#3b2358}
 .days{border-color:transparent;background-color:#3b2358;background-image:var(--up);box-shadow:var(--lift)}
@@ -377,13 +385,13 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 .ck input:checked{background-image:var(--up);box-shadow:var(--lift)}
 /* pressed */
 :is(#menuBtn,#allBtn,.zoom button,.seg button):active{background-image:var(--in)}
-:is(#find,#optBtn,.toc button,.ways button,#chooserList button,.acts button,.saves button,#prog button,.row button,#bGo,.items button,.shop header button,.tr header button,.fly button):active:enabled{background-image:var(--in);box-shadow:var(--sink)}
+:is(#find,#png,#optBtn,.toc button,.ways button,#chooserList button,.acts button,.saves button,#prog button,.row button,#bGo,.items button,.shop header button,.tr header button,.fly button):active:enabled{background-image:var(--in);box-shadow:var(--sink)}
 
 /* ---- mouse ---- */
 @media (hover:hover){
   .seg button:hover:not([aria-pressed=true]),.icon:hover:not([disabled]),.zoom button:hover{background-color:var(--line);color:var(--text)}
   #menuBtn:hover,#list button:hover,.game a:hover,.game .file:hover{background-color:var(--line)}
-  #find:hover,.ways button:hover,#chooserList button:hover,.toc button:hover,#optBtn:hover,#prog button:hover,#optBody .row button:hover:enabled,.acts button:hover:enabled,.saves button:hover{border-color:var(--yellow)}
+  #find:hover,#png:hover,.ways button:hover,#chooserList button:hover,.toc button:hover,#optBtn:hover,#prog button:hover,#optBody .row button:hover:enabled,.acts button:hover:enabled,.saves button:hover{border-color:var(--yellow)}
   .tr header:has(button:hover) b{text-decoration:underline;text-underline-offset:3px}
 }
 
@@ -405,6 +413,17 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
   #info{min-height:0;overflow-y:auto;overscroll-behavior:contain}
   .trs{columns:1}
 }
+/* ---- tabs with their content, one box ---- */
+.tabs{max-width:456px;margin:0 -8px;border-radius:var(--r);background-color:rgba(12,6,18,.28);box-shadow:0 0 0 1px var(--line),var(--lift);overflow:hidden}
+.note+.tabs,.tr header+.tabs,.again+.tabs{margin-top:8px}
+.tabs .days{max-width:none;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+.tabs .tabs{max-width:none;margin:0;border-radius:0;background:none;box-shadow:none}
+.tabs .cols{max-width:none;margin:0}
+.tabs .mon{margin:0}
+.tabs .note,.tabs>h4,.tabs .tabs>h4{margin:0;padding:8px}
+.tabs>#day{margin:0;padding:0 8px}
+.tabs .wk:last-child{border-bottom:0}
+.tabs>[data-party]{padding:4px 8px 10px}
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important}
   .tr.on,#roamBtn[aria-pressed=true] img{animation:none}

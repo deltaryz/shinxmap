@@ -1,4 +1,4 @@
-/* shinxmap, 8 of 9: importing a save file. sav.js does the reading and loads when the first file is chosen; nothing is stored before a button is pressed. */
+/* shinxmap, 8 of 10: importing a save file. sav.js does the reading and loads when the first file is chosen; nothing is stored before a button is pressed. */
 'use strict';
 /* ---------- save files. The reader (sav.js) loads when the first file is chosen ---------- */
 const AT = 'shinxmap.v1.at.', UNDO = 'shinxmap.v1.undo', drop = k => { try { localStorage.removeItem(k); } catch (e) { /* private mode */ } };

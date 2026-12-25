@@ -1,4 +1,4 @@
-/* shinxmap, 7 of 9: the options screen, backups and the four numbers above the list. */
+/* shinxmap, 7 of 10: the options screen, backups and the four numbers above the list. */
 'use strict';
 function hbBox() {
   if (!GEN2 || !G) return;

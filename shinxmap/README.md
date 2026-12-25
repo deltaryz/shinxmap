@@ -1,4 +1,4 @@
-# shinxmap 2.4.14
+# shinxmap 2.4.18
 
 Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -11,7 +11,7 @@ Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crysta
 | Path | What it is |
 |---|---|
 | `site/index.html` | front page: pick a game or a save file |
-| `site/gen1/`, `site/gen2/` | one page per generation: `index.html` and `data/*.json` |
+| `site/gen1/`, `site/gen2/` | one page per generation: `index.html`, `data/*.json` and `textfont.png` (the game's letters, made by `title_font.py`) |
 | `site/shared/app.css` | the style of all three pages, one section per part of the page |
 | `site/shared/*.js` | the page script, see below |
 | `*.py` | read the ROMs and decompilations, write the JSON |
@@ -19,7 +19,7 @@ Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crysta
 | `SHA256SUMS` | checksums of `site/` |
 | `tests/` | browser tests (Playwright) and data checks (Python) |
 
-The page script is nine plain files that share one global scope and load in this order:
+The page script is ten plain files that share one global scope and load in this order:
 
 | File | Part |
 |---|---|
@@ -31,6 +31,7 @@ The page script is nine plain files that share one global scope and load in this
 | `nav.js` | open and close a map, list of maps, browser history |
 | `options.js` | options, backups, the four numbers |
 | `import.js` | the import dialog |
+| `export.js` | "Export PNG" on an open map |
 | `main.js` | ticking, buttons on top, resizing, start |
 
 `sav.js` and `fzstd.js` load with the first save file, `pass.js` hands a file from the front page to a game page.

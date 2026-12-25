@@ -1,4 +1,4 @@
-/* shinxmap, 2 of 9: the map data of one game (see build.py for the format) and how its names are written. */
+/* shinxmap, 2 of 10: the map data of one game (see build.py for the format) and how its names are written. */
 'use strict';
 /* ---------- data ---------- */
 let G = null, scheme = 'sgb', tapped = -1e3;
