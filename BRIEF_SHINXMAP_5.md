@@ -15,3 +15,11 @@ The original tool is `area_overview.py` in this folder (canonical copy; README.m
 Acceptance: export every map in every version without error, blank or cut-off content; compare text in the exports' source data with the page; look at the largest, smallest, wordiest and an empty map in both generations; WebKit and Chromium. Earlier tests still pass. Build only, Wendy publishes.
 
 Run one browser test lane at a time: parallel lanes crashed the sandbox in phase 3 (limit 3 GB, 256 processes).
+
+## Optimization pass: delta's extra wishes (2026-12-24)
+delta: "make sure the optimization pass takes special care to minimize per-frame operations, dont render anything if youve already rendered it, but also try to get panning and zooming super smooth".
+- Applies most to the overworld with "show everything" on (opts.all, live since 2.2.28): drawAll, drawMapOverlay, drawRegionOverlay and the place names redo all their work every frame, including measureText, tally() and sorting the maps.
+- delta uses an iPhone 12 mini (iOS 17 Safari, often at 75% page zoom) and a 2560 px wide desktop. Keep canvas memory within what iOS Safari allows.
+- delta once saw jittery panning on the desktop with the toggle off, gone after a reload. Cause unknown. Look for anything that builds up over a long session (chunk cache, animation loops, repeated dirty() calls).
+- Still visually identical at rest. Whole zoom steps stay.
+- Report before/after: work per frame, median and worst frame time while panning and zooming, toggle on and off, phone and desktop size, Chromium and WebKit.

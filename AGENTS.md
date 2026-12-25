@@ -44,3 +44,10 @@ Read `shinxmap/README.md` for how the code works. This file is what the code doe
 - `main`: source and builds. Commit each finished step with a message that says what changed and why. Commit only what passed its tests; mark unfinished work as `wip:`.
 - `live`: what is published, one commit per publish, written with `./commit_live.sh "message"`. `git diff main live -- shinxmap/site` shows hotfixes not ported yet.
 - `.gitignore` is an allow list. Never add ROMs, saves, decompilations or release snapshots, and never rewrite history.
+
+## Test budget (delta, 2026-12-24)
+"i dont want one single iteration to take two hours", "maybe dont run literally every test every time".
+- Small change: only the test files it touches, one engine, one screen size. About 2 minutes.
+- Release: data and save checks, every feature once in WebKit on phone size only (delta: "strip it to just mobile"), plus one page-load check on desktop. Target 10 minutes, hard limit 15.
+- The full matrix (both engines, both sizes, both generations) only when the drawing, zoom or gesture code was rewritten.
+- Do not rerun passed tests because an unrelated text or style changed. Name what was not run in the report.
