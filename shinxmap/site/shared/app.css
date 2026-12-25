@@ -183,7 +183,7 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .miss+.items,.miss+.trs{margin-top:8px}
 
 /* trainers; trades and Pokemon use the same box. The whole title row belongs to the number button */
-.trs{columns:1}
+.trs{display:flow-root}
 .tr{padding:12px 0;border-top:1px solid var(--line);break-inside:avoid}
 .tr.on{background-color:var(--line);border-top-color:transparent;border-radius:var(--r);box-shadow:0 0 0 8px var(--line),0 0 0 10px var(--yellow);animation:lit .5s ease-in-out .35s 2}
 @keyframes lit{50%{box-shadow:0 0 0 8px var(--line),0 0 0 14px var(--pink)}}
@@ -460,7 +460,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
   #body{display:grid;grid-template-columns:minmax(0,1fr) clamp(420px,36vw,640px);overflow:hidden}
   #pane{height:100%;border-bottom:0;border-right:1px solid var(--line)}
   #info{min-height:0;overflow-y:auto;overscroll-behavior:contain}
-  .trs{columns:1}
+  .trs{columns:auto}
 }
 /* ---- tabs with their content, one box ---- */
 .tabs{max-width:440px;border:1px solid var(--line);border-radius:var(--r);background-color:rgba(12,6,18,.28);box-shadow:var(--lift);overflow:hidden}

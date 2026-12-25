@@ -124,6 +124,15 @@ Map pixels come from chunks: canvases of up to 512 x 512 px, one per map, step a
 - Not done: keeping Everything Mode's overlays during a zoom. Dots and lines keep their thickness at every scale, so a stretched copy looks different.
 - Measure with `tests/render.js` and `tests/pan.js`, prove equal looks with `tests/same.js`. `tests/zoomcost.js` proves that no zoom frame is drawn twice or has to build chunks (Fit excepted).
 
+## Changing maps
+Where the time goes (2.4.32): the browser's layout of the data is the largest part of opening a map, far more than any script. The map's own pixels and `renderInfo()` take a few ms each.
+- `.trs` is a multi-column box only where it has two columns. With `columns:1` WebKit laid the trainers out several times: 45 to 27 ms of layout on the longest maps of a phone, 86 to 54 ms for all of `show()`; on ordinary maps no clear difference. Chromium gains a tenth. The old box also rounded its height up to a whole pixel, so in WebKit what follows a list now stands less than 1 px higher.
+- The ring after "Show on map" or a door: at full strength (175 to 1600 ms) only its surroundings change, `focusBox()`. Once two frames in a row differ in nothing else (`this.ring`), `draw()` stores them without the ring (`this.still`) and from then on puts that picture back and draws the ring on it. Vignette and shadows over the whole window were the largest part of these frames. Clipping to the surroundings instead was left out: in WebKit lines bleed one pixel out of a clip, more with every frame.
+- The ring asks for frames with `dirty(true)`, so finished tiles stay. `ahead()` waits until it is over: building meanwhile made the ring jerky in WebKit (gaps of 180 instead of 115 to 140 ms in the sandbox, with everything shown).
+- Closing a map keeps the overworld's tiles, unless completed things are hidden: which ones is decided when a map is opened.
+- Tried and left out, no measurable gain in either engine: building the next map's pixels while the finger is still down; laying out a long list's end after the first frame; not drawing the overworld under a phone's open map (its work only moved to closing, 33 to 43 ms after a color change).
+- `tests/changecost.js` keeps these true.
+
 ## Everything on the overworld
 The stack button (`#allBtn`, `opts.all`) draws each visible map's own overlay on the overworld (`drawAll()`), 2.3.0's shops, trades, healers, overworld Pokemon and missable marks included. Under 7 px a tile everything is a dot, exits too: nothing is hidden by zoom while it is on. With a mouse `thingAt()` names what is under it; a tap or click opens the place.
 

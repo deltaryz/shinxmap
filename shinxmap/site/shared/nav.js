@@ -200,7 +200,7 @@ function closeSheet() {
 function hideSheet() {
   if (!cur) return;
   cur = null; stack = []; $('sheet').hidden = $('scrim').hidden = true; $('region').inert = !!level; closeChooser();
-  document.body.classList.remove('open'); region.dirty(); if (byKey) $('regionCanvas').focus({preventScroll: true});
+  document.body.classList.remove('open'); region.dirty(!(opts.on && opts.hide)); if (byKey) $('regionCanvas').focus({preventScroll: true});
 }
 function findOnRegion() {
   const m = cur, e = entrance(m); if (!e && !outside(m)) return; let [id, x, y] = e || [m.id];

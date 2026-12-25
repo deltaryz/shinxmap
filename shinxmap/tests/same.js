@@ -12,10 +12,10 @@ async function look(dir) {
     const games = gen === 'gen1' ? ['red', 'blue', 'yellow'] : ['gold', 'silver', 'crystal'], click = q => p.evaluate(q => document.querySelector(q).click(), q), wait = t => p.waitForTimeout(t);
     const game = async g => { await click(`#ver [data-v=${g}]`); await p.waitForFunction(g => kanto.game.game === g, g); };
     const opts = async o => { await p.evaluate(o => { localStorage.setItem('shinxmap.v1.options', JSON.stringify(o)); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); }, o); await wait(150); };
-    const shot = async n => { await wait(350); out.shots[`${gen} ${n}`] = await p.screenshot({animations: 'disabled', caret: 'hide'}); };
+    const shot = async n => { await p.waitForFunction(() => kanto.idle); await wait(350); out.shots[`${gen} ${n}`] = await p.screenshot({animations: 'disabled', caret: 'hide'}); };
     // up to 2.4.4 the corners of frames were round or sharp depending on what an earlier frame had drawn last (single corner pixels); here: always round
     await p.evaluate(() => { for (const k of ['stroke', 'strokeRect']) { const P = CanvasRenderingContext2D.prototype, f = P[k]; P[k] = function (...a) { const j = this.lineJoin; this.lineJoin = 'round'; f.apply(this, a); this.lineJoin = j; }; } });
-    await p.evaluate(() => document.fonts.ready); await shot('region');
+    await p.evaluate(() => document.fonts.ready); await p.evaluate(() => kanto.region.dirty()); await shot('region');
     for (const on of [false, true]) for (const g of games) {
       await game(g); if (on) await p.evaluate(g => { const l = Object.values(kanto.game.maps).flatMap(m => [...m.tr.map(t => t.k), ...(m.vk || []), ...(m.hk || [])]).filter((k, i) => k && i % 3 === 0); localStorage.setItem('shinxmap.v1.save.' + g, JSON.stringify({k: [...l, 'own16', 'seen16', 'own19', 'seen19']})); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.save.' + g})); }, g);
       await opts({on, v: {time: 1}, id: {gold: 12345, silver: 1, crystal: 7}});

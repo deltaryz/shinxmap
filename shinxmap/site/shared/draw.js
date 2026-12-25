@@ -42,15 +42,23 @@ function drawMarker(v, ctx, k, hot) {
 
 // Shared arrival/lookup focus. Only active for 175 ms in, 1.5 s hold, 600 ms out;
 // the saved canvas state keeps the vignette/shadow out of subsequent frames.
-function drawFocus(v, ctx, now) {
+const focusRing = v => v.o.region ? [14, 26] : [CELL * v.s * .7, 18];      // its smallest radius, and how far it grows
+/* while the ring is at full strength only its surroundings change: [left, top, right, bottom] in canvas pixels, shadow included. Otherwise null */
+function focusBox(v, now) {
+  const p = v.pulse, t = p ? now - p.t : 0; if (!p || t < 175 || t > 1600) return null;
+  const x = (p.x - v.x) * v.s, y = (p.y - v.y) * v.s, r = focusRing(v)[0] + focusRing(v)[1] + 48;
+  return [Math.floor((x - r) * v.d), Math.floor((y - r) * v.d), Math.ceil((x + r) * v.d), Math.ceil((y + r) * v.d)];
+}
+/* keep: called when everything but the ring is drawn */
+function drawFocus(v, ctx, now, keep) {
   if (!v.pulse) return;
   const elapsed = now - v.pulse.t;
   if (elapsed >= 2200) { v.pulse = null; return; }
-  v.dirty();
+  v.dirty(true);
   if (elapsed < 0) return;                                 // allow callers to schedule a later pulse
   const a = Math.min(1, elapsed / 175, (2200 - elapsed) / 600);
   const x = (v.pulse.x - v.x) * v.s, y = (v.pulse.y - v.y) * v.s;
-  const r = v.o.region ? 14 : CELL * v.s * .7;
+  const [r] = focusRing(v);
   const reach = Math.max(Math.hypot(x, y), Math.hypot(v.w - x, y), Math.hypot(x, v.h - y), Math.hypot(v.w - x, v.h - y));
   ctx.save(); ctx.globalAlpha = a;
   if (opts.vig) {
@@ -58,10 +66,16 @@ function drawFocus(v, ctx, now) {
     shade.addColorStop(0, 'rgba(0,0,0,0)'); shade.addColorStop(.18, 'rgba(0,0,0,.32)'); shade.addColorStop(.5, 'rgba(0,0,0,.46)'); shade.addColorStop(1, 'rgba(0,0,0,.46)');
     ctx.fillStyle = shade; ctx.fillRect(0, 0, v.w, v.h);
   }
+  if (keep) keep();
+  drawRing(v, ctx, now); ctx.restore();
+}
+function drawRing(v, ctx, now) {
+  const [r, grow] = focusRing(v), elapsed = now - v.pulse.t, x = (v.pulse.x - v.x) * v.s, y = (v.pulse.y - v.y) * v.s;
+  ctx.save();
   // Same two shadow layers as --drop in app.css (canvas shadows use backing pixels).
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
   const p = calm.matches ? 0 : elapsed / 800 % 1;
-  ctx.beginPath(); ctx.arc(x, y, r + p * (v.o.region ? 26 : 18), 0, Math.PI * 2);
+  ctx.beginPath(); ctx.arc(x, y, r + p * grow, 0, Math.PI * 2);
   ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowOffsetY = 6 * v.d; ctx.shadowBlur = 18 * v.d; ctx.stroke();
   ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowOffsetY = 2 * v.d; ctx.shadowBlur = 4 * v.d; ctx.stroke();
   ctx.restore();

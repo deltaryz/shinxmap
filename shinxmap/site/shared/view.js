@@ -311,16 +311,25 @@ class View {
   draw(now) {
     if (!G || !this.w || !this.maps.length || (this.o.hidden && this.o.hidden())) return;
     const {ctx, d, x, y} = this, k = this.s * d, level = levelOf(k), hot = this.hover || this.press;
-    this.glow = [];
+    const box = this.stale ? null : focusBox(this, now), at = box && [this.pulse.t, ...box, k, hot && hot.key].join(), ring = box && at === this.ring;      // the frame before showed the same, but for the ring
+    if (ring && this.still) {
+      const {c, at} = this.still; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, box[0], box[1]); ctx.setTransform(d, 0, 0, d, 0, 0);
+      [this.x, this.y] = at; drawRing(this, ctx, now); this.x = x; this.y = y; this.dirty(true); return this.ahead(level, k);      // the ring first: building waits until it is over
+    }
+    this.ring = at; this.still = null; this.glow = [];
     if (this.tiling()) this.onTiles(k, hot);
     else { this.dropTiles(); this.paint(ctx, hot); }
     ctx.setTransform(d, 0, 0, d, 0, 0);
     if (this.o.region) drawNames(this, ctx);
-    drawFocus(this, ctx, now);
+    drawFocus(this, ctx, now, ring && (() => { this.still = {c: this.copy(...box), at: [this.x, this.y]}; }));
     this.drawGlow();
     this.x = x; this.y = y;                                 // onTiles() may have moved them by less than a pixel
     trimChunks();
     this.ahead(level, k);
+  }
+  copy(x0, y0, x1, y1) {                                    // a part of the canvas as it is now, on a canvas kept for this
+    const c = this.spare = this.spare || document.createElement('canvas'); c.width = x1 - x0; c.height = y1 - y0;
+    c.getContext('2d', {alpha: false}).drawImage(this.c, -x0, -y0); return c;
   }
   /* the map and what stands on it, without names. ox, oy: where the view's corner is on this canvas */
   paint(ctx, hot, ox = 0, oy = 0) {
