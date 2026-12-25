@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent; W = HERE.parent
-SOURCES = {'gen1': (W / 'rom_font.png', W / 'rom_font_extra.png', [0x79 - 0x60 + i for i in range(6)]),
+SOURCES = {'gen1': (W / 'old-renderer/rom_font.png', W / 'old-renderer/rom_font_extra.png', [0x79 - 0x60 + i for i in range(6)]),
            'gen2': (W / 'gsc/pokecrystal/gfx/font/font.png', W / 'gsc/pokecrystal/gfx/frames/1.png', range(6))}
 
 

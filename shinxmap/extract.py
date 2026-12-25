@@ -11,7 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / 'old-renderer'))
 import area_overview as A            # noqa: E402
 import old_map_render as R           # noqa: E402
 import wild_data as W                # noqa: E402

@@ -1,20 +1,62 @@
-# only shinxmap and its art; ROMs, decompilations, private saves and snapshots never go in
+# 1. Allow list: only what is named here goes in. Everything else in the root stays out:
+#    ROMs, disassemblies (pokered/, pokered_ref/, pokeyellow/, gsc/), saves_ref/, releases*/, regionmap/.
 /*
 !/.gitignore
 !/AGENTS.md
 !/BRIEF_SHINXMAP*.md
 !/commit_live.sh
 !/mascot/
+!/old-renderer/
 !/shinxmap/
+
+# 2. Made or fetched while working
 __pycache__/
 node_modules/
 .tools/
 .pw/
-*.gb
-*.gbc
-*.sav
-*.srm
-*.state*
-*.gqs
-shinxmap/sym/
-shinxmap/tests/shots/
+/shinxmap/sym
+/shinxmap/tests/shots
+/old-renderer/maps
+/old-renderer/comparisons/*
+!/old-renderer/comparisons/overworld_blue.png
+!/old-renderer/comparisons/rom_celadon_gym_encounters.png
+!/old-renderer/comparisons/rom_fighting_dojo_encounters.png
+!/old-renderer/comparisons/rom_pokemon_tower_7f_encounters.png
+!/old-renderer/comparisons/rom_route_25_encounters.png
+
+# 3. Never, in any folder, upper or lower case. Keep this part last: a later line wins over an earlier one.
+#    The second pattern of a pair catches names like game.gb.bak and game.srm.BeforeTrade.
+# ROMs
+*.[gG][bB]
+*.[gG][bB].*
+*.[gG][bB][cC]
+*.[gG][bB][cC].*
+*.[gG][bB][aA]
+*.[gG][bB][aA].*
+*.[sS][gG][bB]
+*.[sS][gG][bB].*
+*.[cC][gG][bB]
+*.[nN][dD][sS]
+*.[nN][dD][sS].*
+# archives
+*.[zZ][iI][pP]
+*.7[zZ]
+*.[rR][aA][rR]
+# patches
+*.[iI][pP][sS]
+*.[bB][pP][sS]
+*.[uU][pP][sS]
+# saves
+*.[sS][aA][vV]
+*.[sS][aA][vV].*
+*.[sS][rR][mM]
+*.[sS][rR][mM].*
+*.[sS][aA]1
+*.[rR][aA][mM]
+*.[rR][tT][cC]
+*.[gG][qQ][sS]
+*.[vV][mM][sS]
+# emulator states: .state, .state1, .state.auto, .ss0 to .ss9, .ssm
+*.[sS][tT][aA][tT][eE]*
+*.[sS][sS]?
+*.[sS][sS]?.*

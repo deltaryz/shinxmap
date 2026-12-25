@@ -41,6 +41,18 @@ The page script is eleven plain files that share one global scope and load in th
 ## From the ROM to the page
 `build.py` (Gen 1) and `gsc_export.py` (Gen 2) write one JSON per pair of games: `rb`, `y`, `gs`, `c`. `only(file, game)` in `data.js` makes the data of one game from it, and nothing after that asks for a version. `save_build.py` writes `shared/saves.json`, the table between save bytes and checked keys. `comp_build.py` writes `shared/comp.json`: species per game, what each version lacks, HMs, key items and story items.
 
+### Inputs for a data build
+None of these are in git (`../.gitignore`). They go in the repo root, the folder above this one, except `sym/`:
+
+- `pokemon_red.gb`, `pokemon_blue.gb`, `pokemon_yellow.gb`; `gsc/pokemon_gold.gbc`, `gsc/pokemon_silver.gbc`, `gsc/pokemon_crystal.gbc` (1.0)
+- pret disassemblies: `pokered/`, `pokeyellow/`, `gsc/pokegold/`, `gsc/pokecrystal/`; the same Gen 1 ones once more, complete, in `gsc/gen1/pokered/` and `gsc/gen1/pokeyellow/`
+- `pokered_ref/`: `item_constants.asm`, `map_constants.asm`, `move_constants.asm`, `pokemon_constants.asm` and `tileset_constants.asm` from pokered's `constants/`
+- `shinxmap/sym/`: `red`, `yellow`, `gold`, `silver` and `crystal` `.sym.gz`, the gzipped symbol files of those disassemblies
+
+`../old-renderer/` is in git: the build imports its ROM reader and takes the fonts from it.
+
+### Commands
+
     python3 build.py --no-fonts     # data only
     python3 build.py                # also subsets the fonts (needs fonttools, brotli)
     python3 save_build.py           # after build.py

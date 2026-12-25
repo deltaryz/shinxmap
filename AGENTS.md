@@ -8,6 +8,7 @@ Read `shinxmap/README.md` for the files and commands, `shinxmap/notes/details.md
 - `releases/live/`: exact copy of what is published, including hotfixes newer than `shinxmap/site/`. When they differ, live wins: port it, never overwrite it.
 - `releases/<version>-site/`: snapshots. Do not edit.
 - `mascot/`: Shinx, title and icon art, made by scripts (`shinx.py`, `title.py`, `tail_favicon.py`).
+- `old-renderer/`: the encounter map tool shinxmap grew out of. The build imports it and reads its fonts and `rom_font*.png`; it takes ROMs and disassemblies from the repo root.
 - `gsc/`: decompilations and ROMs the data comes from. `BRIEF_SHINXMAP_*.md`: spec of each phase.
 - `saves_ref/`: private. Nothing from it (trainer names, IDs, file names, contents) goes into the site, tests, README, screenshots or reports.
 
@@ -55,7 +56,7 @@ Read `shinxmap/README.md` for the files and commands, `shinxmap/notes/details.md
 - Repo root is this folder. Author is the model that did the work, by name (`Claude Opus 5.6`, noreply@anthropic.com), set per commit if it differs. Local only, no remote.
 - `main`: source and builds. Commit each finished step with a message that says what changed and why. Commit only what passed its tests; mark unfinished work as `wip:`.
 - `live`: what is published, one commit per publish, written with `./commit_live.sh "message"`. `git diff main live -- shinxmap/site` shows hotfixes not ported yet.
-- `.gitignore` is an allow list. Never add ROMs, saves, decompilations or release snapshots, and never rewrite history.
+- `.gitignore` is an allow list, plus ROM, save, state, patch and archive extensions that stay out of every folder. Those come last in the file, so no allow line can bring them back. Never add ROMs, saves, decompilations or release snapshots, and never rewrite history.
 
 ## Test budget (delta, 2026-12-24)
 "i dont want one single iteration to take two hours", "maybe dont run literally every test every time".

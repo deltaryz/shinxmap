@@ -173,7 +173,7 @@ def gen2(key, src):
 
 def main():
     import sys
-    sys.path.insert(0, str(HERE)); sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, str(HERE)); sys.path.insert(0, str(ROOT / 'old-renderer'))
     out, rep, left = {}, {}, {}
     for key, f, src in (('rb', gen1, 'pokered'), ('y', gen1, 'pokeyellow'), ('gs', gen2, 'pokegold'), ('c', gen2, 'pokecrystal')):
         out[key], rep[key], left[key] = f(key, src); n = out[key]['n']

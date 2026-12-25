@@ -276,7 +276,7 @@ def fonts():
     from fontTools.varLib import instancer
     (HERE / 'site/shared/fonts').mkdir(parents=True, exist_ok=True)
     for src, axes, dst in (('Inter.ttf', dict(opsz=14, wght=(400, 700)), 'inter'), ('SpaceGrotesk.ttf', dict(wght=(500, 700)), 'grotesk')):
-        f = TTFont(ROOT / 'fonts' / src)          # subset first: instancing the full font takes minutes
+        f = TTFont(ROOT / 'old-renderer/fonts' / src)          # subset first: instancing the full font takes minutes
         s = subset.Subsetter(subset.Options(layout_features=['kern', 'tnum', 'ccmp']))
         s.populate(unicodes=[*range(0x20, 0x7F), 0xA5, 0xE9, 0xD7, 0x2013, 0x2019]); s.subset(f)
         f = instancer.instantiateVariableFont(f, axes)
