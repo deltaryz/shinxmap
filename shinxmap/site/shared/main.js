@@ -1,4 +1,4 @@
-/* shinxmap, 11 of 11: ticking, the roamer button, the buttons on top, resizing, and the start of the page. */
+/* shinxmap, 11 of 11: ticking, the tooltip, the roamer button, the buttons on top, resizing, and the start of the page. */
 'use strict';
 /* what is complete now is what the "hide" option leaves out until the map is opened again */
 function freeze() { reveal = false; gone = opts.on && opts.hide ? new Set(checks()) : null; }
@@ -72,6 +72,41 @@ $('info').addEventListener('click', e => {
     const t = wide.matches && b.closest('[data-s="week"]') && /rematch/i.test(b.textContent) && cur.tr.find(q => `${q.x},${q.y}` === b.dataset.at); if (t) showEntry('t' + t.id);
   }
 });
+
+/* ---------- the tooltip: labels on the map (setHover() in view.js), and below what an item or a move does ---------- */
+/* over: where its lower edge goes when there is no room below y */
+function showTip(text, x, y, over) {
+  const tip = $('tip'); tip.classList.toggle('line', over !== undefined); tip.textContent = text; tip.hidden = false; tip.style.left = tip.style.top = 0;
+  const w = tip.offsetWidth, h = tip.offsetHeight; if (over !== undefined && y + h > innerHeight - 6) y = over - h;
+  tip.style.left = clamp(x, 6, innerWidth - w - 6) + 'px'; tip.style.top = clamp(y, 6, innerHeight - h - 6) + 'px';
+}
+/* The lines are data/tips.json (tips.py), {name: line}, asked for when a mouse or the Tab key is first used. A finger never gets here */
+let lines = null, asking = null, upFor = null;             // upFor: the name whose line is up or on its way
+const askLines = () => asking || (asking = readJson('data/tips.json').then(d => { lines = d; }, () => { asking = null; }));
+/* the name under the mouse; anywhere on a button or row that holds just one, that one */
+function nameAt(t) {
+  if (!t.closest || t.closest('.ck')) return null;
+  const n = t.closest('x-name, .pk li'), b = n || t.closest('button, li'); if (n || !b) return n;
+  const l = b.querySelectorAll('x-name'); return l.length === 1 ? l[0] : null;
+}
+function placeLine() {
+  const n = upFor, text = lines && n && n.isConnected && lines[n.textContent.replace(/^([TH]M\d\d|\d+) /, '')]; if (!text) return tell(null);
+  const b = n.closest('button'), r = (b && b.querySelectorAll('x-name').length === 1 ? b : n).getBoundingClientRect(); showTip(text, r.left, r.bottom + 6, r.top - 6);
+}
+function tell(n) {
+  if (n === upFor) return; if (upFor) $('tip').hidden = true;
+  upFor = n; if (n) lines ? placeLine() : askLines().then(() => { if (upFor === n) placeLine(); });
+}
+/* WebKit moves a made-up mouse to where the finger last was, at the tap or whenever the page changes later: a mouse on that very spot is none */
+let lastTouch = null; for (const t of ['pointerover', 'pointerdown', 'pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerType === 'touch') lastTouch = [e.clientX, e.clientY]; }, true);
+addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse' || lastTouch && Math.hypot(e.clientX - lastTouch[0], e.clientY - lastTouch[1]) < 2) return;
+  if (G) askLines(); tell(nameAt(e.target));
+});
+addEventListener('pointerout', e => { if (!e.relatedTarget) tell(null); });
+addEventListener('pointerdown', () => tell(null), true); addEventListener('popstate', () => tell(null)); addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Enter') tell(null); }, true);
+addEventListener('focusin', e => { if (byKey && G) { askLines(); tell(nameAt(e.target)); } }); addEventListener('focusout', () => tell(null));
+addEventListener('scroll', () => { if (upFor) byKey ? placeLine() : tell(null); }, {capture: true, passive: true});
 
 /* ---------- roamer paths (gen 2) ---------- */
 let roamOn = false, roamAt = null;

@@ -1,4 +1,4 @@
-# shinxmap 2.4.40
+# shinxmap 2.4.41
 
 Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -13,6 +13,7 @@ Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crysta
 |---|---|
 | `site/index.html` | front page: pick a game or a save file |
 | `site/gen1/`, `site/gen2/` | one page per generation: `index.html`, `data/*.json`, their gzip copies `*.json.gz` (what the page loads; the plain ones are the fallback) and `textfont.png` (the game's letters, made by `title_font.py`) |
+| `site/gen1/data/tips.json`, `site/gen2/data/tips.json` | one line on every item and move, for the tooltip. Loaded when a mouse or the Tab key is first used, never on touch |
 | `site/shared/app.css` | the style of all three pages, one section per part of the page |
 | `site/shared/*.js` | the page script, see below |
 | `*.py` | read the ROMs and decompilations, write the JSON |
@@ -34,7 +35,7 @@ The page script is eleven plain files that share one global scope and load in th
 | `import.js` | the import dialog |
 | `export.js` | "Export PNG" on an open map |
 | `comp.js` | the completion pane |
-| `main.js` | ticking, buttons on top, resizing, start |
+| `main.js` | ticking, the tooltip, buttons on top, resizing, start |
 
 `sav.js` and `fzstd.js` load with the first save file, `pass.js` hands a file from the front page to a game page.
 
@@ -57,7 +58,8 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
     python3 build.py                # also subsets the fonts (needs fonttools, brotli)
     python3 save_build.py           # after build.py
     python3 comp_build.py           # after save_build.py
-    python3 pack.py                 # the .gz copies again, after a change by hand to a JSON file; the three above write their own
+    python3 tips.py                 # last: the tooltips and notes/tooltips.md; exit 1 when a name has no line. `check` only compares
+    python3 pack.py                 # the .gz copies again, after a change by hand to a JSON file; the scripts above write their own
     python3 pack.py check           # fails when a .gz is not its JSON
 
 ## What the browser stores
@@ -79,6 +81,7 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     python3 tests/audit/gen1.py           # every value of Red, Blue and Yellow against the three ROMs, exit 1 when one differs (add all: every line)
     python3 tests/audit/gen2.py           # the same for Gold, Silver and Crystal; about a minute
     python3 tests/carry.py OLD_SITE       # a full save of an older version stays full, no key lost or counted twice
+    node tests/tips.js chromium desktop   # tooltips: a line for every name in all six games, place, clicks, Tab; phone: nothing on touch
     node tests/audit/labels.js            # what the page says on every map of all six games
     python3 tests/edges_check.py          # also parity2, more_check, gen1_regress, fly_reach, unreachable, unreachable2
     python3 -I tests/release_check.py     # last: checksums, version, links, leftovers, nothing private

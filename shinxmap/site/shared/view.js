@@ -247,11 +247,7 @@ class View {
   setHover(h, e) {
     if ((h && h.key) !== (this.hover && this.hover.key)) { this.hover = h; this.dirty(true); }
     if (!this.pts.size) this.c.style.cursor = h ? 'pointer' : '';
-    const tip = $('tip');
-    if (!h || !e || !h.label) { tip.hidden = true; return; }
-    tip.textContent = h.label; tip.hidden = false;
-    tip.style.left = clamp(e.clientX + 14, 6, innerWidth - tip.offsetWidth - 6) + 'px';
-    tip.style.top = clamp(e.clientY + 18, 6, innerHeight - tip.offsetHeight - 6) + 'px';
+    if (!h || !e || !h.label) $('tip').hidden = true; else showTip(h.label, e.clientX + 14, e.clientY + 18);
   }
 
   /* what is under this point: nearest marker within reach, then trainer, then area */

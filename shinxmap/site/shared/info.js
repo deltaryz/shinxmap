@@ -1,5 +1,8 @@
 /* shinxmap, 5 of 11: the data beside or below an open map, as HTML text. With the tracker off no checkbox and no data-row is written at all. */
 'use strict';
+/* the names of items and moves, each its own element: the tooltip looks for these (main.js). told(): a sentence with such names in it, G.nm lists them (tips.py) */
+const nm = s => `<x-name>${esc(s)}</x-name>`;
+const told = s => { const l = G.nm || []; return l.length ? s.split(G.nmx || (G.nmx = new RegExp(`\\b(${l.map(n => n.replace(/\./g, '\\.')).join('|')})\\b(?! Train)`))).map((t, i) => i % 2 ? nm(t) : esc(t)).join('') : esc(s); };
 /* ---------- tables ---------- */
 const mon = e => `<div${opts.on ? cls('own' + dexOf(e[0]), 'mon') : ' class="mon"'}><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small>${dexCheck(e[0])}</div>`;
 /* checkboxes. With the tracker off all of these return nothing. */
@@ -14,7 +17,7 @@ const mons = l => listed(l.map(e => ['own' + dexOf(e[0]), mon(e)]));
 let shownRate = 0;
 const table = ([rate, l] = [0, []]) => { shownRate = rate; return `<div class="cols"><div>${l.length ? mons(l) : ''}</div></div>`; };
 const rateLine = html => (shownRate ? `<p class="note">Rate ${ratePct(shownRate)}</p>` : '') + html;
-const team = p => p.map(p => `<div class="pk"><b>${rich(p[0])}</b> L${p[1]}${p[3] ? ` <em>holds ${esc(p[3])}</em>` : ''}<ul>${p[2].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+const team = p => p.map(p => `<div class="pk"><b>${rich(p[0])}</b> L${p[1]}${p[3] ? ` <em>holds ${nm(p[3])}</em>` : ''}<ul>${p[2].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
 /* rematches: r2:<key>, r3:<key> ... beside the key of the first battle. They have checkboxes but no part in any total. */
 const again = t => t.k ? (t.re || []).filter(q => q.t === 'Phone rematch').map((q, i) => `r${i + 2}:${t.k}`) : [];
 const rowKey = t => t.k ? [t.k, ...again(t)].join('|') : t.k;
@@ -42,14 +45,14 @@ const hourNow = () => { const h = new Date().getHours(); return h >= 4 && h < 10
 function variants(id, kind, data, show) {
   const [label, names] = VARIANTS[kind], keys = data.map(d => JSON.stringify(d)), here = names.map((n, i) => i).filter(i => data[i] != null);
   if (!here.length) return '';
-  if (here.every(i => keys[i] === keys[here[0]])) return (kind === 'rod' ? `<h4>${here.map(i => names[i]).join(', ')}</h4>` : '') + show(here[0]);
+  if (here.every(i => keys[i] === keys[here[0]])) return (kind === 'rod' ? `<h4>${here.map(i => nm(names[i])).join(', ')}</h4>` : '') + show(here[0]);
   const v = opts.v[kind], want = Number.isInteger(v) ? v : kind === 'time' ? hourNow() : 0, at = here.includes(want) ? want : here.filter(i => i < want).pop() ?? here[0];
-  return tabs(radios(' pick', label, `name="${kind}-${id}" data-pick="${kind}"`, here.map(i => ({v: i, on: i === at, text: (kind === 'tree' ? tier(i) : '') + names[i]}))), show(at));
+  return tabs(radios(' pick', label, `name="${kind}-${id}" data-pick="${kind}"`, here.map(i => ({v: i, on: i === at, text: kind === 'rod' ? nm(names[i]) : (kind === 'tree' ? tier(i) : '') + names[i]}))), show(at));
 }
 const byTime = (e, id, key) => variants(id, 'time', HOURS.map((n, i) => e[key] && e[key][i]), i => table(e[key][i]));
 function gen2Wild(m, h) {
   const e = m.e, sec = (id, name, html, note) => h.push(`<section data-s="${id}"><h3>${name}</h3>${note ? `<p class="note">${note}</p>` : ''}${html}</section>`);
-  if (m.dark) h.push('<section><p class="note">Pitch dark until Flash is used.</p></section>');
+  if (m.dark) h.push('<section><p class="note">Pitch dark until ' + nm('Flash') + ' is used.</p></section>');
   if (e.bug) sec('bug', 'Bug-Catching Contest', table([0, e.bug]), 'Tuesday, Thursday and Saturday.');
   const SWARM = '<p class="note">After a phone call about it, for the rest of the day.</p>';
   const swarm = (id, normal, key, show) => variants(id, 'swarm', [e[normal], e[key]], i => (i ? SWARM : '') + show(i ? key : normal));
@@ -57,8 +60,8 @@ function gen2Wild(m, h) {
   if (e.s || e.ss) sec('surf', 'Surfing', rateLine(swarm('surf', 's', 'ss', k => table(e[k]))));
   const rod = (k, i) => { const at = [0, 0, 1].map(t => e[k][i] && [0, e[k][i][t]]); return variants('fish', 'time', at, t => table(at[t])); };      // fish know only day and night
   if (e.r || e.sr) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => e[k][i]), i => rod(k, i))), 'Something bites 50% of the time.');
-  if (e.tree) sec('tree', 'Headbutt trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, e.tree[j]]), i => `<p class="note">Something falls out ${['80%', '50%', '10%'][i]} of the time.</p>${table([0, e.tree[i ? 0 : 1]])}`), 'Which trees are rare depends on the Trainer ID.');
-  if (e.rock) sec('rock', 'Rock Smash', table([0, e.rock[0]]), 'A broken rock hides something 40% of the time.');
+  if (e.tree) sec('tree', nm('Headbutt') + ' trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, e.tree[j]]), i => `<p class="note">Something falls out ${['80%', '50%', '10%'][i]} of the time.</p>${table([0, e.tree[i ? 0 : 1]])}`), 'Which trees are rare depends on the Trainer ID.');
+  if (e.rock) sec('rock', nm('Rock Smash'), table([0, e.rock[0]]), 'A broken rock hides something 40% of the time.');
   if (e.roam) sec('roam', 'Roaming', `<p>${e.roam.join(', ')} at level 40, once they are released from Burned Tower.</p>${opts.on ? listed(e.roam.map(n => ['own' + dexOf(n), `<div${cls('own' + dexOf(n), 'mon')}><b>${n}</b>${dexCheck(n)}</div>`]), h => `<div class="cols">${h}</div>`) : ''}`);
 }
 const item = (k, name, at, html, to) => { const b = `<button type="button" ${to ? `data-go="${to}"` : `data-at="${at}"`}>${html}</button>`; return opts.on && k ? `<span${cls(k, 'it')}>${tick(k, name)}${b}</span>` : b; };
@@ -66,7 +69,7 @@ const item = (k, name, at, html, to) => { const b = `<button type="button" ${to 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 let today = null;
 function weekRows(m, day) {
-  return listed(m.wk.filter(w => day === undefined || w.d.includes(day)).map(w => [w.k, `<div${opts.on && w.k ? cls(w.k, 'wk') : ' class="wk"'}>${day === undefined ? `<b>${w.d.map(d => DAYS[d]).join(', ')}${w.w ? ', ' + w.w : ''}</b>` : w.w ? `<b>${w.w[0].toUpperCase() + w.w.slice(1)}</b>` : ''}<div class="items xt">${item(w.k, w.t, w.at.join(), esc(w.t), w.to)}</div>${w.n ? `<p class="note">${esc(w.n)}</p>` : ''}${w.l ? `<ul>${w.l.map(l => `<li>${esc(l[0])}<span>\u00a5${l[1]}</span></li>`).join('')}</ul>` : ''}</div>`]));
+  return listed(m.wk.filter(w => day === undefined || w.d.includes(day)).map(w => [w.k, `<div${opts.on && w.k ? cls(w.k, 'wk') : ' class="wk"'}>${day === undefined ? `<b>${w.d.map(d => DAYS[d]).join(', ')}${w.w ? ', ' + w.w : ''}</b>` : w.w ? `<b>${w.w[0].toUpperCase() + w.w.slice(1)}</b>` : ''}<div class="items xt">${item(w.k, w.t, w.at.join(), told(w.t), w.to)}</div>${w.n ? `<p class="note">${told(w.n)}</p>` : ''}${w.l ? `<ul>${w.l.map(l => `<li>${nm(l[0])}<span>\u00a5${l[1]}</span></li>`).join('')}</ul>` : ''}</div>`]));
 }
 function week(m) {
   if (!m.wkr) return `<section data-s="week"><h3>Weekday</h3>${weekRows(m)}</section>`;
@@ -75,33 +78,33 @@ function week(m) {
 }
 /* ---------- shops, trades, gifts, overworld Pokemon, what can be missed ---------- */
 const mark = (m, k) => m.mi[k] ? missIcon(...m.mi[k]) : '';
-const missLine = q => q ? `<p class="miss">${missIcon(q[0])}${esc(q[1])}</p>` : '';
+const missLine = (q, of = '') => q ? `<p class="miss">${missIcon(q[0])}${of}${told(q[1])}</p>` : '';      // of: whom it is about, as HTML
 /* rows: [key, name]. One line per reason; names only when a list has more than one */
 function missNote(m, rows) {
   const by = new Map(); for (const [k, n] of rows) if (m.mi[k] && !hidden(k)) { const t = m.mi[k].join('|'); by.set(t, [...(by.get(t) || []), n]); }
-  return [...by].map(([t, l]) => { const [kind, text] = t.split('|'); return missLine([kind, by.size > 1 ? `${[...new Set(l)].join(', ')}: ${text[0].toLowerCase()}${text.slice(1)}` : text]); }).join('');
+  return [...by].map(([t, l]) => { const [kind, text] = t.split('|'); return by.size > 1 ? missLine([kind, text[0].toLowerCase() + text.slice(1)], [...new Set(l)].map(n => n[0] === '#' ? n : nm(n)).join(', ') + ': ') : missLine([kind, text]); }).join('');
 }
 /* what has to come first, or the only time of day: the name in front when the list has more than one row */
-const condNote = (m, rows) => rows.filter(([k]) => m.cd[k] && !hidden(k)).map(([k, n]) => `<p class="note">${esc(rows.length > 1 ? `${n}: ${m.cd[k][0].toLowerCase()}${m.cd[k].slice(1)}` : m.cd[k])}</p>`).join('');
-const condLine = (m, k) => m.cd[k] ? `<p class="note">${esc(m.cd[k])}</p>` : '';
+const condNote = (m, rows) => rows.filter(([k]) => m.cd[k] && !hidden(k)).map(([k, n]) => `<p class="note">${rows.length > 1 ? `${nm(n)}: ${told(m.cd[k][0].toLowerCase() + m.cd[k].slice(1))}` : told(m.cd[k])}</p>`).join('');
+const condLine = (m, k) => m.cd[k] ? `<p class="note">${told(m.cd[k])}</p>` : '';
 const dexRow = n => opts.on ? `<div class="mon"><b>${rich(species(n))}</b>${dexCheck(n)}</div>` : '';
 function shopList(m) {
   const cost = (q, n) => q.c ? `${n} ${q.c}` : `\u00a5${n}`;
-  return `<section data-s="shops"><h3>Shops</h3><div class="shops">${m.sh.map((q, i) => `<div class="shop" id="s${i}"><header><button type="button" data-at="${q.at}">${q.t}</button>${q.w ? `<span>${esc(q.w)}</span>` : ''}</header>${missLine(q.mi)}<ul>${q.l.map(([n, p, l, note]) => `<li><b>${l ? `${rich(species(n))} L${l}` : esc(itemName(n))}${note ? `<small>${esc(note)}</small>` : ''}</b><span>${cost(q, p)}</span>${l ? dexCheck(n) : ''}</li>`).join('')}</ul></div>`).join('')}</div></section>`;
+  return `<section data-s="shops"><h3>Shops</h3><div class="shops">${m.sh.map((q, i) => `<div class="shop" id="s${i}"><header><button type="button" data-at="${q.at}">${q.t}</button>${q.w ? `<span>${told(q.w)}</span>` : ''}</header>${missLine(q.mi)}<ul>${q.l.map(([n, p, l, note]) => `<li><b>${l ? `${rich(species(n))} L${l}` : nm(itemName(n))}${note ? `<small>${told(note)}</small>` : ''}</b><span>${cost(q, p)}</span>${l ? dexCheck(n) : ''}</li>`).join('')}</ul></div>`).join('')}</div></section>`;
 }
 const STAT = GEN2 ? ['HP', 'Attack', 'Defense', 'Speed', 'Sp. Atk', 'Sp. Def'] : ['HP', 'Attack', 'Defense', 'Speed', 'Special'];
 const stats = n => `<p class="ty"><b>${rich(species(n))}</b> ${G.st[n][1].join(', ')}</p><dl class="st" aria-label="Base stats">${G.st[n][0].map((v, i) => `<div><dt>${STAT[i]}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 const entry = (k, id, c, html) => `<article class="tr${c && ' ' + c}${has(k) ? ' done' : ''}${back2(k) ? ' was' : ''}"${opts.on && k ? ` data-row="${esc(k)}"` : ''} id="${id}">${html}</article>`;
-const tradeList = m => `<section data-s="trades"><h3>Trades</h3>${listed(m.td.map((t, i) => { const say = `Gives ${species(t.get)}, wants ${species(t.want)}`; return [t.k, entry(t.k, 'd' + i, 'swap', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show this trade on the map">${signIcon('trade')}</button><b>${rich(say)}</b>${tick(t.k, 'Trade: ' + plain(say))}</header>${missLine(m.mi[t.k])}${stats(t.get)}${t.evo ? stats(t.evo) : ''}<ul class="facts">${[`Nickname ${t.nick}`, ...t.f].map(x => `<li>${esc(x)}</li>`).join('')}</ul>${dexCheck(t.get)}${t.evo ? dexRow(t.evo) : ''}`)]; }))}</section>`;
+const tradeList = m => `<section data-s="trades"><h3>Trades</h3>${listed(m.td.map((t, i) => { const say = `Gives ${species(t.get)}, wants ${species(t.want)}`; return [t.k, entry(t.k, 'd' + i, 'swap', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show this trade on the map">${signIcon('trade')}</button><b>${rich(say)}</b>${tick(t.k, 'Trade: ' + plain(say))}</header>${missLine(m.mi[t.k])}${stats(t.get)}${t.evo ? stats(t.evo) : ''}<ul class="facts">${[`Nickname ${t.nick}`, ...t.f].map(x => `<li>${told(x)}</li>`).join('')}</ul>${dexCheck(t.get)}${t.evo ? dexRow(t.evo) : ''}`)]; }))}</section>`;
 function pmList(m, gift) {
   const l = m.pm.map((p, i) => [p, i]).filter(([p]) => (p.t === 'gift') === gift), traps = l.filter(([p]) => p.h === TRAP);
-  const row = ([p, i]) => { const n = species(p.n); return hidden(p.k) ? null : entry(p.k, 'p' + i, gift ? 'mon1 gift' : 'mon1', `<header><button type="button" data-at="${p.x},${p.y}">${rich(n)} L${p.l}</button>${p.h ? `<span>${esc(p.h)}</span>` : ''}${tick(p.k, plain(n))}</header>${missLine(m.mi[p.k])}${p.sp ? opts.on ? p.sp.map(dexRow).join('') : `<p class="note">${p.sp.map(rich).join(', ')}</p>` : p.t === 'battle' ? '' : dexCheck(p.n)}`); };
+  const row = ([p, i]) => { const n = species(p.n); return hidden(p.k) ? null : entry(p.k, 'p' + i, gift ? 'mon1 gift' : 'mon1', `<header><button type="button" data-at="${p.x},${p.y}">${rich(n)} L${p.l}</button>${p.h ? `<span>${told(p.h)}</span>` : ''}${tick(p.k, plain(n))}</header>${missLine(m.mi[p.k])}${p.sp ? opts.on ? p.sp.map(dexRow).join('') : `<p class="note">${p.sp.map(rich).join(', ')}</p>` : p.t === 'battle' ? '' : dexCheck(p.n)}`); };
   const rows = l.filter(q => !traps.includes(q)).map(row), left = rows.filter(q => q !== null), h = [left.length || !rows.length ? left.join('') : allDone(rows.length)];
   if (traps.length) h.push(`<h4>Floor traps</h4>${missLine(m.mi[traps[0][0].k])}${listed(traps.map(([p, i]) => [p.k, `<span class="trap" id="p${i}">${item(p.k, `${p.n}, floor trap ${p.x},${p.y}`, `${p.x},${p.y}`, `${rich(species(p.n))} L${p.l}`)}</span>`]), q => `<div class="items ow">${q}</div>`)}${[...new Set(traps.map(([p]) => p.n))].map(dexRow).join('')}`);
   return `<section data-s="${gift ? 'gifts' : 'overworld'}"><h3>${gift ? 'Gift Pok\u00e9mon' : 'Overworld Pok\u00e9mon'}</h3><div class="trs">${h.join('')}</div></section>`;
 }
 function extras(m) {
-  const row = (i, j) => { const K = m.xk[j], [k, x, y, n] = i, t = `${k === 'tree' ? 'Tree' : 'Gift'}: ${itemName(n)}`; return [K, item(K, t, `${x},${y}`, rich(t) + mark(m, K))]; };
+  const row = (i, j) => { const K = m.xk[j], [k, x, y, n] = i, t = k === 'tree' ? 'Tree: ' : 'Gift: '; return [K, item(K, t + itemName(n), `${x},${y}`, t + nm(itemName(n)) + mark(m, K))]; };
   const weekly = new Set((m.wk || []).map(w => w.k)), list = m.xt.map((i, j) => [i, j]).filter(([, j]) => !weekly.has(m.xk[j])), any = k => list.some(([i]) => i[0] === k);      // weekday gifts have their own section
   if (!list.length) return '';
   const names = list.map(([i, j]) => [m.xk[j], itemName(i[3])]);
@@ -134,7 +137,7 @@ function renderInfo(m) {
   }
   }
 
-  const items = (l, ks, c) => listed(l.map((i, j) => [ks[j], item(ks[j], itemName(i[2]), `${i[0]},${i[1]}`, esc(itemName(i[2])) + mark(m, ks[j]))]), h => `<div class="items ${c}">${h}</div>`), notes = (l, ks) => missNote(m, l.map((i, j) => [ks[j], itemName(i[2])]));
+  const items = (l, ks, c) => listed(l.map((i, j) => [ks[j], item(ks[j], itemName(i[2]), `${i[0]},${i[1]}`, nm(itemName(i[2])) + mark(m, ks[j]))]), h => `<div class="items ${c}">${h}</div>`), notes = (l, ks) => missNote(m, l.map((i, j) => [ks[j], itemName(i[2])]));
   if (m.vi.length) h.push(`<section data-s="items"><h3>Items</h3>${notes(m.vi, m.vk)}${items(m.vi, m.vk, '')}</section>`);
   if (m.hi.length) h.push(`<section data-s="hidden"><h3>Hidden items</h3>${notes(m.hi, m.hk)}${items(m.hi, m.hk, 'hid')}</section>`);
   if (m.tr.length) {
@@ -150,7 +153,7 @@ function renderInfo(m) {
   if (m.wk) h.push(week(m));
 
   h.push('<section data-s="ways"><h3>Exits</h3><div class="ways">' + m.m.map((k, i) =>
-    `<div>${k.n ? `<p>${esc(k.n)}</p>` : k.k === 'lift' ? '<p>Elevator</p>' : ''}<div class="to">${k.d.map((d, j) => `<button type="button" class="${k.k}" data-way="${i},${j}"><i></i>${esc(G.maps[d[0]].n)}</button>`).join('')}</div></div>`).join('') + '</div></section>');
+    `<div>${k.n ? `<p>${told(k.n)}</p>` : k.k === 'lift' ? '<p>Elevator</p>' : ''}<div class="to">${k.d.map((d, j) => `<button type="button" class="${k.k}" data-way="${i},${j}"><i></i>${esc(G.maps[d[0]].n)}</button>`).join('')}</div></div>`).join('') + '</div></section>');
   writeParts(m, h.filter(Boolean));
   const toc = $('info').querySelector('.toc'); toc.textContent = '';
   for (const s of $('info').querySelectorAll('section[data-s]')) {   // from what was really rendered

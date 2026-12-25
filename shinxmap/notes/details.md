@@ -116,6 +116,13 @@ A tile counts when a trainer sees it although he was off screen one step earlier
 ## Headbutt (Gold, Silver, Crystal)
 `GetTreeScore`: x and y count from the border, 4 tiles outside the map; `((xy + x + y) / 5) % 10` minus the last digit of the Trainer ID. 0 rare, 1 to 4 good, 5 to 9 bad. Only trees the player can stand next to are marked, only on maps with a table.
 
+## Item and move tooltips (2.4.41)
+`tips.py` writes `tips.json` per generation: `{name as on the page: line}`, without `TM28 ` or a count in front (`nameAt()`, `placeLine()` in `main.js`). All lines, for reading over: `notes/tooltips.md`.
+- Gen 2 uses the games' own descriptions. Replaced where they say nothing (stones, Apricorns, key items) or are not what the game does: Dragon Fang has no effect and the Dragon Scale has it; Love, Moon and Fast Ball (`docs/bugs_and_glitches.md` of pokecrystal, the same code in pokegold); Spikes hurt on switching in.
+- Gen 1 has none. Damage, type and chances come from `data/moves/moves.asm` and `engine/battle/effects.asm`; Red, Blue and Yellow share them. Focus Energy and Dire Hit cut the critical hit rate to a quarter.
+- In the page every name is an `<x-name>` (`nm()` in `info.js`), moves of teams are the `.pk li`. Names inside sentences are listed in `nm` of the map file (`mentioned()`) and marked by `told()`. A new text with a name in it: use one of the two; `tests/tips.js` finds the ones that do not.
+- One tooltip, `#tip`, one function, `showTip()`, also for the labels on the map.
+
 ## Zoom
 Both maps rest only on whole steps, counted in canvas pixels per map pixel: 1/16, 1/8, 1/4, 1/2, 1, 2, 3 ... Anything between is a gesture or an animation, with one exception: the Fit button shows the map at exactly the scale where it fits (`View.fitted`), kept while panning and resizing; the next zoom goes back to whole steps. It may go below 1/16, the smallest step, when the overworld needs that (Gen 2 on a phone): minus then does nothing, plus goes to 1/16. On screens with a pixel ratio of 2 or more one canvas pixel is 2x2 screen pixels (`density()`), or 1x1 with "Use retina resolution" (`opts.hd`). `realRatio()` and `pageZoom()` allow for Safari's page zoom on iPhones. `tests/zoom.js` checks it.
 

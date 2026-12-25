@@ -1,0 +1,612 @@
+# Tooltips: what each item and move says
+
+Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`, `EFFECT1`, `GEN2`) and run it again.
+
+## Gen 1, items: written for shinxmap (72)
+
+- **Antidote**: Cures poison.
+- **Awakening**: Wakes a sleeping Pokémon.
+- **Bicycle**: Moves twice as fast as walking.
+- **Bike Voucher**: Pays for the Bicycle in Cerulean City.
+- **Burn Heal**: Heals a burn.
+- **Calcium**: Raises the Special of one Pokémon.
+- **Carbos**: Raises the Speed of one Pokémon.
+- **Card Key**: Opens the doors in Silph Co.
+- **Coin Case**: Holds up to 9999 coins.
+- **Coins**: For the slot machines and prizes of the Rocket Game Corner.
+- **Dire Hit**: Meant to raise the critical hit rate, but cuts it to a quarter.
+- **Dome Fossil**: Revived as Kabuto in the lab on Cinnabar Island.
+- **Elixer**: Restores 10 PP of every move.
+- **Escape Rope**: Leads out of a cave, back to the last Pokémon Center.
+- **Ether**: Restores 10 PP of one move.
+- **Exp.All**: Shares Exp. Points with the whole party.
+- **Fire Stone**: Evolves Vulpix, Growlithe and Eevee.
+- **Fresh Water**: Restores 50 HP.
+- **Full Heal**: Cures any status problem.
+- **Full Restore**: Restores all HP and cures any status problem.
+- **Gold Teeth**: The Safari Zone Warden gives HM04 Strength for them.
+- **Good Rod**: Fishes for Goldeen and Poliwag, level 10.
+- **Great Ball**: Catches better than a Poké Ball.
+- **Guard Spec.**: Keeps the foe from lowering stats in this battle.
+- **HP Up**: Raises the HP of one Pokémon.
+- **Helix Fossil**: Revived as Omanyte in the lab on Cinnabar Island.
+- **Hyper Potion**: Restores 200 HP.
+- **Ice Heal**: Thaws a frozen Pokémon.
+- **Iron**: Raises the Defense of one Pokémon.
+- **Itemfinder**: Tells whether a hidden item is nearby.
+- **Leaf Stone**: Evolves Gloom, Weepinbell and Exeggcute.
+- **Lemonade**: Restores 80 HP.
+- **Lift Key**: Runs the elevator in the Rocket Hideout.
+- **Master Ball**: Catches any wild Pokémon without fail.
+- **Max Elixer**: Restores all PP of every move.
+- **Max Ether**: Restores all PP of one move.
+- **Max Potion**: Restores all HP.
+- **Max Repel**: Keeps weaker wild Pokémon away for 250 steps.
+- **Max Revive**: Revives a fainted Pokémon with all its HP.
+- **Moon Stone**: Evolves Nidorina, Nidorino, Clefairy and Jigglypuff.
+- **Nugget**: Sells for ¥5000.
+- **Oak's Parcel**: A delivery for Prof. Oak, who then gives the Pokédex.
+- **Old Amber**: Revived as Aerodactyl in the lab on Cinnabar Island.
+- **Old Rod**: Fishes for Magikarp, level 5.
+- **PP Up**: Raises the maximum PP of one move.
+- **Parlyz Heal**: Cures paralysis.
+- **Poké Ball**: Catches wild Pokémon.
+- **Poké Balls**: Catch wild Pokémon.
+- **Poké Doll**: Ends a battle with a wild Pokémon.
+- **Poké Flute**: Wakes sleeping Pokémon, also a Snorlax in the way.
+- **Potion**: Restores 20 HP.
+- **Protein**: Raises the Attack of one Pokémon.
+- **Rare Candy**: Raises a Pokémon by one level.
+- **Repel**: Keeps weaker wild Pokémon away for 100 steps.
+- **Revive**: Revives a fainted Pokémon with half its HP.
+- **S.S. Ticket**: Lets the player board the S.S. Anne in Vermilion City.
+- **Safari Balls**: Catch Pokémon in the Safari Zone.
+- **Secret Key**: Opens the gym on Cinnabar Island.
+- **Silph Scope**: Reveals the ghosts in Pokémon Tower.
+- **Soda Pop**: Restores 60 HP.
+- **Super Potion**: Restores 50 HP.
+- **Super Repel**: Keeps weaker wild Pokémon away for 200 steps.
+- **Super Rod**: Fishes for Pokémon that differ from place to place.
+- **Thunderstone**: Evolves Pikachu and Eevee.
+- **Town Map**: Shows the map of Kanto.
+- **Ultra Ball**: Catches better than a Great Ball.
+- **Water Stone**: Evolves Poliwhirl, Shellder, Staryu and Eevee.
+- **X Accuracy**: The user’s moves never miss in this battle.
+- **X Attack**: Raises Attack in battle.
+- **X Defend**: Raises Defense in battle.
+- **X Special**: Raises Special in battle.
+- **X Speed**: Raises Speed in battle.
+
+## Gen 1, moves: written for shinxmap (156)
+
+- **Absorb**: Grass attack, power 20. Restores half the damage as HP.
+- **Acid**: Poison attack, power 40. 33% chance to lower Defense.
+- **Acid Armor**: Sharply raises the user’s Defense.
+- **Agility**: Sharply raises the user’s Speed.
+- **Amnesia**: Sharply raises the user’s Special.
+- **Aurora Beam**: Ice attack, power 65. 33% chance to lower Attack.
+- **Barrage**: Normal attack, power 15. Hits 2 to 5 times.
+- **Barrier**: Sharply raises the user’s Defense.
+- **Bide**: Takes hits for 2 or 3 turns, then returns twice the damage.
+- **Bind**: Normal attack, power 15. The foe cannot move for 2 to 5 turns.
+- **Bite**: Normal attack, power 60. 10% chance to make the foe flinch.
+- **Blizzard**: Ice attack, power 120. 10% chance to freeze.
+- **Body Slam**: Normal attack, power 85. 30% chance to paralyze.
+- **Bone Club**: Ground attack, power 65. 10% chance to make the foe flinch.
+- **Bubble**: Water attack, power 20. 33% chance to lower Speed.
+- **BubbleBeam**: Water attack, power 65. 33% chance to lower Speed.
+- **Clamp**: Water attack, power 35. The foe cannot move for 2 to 5 turns.
+- **Comet Punch**: Normal attack, power 18. Hits 2 to 5 times.
+- **Confuse Ray**: Confuses the foe.
+- **Confusion**: Psychic attack, power 50. 10% chance to confuse.
+- **Constrict**: Normal attack, power 10. 33% chance to lower Speed.
+- **Counter**: Returns a Normal or Fighting attack with twice the damage.
+- **Crabhammer**: Water attack, power 90. Critical hits are frequent.
+- **Cut**: Normal attack, power 50. Cuts down small trees outside battle.
+- **Defense Curl**: Raises the user’s Defense.
+- **Dig**: Ground attack, power 100, on the 2nd turn. Leaves caves outside battle.
+- **Disable**: Blocks a random move of the foe for a few turns.
+- **Double Kick**: Fighting attack, power 30. Hits twice.
+- **Double Team**: Makes the user harder to hit.
+- **Double-Edge**: Normal attack, power 100. The user takes a quarter of the damage.
+- **DoubleSlap**: Normal attack, power 15. Hits 2 to 5 times.
+- **Dragon Rage**: Always does 40 damage.
+- **Dream Eater**: Psychic attack, power 100, on a sleeping foe. Restores HP.
+- **Drill Peck**: Flying attack, power 80.
+- **Earthquake**: Ground attack, power 100.
+- **Egg Bomb**: Normal attack, power 100.
+- **Ember**: Fire attack, power 40. 10% chance to burn.
+- **Explosion**: Normal attack, power 170. The user faints.
+- **Fire Blast**: Fire attack, power 120. 30% chance to burn.
+- **Fire Punch**: Fire attack, power 75. 10% chance to burn.
+- **Fire Spin**: Fire attack, power 15. The foe cannot move for 2 to 5 turns.
+- **Fissure**: Knocks out in one hit. Fails against faster foes.
+- **Flamethrower**: Fire attack, power 95. 10% chance to burn.
+- **Flash**: Lowers the foe’s accuracy. Lights up dark caves outside battle.
+- **Fly**: Flying attack, power 70, on the 2nd turn. Flies to a town outside battle.
+- **Focus Energy**: Meant to raise the critical hit rate, but cuts it to a quarter.
+- **Fury Attack**: Normal attack, power 15. Hits 2 to 5 times.
+- **Fury Swipes**: Normal attack, power 18. Hits 2 to 5 times.
+- **Glare**: Paralyzes the foe.
+- **Growl**: Lowers the foe’s Attack.
+- **Growth**: Raises the user’s Special.
+- **Guillotine**: Knocks out in one hit. Fails against faster foes.
+- **Gust**: Normal attack, power 40.
+- **Harden**: Raises the user’s Defense.
+- **Haze**: Resets all stat changes and cures the foe’s status problem.
+- **Headbutt**: Normal attack, power 70. 30% chance to make the foe flinch.
+- **Hi Jump Kick**: Fighting attack, power 85. Hurts the user when it misses.
+- **Horn Attack**: Normal attack, power 65.
+- **Horn Drill**: Knocks out in one hit. Fails against faster foes.
+- **Hydro Pump**: Water attack, power 120.
+- **Hyper Beam**: Normal attack, power 150. The user rests on the next turn.
+- **Hyper Fang**: Normal attack, power 80. 10% chance to make the foe flinch.
+- **Hypnosis**: Puts the foe to sleep.
+- **Ice Beam**: Ice attack, power 95. 10% chance to freeze.
+- **Ice Punch**: Ice attack, power 75. 10% chance to freeze.
+- **Jump Kick**: Fighting attack, power 70. Hurts the user when it misses.
+- **Karate Chop**: Normal attack, power 50. Critical hits are frequent.
+- **Kinesis**: Lowers the foe’s accuracy.
+- **Leech Life**: Bug attack, power 20. Restores half the damage as HP.
+- **Leech Seed**: Takes HP from the foe every turn and gives it to the user.
+- **Leer**: Lowers the foe’s Defense.
+- **Lick**: Ghost attack, power 20. 30% chance to paralyze.
+- **Light Screen**: Halves the damage of special attacks.
+- **Lovely Kiss**: Puts the foe to sleep.
+- **Low Kick**: Fighting attack, power 50. 30% chance to make the foe flinch.
+- **Meditate**: Raises the user’s Attack.
+- **Mega Drain**: Grass attack, power 40. Restores half the damage as HP.
+- **Mega Kick**: Normal attack, power 120.
+- **Mega Punch**: Normal attack, power 80.
+- **Metronome**: Uses a random move.
+- **Mimic**: Copies one of the foe’s moves for this battle.
+- **Minimize**: Makes the user harder to hit.
+- **Mirror Move**: Uses the foe’s last move.
+- **Mist**: Keeps the foe from lowering the user’s stats.
+- **Night Shade**: Does as much damage as the user’s level.
+- **Pay Day**: Normal attack, power 40. Pays twice the user’s level in money.
+- **Peck**: Flying attack, power 35.
+- **Petal Dance**: Grass attack, power 70, for 3 or 4 turns. Confuses the user after.
+- **Pin Missile**: Bug attack, power 14. Hits 2 to 5 times.
+- **Poison Gas**: Poisons the foe.
+- **Poison Sting**: Poison attack, power 15. 20% chance to poison.
+- **Poisonpowder**: Poisons the foe.
+- **Pound**: Normal attack, power 40.
+- **Psybeam**: Psychic attack, power 65. 10% chance to confuse.
+- **Psychic**: Psychic attack, power 90. 33% chance to lower Special.
+- **Psywave**: Does random damage, up to 1.5 times the user’s level.
+- **Quick Attack**: Normal attack, power 40. Strikes first.
+- **Rage**: Normal attack, power 20. Goes on by itself, Attack rises with every hit taken.
+- **Razor Leaf**: Grass attack, power 55. Critical hits are frequent.
+- **Razor Wind**: Normal attack, power 80. Prepares for a turn first.
+- **Recover**: Restores half the user’s maximum HP.
+- **Reflect**: Halves the damage of physical attacks.
+- **Rest**: Restores all HP and cures status problems, then sleeps for 2 turns.
+- **Roar**: Ends a wild battle. Fails against Trainers.
+- **Rock Slide**: Rock attack, power 75.
+- **Rock Throw**: Rock attack, power 50.
+- **Rolling Kick**: Fighting attack, power 60. 30% chance to make the foe flinch.
+- **Sand-Attack**: Lowers the foe’s accuracy.
+- **Scratch**: Normal attack, power 40.
+- **Screech**: Sharply lowers the foe’s Defense.
+- **Seismic Toss**: Does as much damage as the user’s level.
+- **Selfdestruct**: Normal attack, power 130. The user faints.
+- **Sing**: Puts the foe to sleep.
+- **Skull Bash**: Normal attack, power 100. Prepares for a turn first.
+- **Sky Attack**: Flying attack, power 140. Prepares for a turn first.
+- **Slam**: Normal attack, power 80.
+- **Slash**: Normal attack, power 70. Critical hits are frequent.
+- **Sleep Powder**: Puts the foe to sleep.
+- **Sludge**: Poison attack, power 65. 40% chance to poison.
+- **Smog**: Poison attack, power 20. 40% chance to poison.
+- **Smokescreen**: Lowers the foe’s accuracy.
+- **Softboiled**: Restores half the user’s HP. Outside battle, gives HP to another Pokémon.
+- **Solarbeam**: Grass attack, power 120. Prepares for a turn first.
+- **SonicBoom**: Always does 20 damage.
+- **Spike Cannon**: Normal attack, power 20. Hits 2 to 5 times.
+- **Splash**: Has no effect.
+- **Spore**: Puts the foe to sleep.
+- **Stomp**: Normal attack, power 65. 30% chance to make the foe flinch.
+- **Strength**: Normal attack, power 80. Pushes boulders outside battle.
+- **String Shot**: Lowers the foe’s Speed.
+- **Stun Spore**: Paralyzes the foe.
+- **Submission**: Fighting attack, power 80. The user takes a quarter of the damage.
+- **Substitute**: Makes a decoy with a quarter of the user’s HP.
+- **Supersonic**: Confuses the foe.
+- **Surf**: Water attack, power 95. Crosses water outside battle.
+- **Swift**: Normal attack, power 60. Never misses.
+- **Swords Dance**: Sharply raises the user’s Attack.
+- **Tackle**: Normal attack, power 35.
+- **Tail Whip**: Lowers the foe’s Defense.
+- **Take Down**: Normal attack, power 90. The user takes a quarter of the damage.
+- **Teleport**: Ends a wild battle. Outside, returns to the last Pokémon Center.
+- **Thrash**: Normal attack, power 90, for 3 or 4 turns. Confuses the user after.
+- **Thunder**: Electric attack, power 120. 10% chance to paralyze.
+- **Thunder Wave**: Paralyzes the foe.
+- **ThunderPunch**: Electric attack, power 75. 10% chance to paralyze.
+- **Thunderbolt**: Electric attack, power 95. 10% chance to paralyze.
+- **Thundershock**: Electric attack, power 40. 10% chance to paralyze.
+- **Toxic**: Poisons the foe. The damage grows every turn.
+- **Tri Attack**: Normal attack, power 80.
+- **Vicegrip**: Normal attack, power 55.
+- **Vine Whip**: Grass attack, power 35.
+- **Water Gun**: Water attack, power 40.
+- **Whirlwind**: Ends a wild battle. Fails against Trainers.
+- **Wing Attack**: Flying attack, power 35.
+- **Withdraw**: Raises the user’s Defense.
+- **Wrap**: Normal attack, power 15. The foe cannot move for 2 to 5 turns.
+
+## Gen 2, items: written for shinxmap (36)
+
+- **Basement Key**: Opens the locked door in the Goldenrod Underground.
+- **Bicycle**: Moves twice as fast as walking.
+- **Blk Apricorn**: Kurt in Azalea Town makes a Heavy Ball from it.
+- **Blu Apricorn**: Kurt in Azalea Town makes a Lure Ball from it.
+- **Blue Card**: Saves the points of Buena’s Password on the radio.
+- **Clear Bell**: Opens the way into the Tin Tower, to Suicune.
+- **Coins**: For the games and prizes of the Game Corner.
+- **Dragon Fang**: Does nothing when held. The Dragon Scale has its effect.
+- **Dragon Scale**: Powers up Dragon moves when held. Evolves Seadra when traded.
+- **Fast Ball**: Catches better only against Magnemite, Grimer and Tangela.
+- **Fire Stone**: Evolves Vulpix, Growlithe and Eevee.
+- **GS Ball**: Kurt looks at it, then it goes to the shrine in Ilex Forest: Celebi.
+- **Grn Apricorn**: Kurt in Azalea Town makes a Friend Ball from it.
+- **King's Rock**: May make the foe flinch when held. Evolves Poliwhirl and Slowpoke when traded.
+- **Leaf Stone**: Evolves Gloom, Weepinbell and Exeggcute.
+- **Love Ball**: Catches better when the wild Pokémon is the same species and gender.
+- **Metal Coat**: Powers up Steel moves when held. Evolves Onix and Scyther when traded.
+- **Moon Ball**: Meant for Moon Stone evolvers, but catches like a Poké Ball.
+- **Moon Stone**: Evolves Nidorina, Nidorino, Clefairy and Jigglypuff.
+- **Mystery Egg**: An Egg from Mr. Pokémon to bring to Prof. Elm.
+- **Nugget**: Sells for ¥5000.
+- **Pnk Apricorn**: Kurt in Azalea Town makes a Love Ball from it.
+- **Rainbow Wing**: Lets the player meet Ho-Oh on top of the Tin Tower.
+- **Red Apricorn**: Kurt in Azalea Town makes a Level Ball from it.
+- **Red Scale**: Mr. Pokémon gives the Exp.Share for it.
+- **Secretpotion**: Medicine for the sick Ampharos in the Olivine Lighthouse.
+- **Silver Wing**: Lets the player meet Lugia in the Whirl Islands.
+- **SquirtBottle**: Waters the odd tree on Route 36, a Sudowoodo.
+- **Squirtbottle**: Waters the odd tree on Route 36, a Sudowoodo.
+- **Sun Stone**: Evolves Gloom and Sunkern.
+- **Thunderstone**: Evolves Pikachu and Eevee.
+- **Up-Grade**: Evolves Porygon when it is traded holding this.
+- **Water Stone**: Evolves Poliwhirl, Shellder, Staryu and Eevee.
+- **Wht Apricorn**: Kurt in Azalea Town makes a Fast Ball from it.
+- **X Accuracy**: The user’s moves never miss in this battle.
+- **Ylw Apricorn**: Kurt in Azalea Town makes a Moon Ball from it.
+
+## Gen 2, moves: written for shinxmap (26)
+
+- **Curse**: Raises Attack and Defense, lowers Speed. A Ghost curses the foe instead.
+- **Cut**: An attack. Cuts down small trees outside battle.
+- **Dig**: 1st turn: Burrow. 2nd turn: Attack. Leaves caves outside battle.
+- **DragonBreath**: An attack that may cause paralysis.
+- **Flash**: Lowers the foe’s accuracy. Lights up dark caves outside battle.
+- **Fly**: 1st turn: Fly. 2nd turn: Attack. Flies to a town outside battle.
+- **Foresight**: Ignores evasiveness. Normal and Fighting moves then hit Ghosts.
+- **Headbutt**: May make the foe flinch. Shakes Pokémon out of trees outside battle.
+- **Rapid Spin**: An attack that also gets rid of Spikes, Leech Seed and Wrap.
+- **Roar**: Ends a wild battle, or makes a Trainer switch Pokémon.
+- **Rock Smash**: May lower Defense. Breaks rocks outside battle.
+- **Rolling Kick**: An attack that may cause flinching.
+- **Sandstorm**: Hurts both sides for 5 turns, except Rock, Ground and Steel.
+- **Spikes**: Hurts foes when they switch in.
+- **Steel Wing**: An attack that may raise the user’s Defense.
+- **Strength**: A powerful attack. Pushes boulders outside battle.
+- **Surf**: A strong Water attack. Crosses water outside battle.
+- **Swagger**: Confuses the foe, but sharply raises its Attack.
+- **Sweet Scent**: Lowers the foe’s evasiveness. Attracts wild Pokémon outside battle.
+- **Teleport**: Ends a wild battle. Outside, returns to the last Pokémon Center.
+- **Tri Attack**: An attack that may paralyze, burn or freeze.
+- **Twineedle**: Jabs the foe twice and may poison it.
+- **Twister**: An attack that may cause flinching.
+- **Waterfall**: A Water attack. Climbs waterfalls outside battle.
+- **Whirlpool**: Traps the foe for 2-5 turns. Crosses whirlpools outside battle.
+- **Whirlwind**: Ends a wild battle, or makes a Trainer switch Pokémon.
+
+## Gen 2, items: the games’ own text, joined to one line (105)
+
+- **Amulet Coin**: Doubles monetary earnings (when held).
+- **Antidote**: Cures poisoned Pokémon.
+- **Awakening**: Awakens sleeping Pokémon.
+- **Berry**: A self-restore item (10 HP, when held).
+- **Berserk Gene**: Boosts Attack but causes confusion.
+- **Big Pearl**: A big, beautiful pearl. Sell high.
+- **Bitter Berry**: A self-cure for confusion (when held).
+- **BlackGlasses**: Powers up dark-type moves (when held).
+- **Blackbelt**: Boosts fighting-type moves (when held).
+- **Burn Heal**: Heals burned Pokémon.
+- **Burnt Berry**: A self-cure for freezing (when held).
+- **Calcium**: Ups Special stats of one Pokémon.
+- **Carbos**: Raises Speed of one Pokémon.
+- **Card Key**: Opens shutters in the Radio Tower.
+- **Charcoal**: Powers up fire-type moves (when held).
+- **Cleanse Tag**: Helps repel wild Pokémon (when held).
+- **Coin Case**: Holds up to 9,999 game coins.
+- **Dire Hit**: Ups critical hit ratio (one battle).
+- **Elixer**: Restores PP of all moves by 10.
+- **Energy Root**: Restores Pokémon HP by 200. Bitter.
+- **EnergyPowder**: Restores Pokémon HP by 50. Bitter.
+- **Eon Mail**: Eevee-print Mail (when held).
+- **Escape Rope**: Use for escaping from caves, etc.
+- **Ether**: Restores PP of one move by 10.
+- **Everstone**: Stops evolution (when held).
+- **Exp.Share**: Shares battle Exp. Points (when held).
+- **Flower Mail**: Flower-print Mail (when held).
+- **Focus Band**: May prevent fainting (when held).
+- **Fresh Water**: Restores Pokémon HP by 50.
+- **Friend Ball**: A Ball that makes Pokémon friendly.
+- **Full Heal**: Eliminates all status problems.
+- **Full Restore**: Fully restores HP and status.
+- **Gold Berry**: A self-restore item (30 HP, when held).
+- **Good Rod**: A good Rod for catching Pokémon.
+- **Great Ball**: A Ball with a decent success rate.
+- **Guard Spec.**: Prevents stats reduction (one battle).
+- **HP Up**: Raises the HP of one Pokémon.
+- **Hard Stone**: Powers up rock-type moves (when held).
+- **Heal Powder**: Cures all status problems. Bitter.
+- **Heavy Ball**: A Ball for catching heavy Pokémon.
+- **Hyper Potion**: Restores Pokémon HP by 200.
+- **Ice Berry**: A self-heal for a burn (when held).
+- **Ice Heal**: Defrosts frozen Pokémon.
+- **Iron**: Raises Defense of one Pokémon.
+- **Itemfinder**: Checks for unseen items in the area.
+- **Leftovers**: Restores HP during battle (when held).
+- **Lemonade**: Restores Pokémon HP by 80.
+- **Level Ball**: A Ball for lower-level Pokémon.
+- **LiteBlueMail**: Dratini-print Mail (when held).
+- **Lost Item**: The Poké Doll lost by the Copycat.
+- **Lovely Mail**: Heart-print Mail (when held).
+- **Lure Ball**: A Ball for Pokémon hooked by a Rod.
+- **Machine Part**: A machine part for the Power Plant.
+- **Magnet**: Boosts electric-type moves (when held).
+- **Master Ball**: The best Ball. It never misses.
+- **Max Elixer**: Fully restores the PP of one Pokémon.
+- **Max Ether**: Fully restores PP of one move.
+- **Max Potion**: Fully restores Pokémon HP.
+- **Max Repel**: Repels weak Pokémon for 250 steps.
+- **Max Revive**: Fully restores a fainted Pokémon.
+- **Mint Berry**: A self-awakening for sleep (when held).
+- **Miracle Seed**: Powers up grass-type moves (when held).
+- **MooMoo Milk**: Restores Pokémon HP by 100.
+- **MysteryBerry**: A self-restore for PP (when held).
+- **Mystic Water**: Powers up water-type moves (when held).
+- **NeverMeltIce**: Powers up ice-type moves (when held).
+- **Old Rod**: Use by water to fish for Pokémon.
+- **PP Up**: Raises max PP of a selected move.
+- **PRZCureBerry**: A self-cure for paralysis (when held).
+- **PSNCureBerry**: A self-cure for poison (when held).
+- **Parlyz Heal**: Heals paralyzed Pokémon.
+- **Pass**: A ticket for the Magnet Train.
+- **Pearl**: A beautiful pearl. Sell low.
+- **Pink Bow**: Powers up normal-type moves (when held).
+- **Poison Barb**: Powers up poison-type moves (when held).
+- **Poké Ball**: An item for catching Pokémon.
+- **Poké Doll**: Use to escape from a wild Pokémon.
+- **PortraitMail**: Mail featuring the holder’s likeness.
+- **Potion**: Restores Pokémon HP by 20.
+- **Protein**: Raises Attack of one Pokémon.
+- **Quick Claw**: Raises 1st strike ratio (when held).
+- **RageCandyBar**: Restores Pokémon HP by 20.
+- **Rare Candy**: Raises level of a Pokémon by one.
+- **Repel**: Repels weak Pokémon for 100 steps.
+- **Revival Herb**: Revives fainted Pokémon. Bitter.
+- **Revive**: Restores a fainted Pokémon to 1/2 HP.
+- **S.S.Ticket**: A ticket for the S.S. Aqua.
+- **Sharp Beak**: Powers up flying-type moves (when held).
+- **SlowpokeTail**: Very tasty. Sell high.
+- **Smoke Ball**: Escape from wild Pokémon (when held).
+- **Soda Pop**: Restores Pokémon HP by 60.
+- **Soft Sand**: Powers up ground-type moves (when held).
+- **Spell Tag**: Powers up ghost-type moves (when held).
+- **Star Piece**: A hunk of red gem. Sell very high.
+- **Stardust**: Pretty, red sand. Sell high.
+- **Super Potion**: Restores Pokémon HP by 50.
+- **Super Repel**: Repels weak Pokémon for 200 steps.
+- **Super Rod**: The best Rod for catching Pokémon.
+- **Surf Mail**: Lapras-print Mail (when held).
+- **TinyMushroom**: An ordinary mushroom. Sell low.
+- **Ultra Ball**: A Ball with a high rate of success.
+- **X Attack**: Raises Attack (one battle).
+- **X Defend**: Raises Defense (one battle).
+- **X Special**: Raises Special Attack (one battle).
+- **X Speed**: Raises Speed (one battle).
+
+## Gen 2, moves: the games’ own text, joined to one line (196)
+
+- **Absorb**: Steals 1/2 of the damage inflicted.
+- **Acid**: An attack that may lower Defense.
+- **Acid Armor**: Sharply raises the user’s Defense.
+- **Agility**: Sharply increases the user’s Speed.
+- **Amnesia**: Sharply raises the user’s Special Defense.
+- **AncientPower**: An attack that may raise all stats.
+- **Attract**: Makes the opposite gender infatuated.
+- **Aurora Beam**: An attack that may lower Attack.
+- **Barrage**: Throws orbs to hit 2-5 times.
+- **Barrier**: Sharply increases user’s Defense.
+- **Baton Pass**: Switches while keeping effects.
+- **Bide**: Waits 2-3 turns and hits back double.
+- **Bind**: Binds the target for 2-5 turns.
+- **Bite**: An attack that may cause flinching.
+- **Blizzard**: An attack that may freeze the foe.
+- **Body Slam**: An attack that may cause paralysis.
+- **Bone Club**: An attack that may cause flinching.
+- **Bonemerang**: An attack that strikes twice.
+- **Bubble**: An attack that may reduce Speed.
+- **BubbleBeam**: An attack that may lower Speed.
+- **Charm**: Sharply lowers the foe’s Attack.
+- **Comet Punch**: Repeatedly punches 2-5 times.
+- **Confuse Ray**: A move that causes confusion.
+- **Confusion**: An attack that may cause confusion.
+- **Constrict**: An attack that may lower Speed.
+- **Conversion**: Change user’s type to a move’s type.
+- **Conversion2**: The user’s type is made resistant.
+- **Cotton Spore**: Sharply reduces the foe’s Speed.
+- **Cross Chop**: Has a high critical hit ratio.
+- **Crunch**: An attack that may lower Special Defense.
+- **Defense Curl**: Heightens the user’s Defense.
+- **Destiny Bond**: The foe faints if the user does.
+- **Detect**: Evades attack that turn. It may fail.
+- **Disable**: Disables the foe’s most recent move.
+- **Double Kick**: A double kicking attack.
+- **Double Team**: Heightens evasiveness.
+- **Double-Edge**: A tackle that also hurts the user.
+- **DoubleSlap**: Repeatedly slaps 2-5 times.
+- **Dragon Rage**: Always inflicts 40 HP damage.
+- **Dream Eater**: Steals HP from a sleeping victim.
+- **DynamicPunch**: An attack that always confuses.
+- **Earthquake**: Tough but useless vs. flying foes.
+- **Egg Bomb**: Eggs are hurled at the foe.
+- **Ember**: An attack that may inflict a burn.
+- **Encore**: Makes the foe repeat 2-6 times.
+- **Endure**: Always leaves at least 1 HP.
+- **Explosion**: Very powerful but makes user faint.
+- **ExtremeSpeed**: A powerful first-strike move.
+- **Faint Attack**: An attack that never misses.
+- **False Swipe**: Leaves the foe with at least 1 HP.
+- **Fire Blast**: An attack that may cause a burn.
+- **Fire Punch**: A fiery punch. May cause a burn.
+- **Fire Spin**: Traps foe in fire for 2-5 turns.
+- **Flail**: Stronger if the user’s HP is low.
+- **Flame Wheel**: An attack that may cause a burn.
+- **Flamethrower**: An attack that may inflict a burn.
+- **Focus Energy**: Raises the critical hit ratio.
+- **Frustration**: An attack based on lack of loyalty.
+- **Fury Attack**: Jabs the target 2-5 times.
+- **Fury Cutter**: Successive hits raise power.
+- **Fury Swipes**: Quickly scratches 2-5 times.
+- **Future Sight**: An attack that hits on 3rd turn.
+- **Giga Drain**: Steals 1/2 of the damage inflicted.
+- **Glare**: A move that may cause paralysis.
+- **Growl**: Reduces the foe’s Attack.
+- **Growth**: Raises the Special Attack rating.
+- **Guillotine**: A one-hit KO, pincer attack.
+- **Gust**: Whips up a strong gust of wind.
+- **Harden**: Raises the user’s Defense.
+- **Haze**: Eliminates all stat changes.
+- **Hi Jump Kick**: May miss and hurt the user.
+- **Hidden Power**: The power varies with the Pokémon.
+- **Horn Attack**: An attack using a horn to jab.
+- **Horn Drill**: A one-hit KO, drill attack.
+- **Hydro Pump**: A powerful water-type attack.
+- **Hyper Beam**: 1st turn: Attack. 2nd turn: Rest.
+- **Hyper Fang**: An attack that may cause flinching.
+- **Hypnosis**: May put the foe to sleep.
+- **Ice Beam**: An attack that may freeze the foe.
+- **Ice Punch**: An icy punch. May cause freezing.
+- **Icy Wind**: An icy attack that lowers Speed.
+- **Iron Tail**: An attack that may reduce Defense.
+- **Jump Kick**: May miss, damaging the user.
+- **Karate Chop**: Has a high critical hit ratio.
+- **Kinesis**: Reduces the foe’s accuracy.
+- **Leech Life**: Steals 1/2 of the damage inflicted.
+- **Leech Seed**: Steals HP from the foe on every turn.
+- **Leer**: Reduces the foe’s Defense.
+- **Lick**: An attack that may cause paralysis.
+- **Light Screen**: Ups Special Defense with a wall of light.
+- **Lock-On**: Ensures the next attack will hit.
+- **Lovely Kiss**: May cause the foe to fall asleep.
+- **Low Kick**: An attack that may cause flinching.
+- **Mach Punch**: A fast punch that lands first.
+- **Magnitude**: A ground attack with random power.
+- **Mean Look**: Prevents fleeing or switching.
+- **Meditate**: Raises the user’s Attack.
+- **Mega Drain**: Steals 1/2 of the damage inflicted.
+- **Mega Punch**: A powerful punch thrown very hard.
+- **Metronome**: Randomly uses any Pokémon move.
+- **Milk Drink**: Restores HP by 1/2 the max HP.
+- **Mimic**: Copies a move used by the foe.
+- **Mind Reader**: Ensures the next attack will hit.
+- **Minimize**: Heightens evasiveness.
+- **Mirror Move**: Counters with the same move.
+- **Mist**: Prevents stat reduction.
+- **Moonlight**: Restores HP (varies by time).
+- **Mud-Slap**: Reduces the foe’s accuracy.
+- **Night Shade**: The user’s level equals damage HP.
+- **Nightmare**: A sleeper loses 1/4 HP every turn.
+- **Octazooka**: An attack that may reduce accuracy.
+- **Outrage**: Works 2-3 turns and confuses user.
+- **Pay Day**: Throws coins. Gets them back later.
+- **Peck**: Jabs the foe with a beak, etc.
+- **Perish Song**: Both user and foe faint in 3 turns.
+- **Petal Dance**: Works 2-3 turns and confuses user.
+- **Pin Missile**: Fires pins that strike 2-5 times.
+- **Poison Gas**: A move that may poison the foe.
+- **Poison Sting**: An attack that may poison the target.
+- **PoisonPowder**: A move that may poison the foe.
+- **Pound**: Pounds with forelegs or tail.
+- **Powder Snow**: An attack that may cause freezing.
+- **Present**: A bomb that may restore HP.
+- **Protect**: Foils attack that turn. It may fail.
+- **Psybeam**: An attack that may confuse the foe.
+- **Psych Up**: Copies the foe’s stat changes.
+- **Psychic**: An attack that may lower Special Defense.
+- **Pursuit**: Heavily strikes switching Pokémon.
+- **Quick Attack**: Lets the user get in the first hit.
+- **Rage**: Raises Attack if the user is hit.
+- **Rain Dance**: Boosts water-type moves for 5 turns.
+- **Razor Leaf**: Has a high critical hit ratio.
+- **Recover**: Restores HP by 1/2 the max HP.
+- **Reflect**: Raises Defense with a barrier.
+- **Rest**: Sleep for 2 turns to fully recover.
+- **Return**: An attack that is based on loyalty.
+- **Rock Slide**: An attack that may cause flinching.
+- **Rock Throw**: Drops rocks on the enemy.
+- **Rollout**: Attacks 5 turns with rising power.
+- **Safeguard**: Prevents all status problems.
+- **Sand-Attack**: Reduces accuracy by throwing sand.
+- **Scary Face**: Sharply reduces the foe’s Speed.
+- **Scratch**: Scratches with sharp claws.
+- **Screech**: Sharply reduces the foe’s Defense.
+- **Seismic Toss**: The user’s level equals damage HP.
+- **Selfdestruct**: Powerful but makes the user faint.
+- **Shadow Ball**: An attack that may lower Special Defense.
+- **Sharpen**: A move that raises the user’s Attack.
+- **Sing**: May cause the foe to fall asleep.
+- **Slam**: Slams the foe with a tail, vine, etc.
+- **Slash**: Has a high critical hit ratio.
+- **Sleep Powder**: May cause the foe to fall asleep.
+- **Sleep Talk**: Randomly attacks while asleep.
+- **Sludge**: An attack that may poison the foe.
+- **Sludge Bomb**: An attack that may poison the foe.
+- **Smog**: An attack that may poison the foe.
+- **Smokescreen**: Lowers the foe’s accuracy.
+- **Snore**: An attack useable only while asleep.
+- **Softboiled**: Restores HP by 1/2 the user’s max HP.
+- **SolarBeam**: 1st turn: Prepare. 2nd turn: Attack.
+- **SonicBoom**: Always inflicts 20 HP damage.
+- **Spider Web**: Prevents fleeing or switching.
+- **Spike Cannon**: Fires spikes to hit 2-5 times.
+- **Spite**: Cuts the PP of the foe’s last move.
+- **Splash**: Has no effect whatsoever.
+- **Spore**: A move that induces sleep.
+- **Stomp**: An attack that may cause flinching.
+- **String Shot**: A move that lowers the foe’s Speed.
+- **Stun Spore**: A move that may paralyze the foe.
+- **Submission**: An attack that also hurts the user.
+- **Substitute**: Makes a decoy with 1/4 user’s max HP.
+- **Sunny Day**: Boosts fire-type moves for 5 turns.
+- **Supersonic**: Sound waves that cause confusion.
+- **Swift**: An attack that never misses.
+- **Swords Dance**: A dance that increases Attack.
+- **Synthesis**: Restores HP (varies by time).
+- **Tackle**: A full-body charge attack.
+- **Tail Whip**: Lowers the foe’s Defense.
+- **Take Down**: A tackle that also hurts the user.
+- **Thief**: An attack that may steal a held item.
+- **Thrash**: Works 2-3 turns and confuses user.
+- **Thunder**: An attack that may cause paralysis.
+- **Thunder Wave**: A move that may cause paralysis.
+- **ThunderPunch**: An electric punch. It may paralyze.
+- **ThunderShock**: An attack that may cause paralysis.
+- **Thunderbolt**: An attack that may cause paralysis.
+- **Toxic**: A poison move with increasing damage.
+- **Transform**: The user assumes the foe’s guise.
+- **Vicegrip**: Grips with powerful pincers.
+- **Vine Whip**: Whips the foe with slender vines.
+- **Vital Throw**: A 2nd-strike move that never misses.
+- **Water Gun**: Squirts water to attack.
+- **Wing Attack**: Strikes the target with wings.
+- **Withdraw**: Heightens the user’s Defense.
+- **Wrap**: Squeezes the foe for 2-5 turns.
+- **Zap Cannon**: An attack that always paralyzes.
