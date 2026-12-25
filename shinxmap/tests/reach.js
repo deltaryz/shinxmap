@@ -1,9 +1,9 @@
-// Acceptance 1. Explore the live page by clicking markers only, pressing Back to return. usage: reach.js rb|y|gs|c [engine]
+// Acceptance 1. Explore the live page by clicking markers only, pressing Back to return. usage: reach.js red|yellow|gold|crystal [engine]
 const L = require('./lib.js'), fs = require('fs'), path = require('path');
 (async () => {
-  const ver = process.argv[2] || 'rb', g2 = ver === 'gs' || ver === 'c', s = await L.start(process.argv[3] || 'webkit', true, 1, g2 ? 'gen2/index.html' : 'gen1/index.html');
+  const game = process.argv[2] || 'red', ver = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crystal: 'c'}[game], g2 = ver === 'gs' || ver === 'c', s = await L.start(process.argv[3] || 'webkit', true, 1, g2 ? 'gen2/index.html' : 'gen1/index.html');
   const rep = JSON.parse(fs.readFileSync(path.join(__dirname, '../build_report.json'))), rom = g2 ? rep.gen2[ver].unreached : rep.unreached[ver];
-  await s.page.tap(`#ver [data-v=${ver}]`); await s.page.waitForFunction(v => kanto.game.key === v, ver);
+  await s.page.tap(`#ver [data-v=${game}]`); await s.page.waitForFunction(v => kanto.game.game === v, game);
   await s.page.evaluate(() => {
     const $ = id => document.getElementById(id), G = kanto.game;
     const T = window.T = {seen: {}, bad: [], clicks: 0, back: 0, deepest: 0, done: false};

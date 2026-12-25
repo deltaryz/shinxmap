@@ -45,9 +45,9 @@ const L = require('./lib'), {ok} = L;
     await way(one); same(await back(), A, t + 'back to the linked map'); await tap('#close'); await wait(150); ok(await now() === 'region' && !p.url().includes('#'), t + 'linked map closes');
   }
   // a map only Crystal has is passed over after switching to GS
-  await enter(2); await tap('#ver [data-v=c]'); await p.waitForFunction(() => kanto.game.key === 'c');
+  await enter(2); await tap('#ver [data-v=crystal]'); await p.waitForFunction(() => kanto.game.game === 'crystal');
   const only = await p.evaluate(async () => { const gs = await (await fetch('data/gs.json')).json(), h = new Set((Array.isArray(gs.maps) ? gs.maps : Object.values(gs.maps)).map(m => m.c)); return kanto.game.list.filter(m => !h.has(m.c)).map(m => m.n)[0]; });
-  await pick('Goldenrod City'); await pick(only); await pick('Violet City'); await tap('#ver [data-v=gs]'); await p.waitForFunction(() => kanto.game.key === 'gs'); await wait(200);
+  await pick('Goldenrod City'); await pick(only); await pick('Violet City'); await tap('#ver [data-v=gold]'); await p.waitForFunction(() => kanto.game.game === 'gold'); await wait(200);
   same(await until(), ['Goldenrod City', 'region', 'selector'], `Crystal-only ${only} skipped in GS`);
   ok(!s.errors.length && !s.external.length, 'no console errors or external requests', s.errors.slice(0, 3)); await s.end(); L.done();
 })().catch(e => { console.error(e); process.exit(1); });

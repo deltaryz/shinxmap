@@ -66,10 +66,10 @@ const L = require('./lib.js'), eng = process.argv[2] || 'webkit', {ok} = L;
   const seen = {}; for (const v of ['gray', 'green', 'sgb', 'gbc']) { await p.tap(`#pal [data-v=${v}]`); await wait(150); seen[v] = await hue(); }
   ok(new Set(Object.values(seen).map(x => x[0])).size === 4 && new Set(Object.values(seen).map(x => x[1])).size === 4, 'four color schemes, all different, in modal and region');
   ok(seen.gray[0].includes('170,170,170') && seen.green[0].includes('139,172,15') && seen.gbc[0].includes('99,165,255'), 'exact palette colors on screen');
-  await p.tap('#ver [data-v=y]'); await p.waitForFunction(() => kanto.game.key === 'y'); await wait(200);
-  ok((await view()).open === 'Celadon Gym' && await p.locator('.vh.yellow, [data-s=trainers]').count() > 0, 'Yellow toggle keeps the open map');
+  await p.tap('#ver [data-v=yellow]'); await p.waitForFunction(() => kanto.game.game === 'yellow'); await wait(200);
+  ok((await view()).open === 'Celadon Gym' && await p.locator('[data-s=trainers]').count() > 0, 'Yellow toggle keeps the open map');
   await p.tap('#close'); await enter(248); await wait(200); ok((await view()).open === 'Summer Beach House', 'Yellow has the Summer Beach House');
-  await s.shot(`${eng}_5_yellow`); await p.tap('#ver [data-v=rb]'); await p.waitForFunction(() => kanto.game.key === 'rb'); ok((await view()).open === null, 'switching to RB there returns to the region');
+  await s.shot(`${eng}_5_yellow`); await p.tap('#ver [data-v=red]'); await p.waitForFunction(() => kanto.game.game === 'red'); ok((await view()).open === null, 'switching to Red there returns to the region');
   await enter(134); await wait(150); await p.tap('#find'); await wait(900); b = await view(); await s.shot(`${eng}_6_find`);
   ok(b.open === null && await p.evaluate(() => { const v = kanto.region, k = v.marks.find(k => k.d[0][0] === 134), q = v.markPos(k); return Math.abs(q[0] - v.w / 2) < 40 && Math.abs(q[1] - v.h / 2) < 60; }), 'Show on map centers the gym door');
   ok(!s.errors.length, 'no console errors', s.errors.slice(0, 4)); ok(!s.external.length, 'no external requests');

@@ -1,4 +1,4 @@
-// Gen 2 page and landing page: taps, trainers, list, travel between regions, versions, colors, links. node gen2.js [engine] [phone|desktop] [gs|c] [a|b]
+// Gen 2 page and landing page: taps, trainers, list, travel between regions, versions, colors, links. node gen2.js [engine] [phone|desktop] [gold|silver|crystal] [a|b]
 const L = require('./lib'), {ok} = L;
 (async () => {
   const eng = process.argv[2] || 'chromium', phone = process.argv[3] !== 'desktop', tag = `${eng}_${phone ? 'phone' : 'desktop'}_gen2`;
@@ -8,12 +8,12 @@ const L = require('./lib'), {ok} = L;
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'landing: no sideways overflow'); await s.shot(tag + '_landing');
   await tap('a[href="gen2/index.html"]'); await p.waitForFunction(() => window.kanto && kanto.game); await wait(500); await s.shot(tag + '_first');
   const open = () => p.evaluate(() => kanto.current && kanto.current.c), id = c => p.evaluate(c => kanto.game.list.find(m => m.c === c).id, c);
-  ok(await p.evaluate(() => kanto.game.key) === 'gs' && await p.getAttribute('#pal [data-v=gbc]', 'aria-checked') !== 'false' && !s.sent.some(x => x[0].endsWith('/c.json')), 'opens on GS, Crystal data not fetched yet');
+  ok(await p.evaluate(() => kanto.game.game) === 'gold' && await p.getAttribute('#pal [data-v=gbc]', 'aria-checked') !== 'false' && !s.sent.some(x => x[0].endsWith('/c.json')), 'opens on Gold, Crystal data not fetched yet');
   const go = async c => { await p.evaluate(i => { if (!document.getElementById('menu').hidden) document.getElementById('menuClose').click(); document.getElementById('menuBtn').click(); document.querySelector(`#list [data-map="${i}"]`).click(); }, await id(c)); await wait(200); };
   const local = async dest => { await p.evaluate(() => { kanto.scroller().scrollTop = 0; }); await wait(60); const q = await p.evaluate(d => { const v = kanto.local, k = v.marks.find(k => k.d.some(x => kanto.game.maps[x[0]].c === d)); v.stop(); v.center(k.c[0][0] * 16 + 8, k.c[0][1] * 16 + 8, v.s); const b = v.c.getBoundingClientRect(), q = v.markPos(k); return [b.left + q[0], b.top + q[1]]; }, dest);
     await wait(450); await hit(q); await wait(200); if (await p.isVisible('#chooser')) { await wait(450); await tap(`#chooserList [data-map="${await id(dest)}"]`); await wait(200); } return open(); };
-  for (const v of [process.argv[4] || 'gs']) {
-    await tap(`#ver [data-v=${v}]`); await p.waitForFunction(v => kanto.game.key === v, v); await wait(250);
+  for (const v of [process.argv[4] || 'gold']) {
+    await tap(`#ver [data-v=${v}]`); await p.waitForFunction(v => kanto.game.game === v, v); await wait(250);
     const q = await p.evaluate(() => { const v = kanto.region, m = kanto.game.list.find(m => m.c === 'CHERRYGROVE_CITY'); v.stop(); v.center(m.rx + m.pw / 2, m.ry + m.ph / 2, .3); const b = v.c.getBoundingClientRect(); return [b.left + (m.rx + m.pw / 2 - v.x) * v.s, b.top + (m.ry + m.ph / 2 - v.y) * v.s]; });
     await hit(q); await wait(500); ok(await open() === 'CHERRYGROVE_CITY', v + ': tap an area opens it', await open()); await tap('#close'); await wait(120);
     if (process.argv[5] !== 'b') {
@@ -40,9 +40,9 @@ const L = require('./lib'), {ok} = L;
   if (process.argv[5] === 'a') { ok(!s.errors.length && !s.external.length, 'no console errors or external requests'); await s.end(); return L.done(); }
   if (await p.isVisible('#close')) await tap('#close');
   ok(await p.evaluate(() => { const r = [...document.querySelectorAll('#bar>*')].map(e => e.getBoundingClientRect()); return r.every((q, i) => q.left >= 0 && q.right <= innerWidth && (!i || q.left >= r[i - 1].right)); }), 'top bar fits without overlap');
-  await tap('#ver [data-v=c]'); await p.waitForFunction(() => kanto.game.key === 'c'); await wait(200);
+  await tap('#ver [data-v=crystal]'); await p.waitForFunction(() => kanto.game.game === 'crystal'); await wait(200);
   const pal = await p.evaluate(() => ['gray', 'green', 'sgb'].map(v => document.querySelector(`#pal [data-v=${v}]`)).every(b => b.disabled || b.getAttribute('aria-disabled') === 'true')); ok(pal, 'Crystal: gray, green and SGB are off');
-  await go('ROUTE_35'); await tap('#ver [data-v=gs]'); await p.waitForFunction(() => kanto.game.key === 'gs'); await wait(200); ok(await open() === 'ROUTE_35', 'version switch keeps the open map');
+  await go('ROUTE_35'); await tap('#ver [data-v=gold]'); await p.waitForFunction(() => kanto.game.game === 'gold'); await wait(200); ok(await open() === 'ROUTE_35', 'version switch keeps the open map');
   const hue = () => p.evaluate(() => { const c = document.getElementById('mapCanvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = {}; for (let i = 0; i < d.length; i += 16) s[d[i] + ',' + d[i + 1] + ',' + d[i + 2]] = 1; return Object.keys(s).sort().join('|'); }), seen = [];
   for (const v of ['gray', 'green', 'sgb', 'gbc']) { await tap(`#pal [data-v=${v}]`); await wait(200); seen.push(await hue()); } ok(new Set(seen).size === 4, 'GS: four different color schemes');
   const small = await p.evaluate(() => [...document.querySelectorAll('button,a')].filter(e => { const r = e.getBoundingClientRect(); return r.width && !e.closest('.toc') && getComputedStyle(e).visibility !== 'hidden' && (r.height < 43.5 || r.width < 43.5) && !(e.closest('.tr') && parseFloat(getComputedStyle(e, '::after').height) >= 43.5 && parseFloat(getComputedStyle(e, '::after').width) >= 43.5); }).map(e => [e.id || e.textContent.slice(0, 20), e.getBoundingClientRect().width | 0, e.getBoundingClientRect().height | 0])); if (phone) ok(!small.length, 'touch targets are 44 px', small.slice(0, 6));

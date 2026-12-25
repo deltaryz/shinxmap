@@ -1,95 +1,19 @@
-more.js webkit phone gen1 | exit 0 | 18s | pass 15 | fail 0
-more.js webkit desktop gen1 | exit 0 | 20s | pass 15 | fail 0
-more.js webkit desktop gen2 | exit 0 | 31s | pass 31 | fail 0
-more.js chromium phone gen2 | exit 0 | 20s | pass 31 | fail 0
-more.js chromium desktop gen1 | exit 0 | 15s | pass 15 | fail 0
-all.js webkit phone gen1 | exit 0 | 10s | pass 15 | fail 0
-all.js webkit phone gen2 | exit 0 | 12s | pass 19 | fail 0
-all.js webkit desktop gen1 | exit 0 | 8s | pass 17 | fail 0
-all.js webkit desktop gen2 | exit 0 | 12s | pass 23 | fail 0
-all.js chromium phone gen2 | exit 0 | 7s | pass 19 | fail 0
-all.js chromium desktop gen1 | exit 0 | 6s | pass 17 | fail 0
-ported.js webkit phone gen1 | exit 0 | 6s | pass 8 | fail 0
-ported.js webkit desktop gen1 | exit 0 | 5s | pass 8 | fail 0
-ported.js webkit desktop gen2 | exit 0 | 12s | pass 11 | fail 0
-ported.js chromium phone gen2 | exit 0 | 9s | pass 11 | fail 0
-ported.js chromium desktop gen1 | exit 0 | 5s | pass 8 | fail 0
-front.js webkit phone | exit 0 | 7s | pass 12 | fail 0
-front.js webkit desktop | exit 0 | 7s | pass 12 | fail 0
-front.js chromium phone | exit 0 | 6s | pass 12 | fail 0
-front.js chromium desktop | exit 0 | 6s | pass 12 | fail 0
-zoom.js webkit phone gen1 3 | exit 0 | 137s | pass 48 | fail 0
-zoom.js webkit phone gen2 3 hd | exit 0 | 142s | pass 41 | fail 0
-zoom.js webkit desktop gen1 | exit 0 | 126s | pass 40 | fail 0
-zoom.js chromium phone gen2 2 | exit 0 | 111s | pass 40 | fail 0
-zoom.js chromium desktop gen2 | exit 0 | 110s | pass 40 | fail 0
-zoom.js webkit desktop gen2 2 | exit 0 | 152s | pass 40 | fail 0
-import.js webkit desktop gen2 | exit 0 | 19s | pass 33 | fail 0
-import.js chromium phone gen2 | exit 0 | 17s | pass 33 | fail 0
-import.js chromium desktop gen2 | exit 0 | 17s | pass 33 | fail 0
-status.js webkit gen1 | exit 0 | 24s | pass 23 | fail 0
-status.js webkit gen2 | exit 0 | 62s | pass 23 | fail 0
-status.js chromium gen1 | exit 0 | 14s | pass 23 | fail 0
-status.js chromium gen2 | exit 0 | 32s | pass 23 | fail 0
-import.js webkit phone gen1 | exit 0 | 28s | pass 30 | fail 0
-import.js webkit desktop gen1 | exit 0 | 17s | pass 30 | fail 0
-import.js chromium phone gen1 | exit 0 | 15s | pass 30 | fail 0
-import.js chromium desktop gen1 | exit 0 | 14s | pass 30 | fail 0
-tracker.js webkit phone gen1 | exit 0 | 24s | pass 40 | fail 0
-tracker.js webkit desktop gen1 | exit 0 | 24s | pass 40 | fail 0
-tracker.js webkit phone gen2 | exit 0 | 26s | pass 43 | fail 0
-tracker.js webkit desktop gen2 | exit 0 | 27s | pass 43 | fail 0
-tracker.js chromium phone gen1 | exit 0 | 22s | pass 40 | fail 0
-tracker.js chromium phone gen2 | exit 0 | 24s | pass 43 | fail 0
-entrance.js webkit phone gen1 | exit 0 | 19s | pass 16 | fail 0
-entrance.js webkit phone gen2 | exit 0 | 24s | pass 17 | fail 0
-entrance.js webkit desktop gen1 | exit 0 | 27s | pass 16 | fail 0
-entrance.js webkit desktop gen2 | exit 0 | 33s | pass 17 | fail 0
-entrance.js chromium phone gen2 | exit 0 | 18s | pass 17 | fail 0
-wide.js chromium gen1 | exit 0 | 24s | pass 106 | fail 0
-wide.js chromium gen2 | exit 0 | 25s | pass 106 | fail 0
+versions.js webkit phone shots | exit 0 | 80s | pass 38 | fail 0
+tracker.js webkit phone gen1 | exit 0 | 23s | pass 40 | fail 0
+tracker.js webkit phone gen2 | exit 0 | 24s | pass 43 | fail 0
+more.js webkit phone gen1 | exit 0 | 17s | pass 15 | fail 0
+status.js webkit gen1 | exit 0 | 21s | pass 23 | fail 0
+status.js webkit gen2 | exit 0 | 56s | pass 23 | fail 0
+import.js webkit phone gen1 | exit 0 | 27s | pass 30 | fail 0
+import.js webkit phone gen2 | exit 0 | 33s | pass 33 | fail 0
+menu.js webkit phone | exit 0 | 42s | pass 16 | fail 0
 headbutt.js webkit phone | exit 0 | 11s | pass 17 | fail 0
-headbutt.js webkit desktop | exit 0 | 9s | pass 17 | fail 0
-headbutt.js chromium phone | exit 0 | 7s | pass 17 | fail 0
-gen2.js webkit phone gs a | exit 0 | 64s | pass 11 | fail 0
-gen2.js webkit phone gs b | exit 0 | 24s | pass 20 | fail 0
-gen2.js webkit phone c a | exit 0 | 65s | pass 11 | fail 0
-gen2.js webkit phone c b | exit 0 | 24s | pass 20 | fail 0
-gen2.js webkit desktop gs a | exit 0 | 59s | pass 11 | fail 0
-gen2.js webkit desktop c b | exit 0 | 19s | pass 19 | fail 0
-gen2.js chromium phone gs a | exit 0 | 58s | pass 11 | fail 0
-gen2.js chromium phone c b | exit 0 | 16s | pass 20 | fail 0
+history.js webkit phone | exit 0 | 105s | pass 58 | fail 0
+size.js gen2/index.html | exit 0 | 2s | pass 4 | fail 0
 roam.js webkit | exit 0 | 7s | pass 20 | fail 0
-roam.js chromium | exit 0 | 8s | pass 20 | fail 0
+more.js webkit phone gen2 | exit 0 | 27s | pass 29 | fail 0
+front.js webkit phone | exit 0 | 7s | pass 12 | fail 0
 roambtn.js webkit | exit 0 | 17s | pass 25 | fail 0
-roambtn.js chromium | exit 0 | 14s | pass 25 | fail 0
-desktop.js webkit | exit 0 | 9s | pass 9 | fail 0
-desktop.js chromium | exit 0 | 7s | pass 9 | fail 0
-menu.js webkit | exit 0 | 40s | pass 16 | fail 0
-menu.js chromium | exit 0 | 26s | pass 16 | fail 0
-trainer.js webkit | exit 0 | 28s | pass 6 | fail 0
-trainer.js chromium | exit 0 | 29s | pass 6 | fail 0
-first.js webkit | exit 0 | 4s | pass 4 | fail 0
-history.js webkit phone | exit 0 | 102s | pass 58 | fail 0
-history.js webkit desktop | exit 0 | 119s | pass 58 | fail 0
-history.js chromium phone | exit 0 | 89s | pass 58 | fail 0
-toc.js webkit phone gen1 | exit 0 | 20s | pass 5 | fail 0
-toc.js webkit phone gen2 | exit 0 | 31s | pass 5 | fail 0
-toc.js chromium desktop gen1 | exit 0 | 10s | pass 5 | fail 0
-toc.js chromium desktop gen2 | exit 0 | 16s | pass 5 | fail 0
-spot.js webkit | exit 0 | 15s | pass 8 | fail 0
-spot.js chromium | exit 0 | 12s | pass 8 | fail 0
-first.js chromium | exit 0 | 3s | pass 4 | fail 0
+desktop.js chromium | exit 0 | 6s | pass 9 | fail 0
 ported.js webkit phone gen2 | exit 0 | 13s | pass 11 | fail 0
-more.js webkit phone gen2 | exit 0 | 26s | pass 31 | fail 0
-import.js webkit phone gen2 | exit 0 | 32s | pass 33 | fail 0
-reach.js rb webkit | exit 0 | 25s | pass 5 | fail 0
-reach.js y webkit | exit 0 | 55s | pass 5 | fail 0
-reach.js gs webkit | exit 0 | 70s | pass 5 | fail 0
-reach.js c webkit | exit 0 | 56s | pass 5 | fail 0
-size.js gen1/index.html | exit 0 | 2s | pass 4 | fail 0
-size.js gen2/index.html | exit 0 | 3s | pass 4 | fail 0
-phone.js chromium | exit 0 | 23s | pass 26 | fail 0
-phone.js webkit | exit 0 | 42s | pass 26 | fail 0
-wide.js webkit gen1 | exit 0 | 38s | pass 106 | fail 0
-wide.js webkit gen2 | exit 0 | 39s | pass 106 | fail 0
+versions.js chromium desktop | exit 0 | 44s | pass 30 | fail 0

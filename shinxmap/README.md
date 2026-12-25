@@ -1,8 +1,8 @@
-# shinxmap 2.3.0
+# shinxmap 2.4.0
 
 Publish `site/` as it is. Relative URLs, bundled fonts, no external requests, no ROM.
-`/` landing, `/gen1/` (RB, Yellow), `/gen2/` (GS, Crystal; Johto and Kanto on one canvas).
-Baseline: shinxmap 2.2.0 with the live changes up to 2.2.52 (branch `live`, `../releases/live`); before that 2.1.0; before that 2.0.1; before that `regionmap/` v1.1.0, untouched. `build_report.json` and `SHA256SUMS` identify this build.
+`/` landing, `/gen1/` (Red, Blue, Yellow), `/gen2/` (Gold, Silver, Crystal; Johto and Kanto on one canvas).
+Baseline: shinxmap 2.3.1 (branch `live`, `../releases/live`). `build_report.json` and `SHA256SUMS` identify this build.
 
     python3 build.py --no-fonts     # data only
     python3 build.py                # also subsets fonts (needs fonttools, brotli)
@@ -10,9 +10,13 @@ Baseline: shinxmap 2.2.0 with the live changes up to 2.2.52 (branch `live`, `../
 
 `site/shared/app.js`, `app.css` and the three `index.html` files are hand-written. Both pages share them. The front page is the game selector: `gen1/` and `gen2/` have no on-page link back to it or to each other (delta's rule); the browser's back button does that. Each open map (and the open list) is one browser history entry, added only by a tap; closing a map steps back over its entries, so nothing is left behind. A map has its own link, e.g. `gen2/#saffron-city`.
 
+## One game at a time (2.4.0)
+Six buttons, three per page. Red and Blue share `rb.json`, Gold and Silver `gs.json`; a file is fetched once. `only(file, game)` in `app.js` makes the data of one game from it: own `e` (wild tables), `pm` and `sh` (entries with `v` of the other game are left out), everything heavy shared. Nothing after that asks for a version. `G.game` is the game on screen and the tracked one, `G.key` the file.
+Stored: `kanto.ver` and `gen2.ver` hold the game. Up to 2.3.1 they held the file and `options.pick` the game; `lastGame()` still reads that. Changing the version keeps the open map, position, zoom and the section under the top edge. Checked for every map of all six games by `tests/versions.js`.
+
 ## Sources
 - Gen 1: as in `../regionmap/README.md`, plus `gen1_moves.py` (gym, Elite Four and rival special moves; Yellow's SpecialTrainerMoves) and Yellow's own SGB palettes.
-- Gen 2: the ROMs in `../gsc`, with addresses from `sym/*.sym.gz`. The decomps `pokegold` and `pokecrystal` were built and gave the same SHA-1 as the ROMs. Gold and Silver are checked to have the same maps, people and tiles, so GS is one drawing with two columns where wild Pokemon differ. `static` entries name the version where levels differ (Ho-Oh, Lugia).
+- Gen 2: the ROMs in `../gsc`, with addresses from `sym/*.sym.gz`. The decomps `pokegold` and `pokecrystal` were built and gave the same SHA-1 as the ROMs. Gold and Silver are checked to have the same maps, people and tiles, so one file serves both. Entries that differ carry `v` (Ho-Oh and Lugia's levels, prizes).
 - Files: `gsc_rom.py` headers, `gsc_place.py` layout, `gsc_extract.py` names, parties, scripts and wild tables, `gsc_build.py` exits and palettes, `gsc_export.py` JSON.
 
 - Files added in 2.1.0: `gen1_track.py` flags of trainers and items, Trainer Fly tiles; `gsc_track.py` flags; `gsc_week.py` weekday rows; `gen1_reach.py`, `gsc_reach.py` where the player can walk.
@@ -21,7 +25,7 @@ Baseline: shinxmap 2.2.0 with the live changes up to 2.2.52 (branch `live`, `../
 From `gen1_more.py` and `gsc_more.py`, for each map. What each entry rests on: `notes/evidence-2.3.0.md`.
 - `sh` shops: `{at, at2, t, w, c, v, mi, l:[[name, price, level, note]]}`; `c` coins or points instead of money, `v` one version only, `w` when. Weekday stock stays in `wk`.
 - `td` trades: `{x, y, k, want, get, nick, f:[lines], evo}`. Base stats and types are in the top level `st`.
-- `pm` Pokemon: `{t: gift|wild|battle, x, y, n, l, k, h, v, sp}`. `battle` is the ghost Marowak: a fight, never caught. `v`: Ho-Oh and Lugia have one entry per version under one key; each version's save keeps its own.
+- `pm` Pokemon: `{t: gift|wild|battle, x, y, n, l, k, h, v, sp}`. `battle` is the ghost Marowak: a fight, never caught. `v`: Ho-Oh and Lugia have one entry per version under one key.
 - `hl` healer tiles: color and legend only, nothing to tap. `mi`: key -> `[gone|one, line]`. `rp`: keys that come back daily or weekly.
 - Marks: white triangle with "!" is missable, diamond with "1" is choose one. Things that only move or reset are not marked.
 - Teams: one at a time (`re`; with tracking on, a phone trainer opens on the first battle not ticked), chosen in the row above. `th` is the heading of the first one when each has its own. Phone rematches are matched by trainer name: for Parry and some others the first battle is not number 1 in the game's list.
@@ -31,18 +35,17 @@ From `gen1_more.py` and `gsc_more.py`, for each map. What each entry rests on: `
 
 ## Progress tracker
 All in the browser's localStorage. Off by default; off leaves no trace in the page and keeps the data.
-- `shinxmap.v1.options`: `{on, hide, hb, roam, spot, hd, all, v:{time,rod,swarm,tree}, pick:{rb,gs}, id:{gs,c}}`.
+- `shinxmap.v1.options`: `{on, hide, hb, roam, spot, hd, all, v:{time,rod,swarm,tree}, id:{gold,silver,crystal}}`. Trainer IDs saved before 2.4.0 sit under `gs` and `c` and are read when the game has none of its own.
 - `shinxmap.v1.save.<red|blue|yellow|gold|silver|crystal>`: `{"k":[...]}`, the checked keys. Unreadable data is kept under `<name>.damaged`.
 - Keys are the game's own numbers, so a save file maps to them directly: Gen 1 `e` event flag, `o` toggle object, `h` hidden item, `c` hidden coin; Gen 2 `e` event flag, `t` fruit tree, `n` trade. `seen<number>` and `own<number>` are National Dex numbers. `x:<MAP>:<kind>:<WHAT>` is used where the game keeps no dependable flag; `build_report.json` lists these under `no_flag`. Never renumber or reuse a key. Added in 2.3.0: Gen 1 `n` trades; `r2:<key>` to `r5:<key>`, the rematch teams of the trainer with that key, in no total, and a row is done only with all of them. Added in 2.2.0: `sav` (a save file was imported), `s3` `s4` `s5` (the rods, Gen 1).
 - `shinxmap.v1.at.<game>`: `{p:[map,x,y], r:[[species, "group.map"]]}` from the imported save. `shinxmap.v1.undo`: what the last import replaced.
 - Backup text: `{"app":"shinxmap","v":1,"date":...,"saves":{game:[keys]}}`. Restore replaces all six saves.
-- Two version columns: each shows and writes its own game (`data-ver`, `inCol()`); a shared column belongs to the tracked game. The same for prizes, Ho-Oh and Lugia.
-- The count beside a map name: items, hidden items, gifts, trades, trainers, gift and overworld Pokemon and every species in the tracked game's tables. Not in it: rematches, shop goods, prizes, daily and weekly things (`rp`). One of three starters counts as one.
+- The count beside a map name: items, hidden items, gifts, trades, trainers, gift and overworld Pokemon and every species in the game's tables. Not in it: rematches, shop goods, prizes, daily and weekly things (`rp`). One of three starters counts as one.
 - "Hide completed" freezes what was complete when a map opens, so nothing disappears under the finger.
 
 ## The four numbers
 On top of the list, only with the tracker on, for the tracked game. The lists are in `shared/saves.json` (`n`), the exclusions with reasons in `saves_report.json`.
-- Without a save: only what can be ticked on the site, so every total can be reached by hand. Items leave out key items, HMs, whatever is handed over in a scene, shops and things that come back. Trainers count once; rival teams by starter are one. Seen and Caught are the species with a checkbox in that game (RB and GS also list the other version's; those do not count).
+- Without a save: only what can be ticked on the site, so every total can be reached by hand. Items leave out key items, HMs, whatever is handed over in a scene, shops and things that come back. Trainers count once; rival teams by starter are one. Seen and Caught are the species with a checkbox in that game.
 - With an imported save (key `sav` present): Seen and Caught out of 151 or 251, items include key items, HMs and hand-outs the save can prove. Things without a dependable flag count only once ticked by hand. Reset returns to the first mode; backup and restore keep it.
 
 ## Save import
@@ -139,7 +142,8 @@ Browser tests need Playwright on NODE_PATH. Run them one at a time: two WebKits 
     python3 tests/parity2.py                      # Gen 2 data against the asm text, separate parser
     python3 tests/more_check.py                   # shops, prizes, trades, rematches, healers, evidence against the asm text
     python3 tests/evidence.py                     # writes notes/evidence-2.3.0.md
-    node tests/more.js webkit phone gen2          # shops, trades, marks, teams, version columns, rematch import
+    node tests/versions.js webkit phone           # all six games against the data files; button row; stored choices of older versions
+    node tests/more.js webkit phone gen2          # shops, trades, marks, teams, two games' ticks, rematch import
     node tests/ported.js webkit phone gen2        # what came from the live hotfixes 2.2.36 to 2.2.52
     node tests/front.js webkit phone              # import from the front page
     node tests/all.js webkit phone gen1           # everything on the overworld
@@ -154,10 +158,10 @@ Browser tests need Playwright on NODE_PATH. Run them one at a time: two WebKits 
     tests/run.sh wide.js webkit gen1
     tests/run.sh entrance.js webkit phone gen2
     node tests/toc.js webkit phone gen1              # every map; a few minutes
-    node tests/edges.js gs '[["Route 8","E"]]' OUT   # picture of a join; crop.js and shoot.js take screenshots
-    node tests/pixels2.js gs DIR; python3 tests/pixels2.py gs DIR     # also c
-    tests/run.sh reach.js rb|y|gs|c chromium      # clicks every marker
-    tests/run.sh gen2.js webkit phone gs a        # engine, phone|desktop, gs|c, half a|b
+    node tests/edges.js gold '[["Route 8","E"]]' OUT   # picture of a join; crop.js and shoot.js take screenshots
+    node tests/pixels2.js gold DIR; python3 tests/pixels2.py gs DIR     # also c
+    tests/run.sh reach.js red|yellow|gold|crystal chromium      # clicks every marker
+    tests/run.sh gen2.js webkit phone gold a      # engine, phone|desktop, gold|silver|crystal, half a|b
     node tests/history.js webkit phone             # browser back; engine, phone|desktop; takes a few minutes
     tests/run.sh roam.js|roambtn.js|phone.js|desktop.js|menu.js|trainer.js webkit
     tests/run.sh size.js gen1/index.html|gen2/index.html

@@ -1,6 +1,6 @@
 // Progress tracker, driven as a player would: tracker.js webkit|chromium phone|desktop gen1|gen2
 const L = require('./lib.js'), {ok} = L, [eng = 'chromium', dev = 'phone', gen = 'gen1'] = process.argv.slice(2), G1 = gen === 'gen1';
-const [A, B, V1, V2, MAP] = G1 ? ['red', 'blue', 'rb', 'y', 'Route 25'] : ['gold', 'silver', 'gs', 'c', 'Route 32'], T3 = G1 ? 'yellow' : 'crystal';
+const [A, B, V1, V2, MAP] = G1 ? ['red', 'blue', 'red', 'yellow', 'Route 25'] : ['gold', 'silver', 'gold', 'crystal', 'Route 32'], T3 = G1 ? 'yellow' : 'crystal';
 (async () => {
   const s = await L.start(eng, dev === 'phone', 1, gen + '/index.html'), p = s.page, tap = async q => { await p.locator(q).first().scrollIntoViewIfNeeded(); dev === 'phone' ? await p.locator(q).first().tap() : await p.locator(q).first().click(); await p.waitForTimeout(120); };
   await p.emulateMedia({reducedMotion: 'reduce'});
@@ -8,7 +8,7 @@ const [A, B, V1, V2, MAP] = G1 ? ['red', 'blue', 'rb', 'y', 'Route 25'] : ['gold
   const open = async n => { await p.evaluate(n => kanto.open(Object.values(kanto.game.maps).find(m => m.n === n).id), n); await p.waitForTimeout(250); };
   const options = async () => { if (!await p.locator('#optBody').isVisible()) { await tap('#menuBtn'); await tap('#optBtn'); } };
   const away = async () => { while (await p.evaluate(() => kanto.level) > 0) { await p.keyboard.press('Escape'); await p.waitForTimeout(250); } };
-  const saved = g => p.evaluate(g => (JSON.parse(localStorage.getItem('shinxmap.v1.save.' + g)) || {k: []}).k, g), game = async v => { await p.evaluate(v => document.querySelector(`#ver [data-v=${v}]`).click(), v); await p.waitForFunction(v => kanto.game.key === v, v); await p.waitForTimeout(250); };
+  const saved = g => p.evaluate(g => (JSON.parse(localStorage.getItem('shinxmap.v1.save.' + g)) || {k: []}).k, g), game = async v => { await p.evaluate(v => document.querySelector(`#ver [data-v=${v}]`).click(), v); await p.waitForFunction(v => kanto.game.game === v, v); await p.waitForTimeout(250); };
   const boxes = () => p.locator('#info input[data-k]').count(), text = q => p.locator(q).first().innerText();
   // off: nothing to see
   await open(MAP); ok(await boxes() === 0 && !await p.locator('#prog, .ck, .done').count(), 'off by default: no checkbox, no progress line');
@@ -27,17 +27,17 @@ const [A, B, V1, V2, MAP] = G1 ? ['red', 'blue', 'rb', 'y', 'Route 25'] : ['gold
   // reload
   await p.reload(); await ready(); if (!await p.evaluate(() => kanto.current)) await open(MAP);
   ok(JSON.stringify((await saved(A)).sort()) === JSON.stringify(want) && await p.locator(`#info input[data-k="${kinds[0]}"]`).first().isChecked(), 'survives a reload');
-  // other game of the same view, and the other view
-  await p.evaluate(() => document.querySelector('#close').click()); await p.waitForTimeout(300); await options(); await tap(`[name=save][value=${B}]`); await away(); await open(MAP);
-  ok(await p.evaluate(a => { const l = [...document.querySelectorAll('#info input[data-k]:checked')]; return l.length > 0 && l.every(i => i.closest(`[data-ver=${a}]`)); }, A), `${B} starts empty; only the ${A} columns show what ${A} has`); await tap(`#info input[data-k="${kinds[1]}"]`);
+  // the other two games: the buttons on top choose the tracked game
+  await game(B); if (!await p.evaluate(() => kanto.current)) await open(MAP);
+  ok(await p.locator('#info input[data-k]').count() > 5 && !await p.locator('#info input[data-k]:checked, #info .done').count(), `${B} starts empty`); await tap(`#info input[data-k="${kinds[1]}"]`);
   await game(V2); if (!await p.evaluate(() => kanto.current)) await open(MAP); ok(await p.locator('#info input[data-k]:checked').count() === 0, `${T3} starts empty`);
   await p.locator('#info input[data-k]').first().check({force: true}); const third = await saved(T3); ok(third.length > 0, `${T3} keeps its own`, third);
   await game(V1); ok((await saved(B)).join() === kinds[1] && (await saved(A)).length === want.length, 'the three saves stay apart');
-  await p.evaluate(() => document.querySelector('#close').click()); await p.waitForTimeout(300); await options(); ok(await p.locator(`[name=save][value=${B}]`).isChecked(), 'the tracked save is remembered'); await tap(`[name=save][value=${A}]`);
+  await p.evaluate(() => document.querySelector('#close').click()); await p.waitForTimeout(300); await options(); ok(!await p.locator('[name=save]').count(), 'no second choice of game in the options');
   // hide completed
   await away(); await open(MAP); const rows = () => p.locator('#info [data-row], #info article.tr').count(), r0 = await rows();
   await p.evaluate(() => document.querySelector('#close').click()); await p.waitForTimeout(300); await options(); await tap('#oHide'); await away(); await open(MAP);
-  const hid = await p.evaluate(ks => ks.filter(k => [...document.querySelectorAll(`#info [data-row="${k}"]`)].some(e => !e.closest('[data-ver]') || e.closest('[data-ver=red],[data-ver=gold]'))), [...kinds, mon]); ok(!hid.length && await rows() < r0, 'hide: every completed kind is gone', hid);
+  const hid = await p.evaluate(ks => ks.filter(k => [...document.querySelectorAll(`#info [data-row="${k}"]`)].length > 0), [...kinds, mon]); ok(!hid.length && await rows() < r0, 'hide: every completed kind is gone', hid);
   ok(await p.evaluate(k => kanto.hidden(k), kinds[0]), 'hide: the trainer leaves the map too');
   const ids = await p.evaluate(() => [[...document.querySelectorAll('#info article.tr')].map(a => +a.id.slice(1)), kanto.current.tr.filter(t => !kanto.checks().includes(t.k)).map(t => t.id)]); ok(ids[1].length === await p.evaluate(() => kanto.current.tr.length - 2) && ids[0].join() === ids[1].join(), 'numbers stay the same', ids[0].slice(0, 4));
   const k3 = await p.evaluate(() => kanto.current.tr.filter(t => !kanto.checks().includes(t.k) && !(t.re || []).some(q => q.t === 'Phone rematch'))[0].k); await tap(`#info input[data-k="${k3}"]`); ok(await p.locator(`#info [data-row="${k3}"]`).count() > 0, 'a new check stays until the map is opened again');

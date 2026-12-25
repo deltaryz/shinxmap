@@ -4,8 +4,8 @@ const L = require('./lib.js'), {ok} = L, [eng = 'chromium', gen = 'gen1'] = proc
   const s = await L.start(eng, true, 1, gen + '/index.html'), p = s.page; await p.emulateMedia({reducedMotion: 'reduce'});
   await p.locator('#menuBtn').tap(); ok(!await p.locator('#quick').isVisible(), 'tracker off: no numbers'); await p.keyboard.press('Escape');
   for (const [view, game] of gen === 'gen1' ? [['rb', 'red'], ['rb', 'blue'], ['y', 'yellow']] : [['gs', 'gold'], ['gs', 'silver'], ['c', 'crystal']]) {
-    await p.evaluate(([view, game]) => { localStorage.clear(); localStorage.setItem('shinxmap.v1.options', JSON.stringify({on: true, pick: {[view]: game}})); localStorage.setItem((document.body.dataset.gen === '2' ? 'gen2.' : 'kanto.') + 'ver', view); location.hash = ''; }, [view, game]);
-    await p.goto('about:blank'); await p.goto(s.url); await p.waitForFunction(v => window.kanto && kanto.game && kanto.game.key === v && kanto.info, view);
+    await p.evaluate(([view, game]) => { localStorage.clear(); localStorage.setItem('shinxmap.v1.options', JSON.stringify({on: true})); localStorage.setItem((document.body.dataset.gen === '2' ? 'gen2.' : 'kanto.') + 'ver', game); location.hash = ''; }, [view, game]);
+    await p.goto('about:blank'); await p.goto(s.url); await p.waitForFunction(v => window.kanto && kanto.game && kanto.game.game === v && kanto.info, game);
     const zero = await p.evaluate(() => kanto.four()); ok(zero.every(q => q[0] === 0 && q[1] > 60), `${game}: starts at zero`, zero);
     const r = await p.evaluate(() => {
       const all = new Set(), info = document.querySelector('#info'), tick = () => { for (const i of info.querySelectorAll('input[data-k]')) { all.add(i.dataset.k); if (!i.checked) i.click(); } };
@@ -17,7 +17,7 @@ const L = require('./lib.js'), {ok} = L, [eng = 'chromium', gen = 'gen1'] = proc
       const c = new Set(kanto.checks()), n = kanto.info[kanto.game.key].n, count = [...n.i, ...n.t], pokemon = [...all].filter(k => /^own/.test(k)).length;
       return {four: kanto.four(), missing: count.filter(k => !k.split('|').some(q => all.has(q))), checked: c.size, all: all.size, extra: [...all].filter(k => !/^(seen|own)/.test(k) && !count.includes(k)).length, pokemon};
     });
-    ok(r.four.every(q => q[0] === q[1]) && !r.missing.length && (view === 'rb' || view === 'gs' ? r.pokemon > r.four[2][1] : r.pokemon === r.four[2][1]),   // RB and GS also list the other version's Pokemon; those are not in this total
+    ok(r.four.every(q => q[0] === q[1]) && !r.missing.length && r.pokemon === r.four[2][1],
       `${game}: ticking everything gives N/N on all four`, r);
     await p.keyboard.press('Escape'); await p.waitForTimeout(200); if (await p.evaluate(() => !document.querySelector('#sheet').hidden)) await p.keyboard.press('Escape');
     await p.waitForTimeout(200); await p.locator('#menuBtn').tap(); const t = (await p.locator('#quick').innerText()).replace(/\s+/g, ' ').trim(); ok(t === `${r.four[0].join('/')} Items/TMs ${r.four[1].join('/')} Trainers ${r.four[2].join('/')} Seen ${r.four[3].join('/')} Caught`, `${game}: shown`, t); await p.keyboard.press('Escape'); await p.waitForTimeout(200);

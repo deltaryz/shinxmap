@@ -7,7 +7,7 @@ const TAP = 'Tap a route where a roamer currently is to see where it can go on t
   ok(Object.keys(want).length === 16 && JSON.stringify(want) === JSON.stringify(rows('pokegold')), '16 rows, gold and crystal tables equal');
   const at = c => p.evaluate(c => { const v = kanto.region, m = kanto.game.list.find(m => m.c === c); v.stop(); v.center(m.rx + m.pw / 2, m.ry + m.ph / 2 - 60 / .12, .12); return [(m.rx + m.pw / 2 - v.x) * v.s, (m.ry + m.ph / 2 - v.y) * v.s]; }, c);
   const box = await p.locator('#roamBtn').boundingBox(); ok(box.height >= 44 && box.x >= 0 && box.x + box.width <= 375, 'toggle is a 44 px target inside 375 px', box);
-  for (const g of ['gs', 'c']) { await p.tap(`#ver [data-v=${g}]`); await p.waitForFunction(g => kanto.game.key === g, g); await p.tap('#roamBtn'); const bad = [];
+  for (const g of ['gold', 'crystal']) { await p.tap(`#ver [data-v=${g}]`); await p.waitForFunction(g => kanto.game.game === g, g); await p.tap('#roamBtn'); const bad = [];
     for (const [c, near] of Object.entries(want)) { await p.touchscreen.tap(...await at(c)); await p.waitForTimeout(40);
       const r = await p.evaluate(() => ({at: kanto.roam.at === null ? null : kanto.game.maps[kanto.roam.at].c, near: (kanto.game.roam[kanto.roam.at] || []).map(i => kanto.game.maps[i].c), open: !!kanto.current, text: document.getElementById('roamNow').textContent, say: [...document.querySelectorAll('#roamSay span')].map(e => e.textContent).join(' '), names: (kanto.game.roam[kanto.roam.at] || []).map(i => kanto.game.maps[i].n)}));
       if (r.at !== c || r.near.join() !== near.join() || r.open || r.say !== TEXT(ODDS[near.length]) || !r.names.every(n => r.text.includes(n))) bad.push([c, r]); }
@@ -18,7 +18,7 @@ const TAP = 'Tap a route where a roamer currently is to see where it can go on t
     const px = await at('ROUTE_36'); await p.touchscreen.tap(...px); const seen = [];
     for (const m of ['gray', 'green', 'sgb', 'gbc']) { if (await p.locator(`#pal [data-v=${m}]`).isDisabled()) continue; await p.tap(`#pal [data-v=${m}]`); await p.waitForTimeout(120);
       seen.push(await p.evaluate(([x, y]) => { const v = kanto.region, m = kanto.game.list.find(m => m.c === 'ROUTE_36'), n = kanto.game.list.find(m => m.c === 'ROUTE_37'), at = (q) => [...v.ctx.getImageData((q.rx + 1 - v.x) * v.s * v.d, (q.ry + q.ph / 2 - v.y) * v.s * v.d, 1, 1).data].slice(0, 3); return [at(m), at(n)]; }, px)); }
-    ok(seen.length === (g === 'c' ? 1 : 4) && seen.every(q => q[0].join() === '255,210,63' && q[1].join() === '255,95,162'), g + ': both highlight colours show in every colour mode', seen); await s.shot(`${e}_roam_${g}`);
+    ok(seen.length === (g === 'crystal' ? 1 : 4) && seen.every(q => q[0].join() === '255,210,63' && q[1].join() === '255,95,162'), g + ': both highlight colours show in every colour mode', seen); await s.shot(`${e}_roam_${g}`);
     const hint = () => p.evaluate(() => { const b = document.getElementById('roamBox').getBoundingClientRect(); return [[...document.querySelectorAll('#roamSay span')].map(e => e.textContent).join(' '), Math.round(b.height), Math.round(b.bottom), b.left >= 0 && b.right <= innerWidth, document.getElementById('region').clientHeight]; });
     const picked = await hint(); await p.tap('#roamBtn'); await p.tap('#roamBtn'); const plain = await hint();
     ok(plain[0] === TAP && picked[0] === TEXT(ODDS[want.ROUTE_36.length]) && picked[3] && picked[2] < picked[4] * .4, g + ': hint text in both states, box stays in the top 40% at 375 px', [plain.slice(1), picked.slice(1)]);

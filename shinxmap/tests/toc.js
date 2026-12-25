@@ -4,11 +4,11 @@ const L = require('./lib.js'), {ok} = L, [eng = 'chromium', dev = 'phone', gen =
 (async () => {
   const s = await L.start(eng, dev === 'phone', 1, gen + '/index.html'), p = s.page;
   await p.emulateMedia({reducedMotion: 'reduce'});
-  for (const v of gen === 'gen1' ? ['rb', 'y'] : ['gs', 'c']) {
-    await p.evaluate(v => document.querySelector(`#ver [data-v=${v}]`).click(), v); await p.waitForFunction(v => kanto.game && kanto.game.key === v, v); await p.waitForTimeout(200);
+  for (const v of gen === 'gen1' ? ['red', 'yellow'] : ['gold', 'crystal']) {
+    await p.evaluate(v => document.querySelector(`#ver [data-v=${v}]`).click(), v); await p.waitForFunction(v => kanto.game && kanto.game.game === v, v); await p.waitForTimeout(200);
     for (const mode of ['off', 'hide']) {
       const r = await p.evaluate(async ({mode}) => {
-        const G = kanto.game, save = {rb: 'red', y: 'yellow', gs: 'gold', c: 'crystal'}[G.key], bad = [], out = {maps: 0, jumps: 0, small: 0, empty: 0, shown: 0};
+        const G = kanto.game, save = G.game, bad = [], out = {maps: 0, jumps: 0, small: 0, empty: 0, shown: 0};
         const every = [...new Set(Object.values(G.maps).flatMap(m => [...(m.vk || []), ...(m.hk || []), ...(m.xk || []), ...[...m.tr, ...m.pm, ...m.td].map(t => t.k)]))].filter((k, i) => i % 2 || /^t/.test(k));
         localStorage.setItem('shinxmap.v1.options', JSON.stringify({on: mode === 'hide', hide: mode === 'hide'}));
         localStorage.setItem('shinxmap.v1.save.' + save, JSON.stringify({k: [...every, ...Object.values(G.dex).filter(n => n % 2).map(n => 'own' + n)]}));

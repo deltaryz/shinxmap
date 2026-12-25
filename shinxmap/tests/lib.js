@@ -1,6 +1,6 @@
 // Shared helpers. Needs playwright on NODE_PATH. Serves site/ from a subpath, as the real host does (a folder other than the front page is a 404).
 const http = require('http'), fs = require('fs'), path = require('path'), pw = require('playwright');
-const SITE = path.join(__dirname, '../site'), SHOTS = path.join(__dirname, 'shots');
+const SITE = process.env.SITE || path.join(__dirname, '../site'), SHOTS = path.join(__dirname, 'shots');
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png'};
 exports.SHOTS = SHOTS;
 exports.start = async (engine = 'webkit', phone = true, dpr = 3, at = 'gen1/index.html', desk = 1) => {

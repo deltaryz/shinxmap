@@ -1,7 +1,7 @@
 /* shinxmap: shared by gen1/ and gen2/. Data comes from data/<game>.json beside each page (see build.py). */
 (() => {
 'use strict';
-const VERSION = '2.3.0', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.4.0', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? 14e6 : 64e6;   // 56 MB of canvases for iPhone Safari, 256 MB on a computer: rebuilding them while panning is slow
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -10,14 +10,15 @@ const KIND = {warp: '#ffd23f', lift: '#ffd23f', script: '#ffd23f', edge: '#ff5fa
 const store = {
   get(k) { try { return localStorage.getItem((GEN2 ? 'gen2.' : 'kanto.') + k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem((GEN2 ? 'gen2.' : 'kanto.') + k, v); } catch (e) { /* private mode */ } },
+  other(k, v) { try { localStorage.setItem((GEN2 ? 'kanto.' : 'gen2.') + k, v); } catch (e) { /* private mode */ } },      // for the other generation's page
 };
 
 /* ---------- options and progress, shared by both pages ----------
-   shinxmap.v1.options       {on, hide, hb, roam, spot, pick: {view: game}, id: {view: trainer ID}}
+   shinxmap.v1.options       {on, hide, hb, roam, spot, id: {game: trainer ID}}; until 2.3.0 also pick: {file: game}, and id by file
    shinxmap.v1.save.<game>   {"k": [keys]}; keys name bits of the game's own save (README), seen25 and own25 are dex numbers; sav: a save file was imported
    shinxmap.v1.at.<game>     {p: [map, x, y], r: [[species, map]]} from that file.   shinxmap.v1.undo: what the last import changed */
 const SAVES = {red: 'Red', blue: 'Blue', yellow: 'Yellow', gold: 'Gold', silver: 'Silver', crystal: 'Crystal'};
-const VIEWS = {rb: ['red', 'blue'], y: ['yellow'], gs: ['gold', 'silver'], c: ['crystal']};
+const FILE = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crystal: 'c'};      // the data file of each game
 const OPTS = 'shinxmap.v1.options', SAVE = 'shinxmap.v1.save.', KEY = /^(?:sav|s\d{1,3}|(?:seen|own)\d{1,3}|(?:r[2-9]:)?(?:[eohctn]\d{1,4}|x:[A-Z0-9_]+:[a-z]+:[A-Z0-9_,]+))$/;
 let broken = false;                                         // storage refused a read or a write
 function peek(k) { try { return localStorage.getItem(k); } catch (e) { broken = true; return null; } }
@@ -38,37 +39,32 @@ let opts = readOpts();
 function readSave(g) { const v = parse(SAVE + g, v => v && Array.isArray(v.k)); return done[g] = v ? new Set(v.k.filter(k => typeof k === 'string' && KEY.test(k))) : broken && done[g] || new Set(); }
 const writeSave = (g, set) => { done[g] = set; return put(SAVE + g, JSON.stringify({k: [...set].sort()})); };
 const setOpt = o => { opts = {...(broken ? opts : readOpts()), ...o}; put(OPTS, JSON.stringify(opts)); };
-const saveOf = () => { const l = VIEWS[G.key], p = opts.pick[G.key]; return l.includes(p) ? p : l[0]; };
-const checks = () => done[saveOf()] || readSave(saveOf());
-let colG = null;                                            // the game whose column is being drawn; null: the tracked one
-const savedIn = g => done[g || saveOf()] || readSave(g || saveOf());
+const checks = () => done[G.game] || readSave(G.game);      // the game on screen is the tracked game
 const all = (k, set) => k.split('|').every(q => set.has(q));  // a row can stand for several keys
-const has = (k, g = colG) => opts.on && !!k && all(k, savedIn(g));
-let gone = {}, reveal = false;                       // what was complete when this map was opened
+const has = k => opts.on && !!k && all(k, checks());
+let gone = null, reveal = false;                      // what was complete when this map was opened
 const doneKey = (k, set) => set.has(k.startsWith('seen') ? 'own' + k.slice(4) : k);
 const hidden = k => opts.on && opts.hide && !reveal && !!k && isGone(k);
-const isGone = (k, g = colG) => { const q = gone[g || saveOf()]; return !!q && all(k, q); };
-const back2 = (k, g = colG) => opts.on && opts.hide && reveal && isGone(k, g) && has(k, g);   // brought back by "Show completed items"
+const isGone = k => !!gone && all(k, gone);
+const back2 = k => opts.on && opts.hide && reveal && isGone(k) && has(k);   // brought back by "Show completed items"
 const LIME = '#b6f23c', FLY = '#00e5ff';
 const placed = m => m.keys || (m.keys = [...new Set([...(m.vk || []), ...(m.hk || []), ...m.xk, ...[...m.tr, ...m.pm, ...m.td].map(t => t.k)].filter(Boolean))]);
 /* what a map counts: things you do once (choose one of several: one thing), without what comes back daily or weekly (m.rp) and without shops */
 const goals = (m, l) => Object.values(l.filter(k => k && !m.rp.includes(k)).reduce((o, k) => { const q = m.mi[k], g = q && q[0] === 'one' ? q[1] : k; if (!(o[g] = o[g] || []).includes(k)) o[g].push(k); return o; }, {}));
 const fights = m => m.fk || (m.fk = goals(m, [...m.tr, ...m.pm.filter(p => p.t === 'battle')].map(t => t.k)));
 const things = m => m.ok || (m.ok = goals(m, [...(m.vk || []), ...(m.hk || []), ...m.xk]));                    // items, hidden items, gifts
-const mine = m => { const g = saveOf(), o = m.pk || (m.pk = {}); return o[g] || (o[g] = [...goals(m, [...m.pm.filter(p => p.t !== 'battle'), ...m.td].map(p => p.k)), ...monsOf(m, g, false).map(i => ['own' + i])]); };      // Pokemon: gifts, trades, standing ones, species in this game's wild tables
+const mine = m => m.pk || (m.pk = [...goals(m, [...m.pm.filter(p => p.t !== 'battle'), ...m.td].map(p => p.k)), ...monsOf(m, false).map(i => ['own' + i])]);      // Pokemon: gifts, trades, standing ones, species in this game's wild tables
 const some = l => { const c = checks(); return [l.filter(q => q.some(k => c.has(k))).length, l.length]; };
 const tally = m => [things(m), fights(m), mine(m)].map(some).reduce((a, b) => [a[0] + b[0], a[1] + b[1]]);
 const dexOf = n => G.dex[n];
-const inCol = (g, f) => { colG = g || null; try { return f(); } finally { colG = null; } };       // draw something that belongs to one game
-function monsOf(m, g = saveOf(), all = true) {              // dex numbers in this save's wild tables; all: also gifts, trades, prizes and overworld Pokemon
+function monsOf(m, all = true) {                             // dex numbers in the wild tables; all: also gifts, trades, prizes and overworld Pokemon
   const out = new Set(), walk = v => { if (Array.isArray(v)) typeof v[0] === 'string' && v.length > 2 && typeof v[1] === 'number' ? out.add(dexOf(v[0])) : v.forEach(walk); else if (v && typeof v === 'object') Object.entries(v).forEach(([k, q]) => { if (k === 'roam') q.forEach(n => out.add(dexOf(n))); else walk(q); }); };
-  walk(m.e[g]); if (!GEN2 && m.water) walk(G.rods);
-  if (all) for (const n of [...m.pm.filter(p => p.t !== 'battle' && (!p.v || p.v === g)).flatMap(p => p.sp || [p.n]), ...m.td.flatMap(t => [t.get, t.evo]), ...m.sh.filter(q => !q.v || q.v === g).flatMap(q => q.l.filter(r => r[2]).map(r => r[0]))]) out.add(dexOf(n));
+  walk(m.e); if (!GEN2 && m.water) walk(G.rods);
+  if (all) for (const n of [...m.pm.filter(p => p.t !== 'battle').flatMap(p => p.sp || [p.n]), ...m.td.flatMap(t => [t.get, t.evo]), ...m.sh.flatMap(q => q.l.filter(r => r[2]).map(r => r[0]))]) out.add(dexOf(n));
   out.delete(undefined); return [...out];
 }
 
 /* ---------- data ---------- */
-const games = {};
 let G = null, scheme = 'sgb', tapped = -1e3;
 
 const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -101,12 +97,21 @@ function prepare(d) {
   return d;
 }
 
-async function load(key) {
-  if (!games[key]) {
-    games[key] = fetch(`data/${key}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(prepare);
-    games[key].catch(() => { games[key] = null; });
+/* One file can hold two games with the same maps. Each game gets its own map objects, with its own wild tables, prizes and
+   Pokemon only; blocks, tiles and everything else heavy is shared. Nothing further down has to ask which version it is. */
+function only(d, game) {
+  const mine = l => l.filter(q => !q.v || q.v === game), maps = {};
+  for (const [id, m] of Object.entries(d.maps)) maps[id] = {...m, e: m.e[game], pm: mine(m.pm), sh: mine(m.sh)};
+  return {...d, game, maps, list: d.list.map(m => maps[m.id])};
+}
+const files = {}, games = {};
+async function load(game) {
+  const f = FILE[game];
+  if (!files[f]) {
+    files[f] = fetch(`data/${f}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(prepare);
+    files[f].catch(() => { files[f] = null; });
   }
-  return games[key];
+  const d = await files[f]; return games[game] || (games[game] = only(d, game));
 }
 
 /* ---------- pixels: blocks -> chunks, at full size and shrunk by 2, 4, 8 and 16 ---------- */
@@ -366,7 +371,7 @@ class View {
     if (!this.o.region) {                                   // trainers, trades, shops and Pokemon get the same finger-sized reach as doors
       let near = null, nd = 1e9;
       for (const q of entries(this.maps[0])) {
-        if (q.v && q.v !== saveOf() || hidden(q.k)) continue;
+        if (hidden(q.k)) continue;
         const x = (q.x * CELL - this.x) * this.s, y = (q.y * CELL - this.y) * this.s;
         const d = Math.hypot(Math.max(x - px, 0, px - x - cell), Math.max(y - py, 0, py - y - cell)) + Math.hypot(px - x - cell / 2, py - y - cell / 2) * 1e-3;
         if (d < nd) { nd = d; near = q; }
@@ -411,7 +416,7 @@ class View {
 const entries = m => m.spots || (m.spots = [
   ...m.tr.map(t => ({x: t.x, y: t.y, k: rowKey(t), el: 't' + t.id, label: `#${t.id} ${plain(trainerName(t))}`})),
   ...m.td.map((t, i) => ({x: t.x, y: t.y, k: t.k, el: 'd' + i, label: `Trade: gives ${plain(species(t.get))}, wants ${plain(species(t.want))}`})),
-  ...m.pm.map((p, i) => ({x: p.x, y: p.y, k: p.k, v: p.v, el: 'p' + i, label: `${plain(species(p.n))} L${p.l}`})),
+  ...m.pm.map((p, i) => ({x: p.x, y: p.y, k: p.k, el: 'p' + i, label: `${plain(species(p.n))} L${p.l}`})),
   ...m.sh.flatMap((q, i) => [q.at, q.at2].filter(Boolean).map(([x, y]) => ({x, y, el: 's' + i, label: q.t})))]);
 
 /* ---------- overlays ---------- */
@@ -555,7 +560,7 @@ function thingAt(v, px, py, reach) {
       if (hit && hit.area === m && hit.x === x && hit.y === y) { hit.label += ', ' + label; hit.key += k; }
       else if (q < d) { d = q; hit = {key: 'i' + m.id + k, area: m, label, spot: [(x + .5) * CELL, (y + .5) * CELL], x, y, d}; }
     };
-    for (const q of entries(m)) if (!q.v || q.v === saveOf()) at(q.x, q.y, q.k || q.el, q.label);
+    for (const q of entries(m)) at(q.x, q.y, q.k || q.el, q.label);
     for (const [x, y] of m.hl) at(x, y, 'heal', 'Healer');
     for (const k of m.m) if (k.c.length && !v.near(k)) for (const c of k.c) at(c[0], c[1], 'exit' + m.m.indexOf(k), markLabel(k));
     m.vi.forEach((i, n) => at(i[0], i[1], m.vk[n], itemName(i[2])));
@@ -599,7 +604,7 @@ function drawMapOverlay(v, ctx, now) {
   const clerks = new Map(m.sh.flatMap(q => [q.at, q.at2]).filter(Boolean).map(a => [a.join(), a])); for (const [x, y] of clerks.values()) sign(x, y, 'shop');
   for (const t of m.td) if (!hidden(t.k)) { faint(t.k); sign(t.x, t.y, 'trade', back2(t.k) && LIME); }
   ctx.globalAlpha = 1;
-  const seenAt = new Set(), pm = m.pm.filter(p => !hidden(p.k)).filter(p => { const k = `${p.x},${p.y},${p.n}`; return !seenAt.has(k) && seenAt.add(k); });      // Gold and Silver: one place, one label
+  const pm = m.pm.filter(p => !hidden(p.k));
   const vi = m.vi.map((i, n) => [i, m.vk[n]]).filter(q => !hidden(q[1])), hi = m.hi.map((i, n) => [i, m.hk[n]]).filter(q => !hidden(q[1])), xt = m.xt.map((i, n) => [i, m.xk[n]]).filter(q => !hidden(q[1]));
   for (const [i, k] of vi) put1(i[0], i[1], '#5a96ff', k);
   for (const [i, k] of xt) put1(i[1], i[2], XT[i[0]][0], k);
@@ -886,7 +891,6 @@ function findOnRegion() {
 }
 
 /* ---------- tables ---------- */
-const VERS = {red: 'Red', blue: 'Blue', yellow: 'Yellow', gold: 'Gold', silver: 'Silver', crystal: 'Crystal'};
 const mon = e => `<div${opts.on ? cls('own' + dexOf(e[0]), 'mon') : ' class="mon"'}><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small>${dexCheck(e[0])}</div>`;
 /* checkboxes. With the tracker off all of these return nothing. */
 const cls = (k, c = '') => { const l = [c, has(k) ? 'done' : '', back2(k) ? 'was' : ''].filter(Boolean).join(' '); return ` data-row="${k}"${l ? ` class="${l}"` : ''}`; };
@@ -895,14 +899,9 @@ const dexCheck = n => { const i = dexOf(n), s = plain(species(n)); return opts.o
 const allDone = n => `<p class="note all">All done (${n})</p>`;
 /* a list without its hidden rows: rows is [key, html] */
 const listed = (rows, wrap = h => h) => { const left = rows.filter(q => !hidden(q[0])); return left.length || !rows.length ? wrap(left.map(q => q[1]).join('')) : allDone(rows.length); };
-const mons = (l, g) => inCol(g, () => listed(l.map(e => ['own' + dexOf(e[0]), mon(e)])));   // g: this column has its own progress
-function columns(m, pick, empty) {
-  const vs = Object.keys(m.e);
-  return `<div class="cols${vs.length > 1 ? ' two' : ''}">` + vs.map(v => {
-    const [rate, list] = pick(m.e[v]);
-    return `<div data-ver="${v}"><p class="vh ${v}">${VERS[v]}${rate ? `<span>rate ${rate}</span>` : ''}</p>${list.length ? mons(list, v) : `<p class="note">${empty}</p>`}</div>`;
-  }).join('') + '</div>';
-}
+const mons = l => listed(l.map(e => ['own' + dexOf(e[0]), mon(e)]));
+/* one wild table: [encounter rate, rows] */
+const table = ([rate, l] = [0, []]) => `<div class="cols"><div>${rate ? `<p class="rate">rate ${rate}${GEN2 ? '%' : ''}</p>` : ''}${l.length ? mons(l) : '<p class="note">None</p>'}</div></div>`;
 const team = p => p.map(p => `<div class="pk"><b>${rich(p[0])}</b> L${p[1]}${p[3] ? ` <em>holds ${esc(p[3])}</em>` : ''}<ul>${p[2].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
 /* rematches: r2:<key>, r3:<key> ... beside the key of the first battle. They have checkboxes but no part in any total. */
 const again = t => t.k ? (t.re || []).filter(q => q.t === 'Phone rematch').map((q, i) => `r${i + 2}:${t.k}`) : [];
@@ -920,14 +919,6 @@ function teams(m, t) {                                      // one team at a tim
   return `${boxes}${kind === 'Depends on your starter' ? '<p class="note">Player’s starter</p>' : ''}<div class="days teams" role="radiogroup" aria-label="${kind === 'Depends on your starter' ? 'Player’s starter' : 'Team'}">${l.map((q, i) => `<label><input type="radio" name="team-${id}" data-team="${id}" value="${i}" aria-label="${name(q, i)}"${i === at ? ' checked' : ''}><span aria-hidden="true">${short ? i + 1 : t.th ? q.t.split(' ').pop() : name(q, i)}</span></label>`).join('')}</div>${l.map((q, i) => `<div data-party="${i}"${i === at ? '' : ' hidden'}>${t.th ? `<h5>${esc(q.t)}</h5>` : ''}${q.n && q.n !== t.n ? `<h5>${esc(q.n)}</h5>` : ''}${team(q.p)}</div>`).join('')}`;
 }
 const HOURS = ['Morning', 'Day', 'Night'];
-/* rows -> two version columns, or one when Gold and Silver agree */
-function byVersion(m, pick) {
-  const vs = Object.keys(m.e), list = vs.map(v => pick(m.e[v])), same = list.every(l => JSON.stringify(l) === JSON.stringify(list[0]));
-  const col = (l, head, v) => `<div${v ? ` data-ver="${v}"` : ''}>${head}${l && l[1].length ? mons(l[1], v) : '<p class="note">None</p>'}</div>`;
-  const rate = l => l && l[0] ? `<span>rate ${l[0]}%</span>` : '';
-  if (same) return `<div class="cols">${col(list[0], vs.length > 1 ? `<p class="vh both">Gold and Silver${rate(list[0])}</p>` : `<p class="vh ${vs[0]}">${VERS[vs[0]]}${rate(list[0])}</p>`)}</div>`;
-  return `<div class="cols two">${list.map((l, i) => col(l, `<p class="vh ${vs[i]}">${VERS[vs[i]]}${rate(l)}</p>`, vs[i])).join('')}</div>`;
-}
 /* variants of one table (time of day, rod, swarm, tree) share one row of radio buttons; the choice is kept in opts.v and holds on every map.
    data: what each option would show, null when it does not exist here. Equal data everywhere: shown once, no row. */
 const VARIANTS = {time: ['Time of day', HOURS], rod: ['Rod', ['Old Rod', 'Good Rod', 'Super Rod']], swarm: ['Swarm', ['No swarm', 'Swarm']], tree: ['Tree', ['Rare', 'Good', 'Bad']]};
@@ -939,22 +930,20 @@ function variants(id, kind, data, show) {
   const v = opts.v[kind], want = Number.isInteger(v) ? v : kind === 'time' ? hourNow() : 0, at = here.includes(want) ? want : here.filter(i => i < want).pop() ?? here[0];
   return `<div class="days pick" role="radiogroup" aria-label="${label}">${here.map(i => `<label><input type="radio" name="${kind}-${id}" data-pick="${kind}" value="${i}"${i === at ? ' checked' : ''}><span>${kind === 'tree' ? tier(i) : ''}${names[i]}</span></label>`).join('')}</div>${show(at)}`;
 }
-const each = (m, f) => { const l = Object.values(m.e).map(f); return l.some(q => q != null) ? l : null; };
-const byTime = (m, id, key) => variants(id, 'time', HOURS.map((n, i) => each(m, e => e[key] && e[key][i])), i => byVersion(m, e => e[key] && e[key][i]));
-function gen2Wild(m, h, none) {
-  const any = k => Object.values(m.e).some(e => e[k]), sec = (id, name, html, note) => h.push(`<section data-s="${id}"><h3>${name}</h3>${note ? `<p class="note">${note}</p>` : ''}${html}</section>`);
+const byTime = (e, id, key) => variants(id, 'time', HOURS.map((n, i) => e[key] && e[key][i]), i => table(e[key][i]));
+function gen2Wild(m, h) {
+  const e = m.e, sec = (id, name, html, note) => h.push(`<section data-s="${id}"><h3>${name}</h3>${note ? `<p class="note">${note}</p>` : ''}${html}</section>`);
   if (m.dark) h.push('<section><p class="note">Pitch dark until you use Flash. Colors here are the ones Flash gives.</p></section>');
-  if (any('bug')) sec('bug', 'Bug-Catching Contest', byVersion(m, e => [0, e.bug || []]), 'Tuesday, Thursday and Saturday.');
+  if (e.bug) sec('bug', 'Bug-Catching Contest', table([0, e.bug]), 'Tuesday, Thursday and Saturday.');
   const SWARM = '<p class="note">After a phone call about it, for the rest of the day.</p>';
-  const swarm = (id, normal, key, show) => variants(id, 'swarm', [each(m, e => e[normal]), each(m, e => e[key])], i => (i ? SWARM : '') + show(i ? key : normal));
-  if (any('g') || any('sg')) sec('grass', m.cave ? 'Wild Pok\u00e9mon' : 'Grass', swarm('grass', 'g', 'sg', k => byTime(m, 'grass', k)));
-  if (any('s') || any('ss')) sec('surf', 'Surfing', swarm('surf', 's', 'ss', k => byVersion(m, e => e[k])));
-  const rod = (k, i) => { const at = t => e => e[k] && e[k][i] && [0, e[k][i][t]]; return variants('fish', 'time', [0, 0, 1].map(t => each(m, at(t))), t => byVersion(m, at(t === 2 ? 1 : 0))); };
-  if (any('r') || any('sr')) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => each(m, e => e[k] && e[k][i])), i => rod(k, i))), 'Something bites about half the time.');
-  if (any('tree')) sec('tree', 'Headbutt trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, each(m, e => e.tree && e.tree[j])]), i => `<p class="note">Something falls out ${['80%', '50%', '10%'][i]} of the time.</p>${byVersion(m, e => e.tree && [0, e.tree[i ? 0 : 1]])}`), 'Which trees are rare depends on your Trainer ID.');
-  if (any('rock')) sec('rock', 'Rock Smash', byVersion(m, e => e.rock && [0, e.rock[0]]), 'A broken rock hides something 40% of the time.');
-  if (any('roam')) sec('roam', 'Roaming', `<p>${Object.values(m.e)[0].roam.join(', ')} at level 40, once they are released from Burned Tower.</p>${opts.on ? listed(Object.values(m.e)[0].roam.map(n => ['own' + dexOf(n), `<div${cls('own' + dexOf(n), 'mon')}><b>${n}</b>${dexCheck(n)}</div>`]), h => `<div class="cols">${h}</div>`) : ''}`);
-  if (!['g', 's', 'r', 'tree', 'rock', 'bug'].some(any)) none.push('wild Pok\u00e9mon');
+  const swarm = (id, normal, key, show) => variants(id, 'swarm', [e[normal], e[key]], i => (i ? SWARM : '') + show(i ? key : normal));
+  if (e.g || e.sg) sec('grass', m.cave ? 'Wild Pok\u00e9mon' : 'Grass', swarm('grass', 'g', 'sg', k => byTime(e, 'grass', k)));
+  if (e.s || e.ss) sec('surf', 'Surfing', swarm('surf', 's', 'ss', k => table(e[k])));
+  const rod = (k, i) => { const at = [0, 0, 1].map(t => e[k][i] && [0, e[k][i][t]]); return variants('fish', 'time', at, t => table(at[t])); };      // fish know only day and night
+  if (e.r || e.sr) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => e[k][i]), i => rod(k, i))), 'Something bites about half the time.');
+  if (e.tree) sec('tree', 'Headbutt trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, e.tree[j]]), i => `<p class="note">Something falls out ${['80%', '50%', '10%'][i]} of the time.</p>${table([0, e.tree[i ? 0 : 1]])}`), 'Which trees are rare depends on your Trainer ID.');
+  if (e.rock) sec('rock', 'Rock Smash', table([0, e.rock[0]]), 'A broken rock hides something 40% of the time.');
+  if (e.roam) sec('roam', 'Roaming', `<p>${e.roam.join(', ')} at level 40, once they are released from Burned Tower.</p>${opts.on ? listed(e.roam.map(n => ['own' + dexOf(n), `<div${cls('own' + dexOf(n), 'mon')}><b>${n}</b>${dexCheck(n)}</div>`]), h => `<div class="cols">${h}</div>`) : ''}`);
 }
 const item = (k, name, at, html) => { const b = `<button type="button" data-at="${at}">${html}</button>`; return opts.on && k ? `<span${cls(k, 'it')}>${tick(k, name)}${b}</span>` : b; };
 /* what depends on the day of the week; maps with a lot of it get one radio button per day */
@@ -977,10 +966,9 @@ function missNote(m, rows) {
   return [...by].map(([t, l]) => { const [kind, text] = t.split('|'); return missLine([kind, by.size > 1 ? `${[...new Set(l)].join(', ')}: ${text[0].toLowerCase()}${text.slice(1)}` : text]); }).join('');
 }
 const dexRow = n => opts.on ? `<div class="mon"><b>${rich(species(n))}</b>${dexCheck(n)}</div>` : '';
-const verHead = v => v ? `<p class="vh ${v}">${VERS[v]}</p>` : '';
 function shopList(m) {
-  const cost = (q, n) => q.c ? `${n} ${q.c}` : `\u00a5${n}`, at = q => Object.keys(SAVES).indexOf(q[0].v);     // both versions first, then one after the other
-  return `<section data-s="shops"><h3>Shops</h3><div class="shops">${m.sh.map((q, i) => [q, i]).sort((a, b) => at(a) - at(b)).map(([q, i], j, l) => inCol(q.v, () => `${j && l[j - 1][0].v === q.v ? '' : verHead(q.v)}<div class="shop" id="s${i}"${q.v ? ` data-ver="${q.v}"` : ''}><header><button type="button" data-at="${q.at}">${q.t}</button>${q.w ? `<span>${esc(q.w)}</span>` : ''}</header>${missLine(q.mi)}<ul>${q.l.map(([n, p, l, note]) => `<li><b>${l ? `${rich(species(n))} L${l}` : esc(itemName(n))}${note ? `<small>${esc(note)}</small>` : ''}</b><span>${cost(q, p)}</span>${l ? dexCheck(n) : ''}</li>`).join('')}</ul></div>`)).join('')}</div></section>`;
+  const cost = (q, n) => q.c ? `${n} ${q.c}` : `\u00a5${n}`;
+  return `<section data-s="shops"><h3>Shops</h3><div class="shops">${m.sh.map((q, i) => `<div class="shop" id="s${i}"><header><button type="button" data-at="${q.at}">${q.t}</button>${q.w ? `<span>${esc(q.w)}</span>` : ''}</header>${missLine(q.mi)}<ul>${q.l.map(([n, p, l, note]) => `<li><b>${l ? `${rich(species(n))} L${l}` : esc(itemName(n))}${note ? `<small>${esc(note)}</small>` : ''}</b><span>${cost(q, p)}</span>${l ? dexCheck(n) : ''}</li>`).join('')}</ul></div>`).join('')}</div></section>`;
 }
 const STAT = GEN2 ? ['HP', 'Attack', 'Defense', 'Speed', 'Sp. Atk', 'Sp. Def'] : ['HP', 'Attack', 'Defense', 'Speed', 'Special'];
 const stats = n => `<p class="ty"><b>${rich(species(n))}</b> ${G.st[n][1].join(', ')}</p><dl class="st" aria-label="Base stats">${G.st[n][0].map((v, i) => `<div><dt>${STAT[i]}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
@@ -988,7 +976,7 @@ const entry = (k, id, c, html) => `<article class="tr ${c}${has(k) ? ' done' : '
 const tradeList = m => `<section data-s="trades"><h3>Trades</h3>${listed(m.td.map((t, i) => { const say = `Gives ${species(t.get)}, wants ${species(t.want)}`; return [t.k, entry(t.k, 'd' + i, 'swap', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show this trade on the map">${signIcon('trade')}</button><b>${rich(say)}</b>${tick(t.k, 'Trade: ' + plain(say))}</header>${missLine(m.mi[t.k])}${stats(t.get)}${t.evo ? stats(t.evo) : ''}<ul class="facts">${[`Nickname ${t.nick}`, ...t.f].map(x => `<li>${esc(x)}</li>`).join('')}</ul>${dexCheck(t.get)}${t.evo ? dexRow(t.evo) : ''}`)]; }))}</section>`;
 function pmList(m, gift) {
   const l = m.pm.map((p, i) => [p, i]).filter(([p]) => (p.t === 'gift') === gift), traps = l.filter(([p]) => p.h === TRAP);
-  const row = ([p, i]) => inCol(p.v, () => { const n = species(p.n); return hidden(p.k) ? null : (p.v ? `<div data-ver="${p.v}">` : '') + entry(p.k, 'p' + i, gift ? 'mon1 gift' : 'mon1', `<header><button type="button" data-at="${p.x},${p.y}">${rich(n)} L${p.l}</button>${p.v || p.h ? `<span>${[p.v && VERS[p.v], p.h && esc(p.h)].filter(Boolean).join(', ')}</span>` : ''}${tick(p.k, plain(n))}</header>${missLine(m.mi[p.k])}${p.sp ? opts.on ? p.sp.map(dexRow).join('') : `<p class="note">${p.sp.map(rich).join(', ')}</p>` : p.t === 'battle' ? '' : dexCheck(p.n)}`) + (p.v ? '</div>' : ''); });
+  const row = ([p, i]) => { const n = species(p.n); return hidden(p.k) ? null : entry(p.k, 'p' + i, gift ? 'mon1 gift' : 'mon1', `<header><button type="button" data-at="${p.x},${p.y}">${rich(n)} L${p.l}</button>${p.h ? `<span>${esc(p.h)}</span>` : ''}${tick(p.k, plain(n))}</header>${missLine(m.mi[p.k])}${p.sp ? opts.on ? p.sp.map(dexRow).join('') : `<p class="note">${p.sp.map(rich).join(', ')}</p>` : p.t === 'battle' ? '' : dexCheck(p.n)}`); };
   const rows = l.filter(q => !traps.includes(q)).map(row), left = rows.filter(q => q !== null), h = [left.length || !rows.length ? left.join('') : allDone(rows.length)];
   if (traps.length) h.push(`<h4>Floor traps</h4>${missLine(m.mi[traps[0][0].k])}${listed(traps.map(([p, i]) => [p.k, `<span class="trap" id="p${i}">${item(p.k, `${p.n}, floor trap ${p.x},${p.y}`, `${p.x},${p.y}`, `${rich(species(p.n))} L${p.l}`)}</span>`]), q => `<div class="items ow">${q}</div>`)}${[...new Set(traps.map(([p]) => p.n))].map(dexRow).join('')}`);
   return `<section data-s="${gift ? 'gifts' : 'overworld'}"><h3>${gift ? 'Gift Pok\u00e9mon' : 'Overworld Pok\u00e9mon'}</h3><div class="trs">${h.join('')}</div></section>`;
@@ -1000,8 +988,7 @@ function extras(m) {
   return `<section data-s="extra"><h3>${any('tree') ? any('item') ? 'Trees and gifts' : 'Trees' : 'Gifts'}</h3>${missNote(m, list.map(([i, j]) => [m.xk[j], itemName(i[3])]))}${listed(list.map(q => row(...q)), h => `<div class="items xt">${h}</div>`)}</section>`;
 }
 function renderInfo(m) {
-  const vs = Object.values(m.e), any = f => vs.some(f), h = [], none = [];
-  const key = [];
+  const e = m.e, h = [], key = [];
   if (m.m.some(k => k.c.length && k.k !== 'edge' && k.k !== 'hole')) key.push(['#ffd23f', 'door or warp']);
   if (m.m.some(k => k.k === 'edge')) key.push(['#ff5fa2', 'map edge']);
   if (m.m.some(k => k.k === 'hole')) key.push(['#ff5fa2', 'hole']);
@@ -1018,32 +1005,29 @@ function renderInfo(m) {
   for (const k of ['gone', 'one']) if ([...Object.values(m.mi), ...m.sh.map(q => q.mi)].some(q => q && q[0] === k)) key.push([, MISS[k][2], missIcon(k)]);
   h.push(`<p class="key">${key.map(k => `<span>${k[2] && k[2] !== 'full' ? k[2] : `<i style="border-color:${k[0]}${k[2] ? `;background-color:${k[0]}` : ''}"></i>`}${k[1]}</span>`).join('')}</p>`);
 
-  if (GEN2) gen2Wild(m, h, none); else {
-  if (any(e => e.g[1].length)) h.push(`<section data-s="grass"><h3>${m.t === 0 || m.t === 3 || m.t === 23 ? 'Grass' : 'Wild Pok\u00e9mon'}</h3>${columns(m, e => e.g, 'None')}</section>`);
-  if (any(e => e.s[1].length)) h.push(`<section data-s="surf"><h3>Surfing</h3>${columns(m, e => e.s, 'None')}</section>`);
-  if (m.water || any(e => e.r.length)) {
-    const one = l => l.length ? l : null, all = [m.water ? G.rods.old : null, m.water ? G.rods.good : null, each(m, e => one(e.r))];
-    h.push(`<section data-s="fish"><h3>Fishing</h3>${variants('fish', 'rod', all, i => i < 2 ? `<div class="cols">${mons(all[i])}</div>` : columns(m, e => [0, e.r], 'None'))}</section>`);
+  if (GEN2) gen2Wild(m, h); else {
+  if (e.g[1].length) h.push(`<section data-s="grass"><h3>${m.t === 0 || m.t === 3 || m.t === 23 ? 'Grass' : 'Wild Pok\u00e9mon'}</h3>${table(e.g)}</section>`);
+  if (e.s[1].length) h.push(`<section data-s="surf"><h3>Surfing</h3>${table(e.s)}</section>`);
+  if (m.water || e.r.length) {
+    const rods = [m.water ? G.rods.old : null, m.water ? G.rods.good : null, e.r.length ? e.r : null];
+    h.push(`<section data-s="fish"><h3>Fishing</h3>${variants('fish', 'rod', rods, i => table([0, rods[i]]))}</section>`);
   }
-  if (!any(e => e.g[1].length || e.s[1].length || e.r.length) && !m.water) none.push('wild Pok\u00e9mon');
   }
 
   const items = (l, ks, c) => listed(l.map((i, j) => [ks[j], item(ks[j], itemName(i[2]), `${i[0]},${i[1]}`, esc(itemName(i[2])) + mark(m, ks[j]))]), h => `<div class="items ${c}">${h}</div>`), notes = (l, ks) => missNote(m, l.map((i, j) => [ks[j], itemName(i[2])]));
   if (m.vi.length) h.push(`<section data-s="items"><h3>Items</h3>${notes(m.vi, m.vk)}${items(m.vi, m.vk, '')}</section>`);
   if (m.hi.length) h.push(`<section data-s="hidden"><h3>Hidden items</h3>${notes(m.hi, m.hk)}${items(m.hi, m.hk, 'hid')}</section>`);
-  if (!m.vi.length && !m.hi.length && !m.xt.length) none.push('items');
   if (m.tr.length) {
-    h.push(`<section data-s="trainers"><h3>Trainers</h3>${G.key === 'rb' ? '<p class="note">Same teams in Red and Blue.</p>' : ''}${missNote(m, m.tr.map(t => [t.k, '#' + t.id]))}` + listed(m.tr.map(t => [rowKey(t),
+    h.push(`<section data-s="trainers"><h3>Trainers</h3>${missNote(m, m.tr.map(t => [t.k, '#' + t.id]))}` + listed(m.tr.map(t => [rowKey(t),
       `<article class="tr${has(rowKey(t)) ? ' done' : ''}${back2(rowKey(t)) ? ' was' : ''}"${opts.on ? ` data-row="${rowKey(t)}"` : ''} id="t${t.id}"><header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${mark(m, t.k)}${again(t).length ? '' : tick(t.k, `#${t.id} ${plain(trainerName(t))}`)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}"><i></i>Trainer Fly tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}` +
       teams(m, t) + '</article>']), h => `<div class="trs">${h}</div>`) + '</section>');
-  } else none.push('trainers');
+  }
   if (m.sh.length) h.push(shopList(m));
   if (m.td.length) h.push(tradeList(m));
   if (m.pm.some(p => p.t === 'gift')) h.push(pmList(m, true));
   if (m.pm.some(p => p.t !== 'gift')) h.push(pmList(m, false));
   if (m.xt.length) h.push(extras(m));
   if (m.wk) h.push(week(m));
-  if (none.length) h.push(`<section><p class="note">No ${none.length > 1 ? none.slice(0, -1).join(', ') + ' or ' + none[none.length - 1] : none[0]} on this map.</p></section>`);
 
   h.push('<section data-s="ways"><h3>Exits</h3><div class="ways">' + m.m.map((k, i) =>
     `<div>${k.n ? `<p>${esc(k.n)}</p>` : k.k === 'lift' ? '<p>Elevator</p>' : ''}<div class="to">${k.d.map((d, j) => `<button type="button" class="${k.k}" data-way="${i},${j}"><i></i>${esc(G.maps[d[0]].n)}</button>`).join('')}</div></div>`).join('') + '</div></section>');
@@ -1058,22 +1042,20 @@ function progress(m) {
   if (!opts.on || !$('prog')) return;
   const n = mineGone(m), out = [];
   for (const [l, one, many] of [[things(m), 'item', 'items'], [fights(m), 'trainer', 'trainers'], [mine(m), 'Pok\u00e9mon caught', 'Pok\u00e9mon caught']]) if (l.length) { const [a, b] = some(l); out.push(`${a} of ${b} ${b === 1 ? one : many}`); }
-  $('prog').innerHTML = `<p><b>${SAVES[saveOf()]}</b> ${out.join(', ') || (m.sh.some(q => q.l.some(l => l[2])) ? 'prizes are not counted' : 'nothing to track here')}</p>${broken ? `<p class="warn">${NOSAVE}</p>` : ''}${opts.hide && (n || othersGone(m)) ? `<button type="button" id="reveal" aria-pressed="${reveal}">${reveal ? 'Hide' : 'Show'} completed items${n ? ` (${n})` : ''}</button>` : ''}`;
+  $('prog').innerHTML = `<p><b>${SAVES[G.game]}</b> ${out.join(', ') || (m.sh.some(q => q.l.some(l => l[2])) ? 'prizes are not counted' : 'nothing to track here')}</p>${broken ? `<p class="warn">${NOSAVE}</p>` : ''}${opts.hide && n ? `<button type="button" id="reveal" aria-pressed="${reveal}">${reveal ? 'Hide' : 'Show'} completed items (${n})</button>` : ''}`;
 }
 const NOSAVE = 'This browser is not saving. Progress is lost when you close the page.';
-const mineGone = m => { const w = monsOf(m, saveOf(), false).map(i => 'own' + i); const row = new Map(m.tr.map(t => [t.k, rowKey(t)])); return [...placed(m), ...w].filter(k => isGone(row.get(k) || k)).length; };
-const othersGone = m => VIEWS[G.key].some(g => g !== saveOf() && (monsOf(m, g, false).some(i => isGone('own' + i, g)) || m.pm.some(p => p.v === g && isGone(p.k, g))));
+const mineGone = m => { const w = monsOf(m, false).map(i => 'own' + i), row = new Map(m.tr.map(t => [t.k, rowKey(t)])); return [...placed(m), ...w].filter(k => isGone(row.get(k) || k)).length; };
 /* what is complete now is what the "hide" option leaves out until the map is opened again */
-function freeze() { reveal = false; gone = {}; if (opts.on && opts.hide) for (const g of VIEWS[G.key]) gone[g] = new Set(savedIn(g)); }
-function setKeys(change, g = saveOf()) {                                  // change: {key: true or false}
-  const set = broken ? new Set(savedIn(g)) : readSave(g);
+function freeze() { reveal = false; gone = opts.on && opts.hide ? new Set(checks()) : null; }
+function setKeys(change) {                                  // change: {key: true or false}
+  const g = G.game, set = broken ? new Set(checks()) : readSave(g);
   for (const [k, on] of Object.entries(change)) on ? set.add(k) : set.delete(k);
   writeSave(g, set); syncChecks();
 }
-const verOf = el => { const c = el.closest('[data-ver]'); return c ? c.dataset.ver : null; };
 function syncChecks() {
-  for (const i of $('info').querySelectorAll('input[data-k]')) i.checked = has(i.dataset.k, verOf(i));
-  for (const r of $('info').querySelectorAll('[data-row]')) { const g = verOf(r); r.classList.toggle('done', has(r.dataset.row, g)); r.classList.toggle('was', back2(r.dataset.row, g)); }
+  for (const i of $('info').querySelectorAll('input[data-k]')) i.checked = has(i.dataset.k);
+  for (const r of $('info').querySelectorAll('[data-row]')) { r.classList.toggle('done', has(r.dataset.row)); r.classList.toggle('was', back2(r.dataset.row)); }
   if (cur) progress(cur); if (level === 1) quick(); local.dirty(); region.dirty();
 }
 function pickVariant(i) {                                   // draw the map's tables again; the row stays under the finger
@@ -1091,7 +1073,7 @@ $('info').addEventListener('change', e => {
   const k = i.dataset.k, on = i.checked, c = {[k]: on};
   if (on && k.startsWith('own')) c['seen' + k.slice(3)] = true;           // caught means seen
   if (!on && k.startsWith('seen')) c['own' + k.slice(4)] = false;
-  setKeys(c, verOf(i) || undefined);
+  setKeys(c);
 });
 /* another tab changed something */
 addEventListener('storage', e => {
@@ -1112,7 +1094,7 @@ const TIERS = [['Rare', '#ffffff', 'star'], ['Good', '#35d6ff', 'ring'], ['Bad',
 const SHAPE = {star: 'M0-7L2-2.2 7-2 3 1.2 4.4 6.4 0 3.4-4.4 6.4-3 1.2-7-2-2-2.2Z', ring: 'M5 0A5 5 0 1 1-5 0A5 5 0 1 1 5 0Z', cross: 'M-4.2-4.2L4.2 4.2M4.2-4.2L-4.2 4.2'};
 const tierIcon = s => { const t = TIERS.find(t => t[2] === s); return `<svg class="ti" viewBox="-9 -9 18 18" aria-hidden="true"><path d="${SHAPE[s]}" style="stroke:${t[1]};fill:${s === 'star' ? t[1] : 'none'}"/></svg>`; };
 const tier = i => opts.hb ? tierIcon(TIERS[i][2]) : '';
-const myId = () => { const v = opts.id[G.key]; return Number.isInteger(v) && v >= 0 && v <= 65535 ? v : null; };
+const myId = (g = G.game) => { const v = g in opts.id ? opts.id[g] : opts.id[FILE[g]]; return Number.isInteger(v) && v >= 0 && v <= 65535 ? v : null; };
 /* the game counts from the corner of the border, 4 tiles outside the map */
 const treeTier = (x, y, id) => { const a = x + 4, b = y + 4, d = (Math.floor((a * b + a + b) / 5) % 10 - id % 10 + 10) % 10; return d === 0 ? 0 : d < 5 ? 1 : 2; };
 const paths = GEN2 ? Object.fromEntries(Object.entries(SHAPE).map(([k, d]) => [k, new Path2D(d)])) : {};
@@ -1140,10 +1122,9 @@ function hbBox() {
 const sw = (id, on, text) => `<label class="sw"><span>${text}</span><input type="checkbox" role="switch" id="${id}"${on ? ' checked' : ''}><i></i></label>`;
 let pasted = null, said = '';
 function renderOpts() {
-  const g = saveOf(), l = VIEWS[G.key], h = [sw('oTrack', opts.on, 'Progress tracker')];
+  const g = G.game, h = [sw('oTrack', opts.on, 'Progress tracker')];
   if (opts.on) {
     h.push('<div class="sub">');
-    if (l.length > 1) h.push(`<div class="days save" role="radiogroup" aria-label="Save to track">${l.map(v => `<label><input type="radio" name="save" value="${v}"${v === g ? ' checked' : ''}><span>${SAVES[v]}</span></label>`).join('')}</div>`);
     h.push(sw('oHide', opts.hide, 'Hide completed items')); if (spotOf(g)) h.push(sw('oSpot', opts.spot, 'Save position'));
     h.push(`<h4>Save file</h4><div class="row"><label class="file">Import save<input type="file" id="iFile"></label>${undoOf() ? '<button type="button" id="iUndo">Undo import</button>' : ''}</div>`);
     h.push(`<h4>Backup</h4><p class="note">Safari can clear saved progress after 7 days of Safari use without interacting with this site. Home Screen apps are exempt from this limit. Keep a backup.</p><div class="row"><button type="button" id="bCopy">Copy</button><button type="button" id="bSave">Download</button><button type="button" id="bLoad" aria-expanded="${pasted !== null}">Restore</button></div>`);
@@ -1184,21 +1165,20 @@ $('optBody').addEventListener('change', e => {
   if (id === 'oTrack') { pasted = null; said = ''; setOpt({on: i.checked}); refresh(); }
   else if (id === 'oHd') { setOpt({hd: i.checked}); relayout(); }
   else if (id === 'oHide') { setOpt({hide: i.checked}); refresh(); }
-  else if (i.name === 'save') { said = ''; setOpt({pick: {...opts.pick, [G.key]: i.value}}); refresh(); }
   else if (id === 'oTree') { setOpt({hb: i.checked}); refresh(); if (i.checked && myId() === null) $('oId').focus(); return; }
   else if (id === 'oSpot') { setOpt({spot: i.checked}); refresh(); }
   else if (id === 'iFile') { const l = [...i.files]; i.value = ''; if (l.length) takeFiles(l); return; }
   else if (id === 'bFile') { const f = i.files[0]; if (f) f.text().then(t => { pasted = t; if ($('bText')) { $('bText').value = t; checkPaste(); } }, () => say('That file could not be read.')); return; }
   else return;
-  const again = id ? $(id) : $('optBody').querySelector(`[name=save][value=${i.value}]`); if (again) again.focus({preventScroll: true});
+  const again = $(id); if (again) again.focus({preventScroll: true});
 });
 $('optBody').addEventListener('input', e => {
   const i = e.target;
   if (i.id === 'oId') {
     const t = i.value.trim(), ok = /^\d{1,5}$/.test(t) && +t <= 65535; $('idBad').textContent = t && !ok ? '0 to 65535' : '';
-    if (ok || !t) { const id = {...opts.id}; if (ok) id[G.key] = +t; else delete id[G.key]; setOpt({id}); hbBox(); region.dirty(); local.dirty(); if (cur) { const y = scroller().scrollTop; renderInfo(cur); scroller().scrollTop = y; } }
+    if (ok || !t) { setOpt({id: {...opts.id, [G.game]: ok ? +t : null}}); hbBox(); region.dirty(); local.dirty(); if (cur) { const y = scroller().scrollTop; renderInfo(cur); scroller().scrollTop = y; } }
   }
-  if (i.id === 'wText') $('wGo').disabled = i.value.trim().toLowerCase() !== SAVES[saveOf()].toLowerCase();
+  if (i.id === 'wText') $('wGo').disabled = i.value.trim().toLowerCase() !== SAVES[G.game].toLowerCase();
   if (i.id === 'bText') { pasted = i.value; checkPaste(); }
 });
 $('optBody').addEventListener('click', e => {
@@ -1214,25 +1194,25 @@ $('optBody').addEventListener('click', e => {
   if (b.id === 'iUndo') undoImport();
   if (b.id === 'bLoad') { pasted = pasted === null ? '' : null; said = ''; renderOpts(); (pasted === null ? $('bLoad') : $('bText')).focus(); }
   if (b.id === 'bGo') { const n = readBackup(pasted); if (typeof n === 'string') return; for (const g of Object.keys(SAVES)) { writeSave(g, new Set(n[g])); drop(AT + g); } drop(UNDO); lastUndo = null; ats = {}; pasted = null; said = broken ? '' : 'Restored.'; refresh(); }
-  if (b.id === 'wGo' && !b.disabled) { const g = saveOf(); writeSave(g, new Set()); drop(AT + g); ats = {}; said = broken ? '' : `${SAVES[g]} erased.`; refresh(); }
+  if (b.id === 'wGo' && !b.disabled) { const g = G.game; writeSave(g, new Set()); drop(AT + g); ats = {}; said = broken ? '' : `${SAVES[g]} erased.`; refresh(); }
 });
 /* ---------- the four numbers on top of the list ----------
    shared/saves.json (save_build.py) names the items and trainers. Without a save file: what can be ticked here. With one: what the save can prove */
-const VIEW = Object.fromEntries(Object.entries(VIEWS).flatMap(([v, l]) => l.map(g => [g, v]))), ROAMERS = {243: 'Raikou', 244: 'Entei', 245: 'Suicune'};
+const ROAMERS = {243: 'Raikou', 244: 'Entei', 245: 'Suicune'};
 let info = null, infoing = null;
 const loadInfo = () => infoing || (infoing = fetch(`../shared/saves.json?v=${VERSION}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => info = j, e => { infoing = null; throw e; }));
 const wild = {};                                            // game -> dex numbers with a checkbox somewhere
-const wildOf = g => wild[g] || (wild[g] = [...new Set(G.list.flatMap(m => monsOf(m, g)))]);
+const wildOf = () => wild[G.game] || (wild[G.game] = [...new Set(G.list.flatMap(m => monsOf(m)))]);
 function four(g, c) {                                       // [[done, all] for items, trainers, seen, caught]
-  const n = info[VIEW[g]].n, imported = c.has('sav'), of = l => [l.filter(k => k.split('|').some(q => c.has(q))).length, l.length];
-  const mons = imported ? Array.from({length: VIEW[g] === 'rb' || VIEW[g] === 'y' ? 151 : 251}, (_, i) => i + 1) : wildOf(g);
+  const n = info[FILE[g]].n, imported = c.has('sav'), of = l => [l.filter(k => k.split('|').some(q => c.has(q))).length, l.length];
+  const mons = imported ? Array.from({length: FILE[g] === 'rb' || FILE[g] === 'y' ? 151 : 251}, (_, i) => i + 1) : wildOf();
   const pick = (site, save, extra) => of(imported ? [...n[save], ...n[extra].filter(k => c.has(k))] : n[site]);
   return [pick('i', 'I', 'xi'), pick('t', 'T', 'xt'), of(mons.map(i => 'seen' + i)), of(mons.map(i => 'own' + i))];
 }
 const fourHtml = l => l.map(([a, b], i) => `<div${a === b ? ' class="all4"' : ''}><b>${a}/${b}</b> <span>${['Items/TMs', 'Trainers', 'Seen', 'Caught'][i]}</span></div>`).join('');
 function quick() {
   const q = $('quick'), on = opts.on && !!info; q.hidden = !on; if (!on) return;
-  q.setAttribute('aria-label', SAVES[saveOf()] + ' progress'); q.innerHTML = fourHtml(four(saveOf(), checks()));
+  q.setAttribute('aria-label', SAVES[G.game] + ' progress'); q.innerHTML = fourHtml(four(G.game, checks()));
 }
 
 /* ---------- save files. The reader (sav.js) loads when the first file is chosen ---------- */
@@ -1242,7 +1222,7 @@ const spotOf = g => { if (ats[g] === undefined) { const v = parse(AT + g, v => v
 const undoOf = () => lastUndo || (lastUndo = parse(UNDO, v => v && SAVES[v.g] && Array.isArray(v.k)));
 const placeOf = n => GEN2 ? info ? byName(info[G.key].maps[n]) : undefined : G.maps[n];
 function savedSpot() {                                      // [map, x, y] where the tracked save was made
-  const s = opts.on && opts.spot && spotOf(saveOf()), m = s && Array.isArray(s.p) && placeOf(s.p[0]);
+  const s = opts.on && opts.spot && spotOf(G.game), m = s && Array.isArray(s.p) && placeOf(s.p[0]);
   return m ? [m, s.p[1], s.p[2]] : null;
 }
 const pill = (ctx, x, y, t, col) => { ctx.font = font(12); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(t).width + 10; ctx.fillStyle = '#1b1026'; ctx.fillRect(x - w / 2, y - 9, w, 18); ctx.lineWidth = 1.5; ctx.strokeStyle = col; ctx.strokeRect(x - w / 2, y - 9, w, 18); ctx.fillStyle = col; ctx.fillText(t, x, y + .5); };
@@ -1254,8 +1234,8 @@ function you(ctx, x, y) {
 function drawSaved(v, ctx, box) {
   const me = savedSpot(), e = me && (outside(me[0]) ? [me[0].id, me[1], me[2]] : entrance(me[0], null)), m = e && G.maps[e[0]];
   if (m) you(ctx, (m.rx + (e[1] + .5) * CELL - v.x) * v.s, (m.ry + (e[2] + .5) * CELL - v.y) * v.s);
-  if (!roamOn || !opts.on || !opts.spot || !spotOf(saveOf())) return;
-  const on = new Map(); for (const [n, at] of spotOf(saveOf()).r) { const q = placeOf(at); if (q && outside(q) && ROAMERS[n]) on.set(q, [...(on.get(q) || []), ROAMERS[n]]); }
+  if (!roamOn || !opts.on || !opts.spot || !spotOf(G.game)) return;
+  const on = new Map(); for (const [n, at] of spotOf(G.game).r) { const q = placeOf(at); if (q && outside(q) && ROAMERS[n]) on.set(q, [...(on.get(q) || []), ROAMERS[n]]); }
   for (const [q, l] of on) { const b = box(q); l.forEach((t, i) => pill(ctx, b[0] + b[2] / 2, b[1] + b[3] / 2 + 20 * (i + 1), t, '#ffd23f')); }
 }
 const script = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = `../shared/${f}?v=${VERSION}`; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(f)); }; document.head.append(s); });
@@ -1279,9 +1259,9 @@ async function takeFiles(files) {
 const clock = s => `${s.time[0]}:${String(s.time[1]).padStart(2, '0')}`, titled = s => s.hint ? SAVES[s.hint] : s.games.map(g => SAVES[g]).join(' or ');
 const pickSave = () => card('Which save?', `<div class="saves">${imp.saves.map((s, i) => `<button type="button" data-save="${i}"><b>${titled(s)}</b><span>${esc([s.name, `${s.badges} badge${s.badges === 1 ? '' : 's'}`, clock(s)].filter(Boolean).join(', '))}</span></button>`).join('')}</div>`, [['no', 'Cancel']]);
 function choose(i) { const s = imp.s = imp.saves[i]; imp.g = s.games.length === 1 ? s.games[0] : s.hint; summary(); }
-const found = g => new Set([...shinxSave.keys(imp.s, info[VIEW[g]]), 'sav']), kept = g => broken && done[g] || readSave(g);
+const found = g => new Set([...shinxSave.keys(imp.s, info[FILE[g]]), 'sav']), kept = g => broken && done[g] || readSave(g);
 function summary() {
-  const {s, g} = imp, v = g || s.games[0], gen2 = !['rb', 'y'].includes(VIEW[v]), h = [];
+  const {s, g} = imp, v = g || s.games[0], gen2 = !['rb', 'y'].includes(FILE[v]), h = [];
   if (s.games.length > 1) h.push(`<div class="days" role="radiogroup" aria-label="Which game?">${s.games.map(q => `<label><input type="radio" name="impGame" value="${q}"${q === g ? ' checked' : ''}><span>${SAVES[q]}</span></label>`).join('')}</div>`);
   h.push(`<dl>${[['Trainer', s.name], ['Badges', s.badges], ['Play time', clock(s)]].filter(q => q[1] !== '').map(q => `<div><dt>${q[0]}</dt><dd>${esc(String(q[1]))}</dd></div>`).join('')}</dl><div class="quick">${fourHtml(four(v, found(v)))}</div>`);
   if (s.from === 'backup') h.push('<p class="warn">The main copy is damaged. This is the backup copy.</p>');
@@ -1300,20 +1280,21 @@ function closeImport() {
   $('sheet').inert = $('bar').inert = level > 0; $('region').inert = level > 0 || !!cur;
 }
 async function applyImport(merge) {
-  const {s, g} = imp, v = VIEW[g], old = kept(g), next = found(g); const told = info[v].is || {};
+  const {s, g} = imp, v = FILE[g], old = kept(g), next = found(g); const told = info[v].is || {};
   for (const k of old) if (merge || /^r\d:/.test(k) && !told[k]) next.add(k);        // Replace keeps the rematches a save cannot tell
-  lastUndo = {g, k: [...old], at: spotOf(g), id: opts.id[v] === undefined ? null : opts.id[v], on: opts.on, pick: opts.pick[v] || null}; put(UNDO, JSON.stringify(lastUndo));
+  lastUndo = {g, k: [...old], at: spotOf(g), id: myId(g), on: opts.on}; put(UNDO, JSON.stringify(lastUndo));
   writeSave(g, next); ats[g] = {p: s.pos, r: s.roam}; put(AT + g, JSON.stringify(ats[g]));
-  setOpt({on: true, pick: {...opts.pick, [v]: g}, ...(v === 'gs' || v === 'c' ? {id: {...opts.id, [v]: s.id}} : {})});
+  setOpt({on: true, ...(v === 'gs' || v === 'c' ? {id: {...opts.id, [g]: s.id}} : {})});
   said = ''; imp = null; card(`${SAVES[g]} imported`, broken ? `<p class="warn">${NOSAVE}</p>` : '', [['undo', 'Undo'], ['no', 'Done']]);
-  if (KEYS.includes(v) && v !== G.key) await setVersion(v);
+  if (!GAMES.includes(g)) store.other('ver', g);            // opens there next time
+  else if (g !== G.game) await setVersion(g);
   refresh();
 }
 function undoImport() {
-  const u = undoOf(); if (!u) return; const v = VIEW[u.g];
+  const u = undoOf(); if (!u) return; const v = FILE[u.g];
   writeSave(u.g, new Set(u.k.filter(k => typeof k === 'string' && KEY.test(k)))); ats = {}; if (u.at) put(AT + u.g, JSON.stringify(u.at)); else drop(AT + u.g);
-  const id = {...opts.id}, pick = {...opts.pick}; if (v === 'gs' || v === 'c') { if (u.id === null || u.id === undefined) delete id[v]; else id[v] = u.id; } if (u.pick) pick[v] = u.pick; else delete pick[v];
-  lastUndo = null; drop(UNDO); setOpt({id, pick, on: !!u.on}); said = 'Import undone.'; refresh();
+  const id = v === 'gs' || v === 'c' ? {...opts.id, [u.g]: u.id ?? null} : opts.id;
+  lastUndo = null; drop(UNDO); setOpt({id, on: !!u.on}); said = 'Import undone.'; refresh();
 }
 $('imp').addEventListener('change', e => { if (e.target.name === 'impGame') { imp.g = e.target.value; summary(); const r = $('imp').querySelector('input:checked'); if (r) r.focus({preventScroll: true}); } });
 $('imp').addEventListener('click', e => {
@@ -1321,10 +1302,10 @@ $('imp').addEventListener('click', e => {
   if (b.dataset.save) return choose(+b.dataset.save);
   const d = b.dataset.do; if (d === 'no') closeImport(); else if (d === 'undo') { undoImport(); closeImport(); } else applyImport(d === 'merge');
 });
-const files = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-addEventListener('dragover', e => { if (files(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; document.body.classList.add('drag'); } });
+const dropped = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+addEventListener('dragover', e => { if (dropped(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; document.body.classList.add('drag'); } });
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drag'); });
-addEventListener('drop', e => { if (!files(e)) return; e.preventDefault(); document.body.classList.remove('drag'); const l = [...e.dataTransfer.files]; if (l.length && G) takeFiles(l); });
+addEventListener('drop', e => { if (!dropped(e)) return; e.preventDefault(); document.body.classList.remove('drag'); const l = [...e.dataTransfer.files]; if (l.length && G) takeFiles(l); });
 
 function showEntry(id) {
   const el = $(id); if (!el) return;
@@ -1391,6 +1372,12 @@ function drawInsets(v, ctx, box) {
 /* ---------- controls ---------- */
 const press = (group, v) => { for (const b of $(group).children) b.setAttribute('aria-pressed', b.dataset.v === v); };
 let wanted = null;
+/* the section under the top edge of the data, and how far it is scrolled: another version has the same ones at other heights */
+function sectionAt() {
+  const y = scroller().scrollTop, l = [...$('info').querySelectorAll('section[data-s]')].filter(s => offsetIn(s) <= y + 60), s = l.pop();
+  return s ? [s.dataset.s, y - offsetIn(s)] : null;
+}
+function toSection(at) { const s = at && $('info').querySelector(`section[data-s="${at[0]}"]`); if (s) scroller().scrollTop = Math.round(offsetIn(s) + Math.min(at[1], s.offsetHeight)); }
 async function setVersion(key) {
   wanted = key; press('ver', key);
   const slow = setTimeout(() => { $('status').textContent = 'Loading the map'; }, G ? 200 : 0);
@@ -1398,16 +1385,16 @@ async function setVersion(key) {
   try { d = await load(key); }
   catch (e) {
     clearTimeout(slow); if (wanted !== key) return;
-    if (G) press('ver', wanted = G.key);
+    if (G) press('ver', wanted = G.game);
     $('status').innerHTML = 'The map data did not load.<button type="button">Try again</button>';
     $('status').firstElementChild.onclick = () => { $('status').textContent = ''; setVersion(key); };
     return;
   }
   clearTimeout(slow); if (wanted !== key) return;
   $('status').textContent = '';
-  const first = !G; G = d; store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
+  const first = !G, at = cur && sectionAt(); G = d; store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
   if (opts.on) loadInfo().then(() => { if (level === 1) quick(); region.dirty(); local.dirty(); }, () => {});
-  if (first) { readSave(saveOf()); if (GEN2 && opts.roam) setRoam(true, true); }
+  if (first) { readSave(G.game); if (GEN2 && opts.roam) setRoam(true, true); }
   hbBox(); if (level === 2) renderOpts(); limitSchemes();
   region.maps = d.list.filter(m => m.rx !== undefined); region.marks = region.maps.flatMap(m => m.m.filter(k => k.c.length));
   region.W = d.size[0] * 32; region.H = d.size[1] * 32; region.hover = region.press = null;
@@ -1416,7 +1403,7 @@ async function setVersion(key) {
   if (cur) {
     stack = stack.map(p => ({...p, id: (byName(p.c) || {}).id}));
     const same = byName(keyOf(cur));
-    if (same) { show(same.id, null, snapshot()); if (!leaving) write('replaceState'); } else closeSheet();
+    if (same) { show(same.id, null, snapshot()); toSection(at); if (!leaving) write('replaceState'); } else closeSheet();
   } else if (first) {                                       // a link to a map, a reload, or the way back from another page
     let q = here(); if (q && q.c !== null && !byName(q.c)) q = {...q, c: null};
     depth = q ? q.d : 0; over = q ? q.over : 0; land(q); if (!q) write('replaceState');
@@ -1470,8 +1457,11 @@ if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700
 
 liked = ['gray', 'green', 'sgb', 'gbc'].includes(store.get('pal')) ? store.get('pal') : GEN2 ? 'gbc' : 'sgb';
 setScheme(liked, true);
-const KEYS = [...$('ver').children].map(b => b.dataset.v); const ready = setVersion(KEYS.includes(store.get('ver')) ? store.get('ver') : KEYS[0]);
+const GAMES = [...$('ver').children].map(b => b.dataset.v);
+/* up to 2.3.0 the buttons were files, and the options said which of the two games was meant */
+const lastGame = () => { const v = store.get('ver'), p = opts.pick[v]; return GAMES.includes(v) ? v : FILE[p] === v && GAMES.includes(p) ? p : GAMES.find(g => FILE[g] === v) || GAMES[0]; };
+const ready = setVersion(lastGame());
 if (shinxPass.waiting()) ready.then(() => shinxPass.take()).then(l => { if (l.length) takeFiles(l); });      // chosen on the front page
 /* read-only handle for the acceptance tests */
-window.kanto = {four: () => info && four(saveOf(), checks()), get info() { return info; }, savedSpot, wildOf: () => wildOf(saveOf()), VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }, get opts() { return opts; }, get level() { return level; }, get wide() { return wide.matches; }, checks: () => [...checks()], scroller, treeTier, hidden, open: id => { from = null; show(id, null, null); }};
+window.kanto = {four: () => info && four(G.game, checks()), get info() { return info; }, savedSpot, wildOf, VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }, get opts() { return opts; }, get level() { return level; }, get wide() { return wide.matches; }, checks: () => [...checks()], scroller, treeTier, hidden, myId, open: id => { from = null; show(id, null, null); }};
 })();

@@ -1,8 +1,8 @@
-// both sides of every map join, marked tile boxed: edges.js gs|c|rb|y '[["Route 8","E"],...]' OUT
+// both sides of every map join, marked tile boxed: edges.js red|blue|yellow|gold|silver|crystal '[["Route 8","E"],...]' OUT
 const L = require('./lib.js'), [v, list, out] = process.argv.slice(2);
 (async () => {
-  const s = await L.start('chromium', false, 1, (v === 'gs' || v === 'c' ? 'gen2' : 'gen1') + '/index.html'), p = s.page;
-  await p.evaluate(v => document.querySelector(`#ver [data-v=${v}]`).click(), v); await p.waitForFunction(v => kanto.game.key === v, v);
+  const s = await L.start('chromium', false, 1, (/gold|silver|crystal/.test(v) ? 'gen2' : 'gen1') + '/index.html'), p = s.page;
+  await p.evaluate(v => document.querySelector(`#ver [data-v=${v}]`).click(), v); await p.waitForFunction(v => kanto.game.game === v, v);
   const png = await p.evaluate(async list => {
     const R = 7, C = 6, W = (2 * R + 1) * 16, S = document.createElement('canvas'); S.width = C * (W + 6); S.height = Math.ceil(list.length / C) * (W + 18);
     const X = S.getContext('2d'), M = Object.values(kanto.game.maps), D = {N: [0, -1], S: [0, 1], W: [-1, 0], E: [1, 0]}; X.font = '12px sans-serif';
