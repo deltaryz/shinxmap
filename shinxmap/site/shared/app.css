@@ -3,7 +3,7 @@
 @font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:400 700;font-display:swap}
 @font-face{font-family:Grotesk;src:url(fonts/grotesk.woff2) format("woff2");font-weight:500 700;font-display:swap}
 :root{
-  --bg:#1b1026;--panel:#2a1640;--line:#4a2e6b;--text:#f3eaff;--muted:#b9a3d6;--yellow:#ffd23f;--pink:#ff5fa2;--lime:#b6f23c;--warn:#ffb38a;--veil:rgba(12,6,18,.72);
+  --bg:#1b1026;--panel:#2a1640;--line:#4a2e6b;--toast:#403252;--edge:#68557f;--text:#f3eaff;--muted:#b9a3d6;--yellow:#ffd23f;--pink:#ff5fa2;--lime:#b6f23c;--warn:#ffb38a;--veil:rgba(12,6,18,.72);
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
   --bar:calc(56px + var(--st));
   /* controls: raised, lit from above. --up lies over the button's own background-color, so every color keeps its button look */
@@ -63,7 +63,7 @@ body.open #bar{background-color:var(--bg);overflow:hidden}
 #allBtn{position:absolute;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 166px);width:48px;height:48px;padding:0;display:grid;place-items:center;background-color:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--drop)}
 #allBtn[aria-pressed=true]{background-color:var(--yellow);color:var(--bg)}
 #tip{position:fixed;z-index:50;pointer-events:none;padding:5px 10px;border-radius:var(--r);background-color:var(--bg);border:1px solid var(--line);box-shadow:var(--drop);font-size:14px;font-weight:600;max-width:280px}
-#status{position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:4px;background-color:var(--panel);border:1px solid var(--line);box-shadow:var(--drop);text-align:center}
+#status{position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:4px;background-color:var(--toast);border:1px solid var(--edge);box-shadow:var(--drop);text-align:center}
 #status:empty{display:none}
 #status button{display:block;margin:10px auto 0;color:var(--yellow);font-weight:600;min-height:44px;padding:0 14px}
 
@@ -77,7 +77,7 @@ body.open #roam{display:none}
 #roamBtn[aria-pressed=true] img{animation:bounce .5s step-end infinite}
 #roamBtn[aria-pressed=true] img+img{animation-delay:-.25s}
 @keyframes bounce{0%{visibility:visible}50%{visibility:hidden}}
-#roamBox{max-width:min(460px,100%);padding:4px 8px;border:1px solid var(--line);border-radius:var(--r);background-color:var(--panel);box-shadow:var(--drop);font-size:13px;line-height:1.25}
+#roamBox{max-width:min(460px,100%);padding:4px 8px;border:1px solid var(--edge);border-radius:var(--r);background-color:var(--toast);box-shadow:var(--drop);font-size:13px;line-height:1.25}
 #roamNow{font-size:15px;margin-bottom:2px}
 #roamNow:empty{display:none}
 #roamNow .at{color:var(--yellow)}
@@ -99,7 +99,7 @@ body.open #roam{display:none}
 #body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #pane{position:relative;background-color:var(--bg);border-bottom:1px solid var(--line)}
 #mapCanvas{width:100%;cursor:grab}
-#hbBox{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);pointer-events:none;justify-content:center;display:flex;flex-wrap:wrap;gap:4px 14px;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r);background-color:var(--panel);box-shadow:var(--drop);font-size:13px}
+#hbBox{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);pointer-events:none;justify-content:center;display:flex;flex-wrap:wrap;gap:4px 14px;padding:6px 10px;border:1px solid var(--edge);border-radius:var(--r);background-color:var(--toast);box-shadow:var(--drop);font-size:13px}
 
 /* ---- the data of an open map ---- */
 #info{padding:16px calc(var(--sr) + 14px) calc(var(--sb) + 28px) calc(var(--sl) + 14px)}
