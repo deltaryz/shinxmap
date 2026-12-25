@@ -2,10 +2,11 @@
    These files are plain scripts that share one global scope and load in this order: store, data, view, draw, info, nav, options, import, export, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
-const VERSION = '2.4.43', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.4.44', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? 14e6 : 64e6;   // 56 MB of canvases for iPhone Safari, 256 MB on a computer: rebuilding them while panning is slow
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const DESKTOP = !matchMedia('(pointer:coarse)').matches;   // everything on the map: on by default here, off on phones and tablets (delta)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KIND = {warp: '#ffd23f', lift: '#ffd23f', script: '#ffd23f', edge: '#ff5fa2', hole: '#ff5fa2'};
 /* the last game and colors, per page. Losing these does not matter, so a refusal is ignored; progress goes through put() below, which reports it */
@@ -34,7 +35,9 @@ const parse = (k, ok) => { const t = peek(k); if (t === null) return null; try {
 const plainObj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 function readOpts() {
   const o = parse(OPTS, v => v && typeof v === 'object') || {};
-  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, vig: o.vig !== false, hd: !!o.hd, all: !!o.all, full: typeof o.full === 'boolean' ? o.full : null, merge: Array.isArray(o.merge) ? o.merge.filter(g => SAVES[g]) : [], f: ['all', 'miss', 'have'].includes(o.f) ? o.f : null, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
+  /* layers: everything on the map, set by hand. Until 2.4.43 only `all`, whose false was also written when nobody had touched the button */
+  const layers = typeof o.layers === 'boolean' ? o.layers : o.all === true ? true : null;
+  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, vig: o.vig !== false, hd: !!o.hd, layers, all: layers === null ? DESKTOP : layers, full: typeof o.full === 'boolean' ? o.full : null, merge: Array.isArray(o.merge) ? o.merge.filter(g => SAVES[g]) : [], f: ['all', 'miss', 'have'].includes(o.f) ? o.f : null, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
 }
 const done = {};                                            // game -> Set of keys
 let opts = readOpts();

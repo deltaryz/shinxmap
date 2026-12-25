@@ -128,7 +128,7 @@ function setRoam(on, quiet) {
   roamOn = on; roamAt = null; $('roamBtn').setAttribute('aria-pressed', on); $('roamBox').hidden = !on; $('roamNow').textContent = ''; showSay(0);
   region.hover = region.press = null; region.dirty();
 }
-$('allBtn').onclick = () => { setOpt({all: !opts.all}); allBtn(); region.dirty(); };
+$('allBtn').onclick = () => { setOpt({all: !opts.all, layers: !opts.all}); allBtn(); region.dirty(); };
 function allBtn() { $('allBtn').setAttribute('aria-pressed', opts.all); }
 allBtn(); compBtn();
 if (GEN2) $('roamBtn').onclick = () => setRoam(!roamOn);

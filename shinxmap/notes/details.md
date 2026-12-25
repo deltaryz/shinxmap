@@ -30,7 +30,7 @@ From `gen1_more.py` and `gsc_more.py`, for each map. What each entry rests on: `
 
 ## Progress tracker
 All in the browser's localStorage. The switch is above the Options button, its settings at the bottom of the options, also while it is off. Off by default; off leaves no trace in the page and keeps the data.
-- `shinxmap.v1.options`: `{on, hide, hb, roam, spot, vig, hd, all, full, merge, f, v:{time,rod,swarm,tree}, id:{gold,silver,crystal}}`. Trainer IDs saved before 2.4.0 sit under `gs` and `c` and are read when the game has none of its own.
+- `shinxmap.v1.options`: `{on, hide, hb, roam, spot, vig, hd, all, layers, full, merge, f, v:{time,rod,swarm,tree}, id:{gold,silver,crystal}}`. Trainer IDs saved before 2.4.0 sit under `gs` and `c` and are read when the game has none of its own.
 - `shinxmap.v1.save.<red|blue|yellow|gold|silver|crystal>`: `{"k":[...]}`, the checked keys. Unreadable data is kept under `<name>.damaged`.
 - Keys are the game's own numbers, so a save file maps to them directly: Gen 1 `e` event flag, `o` toggle object, `h` hidden item, `c` hidden coin; Gen 2 `e` event flag, `t` fruit tree, `n` trade. `seen<number>` and `own<number>` are National Dex numbers. `x:<MAP>:<kind>:<WHAT>` is used where the game keeps no dependable flag; `build_report.json` lists these under `no_flag`. Never renumber or reuse a key. Added in 2.3.0: Gen 1 `n` trades; `r2:<key>` to `r5:<key>`, the rematch teams of the trainer with that key, in no total, and a row is done only with all of them. Added in 2.2.0: `sav` (a save file was imported), `s3` `s4` `s5` (the rods, Gen 1).
 - `shinxmap.v1.at.<game>`: `{p:[map,x,y], r:[[species, "group.map"]]}` from the imported save. `shinxmap.v1.undo`: what the last import replaced.
@@ -163,6 +163,8 @@ Where the time goes (2.4.33): laying out rows, and taking them away again, costs
 - `tests/menucost.js` keeps these true.
 
 ## Everything on the overworld
+On by default on computers, off on phones and tablets (2.4.44): `opts.layers` is null until the button is used, `opts.all` is worked out from it.
+
 The stack button (`#allBtn`, `opts.all`) draws each visible map's own overlay on the overworld (`drawAll()`), 2.3.0's shops, trades, healers, overworld Pokemon and missable marks included. Under 7 px a tile everything is a dot, exits too: nothing is hidden by zoom while it is on. With a mouse `thingAt()` names what is under it; a tap or click opens the place.
 
 Its speed (2.4.30): a frame had up to 3600 small rectangles or 700 outlines, the same ones as in the frame before. Up to 12 px a tile, map and overlay are now kept together in finished tiles of 256 x 256 canvas pixels (`View.onTiles()`, `tile()`; none where there is only background, `inUse()`), in the same store and under the same limit as the chunks. A pan only moves them; names, glow and the focus ring are drawn on top in every frame.
