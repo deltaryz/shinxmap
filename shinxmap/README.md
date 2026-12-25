@@ -1,4 +1,4 @@
-# shinxmap 2.4.36
+# shinxmap 2.4.38
 
 Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -12,7 +12,7 @@ Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crysta
 | Path | What it is |
 |---|---|
 | `site/index.html` | front page: pick a game or a save file |
-| `site/gen1/`, `site/gen2/` | one page per generation: `index.html`, `data/*.json` and `textfont.png` (the game's letters, made by `title_font.py`) |
+| `site/gen1/`, `site/gen2/` | one page per generation: `index.html`, `data/*.json`, their gzip copies `*.json.gz` (what the page loads; the plain ones are the fallback) and `textfont.png` (the game's letters, made by `title_font.py`) |
 | `site/shared/app.css` | the style of all three pages, one section per part of the page |
 | `site/shared/*.js` | the page script, see below |
 | `*.py` | read the ROMs and decompilations, write the JSON |
@@ -45,6 +45,8 @@ The page script is eleven plain files that share one global scope and load in th
     python3 build.py                # also subsets the fonts (needs fonttools, brotli)
     python3 save_build.py           # after build.py
     python3 comp_build.py           # after save_build.py
+    python3 pack.py                 # the .gz copies again, after a change by hand to a JSON file; the three above write their own
+    python3 pack.py check           # fails when a .gz is not its JSON
 
 ## What the browser stores
 `shinxmap.v1.options`, `shinxmap.v1.save.<game>`, `shinxmap.v1.at.<game>`, `shinxmap.v1.undo`, `kanto.ver`, `kanto.pal`, `gen2.ver`, `gen2.pal`. Never rename a storage key or renumber a checked key: people's progress and backups depend on them.

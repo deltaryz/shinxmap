@@ -45,12 +45,21 @@ function only(d, game) {
   }
   return {...d, game, maps, list: d.list.map(m => maps[m.id])};
 }
+/* A JSON file of the site. The host sends files as they are, so beside each NAME.json lies a gzip copy (pack.py), unpacked here.
+   A browser that cannot unpack, or a copy that does not arrive whole, gets the plain file. asked: the answer the page's head has asked for */
+async function readJson(path, asked) {
+  if (window.DecompressionStream) try {
+    const r = await (asked || fetch(`${path}.gz?v=${VERSION}`)); asked = null; if (!r.ok) throw new Error(r.status);
+    const b = new Blob([await r.arrayBuffer()]), [x, y] = new Uint8Array(await b.slice(0, 2).arrayBuffer());
+    return await new Response(x === 0x1f && y === 0x8b ? b.stream().pipeThrough(new DecompressionStream('gzip')) : b).json();      // a server may have unpacked it on the way
+  } catch (e) { asked = null; }
+  const r = await (asked || fetch(`${path}?v=${VERSION}`)); if (!r.ok) throw new Error(r.status); return r.json();
+}
 const files = {}, games = {};
 async function load(game) {
   const f = FILE[game];
   if (!files[f]) {
-    const asked = early[f] || fetch(`data/${f}.json?v=${VERSION}`); early[f] = null;      // the page's head has asked for one already
-    files[f] = asked.then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(prepare);
+    files[f] = readJson(`data/${f}.json`, early[f]).then(prepare); early[f] = null;      // the page's head has asked for one already
     files[f].catch(() => { files[f] = null; });
   }
   const d = await files[f]; return games[game] || (games[game] = only(d, game));

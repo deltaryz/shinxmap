@@ -14,6 +14,7 @@ def ok(c, what, more=''):
 sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 files = sorted(p for p in S.rglob('*') if p.is_file()); sums = dict(reversed(l.split('  ./')) for l in (X / 'SHA256SUMS').read_text().splitlines())
 ok({str(p.relative_to(S)): sha(p) for p in files} == sums, 'SHA256SUMS is exactly site/', len(files))
+sys.path.insert(0, str(X)); import pack; wrong = pack.check(S); ok(not wrong and len(list(S.rglob('*.json.gz'))) == 6, 'every .json.gz is its JSON', wrong or '')
 version = json.loads((X / 'build_report.json').read_text())['version']; pages = [S / 'index.html', S / 'gen1/index.html', S / 'gen2/index.html']
 stamps = {v for p in pages for v in re.findall(r'\?v=(\d+\.[\d.]+)', p.read_text())} | set(re.findall(r"const VERSION = '([\d.]+)'", (S / 'shared/store.js').read_text())) | set(re.findall(r"^VERSION = '([\d.]+)'", (X / 'build.py').read_text(), re.M)) | set(re.findall(r'^# shinxmap ([\d.]+)', (X / 'README.md').read_text()))
 ok(stamps == {version}, 'one version everywhere', version)
@@ -28,7 +29,7 @@ for n in ('favicon-16.png', 'favicon-32.png', 'icon-180d.png', 'embed-256.png', 
     live = W / 'releases/live/shared' / n
     if live.exists(): ok(sha(live) == sha(S / 'shared' / n), f'{n} is the live one')
 ok(not any(re.fullmatch(r'icon-180\w*\.png', p.name) and p.name != 'icon-180d.png' or p.name in ('icon-32.png', 'mascot-192.png', 'mascot-64.png', 'mascot.png', 'title.png', 'suicune-icon.png', 'suicune-icon-2.png') for p in files), 'images no page uses are gone')
-ok({p.suffix for p in files} <= {'.html', '.js', '.css', '.json', '.png', '.woff2'}, 'only web files, no ROM and no save')
+ok({p.suffix for p in files} <= {'.html', '.js', '.css', '.json', '.png', '.woff2', '.gz'}, 'only web files, no ROM and no save')
 ok(not [p for p in X.rglob('core.*')], 'no crash dumps')
 last = [l.split(' | ') for l in (X / 'tests/last_run.txt').read_text().splitlines() if ' | ' in l]
 want = json.loads(subprocess.run(['node', '-e', f'console.log(JSON.stringify(require({json.dumps(str(X / "tests/suite.js"))}).RELEASE))'], capture_output=True, text=True, check=True).stdout); ran = {l[0].replace('.js ', ' ') for l in last}

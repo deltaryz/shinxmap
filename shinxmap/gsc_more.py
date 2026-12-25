@@ -10,13 +10,13 @@ from gsc_track import event_ids
 from gsc_week import MTMOON
 
 OW = {  # map: species -> (how, kind of loss, text, proof)
-    ('ROUTE_36', 'SUDOWOODO'): ('SquirtBottle', 'One battle only, whatever the result', 'disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too'),
+    ('ROUTE_36', 'SUDOWOODO'): ('SquirtBottle', 'One battle only, disappears after', 'disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too'),
     ('LAKE_OF_RAGE', 'GYARADOS'): ('Always shiny, leaves a Red Scale', 'One battle only unless the player loses', 'the object disappears after the battle'),
-    ('VERMILION_CITY', 'SNORLAX'): ('Pok\u00e9 Flute radio channel', 'One battle only, whatever the result', 'disappear, then EVENT_FOUGHT_SNORLAX'),
-    ('TIN_TOWER_ROOF', 'HO_OH'): ('Rainbow Wing', 'One battle only, whatever the result', 'EVENT_FOUGHT_HO_OH is set before the battle'),
-    ('WHIRL_ISLAND_LUGIA_CHAMBER', 'LUGIA'): ('Silver Wing', 'One battle only, whatever the result', 'EVENT_FOUGHT_LUGIA is set before the battle'),
-    ('TIN_TOWER_1F', 'SUICUNE'): ('Clear Bell', 'One battle only, whatever the result', 'EVENT_FOUGHT_SUICUNE'),
-    ('ILEX_FOREST', 'CELEBI'): ('', 'One battle only, whatever the result', 'the GS Ball is used up before the battle'),
+    ('VERMILION_CITY', 'SNORLAX'): ('Pok\u00e9 Flute radio channel', 'One battle only, disappears after', 'disappear, then EVENT_FOUGHT_SNORLAX'),
+    ('TIN_TOWER_ROOF', 'HO_OH'): ('Rainbow Wing', 'One battle only, disappears after', 'EVENT_FOUGHT_HO_OH is set before the battle'),
+    ('WHIRL_ISLAND_LUGIA_CHAMBER', 'LUGIA'): ('Silver Wing', 'One battle only, disappears after', 'EVENT_FOUGHT_LUGIA is set before the battle'),
+    ('TIN_TOWER_1F', 'SUICUNE'): ('Clear Bell', 'One battle only, disappears after', 'EVENT_FOUGHT_SUICUNE'),
+    ('ILEX_FOREST', 'CELEBI'): ('', 'One battle only, disappears after', 'the GS Ball is used up before the battle'),
     ('TEAM_ROCKET_BASE_B2F', 'ELECTRODE'): ('', 'Gone once caught or beaten', 'the object disappears after the battle'),
     ('UNION_CAVE_B2F', 'LAPRAS'): ('Fridays, comes back every week', None, None)}
 GIFT = {'EEVEE': 'After meeting Bill in Ecruteak', 'TYROGUE': 'After Black Belt Kiyo', 'SPEAROW': 'Holds mail', 'TOGEPI': 'Egg, after Falkner', 'DRATINI': 'Knows ExtremeSpeed if every answer is right', 'CYNDAQUIL': 'Starter', 'TOTODILE': 'Starter', 'CHIKORITA': 'Starter'}
@@ -82,9 +82,9 @@ class More:
             self.add(m, at[0][:2], t, l, n, w=w, also=also, mi=mi)
         assert used | {'MART_UNDERGROUND'} == set(names)
         for m in ('CELADON_DEPT_STORE_6F', 'GOLDENROD_DEPT_STORE_6F'):
-            e = self.equ(m); assert len(e) == 3; at = {(x, y) for x, y, _ in self.spots(m, r'^giveitem FRESH_WATER', objs=False)}; assert len(at) >= 1; l = []
+            e = self.equ(m); assert len(e) == 3; at = sorted({(x, y) for x, y, _ in self.spots(m, r'^giveitem FRESH_WATER', objs=False)}); assert len(at) == 4, (m, at); l = []
             for n, p in e.items(): i = re.sub(r'^\w+STORE6F_|_PRICE$', '', n); assert f'giveitem {i}' in self.raw[m]; l.append([g.item(i), p]); self.drop[m].add(f'x:{m}:item:{i}')
-            self.add(m, sorted(at)[0], 'Vending machine', l, 'vending machine')
+            self.add(m, at[0], 'Vending machine', l, 'vending machine', also=[list(a) for a in at[1:]])
         coin = [(m, x, y) for m in g.maps for x, y, _ in self.spots(m, r'^jumpstd GameCornerCoinVendorScript')]; assert len(coin) == 2, coin
         t = self.rd('engine/events/std_scripts.asm').split('GameCornerCoinVendorScript:')[1].split('\nHappinessCheckScript')[0]; assert re.findall(r'givecoins (\d+)', t) == ['50', '500'] and re.findall(r'takemoney YOUR_MONEY, (\d+)', t) == ['1000', '10000'], t[:1500]
         for m, x, y in coin: self.add(m, (x, y), 'Coins', [['50 Coins', 1000], ['500 Coins', 10000]], 'GameCornerCoinVendorScript')

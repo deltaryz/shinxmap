@@ -1,12 +1,12 @@
 {
- "version": "2.4.36",
+ "version": "2.4.38",
  "maps": {
   "rb": 222,
   "y": 223
  },
  "bytes": {
-  "rb": 330763,
-  "y": 316223
+  "rb": 330673,
+  "y": 316133
  },
  "unreached": {
   "rb": {
@@ -661,7 +661,7 @@
      "e1167",
      "SNORLAX",
      "gone",
-     "One battle only, whatever the result",
+     "One battle only, disappears after",
      "scripts/Route12.asm: HideObject before the battle, so it is gone after a loss too"
     ],
     [
@@ -669,7 +669,7 @@
      "e1225",
      "SNORLAX",
      "gone",
-     "One battle only, whatever the result",
+     "One battle only, disappears after",
      "scripts/Route16.asm: HideObject before the battle, so it is gone after a loss too"
     ],
     [
@@ -797,7 +797,7 @@
      "e1121",
      "VOLTORB",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -805,7 +805,7 @@
      "e1122",
      "VOLTORB",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -813,7 +813,7 @@
      "e1123",
      "VOLTORB",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -821,7 +821,7 @@
      "e1124",
      "ELECTRODE",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -829,7 +829,7 @@
      "e1125",
      "VOLTORB",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -837,7 +837,7 @@
      "e1126",
      "VOLTORB",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -845,7 +845,7 @@
      "e1127",
      "ELECTRODE",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -853,7 +853,7 @@
      "e1128",
      "VOLTORB",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -861,7 +861,7 @@
      "e1129",
      "ZAPDOS",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -1189,7 +1189,7 @@
      "e2522",
      "ARTICUNO",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -1341,7 +1341,7 @@
      "e1342",
      "MOLTRES",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -1533,7 +1533,7 @@
      "e2241",
      "MEWTWO",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2167,7 +2167,7 @@
      "e1167",
      "SNORLAX",
      "gone",
-     "One battle only, whatever the result",
+     "One battle only, disappears after",
      "scripts/Route12.asm: HideObject before the battle, so it is gone after a loss too"
     ],
     [
@@ -2175,7 +2175,7 @@
      "e1225",
      "SNORLAX",
      "gone",
-     "One battle only, whatever the result",
+     "One battle only, disappears after",
      "scripts/Route16.asm: HideObject before the battle, so it is gone after a loss too"
     ],
     [
@@ -2303,7 +2303,7 @@
      "e1121",
      "VOLTORB",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2311,7 +2311,7 @@
      "e1122",
      "VOLTORB",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2319,7 +2319,7 @@
      "e1123",
      "VOLTORB",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2327,7 +2327,7 @@
      "e1124",
      "ELECTRODE",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2335,7 +2335,7 @@
      "e1125",
      "VOLTORB",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2343,7 +2343,7 @@
      "e1126",
      "VOLTORB",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2351,7 +2351,7 @@
      "e1127",
      "ELECTRODE",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2359,7 +2359,7 @@
      "e1128",
      "VOLTORB",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2367,7 +2367,7 @@
      "e1129",
      "ZAPDOS",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2695,7 +2695,7 @@
      "e2522",
      "ARTICUNO",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2847,7 +2847,7 @@
      "e1342",
      "MOLTRES",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -3039,7 +3039,7 @@
      "e2241",
      "MEWTWO",
      "gone",
-     "One battle only, even if the player runs",
+     "One battle only, disappears after",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -4527,7 +4527,7 @@
  "gen2": {
   "gs": {
    "maps": 355,
-   "bytes": 658068,
+   "bytes": 658114,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",
@@ -5977,7 +5977,7 @@
       "e792",
       "LUGIA",
       "gone",
-      "One battle only, whatever the result",
+      "One battle only, disappears after",
       "maps/WhirlIslandLugiaChamber.asm: EVENT_FOUGHT_LUGIA is set before the battle"
      ],
      [
@@ -5993,7 +5993,7 @@
       "e42",
       "SUDOWOODO",
       "gone",
-      "One battle only, whatever the result",
+      "One battle only, disappears after",
       "maps/Route36.asm: disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too"
      ],
      [
@@ -6001,7 +6001,7 @@
       "e1872",
       "SNORLAX",
       "gone",
-      "One battle only, whatever the result",
+      "One battle only, disappears after",
       "maps/VermilionCity.asm: disappear, then EVENT_FOUGHT_SNORLAX"
      ],
      [
@@ -6009,7 +6009,7 @@
       "e791",
       "HO_OH",
       "gone",
-      "One battle only, whatever the result",
+      "One battle only, disappears after",
       "maps/TinTowerRoof.asm: EVENT_FOUGHT_HO_OH is set before the battle"
      ],
      [
@@ -7064,7 +7064,7 @@
   },
   "c": {
    "maps": 372,
-   "bytes": 651866,
+   "bytes": 651906,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",
@@ -8825,7 +8825,7 @@
       "e821",
       "SUICUNE",
       "gone",
-      "One battle only, whatever the result",
+      "One battle only, disappears after",
       "maps/TinTower1F.asm: EVENT_FOUGHT_SUICUNE"
      ],
      [
@@ -8857,7 +8857,7 @@
       "x:ILEX_FOREST:static:CELEBI",
       "CELEBI",
       "gone",
-      "One battle only, whatever the result",
+      "One battle only, disappears after",
       "maps/IlexForest.asm: the GS Ball is used up before the battle"
      ],
      [
@@ -8865,7 +8865,7 @@
       "e792",
       "LUGIA",
       "gone",
-      "One battle only, whatever the result",
+      "One battle only, disappears after",
       "maps/WhirlIslandLugiaChamber.asm: EVENT_FOUGHT_LUGIA is set before the battle"
      ],
      [
@@ -8881,7 +8881,7 @@
       "e42",
       "SUDOWOODO",
       "gone",
-      "One battle only, whatever the result",
+      "One battle only, disappears after",
       "maps/Route36.asm: disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too"
      ],
      [
@@ -8889,7 +8889,7 @@
       "e1872",
       "SNORLAX",
       "gone",
-      "One battle only, whatever the result",
+      "One battle only, disappears after",
       "maps/VermilionCity.asm: disappear, then EVENT_FOUGHT_SNORLAX"
      ],
      [
@@ -8897,7 +8897,7 @@
       "e791",
       "HO_OH",
       "gone",
-      "One battle only, whatever the result",
+      "One battle only, disappears after",
       "maps/TinTowerRoof.asm: EVENT_FOUGHT_HO_OH is set before the battle"
      ],
      [

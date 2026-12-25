@@ -19,9 +19,9 @@
 <link rel="icon" type="image/png" sizes="16x16" href="../shared/favicon-16.png">
 <link rel="apple-touch-icon" href="../shared/icon-180d.png?v=7">
 <link rel="preload" href="../shared/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/app.css?v=2.4.36">
-<script>/* ask for the map data of the last game now, next to the scripts; load() in data.js takes it from here */
-{ let v = ''; try { v = localStorage.getItem('gen2.ver'); } catch (e) { /* private mode */ } const f = /^c/.test(v) ? 'c' : 'gs'; window.early = {[f]: fetch(`data/${f}.json?v=2.4.36`)}; early[f].catch(() => {}); }</script>
+<link rel="stylesheet" href="../shared/app.css?v=2.4.38">
+<script>/* ask for the map data of the last game now, next to the scripts, as readJson() in data.js would; load() takes it from here */
+{ let v = ''; try { v = localStorage.getItem('gen2.ver'); } catch (e) { /* private mode */ } const f = /^c/.test(v) ? 'c' : 'gs'; window.early = {[f]: fetch(`data/${f}.json${window.DecompressionStream ? '.gz' : ''}?v=2.4.38`)}; early[f].catch(() => {}); }</script>
 </head>
 <body data-gen="2">
 <header id="bar">
@@ -113,17 +113,17 @@
 <div id="tip" aria-hidden="true" hidden></div>
 <div id="status" role="status">Loading the map</div>
 <noscript><p style="padding:80px 20px">This map is drawn with JavaScript. Turn it on to explore.</p></noscript>
-<script src="../shared/pass.js?v=2.4.36"></script>
-<script src="../shared/store.js?v=2.4.36"></script>
-<script src="../shared/data.js?v=2.4.36"></script>
-<script src="../shared/view.js?v=2.4.36"></script>
-<script src="../shared/draw.js?v=2.4.36"></script>
-<script src="../shared/info.js?v=2.4.36"></script>
-<script src="../shared/nav.js?v=2.4.36"></script>
-<script src="../shared/options.js?v=2.4.36"></script>
-<script src="../shared/import.js?v=2.4.36"></script>
-<script src="../shared/export.js?v=2.4.36"></script>
-<script src="../shared/comp.js?v=2.4.36"></script>
-<script src="../shared/main.js?v=2.4.36"></script>
+<script src="../shared/pass.js?v=2.4.38"></script>
+<script src="../shared/store.js?v=2.4.38"></script>
+<script src="../shared/data.js?v=2.4.38"></script>
+<script src="../shared/view.js?v=2.4.38"></script>
+<script src="../shared/draw.js?v=2.4.38"></script>
+<script src="../shared/info.js?v=2.4.38"></script>
+<script src="../shared/nav.js?v=2.4.38"></script>
+<script src="../shared/options.js?v=2.4.38"></script>
+<script src="../shared/import.js?v=2.4.38"></script>
+<script src="../shared/export.js?v=2.4.38"></script>
+<script src="../shared/comp.js?v=2.4.38"></script>
+<script src="../shared/main.js?v=2.4.38"></script>
 </body>
 </html>

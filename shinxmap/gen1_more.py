@@ -147,7 +147,7 @@ class More:
         self.log['scripted_battles_left_out'] = [[x, 'the old man shows how to catch' if x == 'ViridianCity' else 'story scene, Oak catches it'] for x in sorted(ow - {'Route12', 'Route16', 'PokemonTower6F'})]
         for r in ('12', '16'):
             t = T['Route' + r]; e = f'EVENT_BEAT_ROUTE{r}_SNORLAX'; assert re.search(r'ld a, SNORLAX\n\s*ld \[wCurOpponent\], a\n\s*ld a, 30', t) and f'SetEvent {e}' in t and f'TOGGLE_ROUTE_{r}_SNORLAX' in t
-            m = self.put('ROUTE_' + r, 'wild', spot('Route' + r, f'TEXT_ROUTE{r}_SNORLAX'), 'SNORLAX', 30, self.ev(e), 'Pok\u00e9 Flute'); self.miss(m, self.ev(e), 'gone', 'One battle only, whatever the result', f'scripts/Route{r}.asm: HideObject before the battle, so it is gone after a loss too', 'SNORLAX')
+            m = self.put('ROUTE_' + r, 'wild', spot('Route' + r, f'TEXT_ROUTE{r}_SNORLAX'), 'SNORLAX', 30, self.ev(e), 'Pok\u00e9 Flute'); self.miss(m, self.ev(e), 'gone', 'One battle only, disappears after', f'scripts/Route{r}.asm: HideObject before the battle, so it is gone after a loss too', 'SNORLAX')
         t = T['PokemonTower6F']; assert re.search(r'ld a, RESTLESS_SOUL\n\s*ld \[wCurOpponent\], a\n\s*ld a, 30', t); x, y = map(int, re.search(r'dbmapcoord\s+(\d+),\s*(\d+)', t).groups())
         self.put('POKEMON_TOWER_6F', 'battle', [x, y], 'MAROWAK', 30, self.ev('EVENT_BEAT_GHOST_MAROWAK'), "The ghost, can't be caught")
 
@@ -158,7 +158,7 @@ class More:
             if 'w' not in r: keep.append(r); continue
             n, l = r['w']; q = dict(t='wild', x=r['x'], y=r['y'], n=n, l=l, k=r['k']); self.data[m]['pm'].append(q); self.log['pokemon'].append([self.g.const[m], 'wild', n, l, r['k']])
             if n in ('VOLTORB', 'ELECTRODE'): q['h'] = 'Looks like an item ball'
-            self.miss(m, r['k'], 'gone', 'One battle only, even if the player runs', 'home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out', n)
+            self.miss(m, r['k'], 'gone', 'One battle only, disappears after', 'home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out', n)
         return keep
 
     # ---- healers

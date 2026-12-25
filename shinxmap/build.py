@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build shinxmap/site/ data and fonts. Usage: python3 build.py   (Gen 1 and Gen 2; needs pillow, numpy, fonttools, brotli)
 
-Writes site/gen1/data/*.json, site/gen2/data/*.json, site/shared/fonts/*.woff2 and build_report.json.
+Writes site/gen1/data/*.json, site/gen2/data/*.json, their .gz copies (pack.py), site/shared/fonts/*.woff2 and build_report.json.
 The html, css and js files in site/ are hand-written and left alone.
 """
 import base64, json, re, sys
@@ -13,7 +13,7 @@ from gen1_moves import fix_party, tables  # after extract, which puts the old to
 from gen1_more import More
 
 SITE = HERE / 'site/gen1'
-VERSION = '2.4.36'
+VERSION = '2.4.38'
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 hexc = lambda c: '%02x%02x%02x' % tuple(c)
 c5 = lambda v: hexc(A._c(v & 31, v >> 5 & 31, v >> 10 & 31))
@@ -293,6 +293,8 @@ if __name__ == '__main__':
     from gsc_export import export as export2
     report['gen2'] = {}
     for k, v in (('gs', ['gold', 'silver']), ('c', ['crystal'])): export2(k, v, HERE / f'site/gen2/data/{k}.json', report['gen2'])
+    from pack import pack
+    pack(*(HERE / 'site').glob('gen*/data/*.json'))
     if '--no-fonts' not in sys.argv: fonts()
     (HERE / 'build_report.json').write_text(json.dumps(report, indent=1))
     print(json.dumps({k: v for k, v in report.items() if k not in ('unreached', 'gen2', 'more')}, indent=1))

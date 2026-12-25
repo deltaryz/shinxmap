@@ -21,7 +21,7 @@ const [A, B, C] = G1 ? ['red', 'blue', 'yellow'] : ['gold', 'silver', 'crystal']
   await give(good.d, 'a.weird'); ok(await p.locator('#imp .acts button:enabled').count() === 1, `${N[A]} or ${N[B]} has to be chosen`, await text('#imp')); await p.screenshot({path: path.join(L.SHOTS, `import_ask_${gen}_${dev}.png`)});
   await tap(`#imp input[value=${A}]`); ok(await text('#impTitle') === N[A] && await p.locator('#imp [data-do=merge]').isEnabled() && await all() === before, 'chosen, still nothing changed'); await shut(); ok(await all() === before, 'cancel changes nothing');
   // merge
-  await give(good.d, `Pokemon ${N[A]}.srm`); const t = await text('#imp'); ok(/TESTER/.test(t) && new RegExp(good.time[0] + ':17').test(t) && /Items\/TMs/.test(t), 'summary', t); await p.screenshot({path: path.join(L.SHOTS, `import_sum_${gen}_${dev}.png`)});
+  await give(good.d, `Pokemon ${N[A]}.srm`); const t = await text('#imp'); ok(/TESTER/.test(t) && new RegExp(good.time[0] + ':17').test(t) && /\d+\/\d+ Items/.test(t), 'summary', t); await p.screenshot({path: path.join(L.SHOTS, `import_sum_${gen}_${dev}.png`)});
   await tap('#imp [data-do=merge]'); await p.waitForTimeout(200); ok(await have(A) === want(good, A, mine), 'merge keeps your own ticks', (await saved(A)).length); ok(await text('#impTitle') === `${N[A]} imported`, 'said so');
   await tap('#imp [data-do=undo]'); ok(await have(A) === [...mine].sort().join() && await text('#bSaid') === 'Import undone.' && !await p.locator('#iUndo').count(), 'undo brings the old progress back, once');
   // replace, a reload, then undo from the options

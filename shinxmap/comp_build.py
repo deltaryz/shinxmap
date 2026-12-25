@@ -10,6 +10,8 @@ import json
 import re
 from pathlib import Path
 
+from pack import pack
+
 import save_build as S
 
 FILES = {'rb': ('gen1', 'pokered', ('red', 'blue')), 'y': ('gen1', 'pokeyellow', ('yellow',)), 'gs': ('gen2', 'gsc/pokegold', ('gold', 'silver')), 'c': ('gen2', 'gsc/pokecrystal', ('crystal',))}
@@ -100,7 +102,7 @@ def main():
                         if k == 't' and page[0] == 'gold' and any(q[0] == n for q in place[k][g]): continue      # the same trainer on another map
                         rows.setdefault((n, at, c), []).append(o)
                 out['no'][g][k] = [[n, label[at], l] + ([c] if c > 1 else []) for (n, at, c), l in sorted(rows.items(), key=lambda q: (label[q[0][1]], q[0][0]))]
-    (S.SITE / 'shared/comp.json').write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False))
+    (S.SITE / 'shared/comp.json').write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False)); pack(S.SITE / 'shared/comp.json')
     for g in out['sp']: top = 151 if g in PAGE[0] else 251; print(g, len(out['sp'][g]), 'on maps,', 'not to be had:', [names[i - 1] for i in range(1, top + 1) if i not in set(out['ob'][g])], {k: len(v) for k, v in out['no'][g].items()})
     for f, q in out['f'].items(): print(f, {k: len(v) for k, v in q.items()})
 

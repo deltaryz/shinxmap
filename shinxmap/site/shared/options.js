@@ -87,7 +87,7 @@ $('optBody').addEventListener('click', e => {
    Map-only: what can be ticked on the maps. Full Completion Mode: everything, 151 or 251 species */
 const ROAMERS = {243: 'Raikou', 244: 'Entei', 245: 'Suicune'};
 let info = null, master = null, infoing = null;
-const loadInfo = () => infoing || (infoing = Promise.all(['saves', 'comp'].map(f => fetch(`../shared/${f}.json?v=${VERSION}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }))).then(l => { master = l[1]; return info = l[0]; }, e => { infoing = null; throw e; }));
+const loadInfo = () => infoing || (infoing = Promise.all(['saves', 'comp'].map(f => readJson(`../shared/${f}.json`))).then(l => { master = l[1]; return info = l[0]; }, e => { infoing = null; throw e; }));
 const dexList = (g, full) => full ? Array.from({length: FILE[g] === 'rb' || FILE[g] === 'y' ? 151 : 251}, (_, i) => i + 1) : master.sp[g];
 const itemList = (g, full) => { const f = master.f[FILE[g]], n = info[FILE[g]].n.i; return full ? [...new Set([...n, ...f.key, ...f.hm, ...f.out])] : n; };
 const share = (l, c) => [l.filter(k => k.split('|').some(q => c.has(q))).length, l.length];

@@ -221,6 +221,7 @@ def shops(g, d, gm, F):
                         got[w].add((n, q['x'], q['y']))
         for at, l in left:
             s = next(s for s in sh + week if tuple(s['at']) == at and sorted((fold(x[0]), x[1]) for x in s['l']) == l)
+            if s['t'] == 'Vending machine': R.eq(gm, 'prizes, machines, sellers', (M['n'], 'tiles of the machines'), sorted({a[1:] for x in s['l'] for a in got[fold(x[0])]}), sorted(tuple(a) for a in [s['at'], *s.get('also', [])]))
             for x in s['l']:
                 w = (fold(x[0]), x[2]) if len(x) > 2 and x[2] and s['t'] == 'Prizes' else fold(x[0]); R.ok(gm, 'prizes, machines, sellers', 3 if isinstance(w, tuple) else 2)
                 if not any(a[0] == x[1] and (a[1:] == at or s['t'] == 'Vending machine') for a in got.get(w, ())):
@@ -390,7 +391,7 @@ def missable(g, d, gm, F):
                     elif c == 'sjump': a2 = g.at(bank, v[0])
                     a = a2
             if p['n'] == 'Celebi' and b'\x32' + g.event['EVENT_FOREST_IS_RESTLESS'].to_bytes(2, 'little') in g.rom[q['p'] - 80:q['p']]: go = dict.fromkeys(go, 1)      # nobody stands there: clearevent before the battle ends it for good
-            t = 'One battle only, whatever the result' if all(go.values()) else 'One battle only unless the player loses' if go['run'] and go['win'] else 'Gone once caught or beaten' if go['win'] else 'stays'
+            t = 'One battle only, disappears after' if all(go.values()) else 'One battle only unless the player loses' if go['run'] and go['win'] else 'Gone once caught or beaten' if go['win'] else 'stays'
             R.eq(gm, 'overworld Pokemon that go', (M['n'], p['n']), t, mi[p['k']][1], 3)
 
 

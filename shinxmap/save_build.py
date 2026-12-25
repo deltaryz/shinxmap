@@ -14,6 +14,8 @@ import json
 import re
 from pathlib import Path
 
+from pack import pack
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SITE = HERE / 'site'
@@ -179,7 +181,7 @@ def main():
         for k, w in rep[key].items(): why.setdefault(w, []).append(k)
         print(key, len(out[key]['k']), 'keys,', len(out[key]['need']), 'with a condition; left out:', {w: len(l) for w, l in why.items()}); print('   on the site: items', len(n['i']), 'trainers', len(n['t']), '| after an import: items', len(n['I']), 'trainers', len(n['T']), '| only when ticked:', n['xi'], len(n['xt']))
         assert not any(len(l) != len(set(l)) for l in n.values())
-    (SITE / 'shared/saves.json').write_text(json.dumps(out, separators=(',', ':')))
+    (SITE / 'shared/saves.json').write_text(json.dumps(out, separators=(',', ':'))); pack(SITE / 'shared/saves.json')
     (HERE / 'saves_report.json').write_text(json.dumps({'not_from_a_save': rep, 'left_out_of_the_count': left}, indent=1))
 
 

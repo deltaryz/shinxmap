@@ -5,8 +5,8 @@ const L = require('./lib.js'), fs = require('fs'), path = require('path'), zlib 
   const root = path.join(__dirname, '../site'), files = fs.readdirSync(root, {recursive: true}).filter(f => fs.statSync(path.join(root, f)).isFile());
   const size = f => fs.statSync(path.join(root, f)).size, gz = b => zlib.gzipSync(b).length;
   const total = files.reduce((a, f) => a + size(f), 0), first = s.sent.reduce((a, x) => a + x[1], 0);
-  const firstGz = [...new Set(s.sent.map(x => x[0].replace('/shinxmap/', '').replace(/(^|\/)$/, '$1index.html')))].reduce((a, f) => { const b = fs.readFileSync(path.join(root, f)); return a + (f.endsWith('woff2') ? b.length : gz(b)); }, 0);
-  console.log(files.map(f => `${size(f)} ${f}`).join('\n')); console.log(`total ${total} bytes; first load ${first} bytes, about ${firstGz} gzipped; the other version adds ${size(at === 'gen1/index.html' ? 'gen1/data/y.json' : 'gen2/data/c.json')}`);
+  const firstGz = [...new Set(s.sent.map(x => x[0].replace('/shinxmap/', '').replace(/(^|\/)$/, '$1index.html')))].reduce((a, f) => { const b = fs.readFileSync(path.join(root, f)); return a + (/\.(woff2|gz)$/.test(f) ? b.length : gz(b)); }, 0);
+  console.log(files.map(f => `${size(f)} ${f}`).join('\n')); console.log(`total ${total} bytes; first load ${first} bytes, about ${firstGz} gzipped; the other version adds ${size(at === 'gen1/index.html' ? 'gen1/data/y.json.gz' : 'gen2/data/c.json.gz')}`);
   L.ok(!files.some(f => /\.(gb|gbc|sgb|sav|zip)$/i.test(f)), 'no ROM in site/');
   const logo = Buffer.from('ceed6666cc0d000b03730083000c000d', 'hex'); L.ok(!files.some(f => fs.readFileSync(path.join(root, f)).includes(logo)), 'no cartridge header bytes in any file');
   L.ok(!/(src|href)="\/|https?:\/\//.test(['index.html', 'gen1/index.html', 'gen2/index.html', ...files.filter(f => /shared.app.css|shared.(?!sav|fzstd)\w+.js$/.test(f))].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('').replace(/<meta property="og:(url|image)" content="https:\/\/wendy\.monster\/shinxmap\/[\w.\/-]*">/g, '')), 'relative URLs only, apart from the link preview'); L.ok(!s.external.length && !s.errors.length, 'no external requests or errors on load');
