@@ -86,9 +86,9 @@ function roamPick(h) {
 function setRoam(on, quiet) {
   if (!quiet) setOpt({roam: on});
   roamOn = on; roamAt = null; $('roamBtn').setAttribute('aria-pressed', on); $('roamBox').hidden = !on; $('roamNow').textContent = ''; showSay(0);
-  if (on || !quiet) $('hint').classList.add('gone'); region.hover = region.press = null; region.dirty();
+  region.hover = region.press = null; region.dirty();
 }
-$('allBtn').onclick = () => { setOpt({all: !opts.all}); allBtn(); $('hint').classList.add('gone'); region.dirty(); };
+$('allBtn').onclick = () => { setOpt({all: !opts.all}); allBtn(); region.dirty(); };
 function allBtn() { $('allBtn').setAttribute('aria-pressed', opts.all); }
 allBtn();
 if (GEN2) $('roamBtn').onclick = () => setRoam(!roamOn);
@@ -143,7 +143,7 @@ function setScheme(v, auto) { scheme = v; press('pal', v); if (!auto) { liked = 
 $('ver').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.v !== wanted) setVersion(b.dataset.v); });
 $('pal').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) setScheme(b.dataset.v); });
 for (const [id, v] of [['regionZoom', region], ['mapZoom', local]])
-  $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { v.button(b.dataset.z); $('hint').classList.add('gone'); } });
+  $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { v.button(b.dataset.z); } });
 $('back').onclick = goBack; $('close').onclick = closeSheet; $('scrim').onclick = closeSheet; $('find').onclick = findOnRegion;
 $('chooserCancel').onclick = closeChooser; $('chooser').onclick = e => { if (e.target === $('chooser')) closeChooser(); };
 addEventListener('keydown', e => {

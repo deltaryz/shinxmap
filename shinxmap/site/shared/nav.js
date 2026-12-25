@@ -11,7 +11,6 @@ let stack = [], cur = null;
 const barH = () => $('bar').offsetHeight;
 const region = new View($('regionCanvas'), {
   region: true, max: 4, pressable: true, pad: () => [barH(), 0, 0, 0],
-  touched: () => $('hint').classList.add('gone'),
   tap: h => roamOn ? roamPick(h) : h.mark ? follow(h.mark, true) : openMap(h.area.id, null, true, h.spot),
 });
 const local = new View($('mapCanvas'), {
@@ -114,7 +113,7 @@ function openMap(id, arrive, fresh, spot, way) {
   const f = trace(id, way);
   if (fresh || !cur) stack = []; else stack.push(snapshot());
   from = f;
-  $('hint').classList.add('gone'); show(id, arrive, null, spot); record();
+  show(id, arrive, null, spot); record();
 }
 const snapshot = () => ({id: cur.id, c: keyOf(cur), from, top: scroller().scrollTop, v: local.view()});
 const below = () => stack.filter(p => G.maps[p.id]).pop();  // maps the other version lacks are passed over
@@ -206,7 +205,6 @@ function hideSheet() {
 function findOnRegion() {
   const m = cur, e = entrance(m); if (!e && !outside(m)) return; let [id, x, y] = e || [m.id];
   closeSheet(); const o = G.maps[id];
-  $('hint').classList.add('gone');
   if (x === undefined) {
     region.fly(o.rx + o.pw / 2, o.ry + o.ph / 2, clamp(Math.min(region.w * .8 / o.pw, (region.h - barH()) * .8 / o.ph), .2, 1.2));
     x = o.w - .5; y = o.h - .5;

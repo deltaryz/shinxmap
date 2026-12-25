@@ -1,17 +1,17 @@
-// "Export PNG": every map in every version. export.js webkit|chromium phone|desktop gen1|gen2 [folder for sample images]
+// "Export PNG": every map in every version. export.js webkit|chromium phone|desktop gen1|gen2 [quick | folder for sample images]; quick: one version, every sixth map and the samples
 // Per map: an image without gaps, no text outside it or on top of other text, and the same facts as the page shows (all times, rods, swarms and trees). Then the button itself.
-const L = require('./lib.js'), {ok} = L, fs = require('fs'), path = require('path'), [eng = 'webkit', dev = 'phone', gen = 'gen1', dir] = process.argv.slice(2), G1 = gen === 'gen1';
+const L = require('./lib.js'), {ok} = L, fs = require('fs'), path = require('path'), [eng = 'webkit', dev = 'phone', gen = 'gen1', last] = process.argv.slice(2), quick = last === 'quick', dir = quick ? null : last, G1 = gen === 'gen1';
 const SAMPLES = G1 ? ['Route 25', 'Route 23', 'Route 20', 'Safari Zone East', 'Celadon Gym', 'Pokemon Tower 7F', 'Celadon Mart 2F', "Red's House 2F", 'Cinnabar Lab Trade Room'] : ['Route 32', 'Route 27', 'Route 26', 'Route 41', 'National Park', 'Goldenrod Game Corner', 'Celadon Gym', "Player's House 2F", 'Route 45'];
 (async () => {
   const s = await L.start(eng, dev === 'phone', 2, gen + '/index.html'), p = s.page; await p.emulateMedia({reducedMotion: 'reduce'}); const sizes = [];
   await p.evaluate(() => { localStorage.setItem('shinxmap.v1.options', JSON.stringify({on: true, hide: true, hb: true, id: {gold: 5, silver: 5, crystal: 5}})); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); });      // nothing of this may show
-  for (const g of G1 ? ['red', 'blue', 'yellow'] : ['gold', 'silver', 'crystal']) {
+  for (const g of (G1 ? ['red', 'blue', 'yellow'] : ['gold', 'silver', 'crystal']).slice(quick ? 2 : 0)) {
     await p.evaluate(g => document.querySelector(`#ver [data-v=${g}]`).click(), g); await p.waitForFunction(g => kanto.game.game === g, g);
-    const n = await p.evaluate(() => kanto.game.list.length), sum = {maps: 0, bad: [], off: [], over: [], miss: [], extra: [], big: null, small: null};
+    const ids = await p.evaluate(([quick, names]) => kanto.game.list.filter((m, i) => !quick || i % 6 === 0 || names.includes(m.n)).map(m => m.id), [quick, SAMPLES]), n = ids.length, sum = {maps: 0, bad: [], off: [], over: [], miss: [], extra: [], big: null, small: null};
     for (let from = 0; from < n; from += 20) {
-      const r = await p.evaluate(async ([from, area]) => {
+      const r = await p.evaluate(async ([part, area]) => {
         const out = [], P = CanvasRenderingContext2D.prototype, real = P.fillText, squash = t => t.replace(/\s+/g, ' ').trim();
-        for (const m of kanto.game.list.slice(from, from + 20)) {
+        for (const m of part.map(id => kanto.game.maps[id])) {
           const o = {n: m.n, bad: [], off: [], over: [], miss: [], extra: []}, texts = []; out.push(o);
           P.fillText = function (t, x, y) { const w = this.measureText(t).width, q = this.getTransform(), h = parseFloat(this.font.match(/([\d.]+)px/)[1]); if (this.textAlign === 'left') texts.push([t, q.a * x + q.e, q.d * (y - h * .7) + q.f, q.a * (x + w) + q.e, q.d * y + q.f]); return real.call(this, t, x, y); };
           let c, plan; try { ({c, plan} = await exportCanvas(m, area)); } catch (e) { o.bad.push(String(e)); continue; } finally { P.fillText = real; }
@@ -30,7 +30,7 @@ const SAMPLES = G1 ? ['Route 25', 'Route 23', 'Route 20', 'Safari Zone East', 'C
           opts = was; const traps = q => q.replace(/ L(\d+)$/, '');
           for (const q of seen) if (q && !mine.has(q) && !mine.has(traps(q))) o.miss.push(q);
           for (const l of exportSections(m).flatMap(q => q.cells.flat())) if (l[0] === 'mon' && !seen.has(l.slice(1).join('|')) || l[0] === 'moves' && l.slice(1).some(x => !seen.has(squash(x))) || l[0] === 'dot' && !seen.has(squash(l[1]))) o.extra.push(l.join('|'));
-        } return out; }, [from, dev === 'phone' ? 9e6 : 16e6]);
+        } return out; }, [ids.slice(from, from + 20), dev === 'phone' ? 9e6 : 16e6]);
       for (const o of r) { sum.maps++; for (const k of ['bad', 'off', 'over', 'miss', 'extra']) if (o[k].length) sum[k].push([o.n, ...o[k].slice(0, 4)]); if (o.size) { const a = o.size[1] * o.size[2]; sizes.push([a, g, o.n, ...o.size]); } }
     }
     ok(sum.maps === n && !sum.bad.length, `${g}: ${n} maps, an image each, not blank, not cut off`, sum.bad.slice(0, 5)); ok(!sum.off.length, `${g}: no text outside the image`, sum.off.slice(0, 5)); ok(!sum.over.length, `${g}: no text over other text`, sum.over.slice(0, 5));

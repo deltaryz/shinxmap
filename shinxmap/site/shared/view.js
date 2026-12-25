@@ -95,7 +95,6 @@ class View {
       const t = performance.now(), turn = -clamp(e.deltaY * (e.deltaMode ? 40 : 1), -120, 120) * (e.ctrlKey ? .01 : .0022), w = this.turn || {};
       const sum = t - w.t < 250 && w.sum * turn > 0 ? w.sum + turn : turn; this.turn = {t, sum, last: w.last || 0};
       if (Math.abs(sum) > .2 && t - this.turn.last > 110) { this.turn.sum = 0; this.turn.last = t; this.step(e.offsetX, e.offsetY, sum); }
-      opt.touched && opt.touched();
     }, {passive: false});
   }
   resize(w, h) {
@@ -205,11 +204,10 @@ class View {
       this.x -= (mx - before[0]) / this.s; this.y -= (my - before[1]) / this.s;
       if (!this.pinch) { this.pinch = {k: floorStep(nearest(this.s * this.d))}; this.easing = null; }
       if (before[2] > 8) this.zoomAt(mx, my, dist / before[2]); this.pinch.x = mx; this.pinch.y = my;
-      this.o.touched && this.o.touched();
     } else if (!this.g.tap) {
       this.x -= dx / this.s; this.y -= dy / this.s; this.clamp();
       const v = this.v || (this.v = {trail: []}); v.trail.push([p.x, p.y, e.timeStamp]); while (v.trail.length > 2 && e.timeStamp - v.trail[0][2] > 90) v.trail.shift();
-      this.c.style.cursor = 'grabbing'; this.o.touched && this.o.touched();
+      this.c.style.cursor = 'grabbing';
     }
     this.dirty();
   }
