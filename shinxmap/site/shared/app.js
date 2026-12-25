@@ -1,7 +1,7 @@
 /* shinxmap: shared by gen1/ and gen2/. Data comes from data/<game>.json beside each page (see build.py). */
 (() => {
 'use strict';
-const VERSION = '2.1.0', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.2.0', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = 14e6;           // CACHE_PX keeps canvases near 56 MB for iPhone Safari
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -13,11 +13,12 @@ const store = {
 };
 
 /* ---------- options and progress, shared by both pages ----------
-   shinxmap.v1.options       {on, hide, hb, roam, pick: {view: game}, id: {view: trainer ID}}
-   shinxmap.v1.save.<game>   {"k": [keys]}; keys name bits of the game's own save (README), seen25 and own25 are dex numbers */
+   shinxmap.v1.options       {on, hide, hb, roam, spot, pick: {view: game}, id: {view: trainer ID}}
+   shinxmap.v1.save.<game>   {"k": [keys]}; keys name bits of the game's own save (README), seen25 and own25 are dex numbers; sav: a save file was imported
+   shinxmap.v1.at.<game>     {p: [map, x, y], r: [[species, map]]} from that file.   shinxmap.v1.undo: what the last import changed */
 const SAVES = {red: 'Red', blue: 'Blue', yellow: 'Yellow', gold: 'Gold', silver: 'Silver', crystal: 'Crystal'};
 const VIEWS = {rb: ['red', 'blue'], y: ['yellow'], gs: ['gold', 'silver'], c: ['crystal']};
-const OPTS = 'shinxmap.v1.options', SAVE = 'shinxmap.v1.save.', KEY = /^(?:[eohctn]\d{1,4}|(?:seen|own)\d{1,3}|x:[A-Z0-9_]+:[a-z]+:[A-Z0-9_,]+)$/;
+const OPTS = 'shinxmap.v1.options', SAVE = 'shinxmap.v1.save.', KEY = /^(?:sav|s\d|[eohctn]\d{1,4}|(?:seen|own)\d{1,3}|x:[A-Z0-9_]+:[a-z]+:[A-Z0-9_,]+)$/;
 let broken = false;                                         // storage refused a read or a write
 function peek(k) { try { return localStorage.getItem(k); } catch (e) { broken = true; return null; } }
 function put(k, v) {
@@ -30,7 +31,7 @@ const parse = (k, ok) => { const t = peek(k); if (t === null) return null; try {
 const plainObj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 function readOpts() {
   const o = parse(OPTS, v => v && typeof v === 'object') || {};
-  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
+  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
 }
 const done = {};                                            // game -> Set of keys
 let opts = readOpts();
@@ -60,6 +61,7 @@ let G = null, scheme = 'sgb', tapped = -1e3;
 const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 function prepare(d) {
+  for (const m of Object.values(d.maps)) if (m.vk) { const ok = m.vi.map(i => i[2] !== 'NO_ITEM'); m.vk = m.vk.filter((_, i) => ok[i]); m.vi = m.vi.filter((_, i) => ok[i]); }   // Blue's House: Daisy and the map on the table
   for (const t of Object.values(d.tilesets)) {
     const blocks = bytes(t.b), gfx = bytes(t.g), pal = t.p ? bytes(t.p) : null, n = blocks.length / 16;
     const px = new Uint8Array(n * 1024);                   // colour index 0-3 for every block pixel
@@ -410,6 +412,7 @@ function drawRegionOverlay(v, ctx, now) {
     ctx.fillStyle = town ? '#ffd23f' : '#f3eaff'; ctx.fillText(text, count ? cx - w / 2 + 4 + w0 / 2 : cx, cy + .5);
     if (count) { ctx.fillStyle = n[0] === n[1] ? LIME : '#b9a3d6'; ctx.textAlign = 'right'; ctx.fillText(count, cx + w / 2 - 4, cy + .5); ctx.textAlign = 'center'; }
   }
+  drawSaved(v, ctx, box);
 }
 
 const DIRS = {208: [0, 1], 209: [0, -1], 210: [-1, 0], 211: [1, 0]};
@@ -468,6 +471,7 @@ function drawMapOverlay(v, ctx, now) {
     ctx.font = font(Math.max(10, c * .62)); ctx.lineWidth = Math.max(2.5, c * .16); ctx.lineJoin = 'round';
     ctx.strokeStyle = '#000'; ctx.strokeText(t.id, mx, my + .5); ctx.fillStyle = '#fff'; ctx.fillText(t.id, mx, my + .5);
   }
+  const me = savedSpot(); if (me && me[0] === m && inside([me[1], me[2]])) you(ctx, X(me[1]) + c / 2, Y(me[2]) + c / 2);
   ctx.globalAlpha = 1;
   // item labels: above the tile, or wherever the first free slot is
   if (c >= 12) {
@@ -584,7 +588,7 @@ function settle() {
   if (level) { const l = level; record(1); if (l > 1) record(2); }
 }
 function land(q) {                                          // show what an entry holds
-  closeChooser(); if (!$('menu').hidden) hideMenu();
+  closeChooser(); if (!$('menu').hidden) hideMenu(); if (!$('imp').hidden) closeImport();
   const m = q ? byName(q.c) : fromHash();
   if (!m) hideSheet();
   else {
@@ -668,6 +672,7 @@ function fillMenu() {
   const all = Object.keys(G.maps).map(id => ({id: +id, n: G.maps[id].n, w: whereIs(id), own: words.every(w => fold(G.maps[id].n).includes(w))}));
   const hits = all.filter(m => { const t = fold(m.n + ' ' + m.w); return words.every(w => t.includes(w)); })
     .sort((a, b) => b.own - a.own || a.n.localeCompare(b.n, 'en', {numeric: true}));
+  quick();
   $('count').textContent = !hits.length ? 'No maps match' : hits.length === all.length ? `${all.length} maps` : `${hits.length} of ${all.length} maps`;
   $('list').innerHTML = hits.map(m => `<button type="button" data-map="${m.id}"${cur === G.maps[m.id] ? ' aria-current="true"' : ''}>${esc(m.n)}<span>${esc(m.w)}</span>${count(m.id)}</button>`).join('');
 }
@@ -770,7 +775,7 @@ function gen2Wild(m, h, none) {
   if (any('bug')) sec('bug', 'Bug-Catching Contest', byVersion(m, e => [0, e.bug || []]), 'Tuesday, Thursday and Saturday.');
   const SWARM = '<p class="note">After a phone call about it, for the rest of the day.</p>';
   const swarm = (id, normal, key, show) => variants(id, 'swarm', [each(m, e => e[normal]), each(m, e => e[key])], i => (i ? SWARM : '') + show(i ? key : normal));
-  if (any('g') || any('sg')) sec('grass', m.cave ? 'Wild Pok\u00e9mon' : 'Wild Pok\u00e9mon in grass', swarm('grass', 'g', 'sg', k => byTime(m, 'grass', k)));
+  if (any('g') || any('sg')) sec('grass', m.cave ? 'Wild Pok\u00e9mon' : 'Grass', swarm('grass', 'g', 'sg', k => byTime(m, 'grass', k)));
   if (any('roam')) sec('roam', 'Roaming', `<p>${Object.values(m.e)[0].roam.join(', ')} at level 40, once they are released from Burned Tower.</p>${opts.on ? listed(Object.values(m.e)[0].roam.map(n => ['own' + dexOf(n), `<div class="mon"${cls('own' + dexOf(n))}><b>${n}</b>${dexCheck(n)}</div>`]), h => `<div class="cols">${h}</div>`) : ''}`);
   if (any('s') || any('ss')) sec('surf', 'Surfing', swarm('surf', 's', 'ss', k => byVersion(m, e => e[k])));
   const rod = (k, i) => { const at = t => e => e[k] && e[k][i] && [0, e[k][i][t]]; return variants('fish', 'time', [0, 0, 1].map(t => each(m, at(t))), t => byVersion(m, at(t === 2 ? 1 : 0))); };
@@ -811,7 +816,7 @@ function renderInfo(m) {
   h.push(`<p class="key">${key.map(k => `<span>${k[2] && k[2] !== 'full' ? tierIcon(k[2]) : `<i style="border-color:${k[0]}${k[2] ? `;background-color:${k[0]}` : ''}"></i>`}${k[1]}</span>`).join('')}</p>`);
 
   if (GEN2) gen2Wild(m, h, none); else {
-  if (any(e => e.g[1].length)) h.push(`<section data-s="grass"><h3>${m.t === 0 || m.t === 3 || m.t === 23 ? 'Wild Pok\u00e9mon in grass' : 'Wild Pok\u00e9mon'}</h3>${columns(m, e => e.g, 'None')}</section>`);
+  if (any(e => e.g[1].length)) h.push(`<section data-s="grass"><h3>${m.t === 0 || m.t === 3 || m.t === 23 ? 'Grass' : 'Wild Pok\u00e9mon'}</h3>${columns(m, e => e.g, 'None')}</section>`);
   if (any(e => e.s[1].length)) h.push(`<section data-s="surf"><h3>Surfing</h3>${columns(m, e => e.s, 'None')}</section>`);
   if (m.water || any(e => e.r.length)) {
     const one = l => l.length ? l : null, all = [m.water ? G.rods.old : null, m.water ? G.rods.good : null, each(m, e => one(e.r))];
@@ -835,7 +840,7 @@ function renderInfo(m) {
   } else none.push('trainers');
   if (none.length) h.push(`<section><p class="note">No ${none.length > 1 ? none.slice(0, -1).join(', ') + ' or ' + none[none.length - 1] : none[0]} on this map.</p></section>`);
 
-  h.push('<section data-s="ways"><h3>Ways out</h3><div class="ways">' + m.m.map((k, i) =>
+  h.push('<section data-s="ways"><h3>Exits</h3><div class="ways">' + m.m.map((k, i) =>
     `<div>${k.n ? `<p>${esc(k.n)}</p>` : k.k === 'lift' ? '<p>Elevator</p>' : ''}<div class="to">${k.d.map((d, j) => `<button type="button" class="${k.k}" data-way="${i},${j}"><i></i>${esc(G.maps[d[0]].n)}</button>`).join('')}</div></div>`).join('') + '</div></section>');
   $('info').innerHTML = `<nav class="toc" aria-label="On this map"></nav>${opts.on ? '<div id="prog"></div>' : ''}` + h.join('');
   const toc = $('info').firstChild;
@@ -862,7 +867,7 @@ function setKeys(change) {                                  // change: {key: tru
 function syncChecks() {
   for (const i of $('info').querySelectorAll('input[data-k]')) i.checked = has(i.dataset.k);
   for (const r of $('info').querySelectorAll('[data-row]')) { r.classList.toggle('done', has(r.dataset.row)); r.classList.toggle('was', back2(r.dataset.row)); }
-  if (cur) progress(cur); local.dirty(); region.dirty();
+  if (cur) progress(cur); if (level === 1) quick(); local.dirty(); region.dirty();
 }
 function pickVariant(i) {                                   // draw the map's tables again; the row stays under the finger
   const {pick} = i.dataset, name = i.name, y = i.getBoundingClientRect().top;
@@ -883,13 +888,14 @@ $('info').addEventListener('change', e => {
 /* another tab changed something */
 addEventListener('storage', e => {
   if (!G || (e.key !== null && !e.key.startsWith('shinxmap.v1.'))) return;
-  const was = JSON.stringify(opts); opts = readOpts(); for (const g of Object.keys(done)) readSave(g);
+  const was = JSON.stringify(opts); opts = readOpts(); ats = {}; for (const g of Object.keys(done)) readSave(g);
   if (JSON.stringify(opts) !== was) refresh(); else syncChecks();
 });
 function refresh() {                                        // after an option changed: the same map, the same place
+  if (opts.on && !info) loadInfo().catch(() => {});
   if (cur) { const y = scroller().scrollTop; freeze(); renderInfo(cur); scroller().scrollTop = y; }
   if (GEN2) { if (roamOn !== opts.roam) setRoam(opts.roam, true); hbBox(); }
-  if (level === 2) renderOpts(); region.dirty(); local.dirty();
+  if (level === 1) fillMenu(); if (level === 2) renderOpts(); region.dirty(); local.dirty();
 }
 
 /* ---------- headbutt trees (gen 2): GetTreeScore in engine/events/treemons.asm ---------- */
@@ -929,7 +935,8 @@ function renderOpts() {
   if (opts.on) {
     h.push('<div class="sub">');
     if (l.length > 1) h.push(`<div class="days save" role="radiogroup" aria-label="Save to track">${l.map(v => `<label><input type="radio" name="save" value="${v}"${v === g ? ' checked' : ''}><span>${SAVES[v]}</span></label>`).join('')}</div>`);
-    h.push(sw('oHide', opts.hide, 'Hide completed items'));
+    h.push(sw('oHide', opts.hide, 'Hide completed items')); if (spotOf(g)) h.push(sw('oSpot', opts.spot, 'Save position'));
+    h.push(`<h4>Save file</h4><p class="note">The file stays on this device.</p><div class="row"><label class="file">Import save<input type="file" id="iFile"></label>${undoOf() ? '<button type="button" id="iUndo">Undo import</button>' : ''}</div>`);
     h.push(`<h4>Backup</h4><p class="note">Safari deletes this after 7 days of browsing without a visit, unless the page is on your Home Screen.</p><div class="row"><button type="button" id="bCopy">Copy</button><button type="button" id="bSave">Download</button><button type="button" id="bLoad" aria-expanded="${pasted !== null}">Restore</button></div>`);
     if (pasted !== null) h.push(`<div id="paste"><textarea id="bText" aria-label="Backup text" placeholder="Paste a backup" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(pasted)}</textarea><label class="file">Choose a file<input type="file" id="bFile" accept=".json,.txt,application/json,text/plain"></label><div id="bInfo"></div></div>`);
     h.push(`<p id="bSaid" role="status">${esc(said)}</p>`);
@@ -945,7 +952,7 @@ function renderOpts() {
   $('optBody').innerHTML = h.join('');
   if (pasted) checkPaste();
 }
-const counts = l => Object.keys(SAVES).filter(g => l[g].length).map(g => `${SAVES[g]} ${l[g].length}`).join(', ') || 'no progress';
+const counts = l => Object.keys(SAVES).map(g => [g, l[g].filter(k => k !== 'sav').length]).filter(q => q[1]).map(q => `${SAVES[q[0]]} ${q[1]}`).join(', ') || 'no progress';
 const backup = () => { const saves = {}; for (const g of Object.keys(SAVES)) saves[g] = [...(broken && done[g] || readSave(g))].sort(); return JSON.stringify({app: 'shinxmap', v: 1, date: new Date().toISOString().slice(0, 10), saves}); };
 function readBackup(t) {
   let b; try { b = JSON.parse(t.trim()); } catch (e) { return 'This is not a complete backup.'; }
@@ -969,6 +976,8 @@ $('optBody').addEventListener('change', e => {
   else if (id === 'oHide') { setOpt({hide: i.checked}); refresh(); }
   else if (i.name === 'save') { said = ''; setOpt({pick: {...opts.pick, [G.key]: i.value}}); refresh(); }
   else if (id === 'oTree') { setOpt({hb: i.checked}); refresh(); if (i.checked && myId() === null) $('oId').focus(); return; }
+  else if (id === 'oSpot') { setOpt({spot: i.checked}); refresh(); }
+  else if (id === 'iFile') { const l = [...i.files]; i.value = ''; if (l.length) takeFiles(l); return; }
   else if (id === 'oRoam') { setOpt({roam: i.checked}); refresh(); }
   else if (id === 'bFile') { const f = i.files[0]; if (f) f.text().then(t => { pasted = t; if ($('bText')) { $('bText').value = t; checkPaste(); } }, () => say('That file could not be read.')); return; }
   else return;
@@ -993,10 +1002,120 @@ $('optBody').addEventListener('click', e => {
     const a = document.createElement('a'), u = URL.createObjectURL(new Blob([backup()], {type: 'application/json'}));
     a.href = u; a.download = `shinxmap-${new Date().toISOString().slice(0, 10)}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
   }
+  if (b.id === 'iUndo') undoImport();
   if (b.id === 'bLoad') { pasted = pasted === null ? '' : null; said = ''; renderOpts(); (pasted === null ? $('bLoad') : $('bText')).focus(); }
-  if (b.id === 'bGo') { const n = readBackup(pasted); if (typeof n === 'string') return; for (const g of Object.keys(SAVES)) writeSave(g, new Set(n[g])); pasted = null; said = broken ? '' : 'Restored.'; refresh(); }
-  if (b.id === 'wGo' && !b.disabled) { const g = saveOf(); writeSave(g, new Set()); said = broken ? '' : `${SAVES[g]} erased.`; refresh(); }
+  if (b.id === 'bGo') { const n = readBackup(pasted); if (typeof n === 'string') return; for (const g of Object.keys(SAVES)) { writeSave(g, new Set(n[g])); drop(AT + g); } drop(UNDO); lastUndo = null; ats = {}; pasted = null; said = broken ? '' : 'Restored.'; refresh(); }
+  if (b.id === 'wGo' && !b.disabled) { const g = saveOf(); writeSave(g, new Set()); drop(AT + g); ats = {}; said = broken ? '' : `${SAVES[g]} erased.`; refresh(); }
 });
+/* ---------- the four numbers on top of the list ----------
+   shared/saves.json (save_build.py) names the items and trainers. Without a save file: what can be ticked here. With one: what the save can prove */
+const VIEW = Object.fromEntries(Object.entries(VIEWS).flatMap(([v, l]) => l.map(g => [g, v]))), ROAMERS = {243: 'Raikou', 244: 'Entei', 245: 'Suicune'};
+let info = null, infoing = null;
+const loadInfo = () => infoing || (infoing = fetch(`../shared/saves.json?v=${VERSION}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => info = j, e => { infoing = null; throw e; }));
+const wild = {};                                            // game -> dex numbers with a checkbox somewhere
+const wildOf = g => wild[g] || (wild[g] = [...new Set(G.list.flatMap(monsOf))]);
+function four(g, c) {                                       // [[done, all] for items, trainers, seen, caught]
+  const n = info[VIEW[g]].n, imported = c.has('sav'), of = l => [l.filter(k => k.split('|').some(q => c.has(q))).length, l.length];
+  const mons = imported ? Array.from({length: VIEW[g] === 'rb' || VIEW[g] === 'y' ? 151 : 251}, (_, i) => i + 1) : wildOf(g);
+  const pick = (site, save, extra) => of(imported ? [...n[save], ...n[extra].filter(k => c.has(k))] : n[site]);
+  return [pick('i', 'I', 'xi'), pick('t', 'T', 'xt'), of(mons.map(i => 'seen' + i)), of(mons.map(i => 'own' + i))];
+}
+const fourHtml = l => l.map(([a, b], i) => `<div${a === b ? ' class="all4"' : ''}><b>${a}/${b}</b> <span>${['Items/TMs', 'Trainers', 'Seen', 'Caught'][i]}</span></div>`).join('');
+function quick() {
+  const q = $('quick'), on = opts.on && !!info; q.hidden = !on; if (!on) return;
+  q.setAttribute('aria-label', SAVES[saveOf()] + ' progress'); q.innerHTML = fourHtml(four(saveOf(), checks()));
+}
+
+/* ---------- save files. The reader (sav.js) loads when the first file is chosen ---------- */
+const AT = 'shinxmap.v1.at.', UNDO = 'shinxmap.v1.undo', drop = k => { try { localStorage.removeItem(k); } catch (e) { /* private mode */ } };
+let ats = {}, lastUndo = null, imp = null, asked = 0;
+const spotOf = g => { if (ats[g] === undefined) { const v = parse(AT + g, v => v && typeof v === 'object' && Array.isArray(v.r)); ats[g] = v || null; } return ats[g]; };
+const undoOf = () => lastUndo || (lastUndo = parse(UNDO, v => v && SAVES[v.g] && Array.isArray(v.k)));
+const placeOf = n => GEN2 ? info ? byName(info[G.key].maps[n]) : undefined : G.maps[n];
+function savedSpot() {                                      // [map, x, y] where the tracked save was made
+  const s = opts.on && opts.spot && spotOf(saveOf()), m = s && Array.isArray(s.p) && placeOf(s.p[0]);
+  return m ? [m, s.p[1], s.p[2]] : null;
+}
+const pill = (ctx, x, y, t, col) => { ctx.font = font(12); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(t).width + 10; ctx.fillStyle = '#1b1026'; ctx.fillRect(x - w / 2, y - 9, w, 18); ctx.lineWidth = 1.5; ctx.strokeStyle = col; ctx.strokeRect(x - w / 2, y - 9, w, 18); ctx.fillStyle = col; ctx.fillText(t, x, y + .5); };
+function you(ctx, x, y) {
+  ctx.globalAlpha = 1;                                      // completed trainers were drawn faint before this
+  ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#1b1026'; ctx.stroke();
+  pill(ctx, x, y - 20, 'Saved here', '#fff');
+}
+function drawSaved(v, ctx, box) {
+  const me = savedSpot(), e = me && (outside(me[0]) ? [me[0].id, me[1], me[2]] : entrance(me[0], null)), m = e && G.maps[e[0]];
+  if (m) you(ctx, (m.rx + (e[1] + .5) * CELL - v.x) * v.s, (m.ry + (e[2] + .5) * CELL - v.y) * v.s);
+  if (!roamOn || !opts.on || !opts.spot || !spotOf(saveOf())) return;
+  const on = new Map(); for (const [n, at] of spotOf(saveOf()).r) { const q = placeOf(at); if (q && outside(q) && ROAMERS[n]) on.set(q, [...(on.get(q) || []), ROAMERS[n]]); }
+  for (const [q, l] of on) { const b = box(q); l.forEach((t, i) => pill(ctx, b[0] + b[2] / 2, b[1] + b[3] / 2 + 20 * (i + 1), t, '#ffd23f')); }
+}
+const script = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = `../shared/${f}?v=${VERSION}`; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(f)); }; document.head.append(s); });
+const loadReader = () => Promise.all([loadInfo(), window.fzstd || script('fzstd.js'), window.shinxSave || script('sav.js')]);
+async function takeFiles(files) {
+  const me = ++asked; imp = null; card('Import save', '<p>Reading</p>', [['no', 'Cancel']]);
+  const fail = t => { if (me === asked) card('Import save', `<p class="warn" role="alert">${esc(t)}</p>`, [['no', 'Close']]); };
+  try { await loadReader(); } catch (e) { return fail('The save reader did not load. Check your connection.'); }
+  const saves = []; let error = null;
+  for (const f of files.slice(0, 20)) {
+    let d; try { if (f.size > shinxSave.MAX) { error = error || shinxSave.SAY.big; continue; } d = new Uint8Array(await f.arrayBuffer()); } catch (e) { error = error || 'That file could not be read.'; continue; }
+    if (me !== asked) return;
+    if (d[0] === 123 && d.length < 1e6 && /"app":\s*"shinxmap"/.test(new TextDecoder().decode(d))) { error = error || 'This is a shinxmap backup. Use Restore.'; continue; }
+    let q; try { q = shinxSave.read(d, f.name); } catch (e) { q = {saves: [], error: shinxSave.SAY.broken}; }
+    saves.push(...q.saves); error = error || q.error;
+  }
+  if (me !== asked) return;
+  if (!saves.length) return fail(error);
+  imp = {saves, s: null, g: null}; if (saves.length === 1) choose(0); else pickSave();
+}
+const clock = s => `${s.time[0]}:${String(s.time[1]).padStart(2, '0')}`, titled = s => s.hint ? SAVES[s.hint] : s.games.map(g => SAVES[g]).join(' or ');
+const pickSave = () => card('Which save?', `<div class="saves">${imp.saves.map((s, i) => `<button type="button" data-save="${i}"><b>${titled(s)}</b><span>${esc([s.name, `${s.badges} badge${s.badges === 1 ? '' : 's'}`, clock(s)].filter(Boolean).join(', '))}</span></button>`).join('')}</div>`, [['no', 'Cancel']]);
+function choose(i) { const s = imp.s = imp.saves[i]; imp.g = s.games.length === 1 ? s.games[0] : s.hint; summary(); }
+const found = g => new Set([...shinxSave.keys(imp.s, info[VIEW[g]]), 'sav']), kept = g => broken && done[g] || readSave(g);
+function summary() {
+  const {s, g} = imp, v = g || s.games[0], gen2 = !['rb', 'y'].includes(VIEW[v]), h = [];
+  if (s.games.length > 1) h.push(`<div class="days" role="radiogroup" aria-label="Which game?">${s.games.map(q => `<label><input type="radio" name="impGame" value="${q}"${q === g ? ' checked' : ''}><span>${SAVES[q]}</span></label>`).join('')}</div>`);
+  h.push(`<dl>${[['Trainer', s.name], ['Badges', s.badges], ['Play time', clock(s)]].filter(q => q[1] !== '').map(q => `<div><dt>${q[0]}</dt><dd>${esc(String(q[1]))}</dd></div>`).join('')}</dl><div class="quick">${fourHtml(four(v, found(v)))}</div>`);
+  if (s.from === 'backup') h.push('<p class="warn">The main copy is damaged. This is the backup copy.</p>');
+  const say = [s.from === 'state' && 'From a savestate.', {jp: 'Japanese save.', kr: 'Korean save.'}[s.lang], gen2 && 'Not in a save: fruit trees, daily and weekly things, S.S. Aqua trainers, some rivals.', gen2 !== GEN2 && `Goes to the Gen ${gen2 ? 2 : 1} map.`].filter(Boolean);
+  if (say.length) h.push(`<p>${say.join(' ')}</p>`);
+  const full = g && kept(g).size, off = !g;
+  card(g ? SAVES[g] : `${s.games.slice(0, -1).map(q => SAVES[q]).join(', ')} or ${SAVES[s.games[s.games.length - 1]]}?`, h.join(''), full ? [['merge', 'Merge', off], ['replace', 'Replace', off], ['no', 'Cancel']] : [['replace', 'Import', off], ['no', 'Cancel']]);
+}
+function card(title, html, buttons) {
+  const first = $('imp').hidden; $('imp').hidden = false; $('menu').inert = $('sheet').inert = $('region').inert = $('bar').inert = true; $('tip').hidden = true;
+  $('imp').innerHTML = `<div class="card"><h3 id="impTitle" tabindex="-1">${esc(title)}</h3>${html}<div class="acts">${buttons.map(([id, t, off]) => `<button type="button" data-do="${id}"${off ? ' disabled' : ''}>${t}</button>`).join('')}</div></div>`;
+  if (first || !$('imp').contains(document.activeElement)) $('impTitle').focus({preventScroll: true});
+}
+function closeImport() {
+  asked++; imp = null; $('imp').hidden = true; $('imp').textContent = ''; $('menu').inert = false;
+  $('sheet').inert = $('bar').inert = level > 0; $('region').inert = level > 0 || !!cur;
+}
+async function applyImport(merge) {
+  const {s, g} = imp, v = VIEW[g], old = kept(g), next = found(g); if (merge) for (const k of old) next.add(k);
+  lastUndo = {g, k: [...old], at: spotOf(g), id: opts.id[v] === undefined ? null : opts.id[v], on: opts.on, pick: opts.pick[v] || null}; put(UNDO, JSON.stringify(lastUndo));
+  writeSave(g, next); ats[g] = {p: s.pos, r: s.roam}; put(AT + g, JSON.stringify(ats[g]));
+  setOpt({on: true, pick: {...opts.pick, [v]: g}, ...(v === 'gs' || v === 'c' ? {id: {...opts.id, [v]: s.id}} : {})});
+  said = ''; imp = null; card(`${SAVES[g]} imported`, broken ? `<p class="warn">${NOSAVE}</p>` : '', [['undo', 'Undo'], ['no', 'Done']]);
+  if (KEYS.includes(v) && v !== G.key) await setVersion(v);
+  refresh();
+}
+function undoImport() {
+  const u = undoOf(); if (!u) return; const v = VIEW[u.g];
+  writeSave(u.g, new Set(u.k.filter(k => typeof k === 'string' && KEY.test(k)))); ats = {}; if (u.at) put(AT + u.g, JSON.stringify(u.at)); else drop(AT + u.g);
+  const id = {...opts.id}, pick = {...opts.pick}; if (v === 'gs' || v === 'c') { if (u.id === null || u.id === undefined) delete id[v]; else id[v] = u.id; } if (u.pick) pick[v] = u.pick; else delete pick[v];
+  lastUndo = null; drop(UNDO); setOpt({id, pick, on: !!u.on}); said = 'Import undone.'; refresh();
+}
+$('imp').addEventListener('change', e => { if (e.target.name === 'impGame') { imp.g = e.target.value; summary(); const r = $('imp').querySelector('input:checked'); if (r) r.focus({preventScroll: true}); } });
+$('imp').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (e.target === $('imp')) return closeImport(); if (!b || b.disabled) return;
+  if (b.dataset.save) return choose(+b.dataset.save);
+  const d = b.dataset.do; if (d === 'no') closeImport(); else if (d === 'undo') { undoImport(); closeImport(); } else applyImport(d === 'merge');
+});
+const files = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+addEventListener('dragover', e => { if (files(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; document.body.classList.add('drag'); } });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drag'); });
+addEventListener('drop', e => { if (!files(e)) return; e.preventDefault(); document.body.classList.remove('drag'); const l = [...e.dataTransfer.files]; if (l.length && G) takeFiles(l); });
+
 function showTrainer(id) {
   const el = $('t' + id); if (!el) return;
   for (const o of $('info').querySelectorAll('.tr.on')) o.classList.remove('on');
@@ -1070,6 +1189,7 @@ async function setVersion(key) {
   clearTimeout(slow); if (wanted !== key) return;
   $('status').textContent = '';
   const first = !G; G = d; store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
+  if (opts.on) loadInfo().then(() => { if (level === 1) quick(); region.dirty(); local.dirty(); }, () => {});
   if (first) { readSave(saveOf()); if (GEN2 && opts.roam) setRoam(true, true); }
   hbBox(); if (level === 2) renderOpts(); limitSchemes();
   region.maps = d.list.filter(m => m.rx !== undefined); region.marks = region.maps.flatMap(m => m.m.filter(k => k.c.length));
@@ -1099,7 +1219,7 @@ for (const [id, v] of [['regionZoom', region], ['mapZoom', local]])
 $('back').onclick = goBack; $('close').onclick = closeSheet; $('scrim').onclick = closeSheet; $('find').onclick = findOnRegion;
 $('chooserCancel').onclick = closeChooser; $('chooser').onclick = e => { if (e.target === $('chooser')) closeChooser(); };
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!$('menu').hidden) closeMenu(); else if (!$('chooser').hidden) closeChooser(); else closeSheet(); return; }
+  if (e.key === 'Escape') { if (!$('imp').hidden) closeImport(); else if (!$('menu').hidden) closeMenu(); else if (!$('chooser').hidden) closeChooser(); else closeSheet(); return; }
   if (document.activeElement !== $('regionCanvas') || !G) return;
   const [x, y] = region.mid(), d = 120 / region.s;
   const go = {ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d]}[e.key];
@@ -1130,5 +1250,5 @@ liked = ['gray', 'green', 'sgb', 'gbc'].includes(store.get('pal')) ? store.get('
 setScheme(liked, true);
 const KEYS = [...$('ver').children].map(b => b.dataset.v); setVersion(KEYS.includes(store.get('ver')) ? store.get('ver') : KEYS[0]);
 /* read-only handle for the acceptance tests */
-window.kanto = {VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }, get opts() { return opts; }, get level() { return level; }, get wide() { return wide.matches; }, checks: () => [...checks()], scroller, treeTier, hidden, open: id => { from = null; show(id, null, null); }};
+window.kanto = {four: () => info && four(saveOf(), checks()), get info() { return info; }, savedSpot, wildOf: () => wildOf(saveOf()), VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }, get opts() { return opts; }, get level() { return level; }, get wide() { return wide.matches; }, checks: () => [...checks()], scroller, treeTier, hidden, open: id => { from = null; show(id, null, null); }};
 })();

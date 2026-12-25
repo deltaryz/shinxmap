@@ -175,8 +175,8 @@ body.open #roam{display:none}
 .tr header button::after{content:'';position:absolute;inset:-7px -6px}
 
 /* ---- 2.1.0: contents, tracker, options, headbutt, weekdays, wide layout ---- */
-.toc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.toc button{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;background-color:var(--bg);font-weight:600;font-size:14px;text-align:left}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.toc button{min-height:30px;padding:3px 9px;border:1px solid var(--line);border-radius:8px;background-color:var(--bg);font-weight:600;font-size:13px;text-align:left}
 #info h3:focus{outline:none}
 #info h3:focus-visible{outline:2px solid var(--yellow);outline-offset:4px}
 #prog{margin-bottom:16px;font-size:14px;color:var(--muted)}
@@ -267,3 +267,31 @@ svg.ti{display:inline-block;width:18px;height:18px;margin-right:6px;padding:1px;
   #info{min-height:0;overflow-y:auto;overscroll-behavior:contain}
   .trs{columns:1}
 }
+
+/* ---- 2.2.0: the four numbers, save import ---- */
+#quick,.quick{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:4px 8px;font-size:12px;color:var(--muted)}
+#quick{flex:none;padding:4px 14px 10px}
+#quick[hidden]{display:none}
+#quick b,.quick b{display:block;font-size:14px;font-variant-numeric:tabular-nums;color:var(--text)}
+#quick .all4 b,.quick .all4 b{color:#b6f23c}
+#imp{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background-color:rgba(12,6,18,.72)}
+#imp[hidden]{display:none}
+#imp .card{width:min(360px,100%);max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:18px;border-radius:14px;background-color:var(--panel);border:1px solid var(--line)}
+#imp h3{margin:0 0 10px}
+#imp h3:focus{outline:none}
+#imp p{margin-top:12px;font-size:14px}
+#imp p:not(.warn){color:var(--muted)}
+#imp dl{margin:12px 0}
+#imp dl div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+#imp dt{color:var(--muted)}
+#imp dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.acts button,.saves button{min-height:46px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background-color:var(--bg);font-weight:600;font-size:14px}
+.acts button{flex:1}
+.acts button:disabled{opacity:.4;cursor:default}
+.acts button[data-do=no]{border-color:transparent;background-color:transparent;color:var(--muted)}
+.saves{display:grid;gap:8px}
+.saves button{text-align:left}
+.saves span{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60;display:grid;place-items:center;border:3px dashed var(--yellow);border-radius:14px;background-color:rgba(12,6,18,.72);font-weight:700;font-size:20px;pointer-events:none}
+@media (hover:hover){.acts button:hover:enabled,.saves button:hover{border-color:var(--yellow)}}

@@ -7,10 +7,11 @@
 <meta name="format-detection" content="telephone=no">
 <title>shinxmap</title>
 <meta name="description" content="Tap through every map in Pokemon Red, Blue and Yellow: warps, items, trainers and wild encounters.">
-<link rel="icon" type="image/png" sizes="32x32" href="../shared/icon-32.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../shared/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="../shared/favicon-16.png">
 <link rel="apple-touch-icon" href="../shared/icon-180.png">
 <link rel="preload" href="../shared/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/app.css?v=2.1.0">
+<link rel="stylesheet" href="../shared/app.css?v=2.2.0">
 </head>
 <body data-gen="1">
 <header id="bar">
@@ -43,7 +44,7 @@
   <div id="head">
     <button type="button" id="back" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div id="names"><h2 id="title" tabindex="-1"></h2><p id="where"></p></div>
-    <button type="button" id="find">Find on region</button>
+    <button type="button" id="find">Show on map</button>
     <button type="button" id="close" class="icon" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div id="body">
@@ -68,6 +69,7 @@
 <div id="menu" role="dialog" aria-modal="true" aria-label="All maps and options" hidden>
   <div class="drawer">
     <div id="listView">
+    <div id="quick" role="group" hidden></div>
     <div class="top">
       <input id="search" type="search" placeholder="Filter maps" aria-label="Filter maps" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
       <button type="button" id="menuClose" class="icon" aria-label="Close list"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -82,9 +84,10 @@
     </div>
   </div>
 </div>
+<div id="imp" role="dialog" aria-modal="true" aria-labelledby="impTitle" hidden></div>
 <div id="tip" aria-hidden="true" hidden></div>
 <div id="status" role="status">Loading the map</div>
 <noscript><p style="padding:80px 20px">This map is drawn with JavaScript. Turn it on to explore.</p></noscript>
-<script src="../shared/app.js?v=2.1.0"></script>
+<script src="../shared/app.js?v=2.2.0"></script>
 </body>
 </html>
