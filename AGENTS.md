@@ -1,0 +1,40 @@
+# shinxmap: notes for agents
+
+Interactive map reference for Pokemon Gen 1 and Gen 2, live at https://wendy.monster/shinxmap/. Owner: delta.
+Read `shinxmap/README.md` for how the code works. This file is what the code does not tell you.
+
+## Folders
+- `shinxmap/`: source, build scripts, tests. `shinxmap/site/` is the finished build.
+- `releases/live/`: exact copy of what is published, including hotfixes newer than `shinxmap/site/`. When they differ, live wins: port it, never overwrite it.
+- `releases/<version>-site/`: snapshots. Do not edit.
+- `mascot/`: Shinx, title and icon art, made by scripts (`shinx.py`, `title.py`, `tail_favicon.py`).
+- `gsc/`: decompilations and ROMs the data comes from. `BRIEF_SHINXMAP_*.md`: spec of each phase.
+- `saves_ref/`: private. Nothing from it (trainer names, IDs, file names, contents) goes into the site, tests, README, screenshots or reports.
+
+## Who does what
+- Workers build and test. Only Wendy publishes, from `../sites/shinxmap/`.
+- Small tweaks are hotfixed live by Wendy and then sent to the running task as a correction.
+- The host does not serve index.html for subfolders: link to `gen1/index.html`, not `gen1/`.
+- Every change to a js, css or image file needs a new `?v=` in all three html files.
+
+## Design rules from delta
+- It is a map reference: what and where, not how. Labels, at most one short line of text. No tutorials.
+- No obvious statements, no walls of text. Break lines when there is more than one point.
+- Anything with variants (time of day, rod, weekday, team) is one row of buttons that swaps the data below it.
+- Each version column shows and saves the progress of its own game. Merging games happens only in the completion pane.
+- The count beside a map name is everything on it: items, hidden items, gifts, trainers, every species. Rematches, shop goods and daily things do not count.
+- Without a save, totals only cover what can be ticked on the site. With an imported save they cover everything.
+- Section order: Pokemon categories, Roaming last of them, items, hidden items, trainers, the rest, exits.
+- Pixel art: enlarge by a whole number with nearest neighbor, then smooth down to the display size.
+- Everything that floats over the map uses the `--drop` shadow. Dark pink-purple palette, no DejaVu or Liberation fonts.
+- Call the player "the player", never "you".
+- Do not swap in a different approach or workaround without asking delta first.
+
+## Before saying it is done
+- Phone (375 wide, WebKit) and desktop, both gens, no script errors, at least one map opened and closed.
+- Tracker changes: tick, untick, reload, hide completed, backup and restore, and that no other game changed.
+- One browser lane at a time in the worker sandbox (3 GB, 256 processes).
+- Look at the screenshots, do not only take them. Say what was not tested; nothing here runs on a real iPhone.
+
+## Later, not now
+- Emulator on the page (own ROM and save) that updates the map while playing. Do not start without delta asking.

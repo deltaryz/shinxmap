@@ -1,0 +1,19 @@
+# only shinxmap and its art; ROMs, decompilations, private saves and snapshots never go in
+/*
+!/.gitignore
+!/AGENTS.md
+!/BRIEF_SHINXMAP*.md
+!/commit_live.sh
+!/mascot/
+!/shinxmap/
+__pycache__/
+node_modules/
+.tools/
+.pw/
+*.gb
+*.gbc
+*.sav
+*.srm
+*.state*
+*.gqs
+shinxmap/sym/
