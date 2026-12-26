@@ -95,7 +95,6 @@ function showTip(text, x, y, over) {
 const lineOf = n => lines && n && lines[n.replace(/^([TH]M\d\d|\d+) /, '')];      // a TM has the line of its move
 /* of a hit on a map: its label, and behind the name of an item what it does (delta) */
 function tipOf(h) {
-  if (h.still && h.parts.length === 1) return lines ? lineOf(h.parts[0][1]) || h.label : '';      // an open map has its name beside the square
   if (!h.parts || h.parts.length === 1 && !lineOf(h.parts[0][1])) return h.label || '';
   const f = document.createDocumentFragment(); for (const [label, n] of h.parts) { const p = document.createElement('div'); p.textContent = label; if (lineOf(n)) p.append(Object.assign(document.createElement('i'), {textContent: lineOf(n)})); f.append(p); } return f;
 }

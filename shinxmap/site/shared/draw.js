@@ -204,7 +204,7 @@ function itemAt(v, px, py, reach) {
   const m = v.maps[0], c = CELL * v.s; let d = reach + 1e-6, hit = null;
   const at = (x, y, k) => {
     if (hidden(k)) return; const q = Math.max(0, Math.abs((x + .5) * CELL * v.s - v.x * v.s - px) - c / 2) + Math.max(0, Math.abs((y + .5) * CELL * v.s - v.y * v.s - py) - c / 2);
-    if (q < d) { d = q; hit = {key: 'i' + k, still: true, x, y, d}; }
+    if (q < d) { d = q; hit = {key: 'i' + k, x, y, d}; }
   };
   m.vi.forEach((i, n) => at(i[0], i[1], m.vk[n])); m.hi.forEach((i, n) => at(i[0], i[1], m.hk[n])); m.xt.forEach((i, n) => at(i[1], i[2], m.xk[n]));
   return hit;

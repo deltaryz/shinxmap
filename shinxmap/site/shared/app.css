@@ -71,7 +71,7 @@ body.open #bar{background-color:var(--bg);overflow:hidden}
 #allBtn{position:absolute;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 166px);width:48px;height:48px;padding:0;display:grid;place-items:center;background-color:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--drop)}
 #allBtn[aria-pressed=true]{background-color:var(--yellow);color:var(--bg)}
 #tip{position:fixed;z-index:50;pointer-events:none;padding:5px 10px;border-radius:var(--r);background-color:var(--bg);border:1px solid var(--line);box-shadow:var(--drop);font-size:14px;font-weight:600;max-width:280px}
-#tip:is(.line,.wide,:has(i)){max-width:calc(100vw - 12px)}
+#tip:is(.line,:has(i)){max-width:calc(100vw - 12px)}
 #tip i{font-weight:400}
 #tip i::before{content:'\2022';margin:0 6px;font-style:normal;color:var(--muted)}
 #status{position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:4px;background-color:var(--toast);border:1px solid var(--edge);box-shadow:var(--drop);text-align:center}
@@ -470,7 +470,14 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 
 /* ---- mouse ---- */
 /* rows of choices as low as the contents buttons where there is a mouse, 44 px for fingers (delta) */
-@media (hover:hover) and (pointer:fine){.days span{height:30px;font-size:13px}}
+@media (hover:hover) and (pointer:fine){
+  .days span{height:30px;font-size:13px}
+  /* and every other button of the texts and windows. Not those over the maps: zoom, layers, roamers */
+  .items button,.shop header button,.ways button,.fly button,#chooserList button,#chooserCancel,.acts button,.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,#optBtn,#comp .on button,#cAgain,#status button{height:auto;min-height:30px;padding:3px 10px;font-size:13px}
+  .wText,#oId{min-height:30px;padding:3px 10px}
+  .it .ck,.tr header .ck,.tr .again .ck{min-height:30px}
+  .items{gap:6px 8px}
+}
 @media (hover:hover){
   .seg button:hover:not([aria-pressed=true]),.icon:hover:not([disabled]),.zoom button:hover{background-color:var(--line);color:var(--text)}
   :is(.mon,.shop li,#comp li:not(.one)):hover{background-color:rgba(255,255,255,.11);transition-duration:0s}      /* lit at once, fades out (delta) */

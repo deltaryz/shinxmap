@@ -267,7 +267,7 @@ class View {
   setHover(h, e) {
     if ((h && h.key) !== (this.hover && this.hover.key)) { this.hover = h; this.dirty(true); }
     if (!this.pts.size) this.c.style.cursor = !h ? '' : h.area && h.x === undefined ? 'default' : 'pointer';      // a hand only over things, a place opens all the same (delta)
-    const t = h && e && tipOf(h); $('tip').classList.toggle('wide', !!t && !!h.still); if (!t) $('tip').hidden = true; else showTip(t, e.clientX + 14, e.clientY + 18);
+    const t = h && e && tipOf(h); if (!t) $('tip').hidden = true; else showTip(t, e.clientX + 14, e.clientY + 18);
   }
 
   /* what is under this point: nearest marker within reach, then trainer, then area */
