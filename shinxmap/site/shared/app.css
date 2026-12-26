@@ -442,7 +442,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 .land{position:static;height:auto;min-height:100%;overflow:auto}
 /* two faint diagonal grids that drift against each other without end: each layer moved by exactly two tiles, so the start of the next round cannot be seen.
    The 5px keep them from ever lying on each other: whenever the lines of one direction meet, those of the other are half a tile apart (delta) */
-body.land::before,body.land::after{content:"";position:fixed;z-index:0;inset:-80px -40px;pointer-events:none;background:linear-gradient(45deg,transparent calc(50% - .6px),#4a2e6b40 calc(50% - .6px) calc(50% + .6px),transparent calc(50% + .6px)) 0 0/40px 40px,linear-gradient(-45deg,transparent calc(50% - .6px),#4a2e6b40 calc(50% - .6px) calc(50% + .6px),transparent calc(50% + .6px)) 0 0/40px 40px;animation:drift 24s linear infinite}
+body.land::before,body.land::after{content:"";position:fixed;z-index:0;inset:-80px -40px;pointer-events:none;background:linear-gradient(45deg,transparent calc(50% - .6px),#4a2e6b20 calc(50% - .6px) calc(50% + .6px),transparent calc(50% + .6px)) 0 0/40px 40px,linear-gradient(-45deg,transparent calc(50% - .6px),#4a2e6b20 calc(50% - .6px) calc(50% + .6px),transparent calc(50% + .6px)) 0 0/40px 40px;animation:drift 24s linear infinite}
 body.land::after{background-position:5px 0;animation-name:drift2}
 @keyframes drift{to{transform:translate3d(40px,-80px,0)}}
 @keyframes drift2{to{transform:translate3d(-40px,80px,0)}}
@@ -460,7 +460,7 @@ body.land::after{background-position:5px 0;animation-name:drift2}
 body.land{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 .land main{flex:1 0 auto;width:100%}
 /* a frame of two thin lines, like the text boxes of the games, in the quiet colors */
-.tips{margin-top:56px;padding:12px 14px 14px;border:4px double var(--line);border-radius:var(--r);background:#211233;opacity:.7}
+.tips{margin-top:56px;padding:12px 14px 14px;border:4px double var(--line);border-radius:var(--r);background:#21123380;opacity:.7}
 .tips h2{margin:0;font:700 14px/1.2 Grotesk,Inter,sans-serif;color:var(--muted)}
 .tips p{margin:6px 0 0;line-height:1.45}
 .land footer{padding:0 20px calc(var(--sb) + 12px);text-align:center;color:var(--muted)}
