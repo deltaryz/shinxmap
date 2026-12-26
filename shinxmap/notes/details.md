@@ -172,7 +172,7 @@ Where the time goes (2.4.33): laying out rows, and taking them away again, costs
 - `tests/menucost.js` keeps these true.
 
 ## Everything on the overworld
-On by default on computers, off on phones and tablets (2.4.44): `opts.layers` is null until the button is used, `opts.all` is worked out from it.
+On by default everywhere (2.4.52; from 2.4.44 on computers only): `opts.layers` is null until the button is used, `opts.all` is worked out from it.
 
 The stack button (`#allBtn`, `opts.all`) draws each visible map's own overlay on the overworld (`drawAll()`), 2.3.0's shops, trades, healers, overworld Pokemon and missable marks included. Under 7 px a tile everything is a dot, exits too: nothing is hidden by zoom while it is on. With a mouse `thingAt()` names what is under it; a tap or click opens the place.
 
