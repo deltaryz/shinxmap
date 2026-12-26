@@ -1,4 +1,4 @@
-# shinxmap 2.5.7
+# shinxmap 2.5.8
 
 Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -64,7 +64,7 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
     python3 pack.py check           # fails when a .gz is not its JSON
 
 ## What the browser stores
-`shinxmap.v1.options`, `shinxmap.v1.save.<game>`, `shinxmap.v1.at.<game>`, `shinxmap.v1.undo`, `kanto.ver`, `kanto.pal`, `gen2.ver`, `gen2.pal`. Never rename a storage key or renumber a checked key: people's progress and backups depend on them.
+`shinxmap.v1.options`, `shinxmap.v1.save.<game>`, `shinxmap.v1.at.<game>`, `shinxmap.v1.undo`, `shinxmap.tips` (numbers of the trainer tips already shown on the front page), `kanto.ver`, `kanto.pal`, `gen2.ver`, `gen2.pal`. Never rename a storage key or renumber a checked key: people's progress and backups depend on them.
 
 ## Tests
 How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_PATH.

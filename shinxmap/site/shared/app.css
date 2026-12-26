@@ -453,9 +453,7 @@ body.land{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 .land main{flex:1 0 auto;width:100%}
 .tips{margin-top:32px}
 .tips h2{margin:0;font:700 17px/1.2 Grotesk,Inter,sans-serif;color:var(--yellow)}
-.tips ul{margin:0;padding:0;list-style:none}
-.tips li{padding:12px 0;border-bottom:1px solid var(--line);line-height:1.45}
-.tips li:last-child{border-bottom:0}
+.tips p{margin:8px 0 0;line-height:1.45}
 .land footer{padding:0 20px calc(var(--sb) + 12px);text-align:center;color:var(--muted)}
 .land footer a{display:inline-block;padding:12px 0;color:var(--text)}
 #say:not(:empty){margin-top:14px;color:var(--warn)}
