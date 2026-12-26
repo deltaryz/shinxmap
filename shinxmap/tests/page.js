@@ -31,6 +31,6 @@ function page(gen) {
     innerWidth: 400, innerHeight: 700, devicePixelRatio: 1, scrollTo() {}, getComputedStyle: () => ({getPropertyValue: () => ''}), Image: class {}, early: {}, shinxPass: {waiting: () => false, take: async () => []}, fetch: () => new Promise(() => {}), screen: {width: 400, height: 700}};
   box.window = box.self = box.globalThis = box; const c = vm.createContext(box); vm.runInContext(files.map(f => fs.readFileSync(path.join(SITE, 'shared', f), 'utf8')).join('\n;\n'), c, {filename: gen + '.js'});
   const run = code => vm.runInContext(code, c); box.readFile = f => fs.readFileSync(path.join(SITE, f), 'utf8');
-  return {run, kept, load(game) { run(`{ const f = FILE['${game}']; G = games['${game}'] = games['${game}'] || only(prepare(JSON.parse(readFile('${gen}/data/' + f + '.json'))), '${game}'); info = JSON.parse(readFile('shared/saves.json')); master = JSON.parse(readFile('shared/comp.json')); G.full = undefined; setMode(); }`); }};
+  return {run, kept, box: more => Object.assign(box, more), load(game) { run(`{ const f = FILE['${game}']; G = games['${game}'] = games['${game}'] || only(prepare(JSON.parse(readFile('${gen}/data/' + f + '.json'))), '${game}'); info = JSON.parse(readFile('shared/saves.json')); master = JSON.parse(readFile('shared/comp.json')); G.full = undefined; setMode(); }`); }};
 }
 module.exports = {page, element};
