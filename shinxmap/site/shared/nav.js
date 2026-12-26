@@ -126,7 +126,7 @@ function goBack() {
 }
 function backLabel() { const p = below(); $('back').disabled = !p; $('back').setAttribute('aria-label', p ? 'Back to ' + G.maps[p.id].n : 'Back'); }
 
-const startScale = m => floorStep(clamp(local.fitScale(), Math.min(1.375, local.w / Math.min(m.pw, 256)), 3.5) * local.d) / local.d;
+const startScale = () => local.floor();      // all the way out (delta): the largest whole step that shows all of it
 const whereIs = (id, e = entrance(G.maps[id], null)) => { const m = G.maps[id]; return outside(m) ? 'Outdoors' : e ? `${isTown(G.maps[e[0]]) ? 'In' : 'Off'} ${G.maps[e[0]].n}` : everyCenter(m) ? 'In every Pok\u00e9mon Center' : ''; };
 const slug = m => fold(m.n).replace(/ +/g, '-');              // deep link: gen2/#route-30
 const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return h && G.list.find(m => slug(m) === h.replace('pokecenter', 'pokemon-center')); };      // up to 2.4.35 Gen 1's were named Pokecenter
@@ -142,7 +142,7 @@ function show(id, arrive, saved, spot) {
   freeze(); renderInfo(m); layoutPane();
   if (saved && saved.v) local.center(...saved.v);
   else {
-    const s = startScale(m);
+    const s = startScale();
     const p = arrive && arrive[1] !== null ? [(arrive[1] + .5) * CELL, (arrive[2] + .5) * CELL] : spot || [m.pw / 2, m.ph / 2];
     local.center(p[0], p[1], s);
     if (arrive && arrive[1] !== null) local.pulse = {x: p[0], y: p[1], t: performance.now()};

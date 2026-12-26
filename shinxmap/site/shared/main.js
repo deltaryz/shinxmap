@@ -239,7 +239,7 @@ let wasWide = wide.matches;
 const relayout = () => {
   if (cur && wasWide !== wide.matches) {                    // the data moves to the other scroller, the map gets a new frame
     wasWide = wide.matches; const top = wasWide ? Math.max(0, $('body').scrollTop - $('pane').offsetHeight) : $('info').scrollTop && $('info').scrollTop + $('mapCanvas').offsetHeight;
-    $('body').scrollTop = $('info').scrollTop = 0; region.resize($('region').clientWidth, $('region').clientHeight); layoutPane(); local.stop(); local.center(cur.pw / 2, cur.ph / 2, startScale(cur)); scroller().scrollTop = top; return;
+    $('body').scrollTop = $('info').scrollTop = 0; region.resize($('region').clientWidth, $('region').clientHeight); layoutPane(); local.stop(); local.center(cur.pw / 2, cur.ph / 2, startScale()); scroller().scrollTop = top; return;
   }
   wasWide = wide.matches;
   region.resize($('region').clientWidth, $('region').clientHeight); if (cur) { const p = local.view(); layoutPane(); local.center(...p); } };
