@@ -12,6 +12,8 @@ const L = require('./lib.js'), {ok} = L, F = require('./save_fixtures.js'), [eng
   ok(rounds.every(l => new Set(l).size === 20 && !l.includes(-1)) && rounds[0][19] !== rounds[1][0] && rounds[1][19] !== rounds[2][0] && new Set(rounds.map(l => l.join())).size > 1, 'one trainer tip a visit, at random, all twenty before any comes again', rounds);
   await p.evaluate(() => localStorage.setItem('shinxmap.tips', '{"x":1}')); await p.reload(); ok((await tip()).i >= 0, 'nonsense in storage: still a tip');
   await p.setViewportSize(dev === 'phone' ? {width: 390, height: 664} : {width: 1280, height: 800}); await p.evaluate(() => scrollTo(0, 0));
+  const drift = () => p.evaluate(async () => { const at = () => new DOMMatrix(getComputedStyle(document.body, '::before').transform), a = at(); await new Promise(f => setTimeout(f, 700)); const b = at(); return [a.e, a.f, b.e, b.f, document.documentElement.scrollWidth - innerWidth]; }), still = await drift(); await p.emulateMedia({reducedMotion: 'no-preference'}); const go = await drift(); await p.emulateMedia({reducedMotion: 'reduce'});
+  ok(still.slice(0, 4).every(q => !q) && (go[2] - go[0] > .5 || go[2] < go[0]) && go[4] <= 0, 'the grid behind the page drifts, and stands still with reduced motion', [still, go]);
   const red = F.make('red'), before = () => p.evaluate(() => Object.keys(localStorage).filter(k => /\.save\./.test(k)).length);
   for (const to of ['gen1', 'gen2']) {
     const t = await pick(to, red.d, 'Pokemon Red.sav'); ok(/^Red/.test(t) && /TESTER/.test(t) && (to === 'gen1') === !/Goes to the Gen 1 map/.test(t), `Red on the ${to} button: the import dialog opens`, t.slice(0, 120)); ok((await left()).join() === '0,0' && !await before(), '  nothing left in storage, nothing imported yet', await left());
