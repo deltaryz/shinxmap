@@ -440,9 +440,10 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 
 /* ---- front page. The Shinx is one more letter, as tall as h and p together; --s: size of one pixel of the title art, 1/64 of the width of the buttons, so the logo has the same proportions on every screen ---- */
 .land{position:static;height:auto;min-height:100%;overflow:auto}
-/* two faint diagonal grids that drift against each other without end: each layer moved by exactly two tiles, so the start of the next round cannot be seen */
+/* two faint diagonal grids that drift against each other without end: each layer moved by exactly two tiles, so the start of the next round cannot be seen.
+   The 5px keep them from ever lying on each other: whenever the lines of one direction meet, those of the other are half a tile apart (delta) */
 body.land::before,body.land::after{content:"";position:fixed;z-index:0;inset:-80px -40px;pointer-events:none;background:linear-gradient(45deg,transparent calc(50% - .6px),#4a2e6b40 calc(50% - .6px) calc(50% + .6px),transparent calc(50% + .6px)) 0 0/40px 40px,linear-gradient(-45deg,transparent calc(50% - .6px),#4a2e6b40 calc(50% - .6px) calc(50% + .6px),transparent calc(50% + .6px)) 0 0/40px 40px;animation:drift 24s linear infinite}
-body.land::after{background-position:20px 0;animation-name:drift2}
+body.land::after{background-position:5px 0;animation-name:drift2}
 @keyframes drift{to{transform:translate3d(40px,-80px,0)}}
 @keyframes drift2{to{transform:translate3d(-40px,80px,0)}}
 @media (prefers-reduced-motion:reduce){body.land::before,body.land::after{animation:none}}
