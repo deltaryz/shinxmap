@@ -1,4 +1,4 @@
-/* shinxmap, 9 of 11: "Export PNG", an open map as one image, laid out like the tool this site grew out of (../area_overview.py): title bar in the
+/* shinxmap, 10 of 12: "Export PNG", an open map as one image, laid out like the tool this site grew out of (../area_overview.py): title bar in the
    game's font, the map with everything on it, then a grid of its data. It shows the map, never the player: no ticks, no Trainer ID, no saved position. */
 'use strict';
 const TINT = {red: '#821919', blue: '#19328c', yellow: '#6e5500', gold: '#7a5a12', silver: '#565d6e', crystal: '#17606f'};
@@ -103,29 +103,54 @@ function exportPlan(m, ctx, secs, area) {
     if (W <= EDGE && H <= EDGE && W * H <= area || least === 500) return {s, W, H, cols, u, unit, bar, head};
   }
 }
-/* where every exit goes, next to it: the nearest place that covers no item, trainer, sign, exit or other label, with a line to the exit when that is not right beside it. In two lines where one is too wide */
+/* where every exit goes: a label that touches its frame, above, below or beside it, and covers no item, trainer, sign, exit or other label; where that is not possible the nearest free place, with a line to the exit. In two lines where one is too wide */
+/* the exits that lead to another place on the same map, as teleporters do: instead of a label both ends and a line between them in a color of their own (delta). What only leads one way ends in a frame around the tile where one lands, or in an arrow at another exit; all that lead to one tile share a color */
+const HUES = ['#ff4d4d', '#3fa9ff', '#9be32f', '#b06bff', '#2fe6d9', '#ff9a1f', '#ffffff', '#ff6be8', '#1fc46b', '#5a6bff', '#c98a4b', '#ffb3a1', '#a8d8ff', '#c6ffb0', '#ffe14d', '#8d93a8'];
+function loopsOf(m, marks) {                                // [{k, to: mark at the other end or undefined, x, y: where it leads, both, col}]
+  const out = [], seen = new Set(), hue = new Map();
+  for (const k of marks) {
+    if (seen.has(k) || k.k === 'edge' || k.d.length !== 1 || k.d[0][0] !== m.id || k.d[0][1] === null || k.d[0][1] === undefined) continue;
+    const [, x, y] = k.d[0], to = marks.find(q => q !== k && q.c.some(c => c[0] === x && c[1] === y)), both = !!to && to.d.length === 1 && to.d[0][0] === m.id && k.c.some(c => c[0] === to.d[0][1] && c[1] === to.d[0][2]), at = both ? out.length + 'b' : `${x},${y}`;
+    if (!hue.has(at)) hue.set(at, HUES[hue.size % HUES.length]); seen.add(k); if (both) seen.add(to); out.push({k, to, x, y, both, col: hue.get(at)});
+  }
+  return out;
+}
+function drawLoops(v, ctx) {
+  const c = CELL * v.s; ctx.save(); ctx.lineCap = ctx.lineJoin = 'round';
+  for (const dark of [true, false]) for (const l of v.loops) {
+    const [x, y] = v.markPos(l.k), [X, Y] = l.to ? v.markPos(l.to) : [(l.x + .5) * c, (l.y + .5) * c], far = Math.hypot(X - x, Y - y), ux = (X - x) / far, uy = (Y - y) / far, stop = l.both ? 0 : c * (l.to ? .75 : .5 / Math.max(Math.abs(X - x), Math.abs(Y - y)) * far), ex = X - ux * stop, ey = Y - uy * stop, r = c * .3;
+    ctx.lineWidth = c * (dark ? .22 : .11); ctx.strokeStyle = dark ? '#1b1026' : l.col; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); if (!l.to) ctx.rect(X - c / 2, Y - c / 2, c, c); else if (!l.both) { ctx.moveTo(ex - (ux + uy) * r, ey - (uy - ux) * r); ctx.lineTo(ex, ey); ctx.lineTo(ex - (ux - uy) * r, ey - (uy + ux) * r); } ctx.stroke();
+  }
+  ctx.restore();
+}
 const exitText = k => { const l = [...new Set(names(k))]; if (l.length < 2) return l[0]; const w = l[0].split(' ').slice(0, -1).join(' ') + ' '; return w.length > 1 && l.every(n => n.startsWith(w)) ? w + l.map(n => n.slice(w.length)).join(', ') : l.length > 3 ? markLabel(k) : l.join(', '); };
 function exitLabels(v, ctx) {
-  const m = v.maps[0], c = CELL * v.s, px = clamp(c * .5, 11, 15), h = px + 5, r = clamp(c * .45, 5, 13) + 1, out = [], icon = new Map(v.marks.map(k => { const [x, y] = v.markPos(k); return [k, [x - r, y - r, x + r, y + r]]; }));
+  const m = v.maps[0], c = CELL * v.s, px = clamp(c * .5, 11, 15), h = px + 5, out = [], icon = new Map(v.marks.map(k => { const [x, y] = v.markPos(k), l = [0, 1].map(i => k.c.map(q => q[i])), b = [Math.min(...l[0]) * c - 1, Math.min(...l[1]) * c - 1, (Math.max(...l[0]) + 1) * c + 1, (Math.max(...l[1]) + 1) * c + 1]; return [k, k.c.length < 5 ? b : [x - c / 2 - 1, y - c / 2 - 1, x + c / 2 + 1, y + c / 2 + 1]]; }));      // with the frame drawMarker() puts around the tiles
   const at = (x, y) => [x * c, y * c, (x + 1) * c, (y + 1) * c], full = [...v.used.map(([x, y, w]) => { const t = (w === c ? c : h) / 2; return [x - w / 2, y - t, x + w / 2, y + t]; }), ...entries(m).map(q => at(q.x, q.y)), ...[...m.vi, ...m.hi].map(i => at(i[0], i[1])), ...m.xt.map(i => at(i[1], i[2])), ...m.hl.map(q => at(...q)), ...icon.values()];
-  const over = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]) + 2) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]) + 2), gap = (a, b) => Math.hypot(Math.max(0, a[0] - b[2], b[0] - a[2]), Math.max(0, a[1] - b[3], b[1] - a[3]));
-  ctx.font = font(px, 600); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const wide = t => ctx.measureText(t).width + 8;
-  for (const k of v.marks) {
+  const over = (a, b, air = 1) => { const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]) + air, h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]) + air; return w > .01 && h > .01 ? w * h : 0; }, gap = (a, b) => Math.hypot(Math.max(0, a[0] - b[2], b[0] - a[2]), Math.max(0, a[1] - b[3], b[1] - a[3]));
+  ctx.font = font(px, 600); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const wide = t => ctx.measureText(t).width + 8, exits = new Set(icon.values()); let last;
+  /* one after the other. When one finds no place at its exit it goes first the next time, and the best round counts */
+  const round = marks => { const base = full.length; for (const k of marks) {
     const b = icon.get(k), mx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2, q = exitText(k).split(' '), forms = [[q.join(' ')]]; let best = null;
     for (let n = 2; n <= Math.min(4, q.length); n++) { let two = null; const cut = (i, l) => { if (l.length === n - 1) { l = [...l, q.slice(i).join(' ')]; const w = Math.max(...l.map(wide)); if (!two || w < two[0]) two = [w, l]; } else for (let j = i + 1; j < q.length; j++) cut(j, [...l, q.slice(i, j).join(' ')]); }; cut(0, []); forms.push(two[1]); }
     for (const [i, l] of forms.entries()) {
-      const w = Math.max(...l.map(wide)), t = (l.length * px + 5 + (l.length - 1) * 2) / 2; if (w > v.w - 2 && i < forms.length - 1) continue;
-      for (let dy = -12; dy <= 12; dy++) for (let dx = -12; dx <= 12; dx++) {
-        const X = clamp(mx + dx * c / 2, w / 2 + 1, v.w - w / 2 - 1), Y = clamp(my + dy * c / 4 + Math.sign(dy) * (r + t + 2 - c / 4), t + 1, v.h - t - 1), a = [X - w / 2, Y - t, X + w / 2, Y + t];
-        const cost = gap(a, b) + Math.abs(X - mx) * .15 + i * c * .4; if (best && cost >= best.cost && !best.hit) continue;
-        const hit = full.reduce((s, f) => s + over(a, f), 0); if (!best || hit < best.hit || hit === best.hit && cost < best.cost) best = {a, l, hit, cost, X, Y, t};
+      const w = Math.max(...l.map(wide)), t = (l.length * px + 5 + (l.length - 1) * 2) / 2; if (w > v.w && i < forms.length - 1) continue;
+      const tries = [], half = (b[3] - b[1]) / 2, slide = Math.max(0, half - t), put = (x, y, more) => { const X = clamp(x, w / 2, v.w - w / 2), Y = clamp(y, t, v.h - t); tries.push([X, Y, more]); };
+      for (const y of [b[1] - t, b[3] + t]) if (y >= t && y <= v.h - t) for (let q = -12; q <= 12; q++) put(mx + q / 12 * (w / 2 + (b[2] - b[0]) / 2 - c / 2), y, 0);
+      for (const x of [b[0] - w / 2, b[2] + w / 2]) if (x >= w / 2 && x <= v.w - w / 2) for (const q of [0, -1, 1]) put(x, my + q * slide, Math.abs(q));
+      for (let dy = -12; dy <= 12; dy++) for (let dx = -12; dx <= 12; dx++) put(mx + dx * c / 2, my + dy * c / 4 + Math.sign(dy) * (half + t + 2 - c / 4), c * 2);
+      for (const [X, Y, more] of tries) {
+        const a = [X - w / 2, Y - t, X + w / 2, Y + t], cost = gap(a, b) + Math.abs(X - mx) * .15 + i * c * .4 + more; if (best && cost >= best.cost && !best.hit) continue;
+        const hit = full.reduce((s, f) => s + over(a, f, exits.has(f) ? 0 : 1), 0); if (!best || hit < best.hit || hit === best.hit && cost < best.cost) best = {a, l, hit, cost, X, Y, t};
       }
     }
-    full.push(best.a); out.push({...best, k, mx, my, b, far: gap(best.a, b) > c * .6});
-  }
+    full.push(best.a); out.push({...best, k, mx, my, b, off: gap(best.a, b), far: gap(best.a, b) > .01});
+  } const l = out.splice(0); full.length = base; return [l, l.reduce((s, q) => s + q.hit * 99 + q.off, 0)]; };
+  const mine = new Set(v.loops.flatMap(l => l.both ? [l.k, l.to] : [l.k])); let order = v.marks.filter(k => !mine.has(k)), best1 = round(order); for (let i = 0; i < 12 && best1[1] > .01; i++) { const bad = (i ? last : best1)[0].filter(q => q.off > .01 || q.hit).map(q => q.k); order = [...bad, ...order.filter(k => !bad.includes(k))]; last = round(order); if (last[1] < best1[1]) best1 = last; }
+  out.push(...best1[0].sort((a, b) => v.marks.indexOf(a.k) - v.marks.indexOf(b.k)));
   for (const [lw, dark] of [[4, true], [1.5, false]]) for (const q of out) if (q.far) { ctx.lineWidth = lw; ctx.strokeStyle = dark ? '#1b1026' : KIND[q.k.k]; ctx.beginPath(); ctx.moveTo(clamp(q.X, q.b[0], q.b[2]), clamp(q.Y, q.b[1], q.b[3])); ctx.lineTo(clamp(q.mx, q.a[0], q.a[2]), clamp(q.my, q.a[1], q.a[3])); ctx.stroke(); }
   for (const {a, l, X, k} of out) { ctx.fillStyle = '#1b1026'; ctx.fillRect(a[0], a[1], a[2] - a[0], a[3] - a[1]); ctx.fillStyle = KIND[k.k]; l.forEach((t, i) => ctx.fillText(t, X, a[1] + 3 + px / 2 + i * (px + 2))); }
-  return out.map(({a, l, hit, far}) => ({a, t: l.join(' '), hit, far}));
+  return out.map(({a, l, hit, far, off}) => ({a, t: l.join(' '), hit, far, off}));
 }
 const sheet = {}, titleFont = () => sheet.img || (sheet.img = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { sheet.img = null; no(new Error('font')); }; i.src = `textfont.png?v=${VERSION}`; }));
 const CODES = c => c >= 'A' && c <= 'Z' ? c.charCodeAt(0) - 65 : c >= '0' && c <= '9' ? c.charCodeAt(0) + 70 : {"'": 0x60, '.': 0x68, '(': 0x1a, ')': 0x1b, '-': 0x63, '\u00c9': GEN2 ? 0x6a : 0x3a}[c];
@@ -142,9 +167,10 @@ async function exportCanvas(m, area) {
   name.forEach((q, i) => { const c = CODES(q); if (c !== undefined) ctx.drawImage(img, c % 16 * 8, (c >> 4) * 8, 8, 8, tx + i * l, ty, l, l); });
   // the map, with the page's own marks as they look with the tracker off
   const mx = (W - m.pw * s) >> 1; for (let cy = 0; cy * CHUNK < m.ph; cy++) for (let cx = 0; cx * CHUNK < m.pw; cx++) { const q = chunk(m, 0, cx, cy); ctx.drawImage(q, mx + cx * CHUNK * s, p.bar + cy * CHUNK * s, q.width * s, q.height * s); }
-  const d = clamp(s / 2, 1, 2), v = Object.assign(Object.create(View.prototype), {maps: [m], marks: m.m.filter(k => k.c.length), x: 0, y: 0, s: s / d, d, w: m.pw * s / d, h: m.ph * s / d, o: {}, hover: null, press: null, glow: [], used: []}), was = opts;
+  const d = clamp(s / 2, 1, 2), v = Object.assign(Object.create(View.prototype), {maps: [m], marks: m.m.filter(k => k.c.length), x: 0, y: 0, s: s / d, d, w: m.pw * s / d, h: m.ph * s / d, o: {}, hover: null, press: null, glow: [], used: [], flush: true}), was = opts;
   ctx.save(); ctx.beginPath(); ctx.rect(0, p.bar, W, m.ph * s); ctx.clip(); ctx.setTransform(d, 0, 0, d, mx, p.bar);
-  try { opts = {...opts, on: false, hb: false}; drawMapOverlay(v, ctx); p.exits = exitLabels(v, ctx); } finally { opts = was; }
+  p.loops = v.loops = loopsOf(m, v.marks); v.tint = new Map(v.loops.flatMap(l => l.both ? [[l.k, l.col], [l.to, l.col]] : [[l.k, l.col]]));
+  try { opts = {...opts, on: false, hb: false}; drawLoops(v, ctx); drawMapOverlay(v, ctx); p.exits = exitLabels(v, ctx); } finally { opts = was; }
   ctx.restore(); trimChunks();
   // the game, then the grid
   let y = p.bar + m.ph * s; ctx.fillStyle = TINT[G.game]; ctx.fillRect(0, y, W, p.head); const px = Math.round(18 * u), gw = write1(ctx, SAVES[G.game].toUpperCase(), 0, 0, px, null, 700); write1(ctx, SAVES[G.game].toUpperCase(), (W - gw) / 2, y + p.head / 2 + px * .36, px, '#fff', 700); y += p.head;

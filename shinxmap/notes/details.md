@@ -30,7 +30,7 @@ From `gen1_more.py` and `gsc_more.py`, for each map. What each entry rests on: `
 
 ## Progress tracker
 All in the browser's localStorage. The switch is above the Options button, its settings at the bottom of the options, also while it is off. Off by default; off leaves no trace in the page and keeps the data.
-- `shinxmap.v1.options`: `{on, hide, hb, roam, spot, vig, hd, all, layers, full, merge, f, v:{time,rod,swarm,tree}, id:{gold,silver,crystal}}`. Trainer IDs saved before 2.4.0 sit under `gs` and `c` and are read when the game has none of its own.
+- `shinxmap.v1.options`: `{on, hide, hb, roam, spot, vig, world, details, hd, all, layers, full, merge, f, v:{time,rod,swarm,tree}, id:{gold,silver,crystal}}`. Trainer IDs saved before 2.4.0 sit under `gs` and `c` and are read when the game has none of its own.
 - `shinxmap.v1.save.<red|blue|yellow|gold|silver|crystal>`: `{"k":[...]}`, the checked keys. Unreadable data is kept under `<name>.damaged`.
 - Keys are the game's own numbers, so a save file maps to them directly: Gen 1 `e` event flag, `o` toggle object, `h` hidden item, `c` hidden coin; Gen 2 `e` event flag, `t` fruit tree, `n` trade. `seen<number>` and `own<number>` are National Dex numbers. `x:<MAP>:<kind>:<WHAT>` is used where the game keeps no dependable flag; `build_report.json` lists these under `no_flag`. Never renumber or reuse a key. Added in 2.3.0: Gen 1 `n` trades; `r2:<key>` to `r5:<key>`, the rematch teams of the trainer with that key, in no total, and a row is done only with all of them. Added in 2.2.0: `sav` (a save file was imported), `s3` `s4` `s5` (the rods, Gen 1).
 - `shinxmap.v1.at.<game>`: `{p:[map,x,y], r:[[species, "group.map"]]}` from the imported save. `shinxmap.v1.undo`: what the last import replaced.
@@ -161,6 +161,21 @@ Map pixels come from chunks: canvases of up to 512 x 512 px, one per map, step a
 - A flight (`fly()`), a zoom to a step (`settle()`) and a glide take their next position in `frame()`, the frame that shows it, and their first frame already moves. Before, each position was shown one frame late and the first frame stood still.
 - Not done: keeping Everything Mode's overlays during a zoom. Dots and lines keep their thickness at every scale, so a stretched copy looks different.
 - Measure with `tests/render.js` and `tests/pan.js`, prove equal looks with `tests/same.js`. `tests/zoomcost.js` proves that no zoom frame is drawn twice or has to build chunks (Fit excepted).
+
+## Moving tiles
+`anim.py` writes `an` into the map files, `site/shared/anim.js` shows it. The format is in the docstring of `anim.py`.
+
+- Gen 1 (`UpdateMovingBgTiles`): water every 20 frames, or every 21 with a flower one frame later, rotated a pixel right four times and left four times. Which tilesets: byte 11 of the header.
+- Gen 2 (`_AnimateTileset`): one command of the tileset's list per frame, so not everything changes in the same frame, and a round is 8 times the length of the list. On a Game Boy Color color 0 of the water palette also goes 0, 1, 2, 1, for every tile with that palette. Flowers have other pictures there.
+- All counters start at 0 when a map is opened. Frame 0 is the still picture. In the first round a tile keeps its picture from the tileset until its first turn, so the first round differs from the others.
+- Not moving, on purpose: the trees of Ilex Forest (in Crystal only while Celebi is there, in Gold and Silver never) and the flicker of dark caves (only without Flash; the maps show them lit).
+- Where: an open map at every step, the overworld from one canvas pixel per map pixel up and only while no map is open (delta). Switches: `world`, `details`. Never with reduced motion, on a hidden page, or in the export, which uses the still chunks.
+- One clock per view (`View.t0`), so neighbors on the overworld run in step.
+- How: `kindsOf()` sorts the moving cells of a tileset, `motion()` gives the rectangles of one map, `tileSheet()` holds all their pictures in the map's colors. A step at rest is `View.patch()`: only the rectangles that changed are copied to the window. Where marks or names lie over them, those are painted again on a canvas aside and only these spots are copied back. Everything else is `draw()` with chunks of their own (`movingChunk()`).
+- That canvas has one box as its clip. A clip of all the spots, over 200 at sea in Gen 2, took WebKit 100 ms a step instead of 20 in the sandbox.
+- Between two steps there is only a timer, set to the next frame in which something changes.
+- `kanto.idle` does not wait for moving tiles. `kanto.hold(n)` stops them at frame n, 0 is the still picture, null lets them run. `tests/lib.js` holds at 0 in every test unless `start()` gets `moving` = true.
+- `tests/gb.js` runs the games' own code on a small Game Boy processor; `tests/anim.js` compares every tileset with it.
 
 ## Changing maps
 Where the time goes (2.4.32): the browser's layout of the data is the largest part of opening a map, far more than any script. The map's own pixels and `renderInfo()` take a few ms each.

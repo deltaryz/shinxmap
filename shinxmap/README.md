@@ -1,4 +1,4 @@
-# shinxmap 2.5.28
+# shinxmap 2.5.29
 
 Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -21,13 +21,14 @@ Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crysta
 | `SHA256SUMS` | checksums of `site/` |
 | `tests/` | browser tests (Playwright) and data checks (Python) |
 
-The page script is eleven plain files that share one global scope and load in this order:
+The page script is twelve plain files that share one global scope and load in this order:
 
 | File | Part |
 |---|---|
 | `store.js` | localStorage: options, checked keys, what a map counts |
 | `data.js` | the data of one game, names |
 | `view.js` | map pixels, zoom steps, `View` (one canvas you can pan and zoom) |
+| `anim.js` | the tiles that move, as in the games |
 | `draw.js` | everything drawn over the pixels |
 | `info.js` | the data of an open map as HTML |
 | `nav.js` | open and close a map, list of maps, browser history |
@@ -56,6 +57,7 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
 
     python3 build.py --no-fonts     # data only
     python3 build.py                # also subsets the fonts (needs fonttools, brotli)
+    python3 anim.py                 # only the moving tiles (`an` in the map files), from the ROMs: seconds. `check` only compares
     python3 interiors.py            # only the places of the interiors on the overworld, after a change in its tables: seconds, no ROM needed. `check` only compares
     python3 save_build.py           # after build.py
     python3 comp_build.py           # after save_build.py
@@ -78,6 +80,10 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/zoomcost.js webkit phone gen2      # zooming: every frame moves, the next step is ready beforehand, right picture at the end (add all: with everything shown)
     node tests/changecost.js webkit phone gen2    # changing maps: lean layout, the ring is drawn over a stored picture, finished tiles survive opening a map (add all: with everything shown)
     node tests/menucost.js webkit phone gen2    # menus: the list keeps its buttons, a map's data rewritten in part equals a page written whole, the pane closes at once
+    node tests/anim.js webkit phone gen2  # moving tiles: tables, pixels, page. `node tests/anim.js data`: only the tables, no browser
+    node tests/gb.js check                # the recording anim_rom.json.gz against the ROMs' own code (`write` renews it)
+    node tests/animperf.js webkit phone gen2      # what moving tiles cost at rest, panning and pinching (SITE=folder for another build)
+    node tests/sameexport.js chromium OLD_SITE    # the exported images of two builds are the same files
     node tests/sav.js                     # every save format, good and damaged; 3 minutes
     python3 tests/audit/gen1.py           # every value of Red, Blue and Yellow against the three ROMs, exit 1 when one differs (add all: every line)
     python3 tests/audit/gen2.py           # the same for Gold, Silver and Crystal; about a minute

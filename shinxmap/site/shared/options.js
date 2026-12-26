@@ -1,4 +1,4 @@
-/* shinxmap, 7 of 11: the options screen, backups and the four numbers above the list. */
+/* shinxmap, 8 of 12: the options screen, backups and the four numbers above the list. */
 'use strict';
 function hbBox() {
   if (!GEN2 || !G) return;
@@ -23,6 +23,8 @@ function renderOpts() {
   }
   h.push(sw('oLines', opts.lines, 'Show connections'));
   h.push(sw('oVig', opts.vig, 'Selection vignette'));
+  h.push(sw('oWorld', opts.world, 'Animate world map'));
+  h.push(sw('oDetails', opts.details, 'Animate map details screen'));
   if (dense()) h.push(sw('oHd', opts.hd, 'Use retina resolution'));
   h.push('<section id="trackOpts"><h3>Progress tracker</h3>');                          // also while tracking is off (delta)
   h.push(sw('oHide', opts.hide, 'Hide completed items')); if (spotOf(g)) h.push(sw('oSpot', opts.spot, 'Save position'));
@@ -56,6 +58,8 @@ $('optBody').addEventListener('change', e => {
   const i = e.target, id = i.id;
   if (id === 'oHd') { setOpt({hd: i.checked}); relayout(); }
   else if (id === 'oVig') setOpt({vig: i.checked});
+  else if (id === 'oWorld') { setOpt({world: i.checked}); region.dirty(); }
+  else if (id === 'oDetails') { setOpt({details: i.checked}); local.dirty(); }
   else if (id === 'oLines') { setOpt({lines: i.checked}); refresh(); }
   else if (id === 'oHide') { setOpt({hide: i.checked}); refresh(); }
   else if (id === 'oTree') { setOpt({hb: i.checked}); refresh(); if (i.checked && myId() === null) $('oId').focus(); return; }

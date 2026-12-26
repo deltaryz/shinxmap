@@ -1,4 +1,4 @@
-/* shinxmap, 3 of 11: map pixels, zoom steps and the View class, one pannable canvas. There are two: the region and the open map. */
+/* shinxmap, 3 of 12: map pixels, zoom steps and the View class, one pannable canvas. There are two: the region and the open map. */
 'use strict';
 /* ---------- pixels: blocks -> chunks, at full size and shrunk by 2, 4, 8 and 16 ---------- */
 /* a Game Boy Color gives Red and Blue one palette each, picked by its boot ROM */
@@ -60,9 +60,9 @@ let chunkPx = 0;
 const sketch = {img: new ImageData(CHUNK, CHUNK)}; sketch.px = new Uint32Array(sketch.img.data.buffer);      // every chunk is put together here
 const TILE = 256, tileKey = (i, j) => `tile|${i}|${j}`;                  // see View.tile()
 const levelOf = k => clamp(Math.round(-Math.log2(k)), 0, 4);
-const chunkKey = (m, level, cx, cy) => `${G.key}|${scheme}|${palKey(m)}|${m.id}|${level}|${cx}|${cy}`;
-function chunk(m, level, cx, cy) {
-  const key = chunkKey(m, level, cx, cy);
+const chunkKey = (m, level, cx, cy, own) => `${G.key}|${scheme}|${palKey(m)}|${m.id}|${level}|${cx}|${cy}${own ? '|moving' : ''}`;
+function chunk(m, level, cx, cy, own = false) {              // own: the one movingChunk() in anim.js goes on painting on. It starts out as the still one
+  const key = chunkKey(m, level, cx, cy, own);
   let c = chunks.get(key);
   if (c) { chunks.delete(key); chunks.set(key, c); return c; }
   const size = 32 >> level, per = CHUNK / size, x0 = cx * per, y0 = cy * per;
@@ -157,6 +157,7 @@ class View {
     this.x = this.y = 0; this.s = 1; this.w = this.h = 0; this.maps = []; this.marks = [];
     this.fitted = false;                                    // after the Fit button: the exact scale at which everything fits, the one rest between two steps
     this.X0 = this.Y0 = 0; this.W = this.H = 1; this.pts = new Map(); this.hover = null; this.press = null; this.v = null; this.time = 0; this.drawn = null; this.hold = null; this.stale = false;
+    this.t0 = performance.now(); this.f = 0; this.mv = false; this.on = []; this.off = false;      // moving tiles (anim.js): since when, the frame on screen, are there any, the maps with some, out of sight
     canvas.addEventListener('pointerdown', e => this.down(e));
     canvas.addEventListener('pointermove', e => this.move(e));
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, e => this.up(e, t));
@@ -375,17 +376,20 @@ class View {
     this.q = false; if (this.anim || this.easing) this.dirty(true);
     this.draw(now);
   }
-  draw(now) {
+  /* step: only the moving tiles have changed */
+  draw(now, step = false) {
     if (!G || !this.w || !this.maps.length || (this.o.hidden && this.o.hidden())) return;
     const {ctx, d, x, y} = this, k = this.s * d, level = levelOf(k), hot = this.hover || this.press;
+    const mv = this.moving(), on = mv ? this.inSight(k, level) : [], f = mv && this.flows() ? beats.at(this, now) : this.f, turned = mv !== this.mv || on.some(([, R]) => R.turn(f) !== R.turn(this.f));
     const box = this.stale ? null : focusBox(this, now), at = box && [this.pulse.t, ...box, k, hot && hot.key].join(), ring = box && at === this.ring;      // the frame before showed the same, but for the ring
-    if (ring && this.still) {
+    if (ring && this.still && !turned) {
       const {c, at} = this.still; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, box[0], box[1]); ctx.setTransform(d, 0, 0, d, 0, 0);
       [this.x, this.y] = at; drawRing(this, ctx, now); this.x = x; this.y = y; this.dirty(true); return this.ahead(level, k);      // the ring first: building waits until it is over
     }
-    this.ring = at; this.still = null; this.glow = [];
+    this.ring = at; this.still = null; this.glow = []; this.mv = mv; this.on = on; this.f = f; this.mask = this.stamps = null; this.pen = [ctx.lineJoin, ctx.lineCap];
     if (this.tiling()) this.onTiles(k);
     else { this.dropTiles(); this.paint(ctx); }
+    this.spot = [this.x, this.y];
     ctx.setTransform(d, 0, 0, d, 0, 0);
     if (hot) drawHot(this, ctx, hot);
     if (this.o.region) drawNames(this, ctx);
@@ -393,7 +397,7 @@ class View {
     this.drawGlow();
     this.x = x; this.y = y;                                 // onTiles() may have moved them by less than a pixel
     trimChunks();
-    this.ahead(level, k);
+    if (!step) this.ahead(level, k); if (mv) this.beat();
   }
   copy(x0, y0, x1, y1) {                                    // a part of the canvas as it is now, on a canvas kept for this
     const c = this.spare = this.spare || document.createElement('canvas'); c.width = x1 - x0; c.height = y1 - y0;
@@ -403,11 +407,12 @@ class View {
   paint(ctx, ox = 0, oy = 0) {
     const k = this.s * this.d;
     ctx.setTransform(1, 0, 0, 1, ox, oy);
-    if (ox && this.exact(k)) this.slab(ctx, k, -ox); else { if (!this.o.region) drawPaper(this, ctx); else if (!ox) this.sky(ctx);
+    if (ox && this.mv) ; else if (ox && this.exact(k)) this.slab(ctx, k, -ox); else { if (!this.o.region) drawPaper(this, ctx); else if (!ox) this.sky(ctx);
     this.ground(ctx, k, levelOf(k)); }
     ctx.setTransform(this.d, 0, 0, this.d, ox, oy);
-    this.o.region ? drawRegionThings(this, ctx) : drawMapOverlay(this, ctx);
+    this.things(ctx);
   }
+  things(ctx) { this.o.region ? drawRegionThings(this, ctx) : drawMapOverlay(this, ctx); }
   /* behind the overworld: a little darker towards the bottom of the window, as on the front page (delta). It stays where it is while the map moves, so finished tiles have no background of their own */
   sky(ctx) {
     const {width: w, height: h} = this.c; if (!this.dusk || this.dusk.h !== h) { const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1b1026'); g.addColorStop(1, '#120a1a'); this.dusk = {h, g}; }
@@ -428,15 +433,21 @@ class View {
     if (all && this.inside) { const c = world(level, true), x = Math.round((this.X0 - this.x) * k), y = Math.round((this.Y0 - this.y) * k); ctx.drawImage(c, x, y, Math.round((this.X0 + this.W - this.x) * k) - x, Math.round((this.Y0 + this.H - this.y) * k) - y); }
     for (const m of this.maps) {
       if (all && !m.out) continue; const X = this.o.region ? m.rx : 0, Y = this.o.region ? m.ry : 0, ox = X - this.x, oy = Y - this.y;
-      if (ox * s > this.w || oy * s > this.h || (ox + m.pw) * s < 0 || (oy + m.ph) * s < 0) continue;
+      if (ox * s > this.w || oy * s > this.h || (ox + m.pw) * s < 0 || (oy + m.ph) * s < 0) continue; const R = this.mv && motion(m, level);
       for (let cy = Math.max(0, Math.floor(-oy / span)); cy * span < m.ph && (oy + cy * span) * s < this.h; cy++)
         for (let cx = Math.max(0, Math.floor(-ox / span)); cx * span < m.pw && (ox + cx * span) * s < this.w; cx++) {
           // worked out from the place on the overworld, a whole number: two maps side by side get the very same edge, with no gap and no line between them
           const x0 = Math.round((X + cx * span - this.x) * k), y0 = Math.round((Y + cy * span - this.y) * k);
           const x1 = Math.round((X + Math.min(m.pw, (cx + 1) * span) - this.x) * k), y1 = Math.round((Y + Math.min(m.ph, (cy + 1) * span) - this.y) * k);
-          if (all) ctx.drawImage(all, X >> level, Y >> level, m.pw >> level, m.ph >> level, x0, y0, x1 - x0, y1 - y0); else ctx.drawImage(chunk(m, level, cx, cy), x0, y0, x1 - x0, y1 - y0);
+          if (all) ctx.drawImage(all, X >> level, Y >> level, m.pw >> level, m.ph >> level, x0, y0, x1 - x0, y1 - y0); else ctx.drawImage(R ? movingChunk(m, R, level, cx, cy, this.f) : chunk(m, level, cx, cy), x0, y0, x1 - x0, y1 - y0);
         }
     }
+  }
+  /* go(cx, cy, x, y) for each chunk of a map in the window; x, y: where it starts on the canvas, as in ground() */
+  eachChunk(m, k, level, go) {
+    const {s} = this, span = CHUNK << level, X = this.o.region ? m.rx : 0, Y = this.o.region ? m.ry : 0, ox = X - this.x, oy = Y - this.y;
+    for (let cy = Math.max(0, Math.floor(-oy / span)); cy * span < m.ph && (oy + cy * span) * s < this.h; cy++)
+      for (let cx = Math.max(0, Math.floor(-ox / span)); cx * span < m.pw && (ox + cx * span) * s < this.w; cx++) go(cx, cy, Math.round((X + cx * span - this.x) * k), Math.round((Y + cy * span - this.y) * k));
   }
 
   /* ---------- everything on the overworld: finished tiles ----------
@@ -453,15 +464,15 @@ class View {
   }
   onTiles(k) {
     const {ctx, c, stale} = this, px = this.x * k, py = this.y * k; let h = this.hold;
-    if (!h || h.k !== k || stale) {
+    if (!h || h.k !== k || stale || h.mv !== this.mv) {
       const at = h && h.k === k ? [h.x, h.y] : [px - Math.floor(px), py - Math.floor(py)];
-      this.dropTiles(); h = this.hold = {k, x: at[0], y: at[1], fresh: true, used: new Map()};
+      this.dropTiles(); h = this.hold = {k, x: at[0], y: at[1], mv: this.mv, fresh: true, used: new Map()};      // mv: over moving tiles the ground is painted in every frame, and the finished tiles hold only what lies on it
     }
     // whole pixels from the overworld's corner to the window's, so that the map lies exactly where it would without tiles
     const X = h.X = Math.round(-h.x) - Math.round(-px), Y = h.Y = Math.round(-h.y) - Math.round(-py); this.x = (X + h.x) / k; this.y = (Y + h.y) / k;
     const l = this.tilesIn(0, 0, 0, 0), fresh = h.fresh; h.fresh = false;
     if (fresh || l.filter(q => !chunks.has(tileKey(...q))).length > 3) return this.paint(ctx);      // while zooming, and until ahead() has made them
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; this.sky(ctx);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; this.sky(ctx); if (this.mv) { this.ground(ctx, k, levelOf(k)); this.stamps = l; }
     for (const [i, j] of l) {
       const t = this.tile(i, j), x = i * TILE - X, y = j * TILE - Y; ctx.drawImage(t, x, y);
       for (const [a, b, r] of t.glow) if (a + x > -CELL * k && b + y > -CELL * k && a + x < c.width + CELL * k && b + y < c.height + CELL * k) this.glow.push([(a + x) / this.d, (b + y) / this.d, r]);
@@ -520,17 +531,18 @@ class View {
   /* chunks not built yet within `room` map pixels of the window, leaving out the side that dx, dy move away from */
   missing(level, room, dx, dy) {
     if (this.o.region && level > 2) return (this.inside ? [false, true] : [false]).filter(q => !chunks.has(worldKey(level, q))).map(q => () => world(level, q));
-    const span = CHUNK << level, x0 = this.x, y0 = this.y, x1 = x0 + this.w / this.s, y1 = y0 + this.h / this.s, l = [];
+    const span = CHUNK << level, x0 = this.x, y0 = this.y, x1 = x0 + this.w / this.s, y1 = y0 + this.h / this.s, l = [], mv = this.moving();
     const left = x0 - (dx > 0 ? 0 : room), right = x1 + (dx < 0 ? 0 : room), top = y0 - (dy > 0 ? 0 : room), bottom = y1 + (dy < 0 ? 0 : room);
     for (const m of this.maps) {
-      const ox = this.o.region ? m.rx : 0, oy = this.o.region ? m.ry : 0;
+      const ox = this.o.region ? m.rx : 0, oy = this.o.region ? m.ry : 0; if (ox > right || oy > bottom || ox + m.pw < left || oy + m.ph < top) continue;
+      const R = mv && motion(m, level), own = !!R; if (R && !chunks.has(sheetKey(m, R.K, level))) l.push([-1e9, () => tileSheet(m, R.K, level)]);
       for (let cy = Math.max(0, Math.floor((top - oy) / span)); cy * span < Math.min(m.ph, bottom - oy); cy++)
         for (let cx = Math.max(0, Math.floor((left - ox) / span)); cx * span < Math.min(m.pw, right - ox); cx++) {
           const a = ox + cx * span, b = oy + cy * span;
-          if (!chunks.has(chunkKey(m, level, cx, cy))) l.push([Math.max(a - x1, x0 - a - span, b - y1, y0 - b - span), m, level, cx, cy]);
+          if (!chunks.has(chunkKey(m, level, cx, cy, own))) l.push([Math.max(a - x1, x0 - a - span, b - y1, y0 - b - span), () => chunk(m, level, cx, cy, own)]);
         }
     }
-    return l.sort((a, b) => a[0] - b[0]).map(([, ...q]) => () => chunk(...q));
+    return l.sort((a, b) => a[0] - b[0]).map(q => q[1]);
   }
   /* the same for tiles: those under the window first */
   missingTiles(room, dx, dy) {

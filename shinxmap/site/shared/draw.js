@@ -1,4 +1,4 @@
-/* shinxmap, 4 of 11: everything drawn over the map pixels. Runs in every frame of a gesture, so nothing here may touch the page's layout. */
+/* shinxmap, 5 of 12: everything drawn over the map pixels. Runs in every frame of a gesture, so nothing here may touch the page's layout. */
 'use strict';
 /* what can be tapped on an open map: the id of its entry below, and where it stands */
 const entries = m => m.spots || (m.spots = [
@@ -12,7 +12,7 @@ const font = (px, w = 700) => `${w} ${px}px Grotesk, Inter, sans-serif`;
 
 const dot = (ctx, x, y, col) => { ctx.fillStyle = '#1b1026'; ctx.fillRect(x - 3, y - 3, 6, 6); ctx.fillStyle = col; ctx.fillRect(x - 2, y - 2, 4, 4); };   // for anything too small for a frame
 function drawMarker(v, ctx, k) {
-  const m = G.maps[k.from], cell = CELL * v.s, col = KIND[k.k];
+  const m = G.maps[k.from], cell = CELL * v.s, col = v.tint && v.tint.get(k) || KIND[k.k];
   const ox = v.o.region ? m.rx : 0, oy = v.o.region ? m.ry : 0;
   const [x, y] = v.markPos(k);
   if (x < -60 || y < -60 || x > v.w + 60 || y > v.h + 60) return;
@@ -311,7 +311,7 @@ function drawMapOverlay(v, ctx) {
     for (const [list, bg] of [[vi, '#143ca0'], [hi, '#a00a0a'], [xt.map(([i, k]) => [[i[1], i[2], i[3]], k]), '#1d5a34'], [pm.filter(p => p.t === 'gift').map(pmText), PM.gift[1]], [pm.filter(p => p.t !== 'gift').map(pmText), PM.wild[1]]]) for (const [[x, y, n, spare], k] of list) {
       if (X(x) < -c || Y(y) < -c || X(x) > v.w || Y(y) > v.h) continue;
       const text = itemName(n), w = ctx.measureText(text).width + 8;
-      const lx = clamp(X(x) + c / 2, w / 2 + 1, v.w - w / 2 - 1);
+      const rim = v.flush ? 0 : 1, lx = clamp(X(x) + c / 2, w / 2 + rim, v.w - w / 2 - rim);      // in an exported image right against its side (delta)
       const spots = [Y(y) - h / 2 - 2, Y(y) + c + h / 2 + 2, Y(y) - h * 1.5 - 3, Y(y) + c + h * 1.5 + 3];
       const free = spots.find(q => q > h / 2 - 1 && q < v.h - h / 2 + 1 && !used.some(u => Math.abs(u[0] - lx) < (u[2] + w) / 2 && Math.abs(u[1] - q) < (h + (u[2] === c ? c : h)) / 2)); if (free === undefined && spare) continue;      // 22 floor traps side by side
       const ly = free === undefined ? spots[0] : free;
@@ -439,8 +439,10 @@ function tiesOf() {
         now = next;
       }
     }
-    /* each door with the nearest warp, then each warp left over with the nearest door */
+    /* every warp with a door of its own as long as there are some, the way that makes all lines together shortest (delta: one line from each). Then each door or warp left over with the nearest */
     const far = q => Math.hypot(q[1] - q[3], q[2] - q[4]), ways = l.filter(q => q[0] === best).sort((a, b) => far(a) - far(b)), used = new Set(), mine = [];
+    const froms = [...new Set(ways.map(q => q[5]))]; let top = null; const pair = (i, got, sum) => { if (i === froms.length) { if (!top || got.length > top[0].length || got.length === top[0].length && sum < top[1]) top = [got, sum]; return; } for (const q of ways) if (q[5] === froms[i] && !got.some(p => p[6] === q[6])) pair(i + 1, [...got, q], sum + far(q)); pair(i + 1, got, sum); };
+    pair(0, [], 0); for (const q of top ? top[0] : []) { used.add(q[5]).add(q[6]); mine.push(q); }
     for (const i of [6, 5]) for (const q of ways) if (!used.has(q[i])) { used.add(q[5]).add(q[6]); if (!mine.includes(q)) mine.push(q); }
     out.push(...mine.map(q => q.slice(1)));
   }

@@ -1,4 +1,4 @@
-/* shinxmap, 5 of 11: the data beside or below an open map, as HTML text. With the tracker off no checkbox and no data-row is written at all. */
+/* shinxmap, 6 of 12: the data beside or below an open map, as HTML text. With the tracker off no checkbox and no data-row is written at all. */
 'use strict';
 /* the names of items and moves, each its own element: the tooltip looks for these (main.js). told(): a sentence with such names in it, G.nm lists them (tips.py) */
 const nm = s => `<x-name>${esc(s)}</x-name>`;

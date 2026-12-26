@@ -1,4 +1,4 @@
-/* shinxmap, 10 of 11: the completion pane (#comp), a list of everything in the game on screen, by category.
+/* shinxmap, 11 of 12: the completion pane (#comp), a list of everything in the game on screen, by category.
    Ticks go to the game on screen and to no other. Merged games are only read: they change the numbers, the Pokemon filter and the letters behind a name.
    A category is written when it is opened, see parts(). `mark0` is what was done at that moment, for the filter: a row does not vanish under the finger. */
 'use strict';
@@ -15,7 +15,7 @@ function showPane() {
   snapshot0(); renderPane(paneTop); if (matchMedia('(hover:hover)').matches) $('cFind').focus(); else if (byKey) $('compClose').focus();
 }
 function hidePane() {
-  $('cFind').blur(); paneTop = $('compBody').scrollTop; level = 0; todo = []; $('comp').hidden = true; $('comp').classList.add('leaving'); afterFrame(clearPane); $('bar').inert = false; blockSheet(); $('region').inert = !!cur;
+  $('cFind').blur(); paneTop = $('compBody').scrollTop; level = 0; region.beat(); local.beat(); todo = []; $('comp').hidden = true; $('comp').classList.add('leaving'); afterFrame(clearPane); $('bar').inert = false; blockSheet(); $('region').inert = !!cur;
   if (byKey) $('compBtn').focus({preventScroll: true});
 }
 /* hiding or removing hundreds of rows holds up the tap that closes the pane: it only leaves the window (.leaving), the rows go afterwards, a few ms at a time */

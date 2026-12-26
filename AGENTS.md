@@ -20,7 +20,7 @@ Read `shinxmap/README.md` for the files and commands, `shinxmap/notes/details.md
 
 ## Traps in the code
 - The scripts in `site/shared/` share one global scope and load in a fixed order (README). A new file needs a script tag in both `gen1/index.html` and `gen2/index.html`.
-- `kanto.idle` tells the tests that nothing moves: a new animation has to end in it.
+- `kanto.idle` tells the tests that nothing moves: a new animation has to end in it. Moving tiles never end and are left out: the tests hold them still with `kanto.hold(0)` (`tests/lib.js`).
 - The media query for the wide layout is in `app.css` and as `wide` in `nav.js`; `drawFocus()` in `draw.js` repeats the `--drop` shadow. Change both.
 - Storage keys and the keys of checked entries are never renamed, renumbered or reused.
 
@@ -61,6 +61,7 @@ Read `shinxmap/README.md` for the files and commands, `shinxmap/notes/details.md
 
 ## Test budget (delta, 2026-12-24)
 "i dont want one single iteration to take two hours", "maybe dont run literally every test every time".
+- All browser tests run on doritobox, always (delta: "make sure any tests always happen on doritobox"). Workers cannot reach it: they report the commands, Wendy runs them there.
 - Small change: only the test files it touches, one engine, one screen size. About 2 minutes.
 - Release: data and save checks, every feature once in WebKit on phone size only (delta: "strip it to just mobile"), plus one page-load check on desktop. Target 10 minutes, hard limit 15.
 - The full matrix (both engines, both sizes, both generations) only when the drawing, zoom or gesture code was rewritten.

@@ -1,4 +1,4 @@
-/* shinxmap, 6 of 11: opening and closing maps, the list of maps, and the browser's back button. */
+/* shinxmap, 7 of 12: opening and closing maps, the list of maps, and the browser's back button. */
 'use strict';
 /* ---------- the two views ---------- */
 /* big landscape windows: map left at full height, data right and scrolling on its own. Same query in app.css. */
@@ -137,6 +137,7 @@ function show(id, arrive, saved, spot) {
   const e = entrance(m); $('where').textContent = whereIs(id, e); $('find').hidden = !e && !region.maps.includes(m);
   backLabel();
   local.stop(); local.pts.clear(); local.hover = local.press = local.pulse = null;
+  local.t0 = performance.now(); local.f = 0;                 // its tiles begin to move from the still picture, as on entering it in the game
   local.maps = [m]; local.marks = m.m.filter(k => k.c.length); local.W = m.pw; local.H = m.ph;
   freeze(); renderInfo(m); layoutPane(); hbBox();
   if (saved && saved.v) local.center(...saved.v);

@@ -1,4 +1,4 @@
-/* shinxmap, 11 of 11: ticking, the tooltip, the roamer button, the buttons on top, resizing, and the start of the page. */
+/* shinxmap, 12 of 12: ticking, the tooltip, the roamer button, the buttons on top, resizing, and the start of the page. */
 'use strict';
 /* what is complete now is what the "hide" option leaves out until the map is opened again */
 function freeze() { reveal = false; gone = opts.on && opts.hide ? new Set([...checks(), ...fates().shut.keys()]) : null; }
@@ -253,6 +253,9 @@ const renew = () => {
 };
 const wake = () => { anew.forEach(clearTimeout); anew = []; if (document.hidden || !matchMedia('(hover:none)').matches) return; renew(); anew = [300, 1000, 2500].map(t => setTimeout(renew, t)); };
 document.addEventListener('visibilitychange', wake); addEventListener('pageshow', e => { if (e.persisted) wake(); });
+/* moving tiles stop while nobody can see them, and go on from where the clock is by then */
+document.addEventListener('visibilitychange', () => { region.beat(); local.beat(); }); calm.addEventListener('change', () => { region.dirty(); local.dirty(); });
+new IntersectionObserver(l => { local.off = !l[l.length - 1].isIntersecting; local.beat(); }).observe($('mapCanvas'));
 new ResizeObserver(relayout).observe($('region')); addEventListener('orientationchange', relayout);
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 12px Grotesk'), document.fonts.load('400 12px Inter')]).then(() => { widths.clear(); region.dirty(); local.dirty(); }, () => {});
 
@@ -267,5 +270,7 @@ function lastGame() {
 }
 const ready = setVersion(lastGame());
 if (shinxPass.waiting()) ready.then(() => shinxPass.take()).then(l => { if (l.length) takeFiles(l); });      // chosen on the front page
+/* for the tests: the moving tiles stop at frame n, 0 is the still picture; null: they go on. They are no part of `idle` below, since they never end and no drawing waits for them */
+function hold(n) { beats.held = n; for (const v of [region, local]) if (n && v.mv && v.flows()) v.tick(0); else v.dirty(true); }
 /* read-only handle for the acceptance tests. idle: nothing moves, nothing waits to be drawn, and the guard against ghost clicks is over */
-window.kanto = {get idle() { return !!G && ![region, local].some(v => v.anim || v.easing || v.q || v.pts.size) && !leaving && !behind && !pending && !unveiling && !sliding() && performance.now() - tapped > 160; }, four: () => info && four(G.game, checks()), get info() { return info; }, savedSpot, get master() { return master; }, fullOn, VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }, get opts() { return opts; }, get level() { return level; }, get wide() { return wide.matches; }, checks: () => [...checks()], scroller, treeTier, hidden, myId, open: id => { from = null; show(id, null, null); }};
+window.kanto = {hold, get idle() { return !!G && ![region, local].some(v => v.anim || v.easing || v.q || v.pts.size) && !leaving && !behind && !pending && !unveiling && !sliding() && performance.now() - tapped > 160; }, four: () => info && four(G.game, checks()), get info() { return info; }, savedSpot, get master() { return master; }, fullOn, VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }, get opts() { return opts; }, get level() { return level; }, get wide() { return wide.matches; }, checks: () => [...checks()], scroller, treeTier, hidden, myId, open: id => { from = null; show(id, null, null); }};
