@@ -8,8 +8,8 @@ exports.start = async (engine = 'webkit', phone = true, dpr = 3, at = 'gen1/inde
   const sent = [];
   const srv = http.createServer((q, r) => {
     const p = decodeURIComponent(q.url.split('?')[0]);
-    const f = path.join(site, p.replace(/^\/shinxmap\//, '/') + (p === '/shinxmap/' ? 'index.html' : ''));
-    if (!p.startsWith('/shinxmap/') || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+    const f = path.join(site, p.replace(/^\/shinxmap(\/|$)/, '/') + (/^\/shinxmap\/?$/.test(p) ? 'index.html' : ''));
+    if (!/^\/shinxmap(\/|$)/.test(p) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
     const b = fs.readFileSync(f); sent.push([p, b.length]);
     r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream'}); r.end(b);
   });
