@@ -79,5 +79,5 @@ function mechLegend(m) {
 /* the same for an exported image */
 const mechExport = m => ({
   pre: m.pr.map(([a, b]) => [['text', `${a}, needs ${b}`]]), events: m.ev.map(e => [['dot', e.t], ...(markedEvents(m).includes(e) ? [['miss', ...m.mi[e.k]]] : []), ['note', e.n]]), locks: m.lk.map(l => [['dot', l.t]]),
-  obstacles: m.ob.map(o => [['dot', obName(o)]]), service: m.sv.map(s => [['dot', s.t], ...serveText(s).map(t => ['note', t])]),
+  obstacles: [...new Set(m.ob.map(obName))].map(t => { const n = m.ob.filter(o => obName(o) === t).length; return [['dot', n > 1 ? t.replace(/^\w+/, `$& x${n}`) : t]]; }), service: m.sv.map(s => [['dot', s.t], ...serveText(s).map(t => ['note', t])]),
 });
