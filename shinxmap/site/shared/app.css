@@ -452,7 +452,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 body.land{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 .land main{flex:1 0 auto;width:100%}
 /* a frame of two thin lines, like the text boxes of the games, in the quiet colors */
-.tips{margin-top:32px;padding:12px 14px 14px;border:4px double var(--line);border-radius:var(--r);background:#211233}
+.tips{margin-top:56px;padding:12px 14px 14px;border:4px double var(--line);border-radius:var(--r);background:#211233;opacity:.7}
 .tips h2{margin:0;font:700 14px/1.2 Grotesk,Inter,sans-serif;color:var(--muted)}
 .tips p{margin:6px 0 0;line-height:1.45}
 .land footer{padding:0 20px calc(var(--sb) + 12px);text-align:center;color:var(--muted)}
