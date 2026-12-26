@@ -42,8 +42,10 @@ const L = require('./lib.js'), fs = require('fs'), [eng, dev, gen, ...rest] = pr
     const look = () => v.ctx.getImageData(0, 0, v.c.width, v.c.height).data, W = v.c.width, H = v.c.height;
     // with everything shown, soft edges on the seams of tiles may differ a little, and dots at the window's edge
     const differ = (a, b) => a.some((q, i) => { const x = (i >> 2) % W, y = (i >> 2) / W | 0; return all ? Math.abs(q - b[i]) > 80 && x > 40 && y > 40 && x < W - 40 && y < H - 40 : q !== b[i]; });
+    const where = (a, b) => { let n = 0, far = 0, x0 = W, y0 = H, x1 = 0, y1 = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { const x = (i >> 2) % W, y = (i >> 2) / W | 0; n++; far = Math.max(far, Math.abs(a[i] - b[i])); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } return n ? ` ${n} values by up to ${far} in ${x0},${y0} to ${x1},${y1}` : ' same'; };
     rows.wrong = [0]; let most = 0, step = 0;
-    for (const k of [1 / 4, 1]) for (const end of ['pointercancel', 'pointerup']) { v.center(v.W * .5, v.H * .4, k / v.d); await rest(50); await drag(v, 9, -21, 13, end); while (v.anim || v.q) await raf(); const a = look(); forget(); v.draw(performance.now()); if (differ(a, look())) rows.wrong[0]++; }
+    for (const k of [1 / 4, 1]) for (const end of ['pointercancel', 'pointerup']) { v.center(v.W * .5, v.H * .4, k / v.d); await rest(50); await drag(v, 9, -21, 13, end); while (v.anim || v.q) await raf(); const a = look(); v.draw(performance.now()); const b = look(); forget(); v.draw(performance.now()); const c = look(); if (differ(a, c)) rows.wrong[0]++;
+      rows[`wrong at ${k}, ${end}`] = [where(a, b), where(b, c)]; }      // first: the gesture's last frame against the same picture drawn again, nothing forgotten; second: that one against a picture from nothing. Only the second blames the store of chunks
     for (const k of [1 / 2, 1]) for (let i = 0; i < 40; i++) { v.center(v.W * (.1 + i % 8 * .1), v.H * (.1 + (i >> 3) * .18), k / v.d); await rest(i % 8 ? 20 : 260); most = Math.max(most, chunkPx); }
     rows['memory: MB of chunks, limit'] = [Math.round(most * 4e-6), CACHE_PX * 4e-6];
     // against the edge: nothing can move
@@ -56,7 +58,7 @@ const L = require('./lib.js'), fs = require('fs'), [eng, dev, gen, ...rest] = pr
   }, [gen === 'gen1' ? ['Viridian Forest', 'Route 17'] : ['Ilex Forest', 'Route 32'], eng === 'chromium', all]);
   console.log(`${eng} ${dev} ${gen}: median, 95%, worst`); for (const [k, l] of Object.entries(rows)) console.log(k.padEnd(34), l.map(x => String(x).padStart(8)).join(''));
   if (out) fs.writeFileSync(out, JSON.stringify(rows));
-  L.ok(!rows.wrong[0], 'after a drag or a glide the picture is right', rows.wrong); L.ok(rows['edge: frames drawn of 30'][0] < 5, 'a push against the edge draws nothing', rows['edge: frames drawn of 30']);
+  L.ok(!rows.wrong[0], 'after a drag or a glide the picture is right', Object.entries(rows).filter(q => q[0].startsWith('wrong'))); L.ok(rows['edge: frames drawn of 30'][0] < 5, 'a push against the edge draws nothing', rows['edge: frames drawn of 30']);
   const [mb, limit] = rows['memory: MB of chunks, limit']; L.ok(mb <= limit * 1.02, 'chunks stay within their limit', [mb, limit]);
   L.ok(!s.errors.length, 'no script errors', s.errors.slice(0, 3)); await s.end(); L.done();
 })().catch(e => { console.log('FAIL', e); process.exit(1); });
