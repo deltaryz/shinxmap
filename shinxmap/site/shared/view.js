@@ -21,6 +21,25 @@ function blockPixels(ts, pal, level) {
   return t.lv[key] = out;
 }
 
+/* Berry and Apricorn trees (gen 2) are sprites in the game, all with this one picture: gfx/sprites/fruit_tree, 4 pixels to a byte, index 0 lets the ground through.
+   Colors: PAL_OW_TREE by day, where all of them stand; without color the game shows the indexes 1, 2, 3 as the shades 0, 1, 3 (OBP0) */
+const FRUIT = GEN2 ? bytes('wN/3A/BxHA8cv/40bMfHOXCWlg1sRVU5m1Wl4VtBpuVrQVXprFaVOvCqqg8Avr8AAOAPAEDlXwFQvX8FQOVbAQ==') : null, FRUIT_GBC = [0, 0xff08ce63, 0xff007329, 0xff393939];
+function plant(m, level, x0, y0, w, h) {                       // x0, y0, w, h: the part of the map in this chunk, in map pixels
+  if (!m.xt.some(q => q[0] === 'tree')) return;
+  const t = G.tilesets[m.t], px = tilePixels(t), ink = inks(palKey(m)), mask = ink.length - 1, leaf = scheme === 'gbc' ? FRUIT_GBC : [0, ink[0], ink[1], ink[3]], f = 1 << level, half = f * f / 2;
+  for (const [k, tx, ty] of m.xt) {
+    const X = tx * CELL, Y = ty * CELL; if (k !== 'tree' || X < x0 || Y < y0 || X >= x0 + w || Y >= y0 + h) continue;
+    const under = m.blk[(Y >> 5) * m.w + (X >> 5)] * 1024 + (Y & 31) * 32 + (X & 31);
+    for (let y = 0; y < CELL; y += f) for (let x = 0; x < CELL; x += f) {
+      let r = 0, g = 0, l = 0;
+      for (let j = y; j < y + f; j++) for (let i = x; i < x + f; i++) {
+        const q = j * CELL + i, s = FRUIT[q >> 2] >> 2 * (q & 3) & 3, c = s ? leaf[s] : ink[px[under + j * 32 + i] & mask]; r += c & 255; g += c >> 8 & 255; l += c >> 16 & 255;
+      }
+      sketch.px[((Y - y0 + y) >> level) * CHUNK + ((X - x0 + x) >> level)] = 0xff000000 | (l + half) >> 2 * level << 16 | (g + half) >> 2 * level << 8 | (r + half) >> 2 * level;
+    }
+  }
+}
+
 const chunks = new Map();
 let chunkPx = 0;
 const sketch = {img: new ImageData(CHUNK, CHUNK)}; sketch.px = new Uint32Array(sketch.img.data.buffer);      // every chunk is put together here
@@ -44,6 +63,7 @@ function chunk(m, level, cx, cy) {
     for (let by = 0; by < h; by++) for (let bx = 0; bx < w; bx++)
       for (let y = 0, s = at(bx, by), d = by * size * CHUNK + bx * size; y < size; y++, d += CHUNK) for (let x = 0; x < size; x++) dst[d + x] = ink[px[s++] & mask];
   }
+  if (GEN2) plant(m, level, x0 * 32, y0 * 32, w * 32, h * 32);
   ctx.putImageData(sketch.img, 0, 0, 0, 0, W, h * size);
   chunks.set(key, c); chunkPx += W * h * size;
   return c;
