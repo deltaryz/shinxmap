@@ -140,8 +140,12 @@ A tile counts when a trainer sees it although he was off screen one step earlier
 `tips.py` writes `tips.json` per generation: `{name as on the page: line}`, without `TM28 ` or a count in front (`nameAt()`, `placeLine()` in `main.js`). All lines, for reading over: `notes/tooltips.md`.
 - Gen 2 uses the games' own descriptions. Replaced where they say nothing (stones, Apricorns, key items) or are not what the game does: Dragon Fang has no effect and the Dragon Scale has it; Love, Moon and Fast Ball (`docs/bugs_and_glitches.md` of pokecrystal, the same code in pokegold); Spikes hurt on switching in.
 - Gen 1 has none. Damage, type and chances come from `data/moves/moves.asm` and `engine/battle/effects.asm`; Red, Blue and Yellow share them. Focus Energy and Dire Hit cut the critical hit rate to a quarter.
-- In the page every name is an `<x-name>` (`nm()` in `info.js`), moves of teams are the `.pk li`. Names inside sentences are listed in `nm` of the map file (`mentioned()`) and marked by `told()`. A new text with a name in it: use one of the two; `tests/tips.js` finds the ones that do not.
+- In the page every name is an `<x-name>` (`nm()` in `info.js`), moves of teams are the `.pk li`. Names inside sentences are listed in `nm` of the map file (`mentioned()`) and marked by `told()`. `mechanics.py` makes `nm` again with its own lines. Not marked: Magnet Train, Charcoal maker, Thunder Badge (the text after the name, in `told()` and `mentioned()`) and Lake of Rage. A new text with a name in it: use one of the two; `tests/tips.js` finds the ones that do not.
 - One tooltip, `#tip`, one function, `showTip()`, also for the labels on the map.
+
+## Boulders and rocks, Gen 2
+- Their colors are palette 7 (`PAL_OW_ROCK`) of `MapObjectPals`, read from the ROMs by `sprites()` in `mechanics.py`: the day set, or the night set on maps with `nite`.
+- Ice Path is nearly black in the game too. All its maps have `PALETTE_NITE` in their header (`data/maps/maps.asm`), so the night set holds at every hour (`ReplaceTimeOfDayPals`). Its own Ice Path palette covers only the background; `LoadMapPals` still takes the objects from `MapObjectPals`. The night set for rocks is (12,9,15), (8,4,5), (0,0,0) of 31.
 
 ## The interiors around the overworld (2.5.0)
 - `interiors.py` gives every interior a place, from the finished map files: buildings near their door, the floors of one building in a framed block. `python3 interiors.py` writes `inn` (id: tile x, y) and `frames` into the four map files, `build.py` calls it too, `interiors.py check` only compares. Two maps on one spot, or a name that does not exist, stop the build. Move something by hand in `MOVE`: nothing else moves.

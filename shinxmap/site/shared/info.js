@@ -1,8 +1,8 @@
 /* shinxmap, 6 of 13: the data beside or below an open map, as HTML text. With the tracker off no checkbox and no data-row is written at all. */
 'use strict';
-/* the names of items and moves, each its own element: the tooltip looks for these (main.js). told(): a sentence with such names in it, G.nm lists them (tips.py) */
+/* the names of items and moves, each its own element: the tooltip looks for these (main.js). told(): a sentence with such names in it, G.nm lists them (tips.py). Magnet Train, Charcoal maker and Thunder Badge are none */
 const nm = s => `<x-name>${esc(s)}</x-name>`;
-const told = s => { const l = G.nm || []; return l.length ? s.split(G.nmx || (G.nmx = new RegExp(`\\b(${l.map(n => n.replace(/\./g, '\\.')).join('|')})\\b(?! Train)`))).map((t, i) => i % 2 ? nm(t) : esc(t)).join('') : esc(s); };
+const told = s => { const l = G.nm || []; return l.length ? s.split(G.nmx || (G.nmx = new RegExp(`\\b(${l.map(n => n.replace(/\./g, '\\.')).join('|')})\\b(?! Train| maker| Badge)`))).map((t, i) => i % 2 ? nm(t) : esc(t)).join('') : esc(s); };
 /* ---------- tables ---------- */
 const mon = e => `<div${opts.on ? cls('own' + dexOf(e[0]), 'mon') : ' class="mon"'}><div><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><br><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small></div>${dexCheck(e[0])}</div>`;
 /* checkboxes. With the tracker off all of these return nothing. */

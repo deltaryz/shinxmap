@@ -40,7 +40,7 @@ function spots() {                                          // key -> [{m, x, y,
     m.tr.forEach(t => add(m, 't', t.k, t.x, t.y, `<i>${t.id}</i>${rich(trainerName(t))}`, 't' + t.id));
     m.pm.forEach((p, i) => add(m, 'pm', p.k, p.x, p.y, `${rich(species(p.n))} L${p.l}`, 'p' + i));
     m.td.forEach((t, i) => add(m, 'pm', t.k, t.x, t.y, `${rich(species(t.want))} for ${rich(species(t.get))}`, 'd' + i));
-    m.ev.forEach((e, i) => add(m, 'ev', e.k, ...e.at, esc(e.t), 'q' + i, false, esc(e.n)));
+    m.ev.forEach((e, i) => add(m, 'ev', e.k, ...e.at, told(e.t), 'q' + i, false, told(e.n)));
   }
   return G.spots = out;
 }

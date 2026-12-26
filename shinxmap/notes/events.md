@@ -37,12 +37,12 @@ Something that makes something else appear, change or become available. Written 
 | Burned Tower B1F | Beasts released | Raikou, Entei and Suicune roam Johto | `EVENT_RELEASED_THE_BEASTS` (123) | Gold, Silver |
 | Dance Theater | All five Kimono Girls beaten | HM03 Surf from the gentleman | `EVENT_BEAT_KIMONO_GIRL_NAOKO` (1247) and `EVENT_BEAT_KIMONO_GIRL_SAYO` (1248) and `EVENT_BEAT_KIMONO_GIRL_ZUKI` (1249) and `EVENT_BEAT_KIMONO_GIRL_KUNI` (1250) and `EVENT_BEAT_KIMONO_GIRL_MIKI` (1251) | Gold, Silver, Crystal |
 | Ecruteak Pokémon Center 1F | Bill met | Bill gives Eevee in Goldenrod City | `EVENT_MET_BILL` (1810), on from the start, cleared by it | Gold, Silver, Crystal |
-| Route 39 Barn | Miltank fed until healthy | Moomoo Milk for sale in the farmhouse | `EVENT_HEALED_MOOMOO` (61) | Gold, Silver, Crystal |
-| Olivine Lighthouse 6F | Jasmine asked for medicine | SecretPotion from the pharmacy in Cianwood City | `EVENT_JASMINE_EXPLAINED_AMPHYS_SICKNESS` (55) | Gold, Silver, Crystal |
+| Route 39 Barn | Miltank fed until healthy | MooMoo Milk for sale in the farmhouse | `EVENT_HEALED_MOOMOO` (61) | Gold, Silver, Crystal |
+| Olivine Lighthouse 6F | Jasmine asked for medicine | Secretpotion from the pharmacy in Cianwood City | `EVENT_JASMINE_EXPLAINED_AMPHYS_SICKNESS` (55) | Gold, Silver, Crystal |
 | Olivine Lighthouse 6F | Ampharos cured | Jasmine is back in Olivine Gym | `EVENT_JASMINE_RETURNED_TO_GYM` (32) | Gold, Silver, Crystal |
 | Cianwood Gym | Chuck beaten | HM02 Fly from his wife outside | `EVENT_BEAT_CHUCK` (1218) | Gold, Silver, Crystal |
 | Radio Tower 5F | Team Rocket driven out of the tower | Mahogany Mart and Blackthorn Gym open, gifts on 3F and 4F | `EVENT_CLEARED_RADIO_TOWER` (33) | Gold, Silver, Crystal |
-| Hall of Fame | Hall of Fame | S.S.Ticket from Elm | `EVENT_BEAT_ELITE_FOUR` (68) | Gold, Silver |
+| Hall of Fame | Elite Four beaten | S.S.Ticket from Elm | `EVENT_BEAT_ELITE_FOUR` (68) | Gold, Silver |
 | Power Plant | Manager talked to | Machine Part hidden in Cerulean Gym | `EVENT_MET_MANAGER_AT_POWER_PLANT` (202) | Gold, Silver, Crystal |
 | Power Plant | Machine Part returned | Magnet Train runs, Lavender Radio Tower gives the EXPN Card | `EVENT_RETURNED_MACHINE_PART` (201) | Gold, Silver, Crystal |
 | Cerulean Gym | Rocket met | Rocket to battle on Route 24 | `EVENT_MET_ROCKET_GRUNT_AT_CERULEAN_GYM` (203) | Gold, Silver, Crystal |
@@ -51,4 +51,4 @@ Something that makes something else appear, change or become available. Written 
 | Mt Moon | Rival beaten | Rival in Dragon's Den and at Indigo Plateau | `EVENT_BEAT_RIVAL_IN_MT_MOON` (793) | Gold, Silver, Crystal |
 | Cinnabar Island | Blue talked to | Blue is in Viridian Gym | `EVENT_VIRIDIAN_GYM_BLUE` (1910), on from the start, cleared by it | Gold, Silver, Crystal |
 | Burned Tower B1F | Beasts released | Raikou and Entei roam Johto | `EVENT_RELEASED_THE_BEASTS` (123) | Crystal |
-| Hall of Fame | Hall of Fame | S.S.Ticket from Elm, move tutor in Goldenrod City | `EVENT_BEAT_ELITE_FOUR` (68) | Crystal |
+| Hall of Fame | Elite Four beaten | S.S.Ticket from Elm, move tutor in Goldenrod City | `EVENT_BEAT_ELITE_FOUR` (68) | Crystal |

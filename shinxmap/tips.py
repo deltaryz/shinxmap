@@ -5,7 +5,7 @@
 
 Gen 2: the games' own descriptions, joined to one line (own()). GEN2 replaces those that say nothing or are wrong.
 Gen 1 has no descriptions. Moves are put together from data/moves/moves.asm (gen1_move()), the rest is written in GEN1 and MOVE1.
-build.py and gsc_export.py call mentioned() for the names inside sentences ("Frieda gives Poison Barb")."""
+build.py and gsc_export.py call mentioned() for the names inside sentences ("Frieda gives Poison Barb"), mechanics.py again with its own lines."""
 import json, re, sys
 from pathlib import Path
 
@@ -162,13 +162,16 @@ def sentences(d):
         for t in m.get('td') or []: yield from t['f']
         for s in m.get('sh') or []: yield s.get('w'); yield s['mi'][1] if s.get('mi') else ''; yield from (q[3] for q in s['l'] if len(q) > 3)
         for k in m['m']: yield k.get('n')
+        for l in m.get('lk') or []: yield l['t']
+        for e in m.get('ev') or []: yield e['t']; yield e['n']
+        for s in m.get('sv') or []: yield s['t']; yield s['n']; yield s.get('x')
 
 
 def mentioned(d, gen):
     """The names of items and moves inside the sentences of a map file, longest first: info.js looks for exactly these"""
     known = [*GEN1, *gen1_moves()] if gen == 1 else [*gen2_names().values(), 'SquirtBottle']; found = set()
-    known = sorted({n for n in known if n != 'Coins'}, key=lambda n: (-len(n), n)); R = re.compile(r'\b(?:[TH]M\d\d )?(?:' + '|'.join(map(re.escape, known)) + r')\b(?! Train)')
-    for s in sentences(d): found.update(R.findall(s or ''))
+    known = sorted({n for n in known if n != 'Coins'}, key=lambda n: (-len(n), n)); R = re.compile(r'\b(?:[TH]M\d\d )?(?:' + '|'.join(map(re.escape, known)) + r')\b(?! Train| maker| Badge)')      # Magnet Train, Charcoal maker, Thunder Badge
+    for s in sentences(d): found.update(R.findall((s or '').replace('Lake of Rage', '')))      # the lake is not the move
     return sorted(found, key=lambda n: (-len(n), n))
 
 

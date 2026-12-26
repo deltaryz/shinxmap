@@ -28,17 +28,18 @@ const [eng = 'chromium', dev = 'desktop', shots] = process.argv.slice(2);
       const r = await p.evaluate(() => {
         setOpt({on: true, full: true}); const lack = new Set(), seen = new Set(), raw = [], many = [];
         const look = box => { for (const n of box.querySelectorAll('x-name, .pk li')) { const k = n.textContent.replace(/^([TH]M\d\d|\d+) /, ''); seen.add(k); if (!lines[k]) lack.add(k); } };
+        // events, locks, obstacles and services are no items: an unmarked name in them is found in the next step
         // a name of the list anywhere in an open map that is not marked: only words that are something else may be left
         const names = Object.keys(lines).sort((a, b) => b.length - a.length).map(n => n.replace(/[.]/g, '\\.')), any = new RegExp(`\\b(${names.join('|')})\\b`);
         for (const m of kanto.game.list) {
           renderInfo(m); const box = document.getElementById('info'); look(box);
           const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT); for (let t; (t = w.nextNode());) { const h = t.textContent.match(any); if (h && !t.parentNode.closest('x-name, .pk li, .key, .toc, .to, .tr header b, .ty, .fly, .shop header button')) raw.push(`${h[0]}: ${t.textContent}`); }
-          for (const n of box.querySelectorAll('.items:not(.ow) button, .shop li:not(:has(.dex)), .pk em')) if (!n.querySelector('x-name') && !/ L\d+$/.test(n.firstElementChild ? n.firstElementChild.textContent : '')) many.push(n.textContent);
+          for (const n of box.querySelectorAll('.items:not(.ow, .ev, .lk, .ob, .sv) button, .shop li:not(:has(.dex)), .pk em')) if (!n.querySelector('x-name') && !/ L\d+$/.test(n.firstElementChild ? n.firstElementChild.textContent : '')) many.push(n.textContent);
         }
         return loadInfo().then(() => { const box = document.createElement('div'); snapshot0(); for (const c of CATS()) { rows = []; box.innerHTML = parts(category(c)).map(f => f()).join(''); look(box); if (['i', 'key', 'hm'].includes(c)) for (const l of box.querySelectorAll('li')) if (!l.querySelector('x-name')) many.push(l.textContent); } return {lack: [...lack], n: seen.size, raw: [...new Set(raw)], many: [...new Set(many)]}; });
       });
       ok(!r.lack.length && r.n > 150, `${g}: every item and move name has a line`, r.lack.length ? r.lack : r.n);
-      const odd = r.raw.filter(t => !/^Magnet: Magnet Train/.test(t)); ok(!odd.length, `${g}: no name stands unmarked in the text`, odd.slice(0, 12));
+      const odd = r.raw.filter(t => !/^Magnet: Magnet Train|^Charcoal: Charcoal maker |^Thunder: Thunder Badge$|^Rage: Trainers at the Lake of Rage, |^Barrier: Barrier( \d)?$/.test(t)); ok(!odd.length, `${g}: no name stands unmarked in the text`, odd.slice(0, 12));
       if (process.env.LIST) console.log(r.raw, r.many);
       const none = r.many.filter(t => !/^Phone rematch|^S\.S\. Aqua|haircut|Rival|Lucky Number|Contest|shop$|^Lapras|Move tutor stands/.test(t)); ok(!none.length, `${g}: every item button, shop row and item row holds a name`, none.slice(0, 8));
     }

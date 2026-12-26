@@ -24,7 +24,7 @@ const ORDER = ['pre', 'events', 'bug', 'grass', 'surf', 'fish', 'tree', 'rock', 
         const kinds = {gone: 'missable', one: 'choose one'}, marks = [...Object.values(m.mi), ...m.sh.map(q => q.mi).filter(Boolean)];
         for (const k of ['gone', 'one']) if (L.includes(kinds[k]) !== marks.some(q => q[0] === k)) miss(m, 'missable legend', L);
         for (const q of marks) { n[q[0]]++; if (!txt.includes(q[1])) miss(m, 'reason', q); }
-        const row = new Map(m.tr.map(t => [t.k, document.querySelector('#t' + t.id)])); for (const k of Object.keys(m.mi)) { const e = row.get(k) || document.querySelector(`#info [data-row="${k}"]`); if (!e || !(e.querySelector('svg.mi') || e.closest('.miss, .trap'))) miss(m, 'mark in the list', k); }
+        const row = new Map(m.tr.map(t => [t.k, document.querySelector('#t' + t.id)])); for (const k of Object.keys(m.mi)) { const e = row.get(k) || document.querySelector(`#info section:not([data-s=events]) [data-row="${k}"]`); if (!e || !(e.querySelector('svg.mi') || e.closest('.miss, .trap'))) miss(m, 'mark in the list', k); }
         for (const t of m.tr) { const e = document.querySelector('#t' + t.id), N = 1 + (t.re || []).length, ph = (t.re || []).filter(q => q.t === 'Phone rematch').length; if (N === 1) continue; n.teams++; n.rows += !!ph;
           if (e.querySelectorAll('[data-team]').length !== N || e.querySelectorAll('[data-party]:not([hidden])').length !== 1 || e.querySelectorAll('.again input').length !== (ph ? ph + 1 : 0)) miss(m, 'teams', t.id);
           const last = [...e.querySelectorAll('[data-team]')].pop(); last.click(); if (e.querySelector('[data-party]:not([hidden])').dataset.party !== String(N - 1)) miss(m, 'switch', t.id); e.querySelector('[data-team]').click(); }
@@ -58,7 +58,7 @@ const ORDER = ['pre', 'events', 'bug', 'grass', 'surf', 'fish', 'tree', 'rock', 
   }
   if (!G1) {                                                   // the move tutor stands outside: the entry in the Game Corner leads to him
     await game('crystal'); await open('Goldenrod Game Corner'); const day = await p.evaluate(() => { const d = document.querySelector('#info [data-s=week] input[value="3"]'); if (d) d.click(); const b = document.querySelector('#info [data-go]'); b.click(); return b.textContent; }); await p.waitForTimeout(150);
-    const q = await p.evaluate(() => { const v = kanto.local, w = kanto.current.wk.find(w => /^Move tutor:/.test(w.t)); return [kanto.current.n, v.pulse && [(v.pulse.x - 8) / 16, (v.pulse.y - 8) / 16].join(), w.at.join()]; }); ok(q[0] === 'Goldenrod City' && q[1] === q[2], 'the move tutor entry of the Game Corner leads to him on the city map', [day, q]); await p.goBack(); await p.waitForTimeout(300); ok(await p.evaluate(() => kanto.current && kanto.current.n) !== 'Goldenrod City', 'and back');
+    const q = await p.evaluate(() => { const v = kanto.local, w = kanto.current.sv.find(q => q.t === 'Move tutor'); return [kanto.current.n, v.pulse && [(v.pulse.x - 8) / 16, (v.pulse.y - 8) / 16].join(), w.c[0].join()]; }); ok(q[0] === 'Goldenrod City' && q[1] === q[2], 'the move tutor entry of the Game Corner leads to him on the city map', [day, q]); await p.goBack(); await p.waitForTimeout(300); ok(await p.evaluate(() => kanto.current && kanto.current.n) !== 'Goldenrod City', 'and back');
     await game('gold');
   }
   // rematches

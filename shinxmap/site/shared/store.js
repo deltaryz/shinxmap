@@ -53,7 +53,7 @@ const all = (k, set) => k.split('|').every(q => set.has(q) || altOn(q, set));  /
 const has = k => opts.on && !!k && all(k, checks());
 let gone = null, reveal = false;                      // what was complete when this map was opened
 const hidden = k => opts.on && opts.hide && !reveal && !!k && isGone(k);
-const isGone = k => !!gone && all(k, gone);
+const isGone = k => !!gone && !!k && all(k, gone);      // no key: a lock the game keeps no flag for
 /* ---------- blocked and missed: worked out from the ticks (G.ch and G.ms, made by rules.py), never stored ---------- */
 let fate = null;                                            // {g, shut: key -> name of what was chosen instead, made: keys of settled choices, lost: keys, sig}
 const NONE = {shut: new Map(), made: new Set(), lost: new Set(), sig: ''};

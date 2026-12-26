@@ -11,7 +11,7 @@ On a map, in tiles (b is a box: x, y, width, height):
   ob  obstacles     {t: 'boulder', 'rock', 'switch' or 'barrier', at or b, n: number of a pair, from: the floor it falls from}
   sv  services      {t: who, n: what, c: [tiles], h: 1 for a healer, w: until when, d: weekdays, h0: hours, x: a condition}
   pr  prerequisites [[what is wrong here, item]]          sw  who calls about the swarm
-On the file: alt {key: [[keys], ...]}, any group complete ticks it too; spr: the two pictures.
+On the file: alt {key: [[keys], ...]}, any group complete ticks it too; spr: the two pictures; nm: the names in sentences (tips.py), with those of these lists. Run tips.py last.
 For save_build.py (not in the map files): PROOF, flags that prove another key; CLEARED, keys proved by a flag that is off."""
 import base64
 import json
@@ -203,13 +203,13 @@ def gen2(s):
     s.event('BURNED_TOWER_B1F', (10, 4) if cr else (8, 4), 'Beasts released', 'Raikou and Entei roam Johto' if cr else 'Raikou, Entei and Suicune roam Johto', 'RELEASED_THE_BEASTS')
     s.event('DANCE_THEATER', (6, 2), 'All five Kimono Girls beaten', 'HM03 Surf from the gentleman', k='x:DANCE_THEATER:event:KIMONO_GIRLS', alt=[[e(f'BEAT_KIMONO_GIRL_{n}') for n in ('NAOKO', 'SAYO', 'ZUKI', 'KUNI', 'MIKI')]])
     s.event('ECRUTEAK_POKECENTER_1F', (7, 6), 'Bill met', 'Bill gives Eevee in Goldenrod City', k='BILL', off='MET_BILL')
-    s.event('ROUTE_39_BARN', (3, 3), 'Miltank fed until healthy', 'Moomoo Milk for sale in the farmhouse', 'HEALED_MOOMOO')
-    s.event('OLIVINE_LIGHTHOUSE_6F', (8, 8), 'Jasmine asked for medicine', 'SecretPotion from the pharmacy in Cianwood City', 'JASMINE_EXPLAINED_AMPHYS_SICKNESS')
+    s.event('ROUTE_39_BARN', (3, 3), 'Miltank fed until healthy', 'MooMoo Milk for sale in the farmhouse', 'HEALED_MOOMOO')
+    s.event('OLIVINE_LIGHTHOUSE_6F', (8, 8), 'Jasmine asked for medicine', 'Secretpotion from the pharmacy in Cianwood City', 'JASMINE_EXPLAINED_AMPHYS_SICKNESS')
     s.event('OLIVINE_LIGHTHOUSE_6F', (9, 8), 'Ampharos cured', 'Jasmine is back in Olivine Gym', 'JASMINE_RETURNED_TO_GYM')
     s.event('CIANWOOD_GYM', (4, 1), 'Chuck beaten', 'HM02 Fly from his wife outside', 'BEAT_CHUCK')
     s.event('TEAM_ROCKET_BASE_B2F', (17, 6), 'Radio transmitter stopped', 'Trainers at the Lake of Rage, Mahogany Gym opens', 'CLEARED_ROCKET_HIDEOUT')
     s.event('RADIO_TOWER_5F', (13, 5), 'Team Rocket driven out of the tower', 'Mahogany Mart and Blackthorn Gym open, gifts on 3F and 4F', 'CLEARED_RADIO_TOWER')
-    s.event('HALL_OF_FAME', (4, 12), 'Hall of Fame', 'S.S.Ticket from Elm' + (', move tutor in Goldenrod City' if cr else ''), 'BEAT_ELITE_FOUR')
+    s.event('HALL_OF_FAME', (4, 12), 'Elite Four beaten', 'S.S.Ticket from Elm' + (', move tutor in Goldenrod City' if cr else ''), 'BEAT_ELITE_FOUR')
     s.event('VERMILION_PORT', (7, 17), 'First trip on the S.S. Aqua', 'Other trainers on board from now on', 'FAST_SHIP_FIRST_TIME')
     s.event('POWER_PLANT', (14, 10), 'Manager talked to', 'Machine Part hidden in Cerulean Gym', 'MET_MANAGER_AT_POWER_PLANT')
     s.event('POWER_PLANT', (14, 10), 'Machine Part returned', 'Magnet Train runs, Lavender Radio Tower gives the EXPN Card', 'RETURNED_MACHINE_PART')
@@ -277,6 +277,7 @@ def make(key, d):
 
 def write(check=False):
     from pack import pack
+    from tips import mentioned
     bad = []
     for key, (gen, path, _, _) in FILES.items():
         p = SITE / path; was = p.read_text(); d = json.loads(was); s = make(key, d)
@@ -286,7 +287,7 @@ def write(check=False):
             if m.get('wk'):                                     # who is a service now is not listed under the weekdays as well
                 m['wk'] = [w for w in m['wk'] if not ('haircut brother' in w['t'] or w['t'].startswith('Move tutor: '))]
                 if not m['wk']: del m['wk'], m['wkr']
-        d['alt'] = s.alt; d['spr'] = sprites(key); now = json.dumps(d, ensure_ascii=False, separators=(',', ':'))
+        d['alt'] = s.alt; d['spr'] = sprites(key); d['nm'] = mentioned(d, gen); now = json.dumps(d, ensure_ascii=False, separators=(',', ':'))
         if now != was: bad.append(path); None if check else (p.write_text(now), pack(p))
     return bad
 
