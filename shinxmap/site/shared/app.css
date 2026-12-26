@@ -157,8 +157,8 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .mon>:first-child{flex:1;min-width:0}
 .mon:nth-of-type(odd),.shop li:nth-child(odd){background-color:rgba(255,255,255,.045)}
 .mon b{font-weight:600}
-.mon i{font-style:normal;font-weight:600}
-.mon :is(i,small+small)::before{content:'\2022';margin:0 6px;font-weight:400;color:var(--muted)}
+.mon i{font-style:normal}
+.mon :is(i,small+small)::before{content:'\2022';margin:0 6px;color:var(--muted)}
 .mon small{font-size:13px;color:var(--muted)}
 
 /* rows of choices: rod, time, team, weekday, game of a save */
