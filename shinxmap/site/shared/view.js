@@ -249,7 +249,7 @@ class View {
   }
   button(z) {
     this.stop();
-    if (z === 'fit') return this.fly(this.X0 + this.W / 2, this.Y0 + this.H / 2, 0, true);
+    if (z === 'fit') return this.fly(this.X0 + this.W / 2, this.Y0 + this.H / 2, this.floor(), !!this.o.region);      // exactly on the overworld only, an open map keeps whole pixels (delta)
     if (z === 'out' && this.least()) return;
     const [x, y] = this.mid(); this.fly(x, y, (z === 'in' ? stepUp : stepDown)(this.s * this.d) / this.d);
   }

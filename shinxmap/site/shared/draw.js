@@ -288,7 +288,8 @@ function drawMapOverlay(v, ctx) {
     ctx.font = font(Math.max(10, c * .62)); ctx.lineWidth = Math.max(2.5, c * .16); ctx.lineJoin = 'round';
     ctx.strokeStyle = '#000'; ctx.strokeText(t.id, mx, my + .5); ctx.fillStyle = '#fff'; ctx.fillText(t.id, mx, my + .5);
   }
-  if (c >= 9 || v.used) {                                   // missable signs sit on the tile's corner, over whatever is drawn there; white dots when tiny
+  const signs = () => {                                     // missable signs sit on the tile's corner, over whatever is drawn there, labels too (delta); white dots when tiny
+    if (c < 9 && !v.used) return;
     const r = clamp(c * .3, 5, 10), put2 = (x, y, kind) => {
       if (off(x, y)) return;
       if (dots) return put(2, x, y, MARK[kind]);
@@ -299,8 +300,8 @@ function drawMapOverlay(v, ctx) {
     };
     for (const [x, y, k, row = k] of [...vi, ...hi].map(([i, k]) => [i[0], i[1], k]).concat(xt.map(([i, k]) => [i[1], i[2], k]), [...pm, ...trs, ...m.td.filter(t => !hidden(t.k))].map(t => [t.x, t.y, t.k, rowKey(t)]))) { const q = markOf(m, k); if (q) { faint(row); if (q[0] === 'lost') ctx.globalAlpha = 1; put2(x, y, q[0]); } }
     ctx.globalAlpha = 1; for (const q of m.sh) if (q.mi) put2(...q.at, q.mi[0]);
-  }
-  if (dots) return; mine();
+  };
+  if (dots) return signs(); mine();
   ctx.globalAlpha = 1;
   // item labels: above the tile, or wherever the first free slot is
   if (c >= 12) {
@@ -319,6 +320,7 @@ function drawMapOverlay(v, ctx) {
       faint(k); ctx.fillStyle = back2(k) ? LIME : bg; ctx.fillRect(lx - w / 2, ly - h / 2, w, h); ctx.fillStyle = back2(k) ? '#1b1026' : '#fff'; ctx.fillText(text, lx, ly + .5); ctx.globalAlpha = 1;
     }
   }
+  signs();
 }
 
 /* ---------- headbutt trees (gen 2): GetTreeScore in engine/events/treemons.asm ---------- */

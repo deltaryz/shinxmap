@@ -70,7 +70,7 @@ function light(el) {
 }
 $('info').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.to) { const h = $('info').querySelector(`section[data-s="${b.dataset.to}"] h3`); jump(offsetIn(h) - 12); h.focus({preventScroll: true}); return; }
+  if (b.dataset.to) { const h = $('info').querySelector(`section[data-s="${b.dataset.to}"] h3`); jump(offsetIn(h) - 12); h.focus({preventScroll: true}); flash(h.parentNode); return; }
   if (b.id === 'reveal') { reveal = !reveal; redraw(); local.dirty(); $('reveal').focus({preventScroll: true}); return; }
   if (b.dataset.way) { const [i, j] = b.dataset.way.split(','), d = cur.m[i].d[j]; openMap(d[0], d, false, null, [cur.id, cur.m[i]]); }
   if (b.dataset.go) { const to = b.dataset.go.split(',').map(Number); openMap(to[0], to, false); }      // stands on another map
@@ -236,6 +236,13 @@ const boxText = () => document.documentElement.style.setProperty('--box', Math.m
 boxText(); addEventListener('resize', boxText);
 
 let wasWide = wide.matches;
+/* a click on a contents button lights its section once: it may have been on screen already (delta) */
+let lit = null;
+function flash(e) {
+  if (lit) lit.cancel(); if (calm.matches) return;
+  const at = a => ({backgroundColor: `rgba(92,58,132,${a})`, boxShadow: `0 0 0 10px rgba(92,58,132,${a})`, borderRadius: '2px'});
+  lit = e.animate([at(0), {...at(1), offset: .3}, at(0)], {duration: 900, easing: 'ease-in-out'});
+}
 const relayout = () => {
   if (cur && wasWide !== wide.matches) {                    // the data moves to the other scroller, the map gets a new frame
     wasWide = wide.matches; const top = wasWide ? Math.max(0, $('body').scrollTop - $('pane').offsetHeight) : $('info').scrollTop && $('info').scrollTop + $('mapCanvas').offsetHeight;

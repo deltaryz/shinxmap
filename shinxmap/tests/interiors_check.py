@@ -25,6 +25,9 @@ for p, d, l in I.layouts():
 for a, b in (('rb', 'y'), ('gs', 'c')):
     ids = {now[a].key(i): i for i in now[a].m}; same = [i for i in now[b].at if i not in now[b].out and now[b].key(i) in ids]; moved = [now[b].m[i]['n'] for i in same if now[b].at[i] != now[a].at[ids[now[b].key(i)]]]
     ok(len(moved) < len(same) / 10, f'{b} keeps the places of {a}', f'{len(same) - len(moved)} of {len(same)}, not: {moved}')
+    lone = {now[b].called(i) for i in now[b].singles() if i in same}; own = {f'{n} ({b})' for n in I.APART[now[b].gen]}; ok({now[b].called(i) for i in now[b].singles() if now[b].m[i]['n'] in moved} == own and own <= lone, f'  of those without a frame only the ones in APART stand elsewhere in {b}', sorted(own))
+for n, l in now.items(): ok(all(l.at[i] == l.place[i] for i in l.at if i not in l.singles()), f'{n}: outdoor maps and framed blocks stand where they stood')
+bad_places = I.faults(I.places()); ok(not bad_places, 'the interiors without a frame keep their padding, the room for their names and the limits of the map', bad_places[:5])
 base = now['rb']; gym = base.by['Celadon Gym']; x, y = base.at[gym]
 I.MOVE[1] = [('Celadon Gym', 'Celadon Gym', -1, 1)]; l = gen1(); ok(l.at[gym] == (x - 1, y + 1) and all(l.at[i] == q for i, q in base.at.items() if i != gym), 'a block moved by hand moves alone')
 floors = [base.by[f'Rock Tunnel {f}'] for f in ('1F', 'B1F')]
