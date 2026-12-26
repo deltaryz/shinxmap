@@ -89,7 +89,7 @@ const worldKey = (level, inn) => `world|${G.key}|${scheme}|${scheme === 'gbc' &&
 function world(level, inn) {
   const key = worldKey(level, inn); let c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); return c; }
   c = document.createElement('canvas'); c.width = (inn ? region.W : G.size[0] * 32) >> level; c.height = (inn ? region.H : G.size[1] * 32) >> level;
-  const ctx = c.getContext('2d', {alpha: false}), img = ctx.createImageData(c.width, c.height), dst = new Uint32Array(img.data.buffer), size = 32 >> level, x0 = inn ? region.X0 : 0, y0 = inn ? region.Y0 : 0; dst.fill(0xff26101b);
+  const ctx = c.getContext('2d'), img = ctx.createImageData(c.width, c.height), dst = new Uint32Array(img.data.buffer), size = 32 >> level, x0 = inn ? region.X0 : 0, y0 = inn ? region.Y0 : 0;      // no background: sky() lies under it
   for (const m of region.maps) if (inn !== !!m.out) {
     const src = blockPixels(m.t, palKey(m), level), from = (m.ry - y0 >> level) * c.width + (m.rx - x0 >> level);
     for (let y = 0, i = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { let s = m.blk[i++] * size * size, d = from + y * size * c.width + x * size; for (let j = 0; j < size; j++, d += c.width) for (let q = 0; q < size; q++) dst[d + q] = src[s++]; }
@@ -101,7 +101,7 @@ function world(level, inn) {
 /* the part of a map that lies on a tile, with the map's corner at ox, oy: straight into the tile's pixels. Copying each map's canvas onto the tile took ten times as long in WebKit */
 const slab = {img: new ImageData(TILE, TILE)}; slab.px = new Uint32Array(slab.img.data.buffer);
 /* one canvas that stays in main memory: writing pixels to any other makes WebKit wait until all drawing before it is done, 10 ms and more for each tile */
-{ const c = document.createElement('canvas'); c.width = c.height = TILE; slab.ctx = c.getContext('2d', {alpha: false, willReadFrequently: true}); }
+{ const c = document.createElement('canvas'); c.width = c.height = TILE; slab.ctx = c.getContext('2d', {willReadFrequently: true}); }
 function lay(m, level, ox, oy) {
   const size = 32 >> level, dst = slab.px, left = Math.max(0, ox), right = Math.min(TILE, ox + m.w * size), top = Math.max(0, oy), bottom = Math.min(TILE, oy + m.h * size); if (left >= right || top >= bottom) return;
   const src = level ? blockPixels(m.t, palKey(m), level) : tilePixels(G.tilesets[m.t]), ink = level ? null : inks(palKey(m)), mask = level ? 0 : ink.length - 1;
@@ -403,15 +403,20 @@ class View {
   paint(ctx, ox = 0, oy = 0) {
     const k = this.s * this.d;
     ctx.setTransform(1, 0, 0, 1, ox, oy);
-    if (ox && this.exact(k)) this.slab(ctx, k, -ox); else { if (this.o.region) { ctx.fillStyle = '#1b1026'; ctx.fillRect(-ox, -oy, ctx.canvas.width, ctx.canvas.height); } else drawPaper(this, ctx);
+    if (ox && this.exact(k)) this.slab(ctx, k, -ox); else { if (!this.o.region) drawPaper(this, ctx); else if (!ox) this.sky(ctx);
     this.ground(ctx, k, levelOf(k)); }
     ctx.setTransform(this.d, 0, 0, this.d, ox, oy);
     this.o.region ? drawRegionThings(this, ctx) : drawMapOverlay(this, ctx);
   }
+  /* behind the overworld: a little darker towards the bottom of the window, as on the front page (delta). It stays where it is while the map moves, so finished tiles have no background of their own */
+  sky(ctx) {
+    const {width: w, height: h} = this.c; if (!this.dusk || this.dusk.h !== h) { const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1b1026'); g.addColorStop(1, '#120a1a'); this.dusk = {h, g}; }
+    ctx.fillStyle = this.dusk.g; ctx.fillRect(0, 0, w, h);
+  }
   /* one canvas pixel is one pixel of the shrunk map */
   exact(k) { return k <= 1 && whole(k); }
-  slab(ctx, k, edge) {                                      // background and maps of a tile: this view is the tile with an edge around it. Same places as in ground()
-    const level = levelOf(k); slab.px.fill(0xff26101b); ctx.imageSmoothingEnabled = false;
+  slab(ctx, k, edge) {                                      // the maps of a tile: this view is the tile with an edge around it. Same places as in ground()
+    const level = levelOf(k); slab.px.fill(0); ctx.imageSmoothingEnabled = false;
     for (const m of this.maps) lay(m, level, Math.round((m.rx - this.x) * k) - edge, Math.round((m.ry - this.y) * k) - edge);
     slab.ctx.putImageData(slab.img, 0, 0); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(slab.ctx.canvas, 0, 0); ctx.setTransform(1, 0, 0, 1, -edge, -edge);
     if (level > 2 && this.inside) { const x = Math.round((this.X0 - this.x) * k) - edge, y = Math.round((this.Y0 - this.y) * k) - edge; ctx.setTransform(1, 0, 0, 1, x, y); drawEdges(ctx, this.maps, k, this.X0, this.Y0, Infinity, Infinity, this.d); ctx.setTransform(1, 0, 0, 1, -edge, -edge); }
@@ -456,7 +461,7 @@ class View {
     const X = h.X = Math.round(-h.x) - Math.round(-px), Y = h.Y = Math.round(-h.y) - Math.round(-py); this.x = (X + h.x) / k; this.y = (Y + h.y) / k;
     const l = this.tilesIn(0, 0, 0, 0), fresh = h.fresh; h.fresh = false;
     if (fresh || l.filter(q => !chunks.has(tileKey(...q))).length > 3) return this.paint(ctx);      // while zooming, and until ahead() has made them
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#1b1026'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; this.sky(ctx);
     for (const [i, j] of l) {
       const t = this.tile(i, j), x = i * TILE - X, y = j * TILE - Y; ctx.drawImage(t, x, y);
       for (const [a, b, r] of t.glow) if (a + x > -CELL * k && b + y > -CELL * k && a + x < c.width + CELL * k && b + y < c.height + CELL * k) this.glow.push([(a + x) / this.d, (b + y) / this.d, r]);
@@ -479,7 +484,7 @@ class View {
     const key = tileKey(i, j); let c = chunks.get(key);
     if (c) { chunks.delete(key); chunks.set(key, c); return c; }
     c = document.createElement('canvas'); c.width = c.height = TILE; chunks.set(key, c); chunkPx += TILE * TILE;
-    const ctx = c.getContext('2d', {alpha: false}), {v, edge} = this.part(i * TILE, j * TILE, TILE, TILE); ctx.lineJoin = this.ctx.lineJoin; ctx.lineCap = this.ctx.lineCap;
+    const ctx = c.getContext('2d'), {v, edge} = this.part(i * TILE, j * TILE, TILE, TILE); ctx.lineJoin = this.ctx.lineJoin; ctx.lineCap = this.ctx.lineCap;
     v.paint(ctx, -edge, -edge);
     c.glow = v.glow.map(([x, y, r]) => [x * this.d - edge, y * this.d - edge, r]).filter(([x, y]) => x >= 0 && y >= 0 && x < TILE && y < TILE);
     return c;
