@@ -8,8 +8,8 @@ function hbBox() {
 
 /* ---------- options ---------- */
 const sw = (id, on, text) => `<label class="sw"><span>${text}</span><input type="checkbox" role="switch" id="${id}"${on ? ' checked' : ''}><i></i></label>`;
-/* one line for every game with progress, imported or ticked by hand. Inside: what the import window shows, then the name to type (delta) */
-const wipeOf = g => `<details class="wipe" data-g="${g}"><summary>Reset ${SAVES[g]}</summary>${facts((spotOf(g) || {}).of)}<div class="quick"></div><p class="note">Type ${SAVES[g]} to erase</p><div class="row"><input class="wText" type="text" aria-label="Type ${SAVES[g]} to erase" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button type="button" class="wGo" disabled>Erase ${SAVES[g]}</button></div></details>`;
+/* every game with progress, imported or ticked by hand: what the import window shows, always in view, and a reset that asks for the name (delta) */
+const wipeOf = g => `<div class="wipe" data-g="${g}"><b>${SAVES[g]}</b>${facts((spotOf(g) || {}).of)}<div class="quick"></div><details><summary>Reset ${SAVES[g]}</summary><p class="note">Type ${SAVES[g]} to erase</p><div class="row"><input class="wText" type="text" aria-label="Type ${SAVES[g]} to erase" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button type="button" class="wGo" disabled>Erase ${SAVES[g]}</button></div></details></div>`;
 const wipeNumbers = () => { for (const d of $('optBody').querySelectorAll('.wipe')) d.querySelector('.quick').innerHTML = fourHtml(four(d.dataset.g, kept(d.dataset.g))); };
 /* Safari itself, not the browsers that name it too, and not from the Home Screen */
 const SAFARI = /safari/i.test(navigator.userAgent) && !/chrom|android|crios|fxios|edg|opr|opt\/|duckduckgo|gsa\//i.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode:standalone)').matches;
@@ -29,7 +29,7 @@ function renderOpts() {
   h.push(`<h4>Backup</h4>${SAFARI ? '<p class="note">Safari can clear progress after 7 days of use without a visit here. Home Screen apps exempt.</p>' : ''}<div class="row"><button type="button" id="bCopy">Copy</button><button type="button" id="bSave">Download</button><button type="button" id="bLoad" aria-expanded="${pasted !== null}">Restore</button></div>`);
   if (pasted !== null) h.push(`<div id="paste"><textarea id="bText" aria-label="Backup text" placeholder="Paste a backup" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(pasted)}</textarea><label class="file">Choose a file<input type="file" id="bFile" accept=".json,.txt,application/json,text/plain"></label><div id="bInfo"></div></div>`);
   h.push(`<p id="bSaid" role="status">${esc(said)}</p>`);
-  h.push(`${Object.keys(SAVES).filter(q => kept(q).size).map(wipeOf).join('')}</section>`);
+  const active = Object.keys(SAVES).filter(q => kept(q).size); h.push(`${active.length ? `<div id="active"><h4>Active Progress</h4>${active.map(wipeOf).join('')}</div>` : ''}</section>`);
   $('optBody').innerHTML = h.join(''); if (!info && $('optBody').querySelector('.wipe')) loadInfo().then(wipeNumbers, () => {}); else wipeNumbers();
   if (pasted) checkPaste();
 }

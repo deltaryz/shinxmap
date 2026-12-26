@@ -18,7 +18,7 @@ function exportSections(m) {
     sec('Fishing', both('r', 'sr', (r, pre) => ['Old Rod', 'Good Rod', 'Super Rod'].flatMap((n, i) => r[i] ? each(['Day', 'Night'], r[i].map(l => [0, l]), [pre, n].filter(Boolean).join(', ')).map((t, _, all) => { if (all.length === 1) t[0] = ['sub', [pre, n].filter(Boolean).join(', ')]; return t; }) : [])));
     if (e.tree) sec('Headbutt trees', [0, 1, 2].map(i => table([[80, 50, 10][i], e.tree[i ? 0 : 1]], ['Rare', 'Good', 'Bad'][i])));
     if (e.rock) sec('Rock Smash', [table([40, e.rock[0]])]);
-    if (e.roam) sec('Roaming', e.roam.map(n => [['pk', n, 'L40']]));
+    if (e.roam) sec('Roaming', [table(roamers(e))], 'While on this route, after Burned Tower');
   } else {
     if (e.g[1].length) sec(m.t === 0 || m.t === 3 || m.t === 23 ? 'Grass' : 'Wild Pok\u00e9mon', [table(e.g)]);
     if (e.s[1].length) sec('Surfing', [table(e.s)]);

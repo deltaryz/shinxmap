@@ -55,6 +55,8 @@ function variants(id, kind, data, show) {
   return tabs(radios(' pick', label, `name="${kind}-${id}" data-pick="${kind}"`, here.map(i => ({v: i, on: i === at, text: kind === 'rod' ? nm(names[i]) : (kind === 'tree' ? tier(i) : '') + names[i]}))), show(at));
 }
 const byTime = (e, id, key) => variants(id, 'time', HOURS.map((n, i) => e[key] && e[key][i]), i => table(e[key][i]));
+/* CheckEncounterRoamMon, the same in all three games: 25 of 256 encounters for each one that is on this route. Level 40, catch rate 3 */
+const roamers = e => [0, e.roam.map(n => [n, 25 / 2.56, '40', 3])];
 function gen2Wild(m, h) {
   const e = m.e, sec = (id, name, html, note, rate) => h.push(`<section data-s="${id}">${ratedTitle(name, html, note, rate)}</section>`);
   if (m.dark) h.push('<section><p class="note">Dark, needs ' + nm('Flash') + '</p></section>');
@@ -65,9 +67,9 @@ function gen2Wild(m, h) {
   if (e.s || e.ss) sec('surf', 'Surfing', swarm('surf', 's', 'ss', k => table(e[k])));
   const rod = (k, i) => { const at = [0, 0, 1].map(t => e[k][i] && [0, e[k][i][t]]); return variants('fish', 'time', at, t => table(at[t])); };      // fish know only day and night
   if (e.r || e.sr) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => e[k][i]), i => rod(k, i))), '', '50%');
-  if (e.tree) sec('tree', nm('Headbutt') + ' trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, e.tree[j]]), i => { const t = table([0, e.tree[i ? 0 : 1]]); shownRate = ['80%', '50%', '10%'][i]; return t; }), 'Rare trees depend on Trainer ID');
+  if (e.tree) sec('tree', nm('Headbutt') + ' trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, e.tree[j]]), i => { const t = table([0, e.tree[i ? 0 : 1]]); shownRate = ['80%', '50%', '10%'][i]; return t; }));
   if (e.rock) sec('rock', nm('Rock Smash'), table([0, e.rock[0]]), '', '40%');
-  shownRate = ''; if (e.roam) sec('roam', 'Roaming', `<p class="note">${e.roam.join(', ')} L40, after Burned Tower</p>${opts.on ? listed(e.roam.map(n => ['own' + dexOf(n), `<div${cls('own' + dexOf(n), 'mon')}><b>${n}</b>${dexCheck(n)}</div>`]), h => `<div class="cols">${h}</div>`) : ''}`);
+  if (e.roam) sec('roam', 'Roaming', table(roamers(e)), 'While on this route, after Burned Tower');
 }
 const item = (k, name, at, html, to) => { const b = `<button type="button" ${to ? `data-go="${to}"` : `data-at="${at}"`}>${html}</button>`; return opts.on && k ? `<span${cls(k, 'it')}>${tick(k, name)}${b}</span>` : b; };
 /* what depends on the day of the week; maps with a lot of it get one radio button per day */
