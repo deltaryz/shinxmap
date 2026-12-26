@@ -134,7 +134,7 @@ def stays2(key, ver, r, s, d, cmd):
     # Kenya: the text the man on Route 31 compares has its line break where the player cannot put one
     want = re.search(r'ReceivedSpearowMailText:\n\tdb\s+"(.*?)"\n\tnext "(.*?)@"', src); line = int(re.search(r'DEF MAIL_LINE_LENGTH\s+EQU \$(\w+)', src)[1], 16); char = lambda c: 0x7F if c == ' ' else 0x80 + ord(c) - 65 if c.isupper() else 0xA0 + ord(c) - 97; raw = lambda q: bytes(map(char, q))
     at = s.by['ROUTE_31']; lost = [k for k, (i, _) in s.miss.items()]; ok(len(want[1]) == 15 and line == 16 and r.rom.count(raw(want[1]) + b'\x4e' + raw(want[2]) + b'\x50') == 2, ver, 'the mail of Kenya', want.groups(), line)
-    ok(lost == [s.e('GAVE_KENYA')] and all(d['maps'][at]['mi'].get(k, [''])[0] == 'gone' for k in lost), ver, 'the marks of events', lost)
+    want2 = {s.e('GAVE_KENYA'): at, s.e('GOT_TM50_NIGHTMARE'): at, s.e('GOT_HP_UP_FROM_RANDY'): s.by['ROUTE_35_GOLDENROD_GATE']}; ok({k: i for k, (i, _) in s.miss.items()} == want2 and all(d['maps'][i]['mi'].get(k) == ['gone', "Gone once Kenya's mail is lost"] for k, i in want2.items()), ver, 'the marks of the mail', lost)
     items = set(json.loads((HERE / 'site/shared/saves.json').read_text())[key]['n']['i']); ok({s.e('GOT_TM50_NIGHTMARE'), s.e('GOT_HP_UP_FROM_RANDY')} <= items, ver, 'what is lost with it counts')
 
 

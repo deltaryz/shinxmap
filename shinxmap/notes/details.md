@@ -18,7 +18,7 @@ From `gen1_more.py` and `gsc_more.py`, for each map. What each entry rests on: `
 - `sh` shops: `{at, also, t, w, c, v, mi, l:[[name, price, level, note]]}`; `c` coins or points instead of money, `v` one version only, `w` when, `also` more tiles of the same shop (vending machines, the Mt Moon seller by day). Weekday stock stays in `wk`.
 - `td` trades: `{x, y, k, want, get, nick, f:[lines], evo}`. Base stats and types are in the top level `st`.
 - `cd` `{key: condition}`: time of day, species caught, or what has to be done first. `hw`: until when the healers of a map work. `n` of a weekday row: the same for that row.
-- Gen 1 `xt`/`xk` hold what people hand over since 2.4.36 (`GIFTS` in `gen1_more.py`), with the keys the completion pane had before. HMs, key items and the Gym Leaders' TMs count only in Full Completion Mode, as in Gen 2.
+- Gen 1 `xt`/`xk` hold what people hand over since 2.4.36 (`GIFTS` in `gen1_more.py`), with the keys the completion pane had before. HMs, key items and the Gym Leaders' TMs have categories of their own in the completion pane, as in Gen 2.
 - Map names say Pokémon Center and Pokémon Tower since 2.4.36; links with `pokecenter` still open (`fromHash()` in `nav.js`).
 - `pm` Pokemon: `{t: gift|wild|battle, x, y, n, l, k, h, v, sp}`. `battle` is the ghost Marowak: a fight, never caught. `v`: Ho-Oh and Lugia have one entry per version under one key.
 - `hl` healer tiles: `mechanics.py` puts them at the head of `sv`. `mi`: key -> `[gone|one, line]`. `rp`: keys that come back daily or weekly.
@@ -34,7 +34,7 @@ All lists are written by hand in `mechanics.py`, which works on the finished map
 - New keys: flags no other thing had, and `x:<MAP>:lock:<WHAT>`, `x:<MAP>:event:<WHAT>`. No older key changed.
 - Events count on the maps, in the menu and as a category of the completion pane; in both modes, all can be reached with one save. Locks count nowhere (delta).
 - Without a checkbox: the doors and switches of the Pokémon Mansion and of the Goldenrod Underground switch room (they open and shut again), and all obstacles (they are back after leaving the map).
-- An event that can be lost for good is removed, unless something else that counts is lost with it (delta): then it has the missable mark, `miss=` in `mechanics.py`. The only one is Kenya's mail on Route 31, see `notes/events.md`. Events that shut each other out would count once, like the starters (`ch`, `rules.py`); there are none.
+- An event that can be lost for good is removed, unless something else that counts is lost with it (delta): then it has the missable mark, `miss=` in `mechanics.py`. The only one is Kenya's mail on Route 31, see `notes/events.md`; TM50 and the HP Up go with it and have the same mark (`lost()`). Events that shut each other out would count once, like the starters (`ch`, `rules.py`); there are none.
 - An event on the tile of a trainer, Pokémon or gift has no sign of its own; the text leads there.
 
 ## Front page import
@@ -52,13 +52,21 @@ All in the browser's localStorage. The switch is above the Options button, its s
 
 ## The five numbers
 On top of the list and in the completion pane, only with the tracker on. The lists are in `shared/saves.json` (`n`) and `shared/comp.json` (`f`), the exclusions with reasons in `saves_report.json`.
-- Default: what one cartridge and one save can reach, without a second cartridge or an event, so every total can be reached. A choice is one goal, any option fulfils it (`one` in `shared/comp.json`, `ch` in the map files); more than one ticked still counts once. `tests/full_reach.py` and `tests/fate.js` prove it. Species that need evolving or breeding stay out, except the six of Crystal's Odd Egg, one goal together. Items leave out key items, HMs, whatever is handed over in a scene, shops and things that come back. Trainers count once; rival teams by starter are one. Seen and Caught are the species with a checkbox in that game.
-- Full Completion Mode: Seen and Caught out of 151 or 251, items include key items, HMs and story items, trainers as before. The totals are fixed: what a save cannot prove (Gen 2: the S.S. Aqua trainers, most rival battles, Red) is counted and left to tick by hand. Until 2.4.26 those counted only once ticked, so the total moved.
+- Default: everything one cartridge and one save can do, without a second player, a second cartridge or an event, and every total can be reached.
+  - Seen and Caught: the species one save can have by catching, gifts, trades with the game's own people, prizes, evolving and, in Gen 2, breeding (`own` in `shared/comp.json`). Red and Blue 124, Yellow 129, Gold and Silver 199, Crystal 206.
+  - A choice is one goal, any option fulfils it (`one` in `shared/comp.json`, `ch` in the map files); more than one ticked still counts once. A starter's three stages are three goals. Gen 1 also: the one Eevee.
+  - Gold and Silver have one Fire, Water, Leaf and Thunderstone each, from Bill's grandfather. So one of Arcanine (Silver: Ninetales) and Flareon; of Poliwrath, Cloyster, Starmie and Vaporeon; of Vileplume, Victreebel and Exeggutor; of Raichu and Jolteon. More only by Mystery Gift, which takes a second player. In Crystal Alan, Tully, Gina and Dana find such stones again and again, so nothing is left out. Moon Stones: five in Gen 1 for at most four species, every week in Gen 2; Sun Stones from the Bug-Catching Contest.
+  - Crystal's Odd Egg is no choice for the total: all six can be bred.
+  - Items: also key items, HMs and story items. Out: shops and things that come back, and Crystal's two GS Balls (`nv`). Trainers count once; rival teams by starter are one.
+  - Species that only trainers show are not counted under Seen: both numbers have the same list.
+  - `tests/full_reach.py` works the numbers out from the decompilations, for every way to choose; `tests/complete.js` ticks them on the page's own scripts.
+  - Merged: choices of two games that share a species are one goal; a species another game has without a choice is a goal of its own.
+- Full Completion Mode: Seen and Caught out of 151 or 251, every option of a choice, Crystal's GS Balls and Celebi; trainers and events as before, and in Gold and Silver the items too. The totals are fixed: what a save cannot prove (Gen 2: the S.S. Aqua trainers, most rival battles, Red, what Elm's aide hands over) is counted and left to tick by hand, in both modes. Until 2.4.26 those counted only once ticked, so the total moved.
 - `opts.full` is on only when it is stored as true; null from older versions means off. Only the switch writes it: an import, an undo and a reset leave it alone (until 2.4.45 an import turned it on). Switching never changes a tick.
 
 ## Choices, blocked and missed (2.4.46)
 `rules.py` writes three lists into each map file; `fates()` in `store.js` works out the states from them and the ticks each time. Nothing of it is stored, and no tick changes another.
-- `ch` choices: `[{o: [{n: name, k: [keys], d: [species], f: [species it becomes], s: [species blocked in Seen too]}], e}]`. With one option ticked the others are blocked; `e` marks a choice that blocks nothing (Odd Egg: all six can be bred).
+- `ch` choices: `[{o: [{n: name, k: [keys], d: [species], f: [species it becomes], s: [species of the others still seen]}], e, v}]`, `v` for one game of the file only. With one option ticked the others are blocked; `e` marks a choice that blocks nothing (Odd Egg: all six can be bred).
 - `ms` missed: `[{p: [proof], k: [keys], s, h}]`. A proof is a key, `a&b`, or `own>1`. `s`: only with an imported save, `h`: only without one, because the game sets those flags itself or a save does not hold them.
 - `nv`: keys that need an event or a second cartridge. With the tracker on and the mode off they are not on the maps (`setMode()` in `data.js`); their ticks stay stored.
 - A Pokemon that can be had another way is neither blocked nor missed.
@@ -69,8 +77,9 @@ On top of the list and in the completion pane, only with the tracker on. The lis
 `site/shared/comp.js`, `#comp`, `level` 3, history state `menu: 3`. The button `#compBtn` exists only with the tracker on: in the bar on wide screens, above the stack button on phones (hidden there while a map is open).
 - Ticks go to the game on screen, chosen in the top bar; the title names it. Merged games (`opts.merge`) are read from storage each time and never written.
 - Merged: Seen and Caught are the union, over the species of all chosen games. Trainers and items get one line of numbers per game and are not combined. A letter behind a species is another merged game that has seen (outline) or caught (filled) it; the checkboxes are the game on screen.
-- Categories: Pokemon, gifts/trades/overworld Pokemon (in no total of the menu), items, trainers, events; in full mode also key items, HMs, story items. Items in the menu is the sum of the four item categories.
-- "Not in Red" (full mode): species that game cannot have by catching, evolving, trading for evolution or breeding, with the games that can; and items and trainers standing on a map of another game of the page. Shop goods are not compared. Yellow has no Raichu: the starter refuses the stone and there is no wild Pikachu.
+- Categories: Pokemon, gifts/trades/overworld Pokemon (in no total of the menu), map items, key items, HMs, story items, trainers, events, in both modes. Items in the menu is the sum of the four item categories.
+- A species on no map has a line on how to get it (`from` in `shared/comp.json`, from the games' evolution tables): "Evolves from Gloom with Leaf Stone", "Hatches from an egg of Pikachu". Without a place there is no link.
+- "Not in Red" (full mode, and for species when games are merged): species that game cannot have by catching, evolving, trading for evolution or breeding, with the games that can; and items and trainers standing on a map of another game of the page. Shop goods are not compared. Yellow has no Raichu: the starter refuses the stone and there is no wild Pikachu.
 - One flag can be two rows: the Executive in Radio Tower 5F and his Basement Key.
 - The filter goes by what was done when it was set, so a ticked row stays. With "Hide completed items" it starts on Missing.
 - No `content-visibility` on the rows: WebKit left them blank.

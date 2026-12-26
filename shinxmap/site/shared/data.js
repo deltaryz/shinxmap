@@ -45,7 +45,7 @@ function only(d, game) {
   for (const [id, m] of Object.entries(d.maps)) {
     const ok = here(m); maps[id] = {...m, e: m.e[game], pm: mine(m.pm), sh: mine(m.sh), xt: m.xt.filter((_, i) => ok[i]), xk: m.xk.filter((_, i) => ok[i])};
   }
-  return {...d, game, maps, list: d.list.map(m => maps[m.id])};
+  return {...d, game, maps, ch: (d.ch || []).filter(c => !c.v || c.v === game), list: d.list.map(m => maps[m.id])};
 }
 /* Full Completion Mode off: what no single cartridge gives (d.nv) is not on the maps, in no list and in no number. Its ticks stay stored.
    Without the tracker there is no mode, and the maps show everything */

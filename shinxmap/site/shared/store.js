@@ -46,7 +46,7 @@ const sizes = () => document.documentElement.classList.toggle('low', opts.small 
 function readSave(g) { fate = null; const v = parse(SAVE + g, v => v && Array.isArray(v.k)); return done[g] = v ? new Set(v.k.filter(k => typeof k === 'string' && KEY.test(k))) : broken && done[g] || new Set(); }
 const writeSave = (g, set) => { fate = null; done[g] = set; return put(SAVE + g, JSON.stringify({k: [...set].sort()})); };
 const setOpt = o => { opts = {...(broken ? opts : readOpts()), ...o}; put(OPTS, JSON.stringify(opts)); setMode(); sizes(); };
-/* Full Completion Mode. Off: what one cartridge and one save can reach, a choice counts once. On: everything in the game */
+/* Full Completion Mode. Off: everything one cartridge and one save can do, a choice counts once. On: everything in the game */
 const fullOn = () => opts.full;
 const checks = () => done[G.game] || readSave(G.game);      // the game on screen is the tracked game
 const all = (k, set) => k.split('|').every(q => set.has(q) || altOn(q, set));  // a row can stand for several keys

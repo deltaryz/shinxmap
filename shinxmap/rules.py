@@ -1,8 +1,9 @@
 """What excludes what, and what proves that something is gone: build.py and gsc_export.py put it into the map files, comp_build.py reads it from there.
 
-  ch  choices, [{o: [option, ...], e?}]. Taking one option locks out the others.
+  ch  choices, [{o: [option, ...], e?, v?}]. Taking one option locks out the others.
+      v: only in this game of the file
       option  {n: name, k: [keys of the thing itself], d: [species it gives], f: [species it becomes], s: [species of the other options the player still sees]}
-      f only where the evolutions are lost with it; an option without d (the one Eevee of Gen 1) counts nothing in the off list, which has no evolutions
+      f only where the evolutions are lost with it; an option without d is a species something evolves into: the one Eevee of Gen 1, the stones a save gets once (single() below)
       e: 1  the game picks (Odd Egg) and every one can be had another way: counts once, locks nothing
   nv  [keys] no single English cartridge gives: Full Completion Mode only
   ms  [{p: [proof, ...], k: [keys], s?, h?}]. One proof ticked and a key of k not: that one is missed. A proof is "key" or "key&key", own>1 is two species caught
@@ -32,6 +33,24 @@ def numbers(src):
     p = src / 'constants/pokedex_constants.asm'
     l = re.findall(r'^\s*const DEX_(\w+)', p.read_text(), re.M) if p.exists() else re.findall(r'^\s*const (\w+)\s*; [0-9a-f]{2}', (src / 'constants/pokemon_constants.asm').read_text().split('const EGG')[0], re.M)[:251]
     assert len(l) in (151, 251) and l[0] == 'BULBASAUR', (len(l), l[:3]); return {fold(n): i + 1 for i, n in enumerate(l)}
+
+
+STONES = {'FIRE_STONE': 'Fire Stone', 'WATER_STONE': 'Water Stone', 'LEAF_STONE': 'Leaf Stone', 'THUNDERSTONE': 'Thunderstone'}
+
+
+def single(src):
+    """the stones of Gen 2 that one save gets once, and what each evolves: {stone: [(from, into)]}. No shop sells one. In Gold and Silver Bill's grandfather gives one of each;
+    in Crystal four trainers on the phone find another now and then: their script clears its flag at the gift, so that gift comes back. Mystery Gift takes a second player"""
+    evo = (src / 'data/pokemon/evos_attacks.asm').read_text(); num = numbers(src); out = {}
+    assert not any(s in (src / 'data/items/marts.asm').read_text() for s in STONES)
+    for s in STONES:
+        gifts = [b for p in sorted(src.glob('maps/*.asm')) for b in re.findall(rf'verbosegiveitem {s}\n(.*?)\n\n', p.read_text(), re.S)]; assert gifts, s
+        if any('clearflag ENGINE_' in b for b in gifts): continue
+        assert len(gifts) == 1 and 'setevent EVENT_GOT_' in gifts[0], (s, gifts); at = None; out[s] = []
+        for l in evo.splitlines():
+            if h := re.match(r'(\w+?)EvosAttacks:', l): at = num.get(fold(h[1]))
+            elif h := re.match(rf'\s*db EVOLVE_ITEM, {s}, (\w+)', l): out[s].append((at, num[fold(h[1])]))
+    return out
 
 
 def family(n, evo):
@@ -83,6 +102,12 @@ def add(d, gen, src, ev):
         if egg:
             rest = {dex(p['n']) for m in M for p in m.get('pm', []) if p is not egg}; l = [n for n in egg['sp'] if dex(n) not in rest]; assert len(l) == 6, l      # Tyrogue also comes from Kiyo
             choice([(n, [], dex(n), []) for n in l], e=1)
+        from comp_build import mons, reach
+        name = {i: n for n, i in d['dex'].items()}; level = {a: [b for w, b in l if w != 'EVOLVE_TRADE'] for a, l in evo.items()}; games = sorted({g for m in M for g in m.get('e') or {}})
+        for s, l in single(src).items():
+            here = {g: reach(set().union(*(mons(d, m, g)[0] for m in M)), dict(level), True) for g in games}; rows = {g: [b for a, b in l if a in here[g]] for g in games}
+            for g in games if len({*map(tuple, rows.values())}) > 1 else games[:1]:
+                if len(rows[g]) > 1: choice([(name[b], [], None, [b]) for b in rows[g]], **({'v': g} if rows[games[0]] != rows[games[-1]] else {}))
     marked = {k for m in M for k, q in (m.get('mi') or {}).items() if q[0] == 'one'}; assert marked == {k for c in ch for o in c['o'] for k in o['k']}, marked
 
     # ---- no single cartridge

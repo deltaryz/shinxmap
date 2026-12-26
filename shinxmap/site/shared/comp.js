@@ -64,25 +64,27 @@ const pickSpot = ({m, x, y, el}) => {
 };
 
 /* ---------- the categories. A row: {goal: keys, one is enough; k: key of its checkbox, dex: number for two of them; of: how many the choice has, when it counts once; n: name as HTML; at: spots; sub: text below} ---------- */
+/* on no map: what it evolves from, or whose egg it is */
+const origin = i => { const [from, words, item] = master.from[GEN2 ? 2 : 1][i], n = rich(master.dex[from - 1]); return words ? `Evolves from ${n} ${words}${item ? ' ' + nm(item) : ''}` : `Hatches from an egg of ${n}`; };
 function species0() {                                       // [rows, rows this game cannot have, goals]
-  const g = G.game, full = fullOn(), own = new Set(master.ob[g]), goals = dexGoals(merged(), full), l = goals.flatMap(q => q.map(i => [i, q])), at = homes();
-  const other = i => { const has = q => q !== g && master.ob[q].includes(i), l = GAMES.filter(has); return nameList(l.length ? l : Object.keys(SAVES).filter(has)); };
-  const row = ([i, q]) => ({dex: i, goal: q.map(n => 'own' + n), of: q.length, n: `<i>${String(i).padStart(3, '0')}</i>${rich(master.dex[i - 1])}`, at: at[i] || [], sub: own.has(i) ? '' : other(i)});
+  const g = G.game, full = fullOn(), can = full ? master.ob : master.own, own = new Set(can[g]), goals = dexGoals(merged(), full), l = goals.flatMap(q => q.map(i => [i, q])), at = homes();
+  const other = i => { const has = q => q !== g && can[q].includes(i), l = GAMES.filter(has); return nameList(l.length ? l : Object.keys(SAVES).filter(has)); };
+  const row = ([i, q]) => ({dex: i, goal: q.map(n => 'own' + n), of: q.length, n: `<i>${String(i).padStart(3, '0')}</i>${rich(master.dex[i - 1])}`, at: at[i] || [], sub: !own.has(i) ? other(i) : at[i] ? '' : origin(i)});
   return [l.filter(q => own.has(q[0])).map(row), l.filter(q => !own.has(q[0])).map(row), goals.map(q => q.map(n => 'own' + n))];
 }
 const keyRow = (goal, of) => k => { const at = (spots()[k] || []).filter(q => q.of === of).filter((q, i, l) => l.findIndex(p => p.m === q.m) === i); return {k, goal, of: goal.length, n: at[0].n, at, hid: at[0].hid, sub: at[0].sub}; };
 const keyRows = (l, of = 'i') => l.flatMap(k => k.split('|').map(keyRow(k.split('|'), of)));
 const special = () => G.list.flatMap(m => goals(m, [...m.pm, ...m.td].map(p => p.k)));
 function category(id) {                                     // {name, goals for the count, groups: [heading, rows, map]}
-  const f = master.f[G.key], n = info[G.key].n, full = fullOn();
+  const n = info[G.key].n, full = fullOn(), f = id => itemsOf(G.key, id, full);
   if (id === 'mon') { const [a, b, count] = species0(); return {name: 'Pok\u00e9mon', count, groups: () => [['', a], ['Not in ' + SAVES[G.game], b]]}; }
   if (id === 'pm') { const l = special(); return {name: 'Gift, trade and overworld Pok\u00e9mon', count: l, groups: () => byMap(l.flatMap(q => q.map(keyRow(q, 'pm'))))}; }
   if (id === 'ev') return {name: 'Events', count: n.e.map(k => [k]), groups: () => byMap(keyRows(n.e, 'ev'))};
-  const [name, list, lack] = {i: ['Map items', full ? n.i.flatMap(k => k.split('|')) : n.i, 'i'], key: ['Key items', f.key], hm: ['HMs', f.hm], out: ['Story items', f.out], t: ['Trainers', n.t, 't']}[id];
+  const [name, list, lack] = {i: ['Map items', full ? n.i.flatMap(k => k.split('|')) : n.i, 'i'], key: ['Key items', f('key')], hm: ['HMs', f('hm')], out: ['Story items', f('out')], t: ['Trainers', n.t, 't']}[id];
   return {name, count: list.map(k => k.split('|')), groups: () => lack ? [...byMap(keyRows(list, lack)), ...(full ? [['Not in ' + SAVES[G.game], master.no[G.game][lack].map(([n, m, l, c]) => ({n: `${lack === 'i' ? nm(itemName(n)) : rich(n)}${c ? ` \u00d7${c}` : ''}`, sub: `${esc(m)} \u00b7 ${nameList(l)}`, at: []}))]] : [])] : [['', keyRows(list).map(r => ({...r, sub: r.at.length === 1 ? esc(r.at[0].m.n) : ''}))]]};
 }
 const byMap = l => { const by = new Map(); for (const r of l) { const m = r.at[0].m; if (!by.has(m)) by.set(m, []); by.get(m).push(r); } return [...by].sort((a, b) => byName2(a[0], b[0])).map(([m, q]) => [m.n, q, m]); };
-const CATS = () => fullOn() ? ['mon', 'pm', 'i', 'key', 'hm', 'out', 't', 'ev'] : ['mon', 'pm', 'i', 't', 'ev'];
+const CATS = () => ['mon', 'pm', 'i', 'key', 'hm', 'out', 't', 'ev'];
 
 /* ---------- the filter box. Every word in the name of a thing and one of its maps, or the number of a species. While it is used every category with a hit is open, but for those folded by hand (`folded`) ---------- */
 const findNow = () => fold($('cFind').value).split(' ').filter(Boolean), isOpen = id => findNow().length ? !folded.has(id) : unfolded.has(id);

@@ -43,7 +43,7 @@ The page script is thirteen plain files that share one global scope and load in 
 `sav.js` and `fzstd.js` load with the first save file, `pass.js` hands a file from the front page to a game page.
 
 ## From the ROM to the page
-`build.py` (Gen 1) and `gsc_export.py` (Gen 2) write one JSON per pair of games: `rb`, `y`, `gs`, `c`. `only(file, game)` in `data.js` makes the data of one game from it, and nothing after that asks for a version. `save_build.py` writes `shared/saves.json`, the table between save bytes and checked keys. `comp_build.py` writes `shared/comp.json`: species per game, what each version lacks, HMs, key items and story items. `rules.py`, used by all of them, holds the choices, what shows that something was missed, and what needs an event or a second cartridge.
+`build.py` (Gen 1) and `gsc_export.py` (Gen 2) write one JSON per pair of games: `rb`, `y`, `gs`, `c`. `only(file, game)` in `data.js` makes the data of one game from it, and nothing after that asks for a version. `save_build.py` writes `shared/saves.json`, the table between save bytes and checked keys. `comp_build.py` writes `shared/comp.json`: species per game, on its maps and within reach of one save, how those on no map are had, what each version lacks, HMs, key items and story items. `rules.py`, used by all of them, holds the choices (also which stones a save gets only once), what shows that something was missed, and what needs an event or a second cartridge.
 
 ### Inputs for a data build
 None of these are in git (`../.gitignore`). They go in the repo root, the folder above this one, except `sym/`:
@@ -97,7 +97,7 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     python3 tests/signs.py                # their signs on real maps into notes/mechanics_png/. No browser, needs matplotlib and fonttools
     python3 tests/audit/gen1.py           # every value of Red, Blue and Yellow against the three ROMs, exit 1 when one differs (add all: every line)
     python3 tests/audit/gen2.py           # the same for Gold, Silver and Crystal; about a minute
-    python3 tests/full_reach.py           # Full Completion Mode off: every number can reach 100% on one cartridge, worked out from the decompilations
+    python3 tests/full_reach.py           # Full Completion Mode off: the most one save can have, per game and for every way to choose, worked out from the decompilations
     node tests/fate.js webkit phone gen1  # choices, blocked and missed things, every way to choose gives N/N (add shots: screenshots)
     python3 tests/carry.py OLD_SITE       # a full save of an older version stays full, no key lost or counted twice
     node tests/tips.js chromium desktop   # tooltips: a line for every name in all six games, place, clicks, Tab; phone: nothing on touch

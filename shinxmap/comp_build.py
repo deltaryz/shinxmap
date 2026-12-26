@@ -2,10 +2,13 @@
 
   dex   the 251 species names, National Dex order
   sp    game -> dex numbers with a checkbox on some map of that game (monsOf() in store.js; tests/comp.js compares them)
-  one   game -> [[dex numbers]]: choices that count once while Full Completion Mode is off (rules.py)
-  ob    game -> dex numbers one can have in that game without trading from another version: sp, their evolutions, in Gen 2 also eggs
+  own   game -> dex numbers one save can have by itself: sp, what they evolve into without a link cable, in Gen 2 also eggs. Every option of a choice is in it
+  one   game -> [[dex numbers]]: of these a save can have one, so they count once while Full Completion Mode is off (ch in rules.py). A starter's three stages are three such lists
+  ob    game -> dex numbers one can have in that game without another version: own and what evolves when traded
+  from  generation -> {dex number: [from, words, item]}: how a species that stands on no map is had. Words null: it hatches from an egg of `from`
+  nv    file -> keys no single cartridge gives (rules.py): only counted in Full Completion Mode
   no    game -> {i, t}: items and trainers that stand on a map of another game of the same page and not here: [name, map, [games], how many when more than one]
-  f     file -> {hm, key, out}: the items a map-only count leaves out, by category. out: handed over in the story"""
+  f     file -> {hm, key, out}: the items that are categories of their own. out: handed over in the story"""
 import collections
 import json
 import re
@@ -46,6 +49,7 @@ def mons(d, m, game):
 
 
 def reach(sp, evo, eggs):
+    """evo: number -> numbers. eggs: also back down to the baby"""
     out = set(sp)
     if eggs:
         for a, b in [(a, b) for a, l in evo.items() for b in l]: evo.setdefault(-b, []).append(a)      # down to the baby: an egg of any of the family
@@ -57,15 +61,43 @@ def reach(sp, evo, eggs):
     return out
 
 
+ITEM = {'THUNDER_STONE': 'Thunderstone', 'THUNDERSTONE': 'Thunderstone', 'KINGS_ROCK': "King's Rock", 'UP_GRADE': 'Up-Grade'}
+
+
+def origins(src, gen):
+    """dex number -> [from, words, item], from the evolution tables"""
+    num = rules.numbers(src); fold = rules.fold; f = next(p for p in (src / 'data/pokemon/evos_moves.asm', src / 'data/pokemon/evos_attacks.asm') if p.exists()); at, out = None, {}
+    item = lambda i: ITEM.get(i) or i.replace('_', ' ').title()
+    if gen == 'gen2': happy = re.search(r'^DEF HAPPINESS_TO_EVOLVE\s+EQU (\d+)', (src / 'constants/pokemon_data_constants.asm').read_text(), re.M)[1]
+    for l in f.read_text().splitlines():
+        if h := re.match(r'(\w+?)Evos(?:Moves|Attacks):', l): at = num.get(fold(h[1])); continue
+        h = re.match(r'\s*db EVOLVE_(\w+), *([^;]*?)\s*(?:;.*)?$', l)
+        if not h: continue
+        *a, to = re.split(r', *', h[2]); to = num[fold(to)]; assert to not in out, l
+        if h[1] == 'LEVEL': q = [f'at level {a[0]}']
+        elif h[1] == 'ITEM': q = ['with', item(a[0])]
+        elif h[1] == 'TRADE': q = ['when traded'] if a[0] in ('1', '-1') else ['when traded with', item(a[0])]
+        elif h[1] == 'HAPPINESS': q = [f'at happiness {happy}' + {'TR_ANYTIME': '', 'TR_MORNDAY': ' by day', 'TR_NITE': ' at night'}[a[0]]]
+        else: assert h[1] == 'STAT', l; q = [f'at level {a[0]}, Attack ' + {'ATK_LT_DEF': 'below', 'ATK_GT_DEF': 'above', 'ATK_EQ_DEF': 'equal to'}[a[1]] + ' Defense']
+        out[to] = [at, *q]
+    if gen == 'gen2':                                        # the babies: nothing evolves into them
+        for to, q in list(out.items()):
+            if q[0] not in out: out[q[0]] = [to, None]
+    return out
+
+
 def main():
     D = {f: data(f) for f in FILES}; saves = json.loads((S.SITE / 'shared/saves.json').read_text()); left = json.loads((S.HERE / 'saves_report.json').read_text())['left_out_of_the_count']
     names = [n for n, _ in sorted(D['gs']['dex'].items(), key=lambda q: q[1])]; assert len(names) == 251
-    out = {'dex': names, 'sp': {}, 'one': {}, 'ob': {}, 'no': {}, 'f': {}}
+    out = {'dex': names, 'sp': {}, 'own': {}, 'one': {}, 'ob': {}, 'from': {}, 'nv': {}, 'no': {}, 'f': {}}
     for f, (gen, src, games) in FILES.items():
+        if D[f].get('nv'): out['nv'][f] = D[f]['nv']
+        if f in ('rb', 'gs'): out['from'][gen[-1]] = origins(S.ROOT / src, gen)
         for g in games:
-            q = [mons(D[f], m, g) for m in D[f]['maps'].values()]; sp = set().union(*(a for a, _ in q)); evo = {a: [b for _, b in l] for a, l in rules.evolutions(S.ROOT / src, rules.numbers(S.ROOT / src)).items()}
-            if g == 'yellow': assert 25 not in set().union(*(b for _, b in q)); evo.pop(25)      # the starter refuses the Thunder Stone, and there is no wild Pikachu
-            out['sp'][g] = sorted(sp); out['one'][g] = [sorted(i for o in c['o'] for i in o['d']) for c in D[f]['ch'] if any(o['d'] for o in c['o'])]; assert all(set(l) <= sp for l in out['one'][g]); out['ob'][g] = sorted(reach(sp, evo, gen == 'gen2'))
+            q = [mons(D[f], m, g) for m in D[f]['maps'].values()]; sp = set().union(*(a for a, _ in q)); E = rules.evolutions(S.ROOT / src, rules.numbers(S.ROOT / src)); evo = {a: [b for _, b in l] for a, l in E.items()}; level = {a: [b for w, b in l if w != 'EVOLVE_TRADE'] for a, l in E.items()}
+            if g == 'yellow': assert 25 not in set().union(*(b for _, b in q)); evo.pop(25); level.pop(25)      # the starter refuses the Thunder Stone, and there is no wild Pikachu
+            out['sp'][g] = sorted(sp); out['own'][g] = sorted(reach(sp, level, gen == 'gen2'))
+            out['one'][g] = [sorted(l) for c in D[f]['ch'] if not c.get('e') and c.get('v') in (None, g) for l in zip(*(o['d'] + o['f'] for o in c['o']), strict=True)]; assert all(set(l) <= set(out['own'][g]) for l in out['one'][g]) and len(sum(out['one'][g], [])) == len(set(sum(out['one'][g], []))); out['ob'][g] = sorted(reach(sp, evo, gen == 'gen2'))
         # the items a save adds to the count, in three categories
         n = saves[f]['n']; extra = [k for k in dict.fromkeys(n['I'] + n['xi']) if k not in set(n['i'])]; why = {q['key']: q for q in left[f]}
         cat = {'hm': [], 'key': [], 'out': []}
@@ -73,6 +105,7 @@ def main():
             name, reason = why[k]['name'], why[k]['reason']; kind = 'hm' if re.match(r'HM\d\d', name) else 'key' if reason == 'key item' else 'out'
             cat[kind].append(k)
         out['f'][f] = cat; assert sorted(sum(cat.values(), n['i'])) == sorted({*n['I'], *n['xi'], *n['i']})
+    for n, page in zip('12', PAGE): need = set().union(*(set(out['ob'][g]) - set(out['sp'][g]) for g in page)); out['from'][n] = {i: q for i, q in sorted(out['from'][n].items()) if i in need}
     # placed in another game of the page and not here
     for page in PAGE:
         file = {g: f for f, q in FILES.items() for g in q[2]}; place = {'i': {}, 't': {}}; label = {}
@@ -95,7 +128,7 @@ def main():
                         rows.setdefault((n, at, c), []).append(o)
                 out['no'][g][k] = [[n, label[at], l] + ([c] if c > 1 else []) for (n, at, c), l in sorted(rows.items(), key=lambda q: (label[q[0][1]], q[0][0]))]
     (S.SITE / 'shared/comp.json').write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False)); pack(S.SITE / 'shared/comp.json')
-    for g in out['sp']: top = 151 if g in PAGE[0] else 251; print(g, len(out['sp'][g]), 'on maps,', out['one'][g], 'not to be had:', [names[i - 1] for i in range(1, top + 1) if i not in set(out['ob'][g])], {k: len(v) for k, v in out['no'][g].items()})
+    for g in out['sp']: top = 151 if g in PAGE[0] else 251; print(g, len(out['sp'][g]), 'on maps,', len(out['own'][g]) - sum(len(l) - 1 for l in out['one'][g]), 'in one save,', out['one'][g], 'not to be had:', [names[i - 1] for i in range(1, top + 1) if i not in set(out['ob'][g])], {k: len(v) for k, v in out['no'][g].items()})
     for f, q in out['f'].items(): print(f, {k: len(v) for k, v in q.items()})
 
 

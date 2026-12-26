@@ -130,6 +130,7 @@ for v, repo, vers in (('gs', 'pokegold', ('gold', 'silver')), ('c', 'pokecrystal
 rep = json.loads((H / 'build_report.json').read_text())
 for v, g, repo, r in (('rb', 1, 'pokered', rep['more']['rb']), ('y', 1, 'pokeyellow', rep['more']['y']), ('gs', 2, 'gsc/pokegold', rep['gen2']['gs']['more']), ('c', 2, 'gsc/pokecrystal', rep['gen2']['c']['more'])):
     M = list(site(g, v)['maps'].values()); ev = {e['k'] for m in M for e in m.get('ev', [])} - {k for m in M for k in [*(m.get('vk') or []), *(m.get('hk') or []), *(m.get('xk') or []), *[t.get('k') for t in m['tr'] + m.get('pm', []) + m.get('td', [])]]}      # marks of events: mechanics_check.py
+    ev |= {k for m in M for k, q in m.get('mi', {}).items() if q[1] in {m2['mi'][k2][1] for m2 in M for k2 in ev & set(m2.get('mi', {}))}}      # and of what is lost with one
     marks = sum(len(set(m.get('mi', {})) - ev) for m in M) + sum('mi' in q for m in M for q in m.get('sh', [])); rows = {(e[0], e[1], e[2] if e[1] == 'shop' else '') for e in r['missable']}; check(marks == len(rows), f'{v} every mark has its evidence', marks, len(rows))       # two trainers can share one flag; n[f'{v} missable marks, rows'] += marks
     names = ''.join(q.read_text() for q in (ROOT / repo / 'constants').glob('*.asm'))
     for e in r['missable']:
