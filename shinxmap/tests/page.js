@@ -1,0 +1,36 @@
+// The page's own scripts in plain Node, without a browser: for tests of what they work out and write, not of layout or touch.
+// page('gen1') -> {run(code), load(game)}. Elements are stand-ins that keep what is set on them; a canvas writes down what is drawn on it (ctx.ops).
+const vm = require('vm'), fs = require('fs'), path = require('path'), SITE = process.env.SITE || path.join(__dirname, '../site');
+class Path2D { constructor(d) { this.d = d; this.ops = []; } rect(...a) { this.ops.push(['rect', ...a]); } }
+const STATE = ['globalAlpha', 'fillStyle', 'strokeStyle', 'lineWidth', 'font', 'textAlign', 'textBaseline', 'lineCap', 'lineJoin'];
+function context(canvas) {
+  const ctx = {canvas, ops: [], globalAlpha: 1, fillStyle: '#000', strokeStyle: '#000', lineWidth: 1, font: '10px x', m: [1, 0, 0]}, stack = [];      // m: scale, x, y
+  const put = (k, ...a) => ctx.ops.push({k, a, m: [...ctx.m], ...Object.fromEntries(STATE.map(s => [s, ctx[s]]))}); let now = [];
+  for (const k of ['moveTo', 'lineTo', 'arc', 'rect', 'closePath']) ctx[k] = (...a) => { now.push([k, ...a]); };
+  Object.assign(ctx, {beginPath() { now = []; }, save() { stack.push([ctx.m, STATE.map(s => ctx[s])]); }, restore() { const s = stack.pop(); ctx.m = s[0]; STATE.forEach((k, i) => { ctx[k] = s[1][i]; }); },
+    translate(x, y) { const [s, a, b] = ctx.m; ctx.m = [s, a + x * s, b + y * s]; }, scale(x) { const [s, a, b] = ctx.m; ctx.m = [s * x, a, b]; }, rotate() {}, clip() {}, setLineDash() {},
+    fill(p) { put('fill', p || [...now]); }, stroke(p) { put('stroke', p || [...now]); }, fillRect(...a) { put('fillRect', ...a); }, strokeRect(...a) { put('strokeRect', ...a); }, clearRect() {},
+    fillText(...a) { put('fillText', ...a); }, strokeText(...a) { put('strokeText', ...a); }, drawImage(img, ...a) { put('drawImage', img.ctx ? img.ctx.ops : null, ...a); }, measureText: t => ({width: String(t).length * parseFloat(/([\d.]+)px/.exec(ctx.font)[1]) * .56}),
+    createImageData: (w, h) => ({width: w, height: h, data: new Uint8ClampedArray(w * h * 4)}), putImageData() {}, getImageData: (x, y, w, h) => ({data: new Uint8ClampedArray(w * h * 4)}), createRadialGradient: () => ({addColorStop() {}})});
+  return ctx;
+}
+function element(id = '') {
+  const set = new Set(), e = {id, dataset: {}, style: {setProperty() {}}, children: [], hidden: false, value: '', innerHTML: '', textContent: '', scrollTop: 0, offsetWidth: 400, offsetHeight: 40, clientWidth: 400, clientHeight: 600, width: 400, height: 600,
+    classList: {add: (...a) => a.forEach(k => set.add(k)), remove: (...a) => a.forEach(k => set.delete(k)), toggle: (k, on = !set.has(k)) => { on ? set.add(k) : set.delete(k); return on; }, contains: k => set.has(k)},
+    addEventListener() {}, removeEventListener() {}, setAttribute() {}, removeAttribute() {}, getAttribute: () => null, append() {}, prepend() {}, after() {}, before() {}, remove() {}, replaceChildren() {}, insertAdjacentHTML() {}, focus() {}, blur() {}, closest: () => null, matches: () => false, contains: () => false, scrollIntoView() {}, setPointerCapture() {},
+    getAnimations: () => [], getBoundingClientRect: () => ({left: 0, top: 0, width: 400, height: 600, right: 400, bottom: 600}), getContext() { return e.ctx || (e.ctx = context(e)); }};
+  const none = new Map(); e.querySelector = q => { if (!none.has(q)) none.set(q, element()); return none.get(q); }; e.querySelectorAll = () => []; Object.defineProperty(e, 'firstElementChild', {get: () => null}); Object.defineProperty(e, 'lastElementChild', {get: () => null}); return e;
+}
+function page(gen) {
+  const ids = new Map(), kept = new Map(), html = fs.readFileSync(path.join(SITE, gen, 'index.html'), 'utf8'), files = [...html.matchAll(/<script src="\.\.\/shared\/([\w-]+\.js)/g)].map(q => q[1]).filter(f => f !== 'pass.js');
+  const doc = Object.assign(element(), {body: Object.assign(element(), {dataset: {gen: gen.slice(-1)}}), documentElement: element(), head: element(), getElementById: id => { if (!ids.has(id)) ids.set(id, element(id)); return ids.get(id); }, createElement: () => element(), createTextNode: t => t, fonts: {ready: new Promise(() => {}), load: () => new Promise(() => {}), addEventListener() {}}, activeElement: null});
+  doc.getElementById('ver').children = [...html.matchAll(/data-v="(\w+)"/g)].map(q => Object.assign(element(), {dataset: {v: q[1]}}));
+  const box = {document: doc, console, Path2D, performance, URL, URLSearchParams, TextEncoder, TextDecoder, Blob, Uint8Array, atob, btoa, Intl, structuredClone, location: {href: 'http://x/' + gen + '/', search: '', hash: '', pathname: '/' + gen + '/', origin: 'http://x'}, history: {state: null, pushState() {}, replaceState() {}, back() {}, go() {}}, navigator: {userAgent: 'node', maxTouchPoints: 0},
+    localStorage: {getItem: k => kept.has(k) ? kept.get(k) : null, setItem: (k, v) => { kept.set(k, String(v)); }, removeItem: k => { kept.delete(k); }}, matchMedia: () => ({matches: false, addEventListener() {}, addListener() {}}), ImageData: class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } },
+    ResizeObserver: class { observe() {} disconnect() {} }, IntersectionObserver: class { observe() {} disconnect() {} }, MutationObserver: class { observe() {} disconnect() {} }, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, queueMicrotask, addEventListener() {}, removeEventListener() {}, dispatchEvent() {},
+    innerWidth: 400, innerHeight: 700, devicePixelRatio: 1, scrollTo() {}, getComputedStyle: () => ({getPropertyValue: () => ''}), Image: class {}, early: {}, shinxPass: {waiting: () => false, take: async () => []}, fetch: () => new Promise(() => {}), screen: {width: 400, height: 700}};
+  box.window = box.self = box.globalThis = box; const c = vm.createContext(box); vm.runInContext(files.map(f => fs.readFileSync(path.join(SITE, 'shared', f), 'utf8')).join('\n;\n'), c, {filename: gen + '.js'});
+  const run = code => vm.runInContext(code, c); box.readFile = f => fs.readFileSync(path.join(SITE, f), 'utf8');
+  return {run, kept, load(game) { run(`{ const f = FILE['${game}']; G = games['${game}'] = games['${game}'] || only(prepare(JSON.parse(readFile('${gen}/data/' + f + '.json'))), '${game}'); info = JSON.parse(readFile('shared/saves.json')); master = JSON.parse(readFile('shared/comp.json')); G.full = undefined; setMode(); }`); }};
+}
+module.exports = {page, element};

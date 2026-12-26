@@ -34,11 +34,14 @@ function make(kind, o = {}) {
   if (l.jp && l.gen === 2) d.copyWithin(0x7208, 0x2008, 0x2D10);
   return {d, kind, l, bits, own, seen, time, name: l.jp ? 'アイウ' : l.kr ? '' : name, wins, start: g1 ? d[l.st] : null, badges: g1 ? 5 : 7, hof: !!o.hof, ship: !!o.ship};
 }
+/* one flag of a made save on or off. Sign it again afterwards */
+function bit(m, k, i, on) { const at = m.l[k === 's' ? 'flags' : k] + (i >> 3), q = 1 << (i & 7); if (on) m.d[at] |= q; else m.d[at] &= ~q; m.bits[k] = m.bits[k].filter(n => n !== i); if (on) m.bits[k].push(i); }
 /* the keys the site should tick for it, worked out from what was put in */
 function expect(m, T) {
   const has = k => (m.bits[k[0]] || []).includes(+k.slice(1)), out = T.k.filter(k => /^[eohcns]\d+$/.test(k) && has(k) && (T.need[k] || []).every(q => q[0] === 'b' ? m.ship : has(q)));
   /* values instead of bits: the starter's index number, and a counter that has reached n */
   const is = q => { const h = /^b(\d+)(>?)=(\d+)$/.exec(q), at = +h[1]; if (at === 0x29C3) return m.start === +h[3]; if (!h[2] || at < 0x2580 || at > 0x259B) throw new Error(q); return (m.wins[at - 0x2580] || 0) >= +h[3]; };
+  out.push(...Object.entries(T.or || {}).filter(([, l]) => l.some(has)).map(q => q[0]), ...Object.entries(T.no || {}).filter(q => !has(q[1])).map(q => q[0]));      // an open door proves its key; a flag that goes off
   out.push(...Object.entries(T.is || {}).filter(([, l]) => l.every(is)).map(q => q[0]));
   return [...new Set([...out, ...(m.hof ? T.hof : []), ...m.seen.map(n => 'seen' + n), ...m.own.map(n => 'own' + n)])].sort();
 }
@@ -100,4 +103,4 @@ function lzo(d) {
 const goomba = (list, color = true) => { const parts = [le(0x57a731d8)]; for (const m of list) { const c = lzo(m.d), size = 48 + c.length, pad = (4 - size % 4) % 4, t = new Uint8Array(32); t.set(title(m)); parts.push(le(size + pad, 2), le(1, 2), le(color ? m.d.length : c.length), le(0), le(0x1234), t, c, new Uint8Array(pad)); } parts.push(new Uint8Array(4)); const b = cat(...parts), out = new Uint8Array(Math.max(0x10000, b.length)); out.set(b); return out; };   // goombasav.h
 /* some other game's save in the same wrapper */
 const other = kind => { const m = make(kind); m.d = noise(0x8000); return m; };
-module.exports = {L, make, sign, expect, rnd, noise, cat, le, asc, rzip, zip, png, mgba, rastate, sameboy, gambatte, bgb, vba, lzo, goomba, other, wram, zlib};
+module.exports = {L, make, sign, bit, expect, rnd, noise, cat, le, asc, rzip, zip, png, mgba, rastate, sameboy, gambatte, bgb, vba, lzo, goomba, other, wram, zlib};
