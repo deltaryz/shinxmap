@@ -442,8 +442,8 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 .land{position:static;height:auto;min-height:100%;overflow:auto}
 .land main{--s:calc((min(100vw,440px) - 40px)/64);max-width:440px;margin:0 auto;padding:calc(var(--st) + 40px) 20px calc(var(--sb) + 40px)}
 .land h1{display:flex;align-items:center;justify-content:space-between;margin:0 0 24px;filter:drop-shadow(calc(.4*var(--s)) calc(.4*var(--s)) calc(.2*var(--s)) rgba(0,0,0,.75))}
-.land h1 img{display:block;flex:none;width:calc(8.8*var(--s));height:calc(8.8*var(--s))}
-.land h1 .word{width:calc(50*var(--s));height:calc(8*var(--s))}
+.land h1 img{display:block;flex:none;width:calc(11.2*var(--s));height:calc(11.2*var(--s))}
+.land h1 .word{width:calc(45*var(--s));height:calc(7.2*var(--s))}
 .game{display:flex;margin-top:12px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background-color:var(--panel)}
 .game a{flex:1;display:flex;align-items:center;padding:16px 12px;color:var(--text);text-decoration:none}
 .game a b{display:block;font:700 17px/1.2 Grotesk,Inter,sans-serif;color:var(--yellow)}
