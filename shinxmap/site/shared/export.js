@@ -38,8 +38,8 @@ function exportSections(m) {
   const mons = gift => { const l = m.pm.filter(p => (p.t === 'gift') === gift), n = {}, traps = l.filter(p => p.h === TRAP); for (const p of traps) { const k = `${species(p.n)} L${p.l}`; n[k] = (n[k] || 0) + 1; }
     return [...l.filter(p => p.h !== TRAP).map(p => [['pk', species(p.n), 'L' + p.l], ...(p.h ? [['text', p.h]] : []), ...miss(p.k), ...(p.sp ? [['text', p.sp.join(', ')]] : [])]), traps.length ? [['sub', 'Floor traps'], ...Object.entries(n).map(([k, c]) => ['row', k, '\u00d7' + c]), ...miss(traps[0].k)] : []]; };
   sec('Gift Pok\u00e9mon', mons(true)); sec('Overworld Pok\u00e9mon', mons(false));
-  const weekly = new Set((m.wk || []).map(w => w.k)), xt = m.xt.map((i, j) => [i, m.xk[j]]).filter(q => !weekly.has(q[1])), any = k => xt.some(q => q[0][0] === k);
-  sec(any('tree') ? any('item') ? 'Trees and gifts' : 'Trees' : 'Gifts', xt.map(([i, k]) => [['dot', `${i[0] === 'tree' ? 'Tree' : 'Gift'}: ${itemName(i[3])}`], ...miss(k)]));
+  const weekly = new Set((m.wk || []).map(w => w.k)), xt = m.xt.map((i, j) => [i, m.xk[j]]).filter(q => !weekly.has(q[1]));
+  for (const [title, one, tree] of [['Gifts', 'Gift', false], ['Trees', 'Tree', true]]) sec(title, xt.filter(q => (q[0][0] === 'tree') === tree).map(([i, k]) => [['dot', `${one}: ${itemName(i[3])}`], ...miss(k)]));
   if (m.wk) sec('Weekday', m.wk.map(w => [['sub', w.d.length === 7 ? 'Every day' : w.d.map(d => DAYS[d]).join(', ')], ['text', w.t], ...(w.w ? [['note', w.w]] : []), ...(w.n ? [['note', w.n]] : []), ...(w.l || []).map(l => ['row', l[0], `\u00a5${l[1]}`])]));
   return out;
 }

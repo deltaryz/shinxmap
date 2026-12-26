@@ -18,6 +18,6 @@ const L = require('./lib.js'), {ok} = L, fs = require('fs'), path = require('pat
       } } scheme = was; return out; });
     ok(r.trees === (g === 'crystal' ? 30 : 120) && !r.bad.length, `${g}: every tree in every palette, at full size and at four zoom steps`, [r.trees, r.bad.slice(0, 4)]);
   }
-  for (const [n, sc] of [['Route 2', 'gbc'], ['Azalea Town', 'gbc'], ['Route 42', 'gbc']]) { await p.evaluate(n => { const m = kanto.game.list.find(m => m.n === n); kanto.open(m.id); }, n); await p.waitForTimeout(400); const b = p.locator('[data-s=extra] button').first(); await b.scrollIntoViewIfNeeded(); await b.click(); await p.sleep(2600); if (shots) await s.shot(`fruit_${n.replace(/ /g, '')}_${eng}_${dev}`); }
+  for (const [n, sc] of [['Route 2', 'gbc'], ['Azalea Town', 'gbc'], ['Route 42', 'gbc']]) { await p.evaluate(n => { const m = kanto.game.list.find(m => m.n === n); kanto.open(m.id); }, n); await p.waitForTimeout(400); const b = p.locator('[data-s=fruit] button').first(); await b.scrollIntoViewIfNeeded(); await b.click(); await p.sleep(2600); if (shots) await s.shot(`fruit_${n.replace(/ /g, '')}_${eng}_${dev}`); }
   ok(!s.errors.length, 'no console errors', s.errors); await s.end(); L.done();
 })().catch(e => { console.log('FAIL', e); process.exit(1); });

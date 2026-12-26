@@ -104,12 +104,13 @@ function pmList(m, gift) {
   if (traps.length) h.push(`<h4>Floor traps</h4>${missLine(traps.map(([p]) => markOf(m, p.k)).find(Boolean))}${listed(traps.map(([p, i]) => [p.k, `<span class="trap" id="p${i}">${item(p.k, `${p.n}, floor trap ${p.x},${p.y}`, `${p.x},${p.y}`, `${rich(species(p.n))} L${p.l}`)}</span>`]), q => `<div class="items ow">${q}</div>`)}${[...new Set(traps.map(([p]) => p.n))].map(dexRow).join('')}`);
   return `<section data-s="${gift ? 'gifts' : 'overworld'}"><h3>${gift ? 'Gift Pok\u00e9mon' : 'Overworld Pok\u00e9mon'}</h3><div class="trs">${h.join('')}</div></section>`;
 }
-function extras(m) {
+/* gifts are there once, trees grow back every day: a section each (delta) */
+function extras(m, tree) {
   const row = (i, j) => { const K = m.xk[j], [k, x, y, n] = i, t = k === 'tree' ? 'Tree: ' : 'Gift: '; return [K, item(K, t + itemName(n), `${x},${y}`, t + nm(itemName(n)) + mark(m, K))]; };
-  const weekly = new Set((m.wk || []).map(w => w.k)), list = m.xt.map((i, j) => [i, j]).filter(([, j]) => !weekly.has(m.xk[j])), any = k => list.some(([i]) => i[0] === k);      // weekday gifts have their own section
+  const weekly = new Set((m.wk || []).map(w => w.k)), list = m.xt.map((i, j) => [i, j]).filter(([i, j]) => (i[0] === 'tree') === tree && !weekly.has(m.xk[j]));      // weekday gifts have their own section
   if (!list.length) return '';
   const names = list.map(([i, j]) => [m.xk[j], itemName(i[3])]);
-  return `<section data-s="extra"><h3>${any('tree') ? any('item') ? 'Trees and gifts' : 'Trees' : 'Gifts'}</h3>${missNote(m, names)}${condNote(m, names)}${listed(list.map(q => row(...q)), h => `<div class="items xt">${h}</div>`)}</section>`;
+  return `<section data-s="${tree ? 'fruit' : 'extra'}"><h3>${tree ? 'Trees' : 'Gifts'}</h3>${missNote(m, names)}${condNote(m, names)}${listed(list.map(q => row(...q)), h => `<div class="items xt">${h}</div>`)}</section>`;
 }
 function renderInfo(m) {
   const e = m.e, h = [], key = [];
@@ -150,7 +151,7 @@ function renderInfo(m) {
   if (m.td.length) h.push(tradeList(m));
   if (m.pm.some(p => p.t === 'gift')) h.push(pmList(m, true));
   if (m.pm.some(p => p.t !== 'gift')) h.push(pmList(m, false));
-  if (m.xt.length) h.push(extras(m));
+  if (m.xt.length) h.push(extras(m, false), extras(m, true));
   if (m.wk) h.push(week(m));
 
   // an exit shows its own tile on this map, the tile on the map goes through (delta); only an exit without a tile opens the other map from here
