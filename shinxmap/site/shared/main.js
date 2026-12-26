@@ -1,13 +1,19 @@
 /* shinxmap, 11 of 11: ticking, the tooltip, the roamer button, the buttons on top, resizing, and the start of the page. */
 'use strict';
 /* what is complete now is what the "hide" option leaves out until the map is opened again */
-function freeze() { reveal = false; gone = opts.on && opts.hide ? new Set(checks()) : null; }
+function freeze() { reveal = false; gone = opts.on && opts.hide ? new Set([...checks(), ...fates().shut.keys()]) : null; }
 function setKeys(change) {                                  // change: {key: true or false}
   const g = G.game, set = broken ? new Set(checks()) : readSave(g);
   for (const [k, on] of Object.entries(change)) on ? set.add(k) : set.delete(k);
   writeSave(g, set); syncChecks();
 }
+/* a tick that settles a choice or proves something missed changes other rows too: written again, the ticked row stays under the finger */
+function rewrite() {
+  const a = document.activeElement, k = $('info').contains(a) && a.dataset.k, find = () => [...$('info').querySelectorAll('input[data-k]')].filter(i => i.dataset.k === k), at = k ? find().indexOf(a) : -1, y = k ? a.getBoundingClientRect().top : 0, top = scroller().scrollTop;
+  renderInfo(cur); scroller().scrollTop = top; const n = at < 0 ? null : find()[at]; if (n) { n.focus({preventScroll: true}); scroller().scrollTop += n.getBoundingClientRect().top - y; }
+}
 function syncChecks() {
+  if (cur && written.m === cur && written.sig !== fates().sig) rewrite();
   for (const i of $('info').querySelectorAll('input[data-k]')) i.checked = has(i.dataset.k);
   for (const r of $('info').querySelectorAll('[data-row]')) { r.classList.toggle('done', has(r.dataset.row)); r.classList.toggle('was', back2(r.dataset.row)); }
   if (cur) progress(cur); if (level === 1) quick(); if (level === 3) syncPane(); local.dirty();
@@ -38,7 +44,7 @@ function tickBox(i) {
 /* another tab changed something */
 addEventListener('storage', e => {
   if (!G || (e.key !== null && !e.key.startsWith('shinxmap.v1.'))) return;
-  const was = JSON.stringify(opts); opts = readOpts(); ats = {}; for (const g of Object.keys(done)) readSave(g);
+  const was = JSON.stringify(opts); opts = readOpts(); setMode(); ats = {}; for (const g of Object.keys(done)) readSave(g);
   if (JSON.stringify(opts) !== was) refresh(); else syncChecks();
 });
 const redraw = () => { const y = scroller().scrollTop; renderInfo(cur); scroller().scrollTop = y; };
@@ -156,7 +162,7 @@ async function setVersion(key) {
   }
   clearTimeout(slow); if (wanted !== key) return;
   $('status').textContent = '';
-  const first = !G, at = cur && sectionAt(); G = d; store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
+  const first = !G, at = cur && sectionAt(); G = d; setMode(); store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
   if (opts.on) loadInfo().then(() => { if (level === 1) quick(); region.dirty(); local.dirty(); }, () => {});
   if (first) { readSave(G.game); if (GEN2 && opts.roam) setRoam(true, true); }
   hbBox(); if (level === 2) renderOpts(); if (level === 3) renderPane(); limitSchemes();

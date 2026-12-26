@@ -125,7 +125,7 @@ class More:
         else:
             for c in ('CHARMANDER', 'SQUIRTLE', 'BULBASAUR'):
                 k = f'x:OAKS_LAB:gift:{c}'; m = self.put('OAKS_LAB', 'gift', spot('OaksLab', f'TEXT_OAKSLAB_{c}_POKE_BALL'), c, 5, k, 'Starter'); assert 'set BIT_GOT_STARTER, [hl]' in T['OaksLab']
-                self.miss(m, k, 'one', 'Choose one of the three', 'scripts/OaksLab.asm: BIT_GOT_STARTER is set after one choice', c)
+                self.miss(m, k, 'one', 'Choose Charmander, Squirtle or Bulbasaur', 'scripts/OaksLab.asm: BIT_GOT_STARTER is set after one choice', c)
         gift('MT_MOON_POKECENTER', 'MtMoonPokecenter', 'TEXT_MTMOONPOKECENTER_MAGIKARP_SALESMAN', 'MAGIKARP', 5, self.ev('EVENT_BOUGHT_MAGIKARP'), 'Costs \u00a5500', re.search(r'ld a, \$5\n\s*ldh \[hMoney \+ 1\]', T['MtMoonPokecenter']))
         gift('CELADON_MANSION_ROOF_HOUSE', 'CeladonMansionRoofHouse', 'TEXT_CELADONMANSION_ROOF_HOUSE_EEVEE_POKEBALL', 'EEVEE', 25, self.tg('TOGGLE_CELADON_MANSION_EEVEE_GIFT'), 'In the Pok\u00e9 Ball')
         assert 'CheckEitherEventSet EVENT_GOT_HITMONLEE, EVENT_GOT_HITMONCHAN' in T['FightingDojo']
@@ -135,7 +135,7 @@ class More:
         assert re.search(r'ld c, 30\n\s*call GivePokemon', T['CinnabarLabFossilRoom'])
         for c, i in (('OMANYTE', 'Helix Fossil'), ('KABUTO', 'Dome Fossil'), ('AERODACTYL', 'Old Amber')):
             k = f'x:CINNABAR_LAB_FOSSIL_ROOM:gift:{c}'; m = self.put('CINNABAR_LAB_FOSSIL_ROOM', 'gift', spot('CinnabarLabFossilRoom', 'TEXT_CINNABARLABFOSSILROOM_SCIENTIST1'), c, 30, k, f'From the {i}')
-            if c != 'AERODACTYL': self.miss(m, k, 'one', 'Only from the fossil taken in Mt Moon', 'scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject', c)
+            if c != 'AERODACTYL': self.miss(m, k, 'one', 'Omanyte or Kabuto, by the fossil taken in Mt Moon', 'scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject', c)
         have = {'FightingDojo', 'CeladonMansionRoofHouse', 'CinnabarLabFossilRoom', 'MtMoonPokecenter', 'SilphCo7F'}
         if self.yellow:
             have |= {'CeruleanMelaniesHouse', 'Route24', 'VermilionCity'}

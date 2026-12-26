@@ -2,11 +2,11 @@
    These files are plain scripts that share one global scope and load in this order: store, data, view, draw, info, nav, options, import, export, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
-const VERSION = '2.4.44', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.4.46', GEN2 = document.body.dataset.gen === '2';
+const DESKTOP = !matchMedia('(pointer:coarse)').matches;   // everything on the map: on by default here, off on phones and tablets (delta)
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? 14e6 : 64e6;   // 56 MB of canvases for iPhone Safari, 256 MB on a computer: rebuilding them while panning is slow
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const DESKTOP = !matchMedia('(pointer:coarse)').matches;   // everything on the map: on by default here, off on phones and tablets (delta)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KIND = {warp: '#ffd23f', lift: '#ffd23f', script: '#ffd23f', edge: '#ff5fa2', hole: '#ff5fa2'};
 /* the last game and colors, per page. Losing these does not matter, so a refusal is ignored; progress goes through put() below, which reports it */
@@ -17,7 +17,7 @@ const store = {
 };
 
 /* ---------- options and progress, shared by both pages ----------
-   shinxmap.v1.options       {on, hide, hb, roam, spot, id: {game: trainer ID}}; full: Full Completion Mode, null until it is set by hand; merge: [games]; f: filter of the pane; until 2.3.0 also pick: {file: game}, and id by file
+   shinxmap.v1.options       {on, hide, hb, roam, spot, id: {game: trainer ID}}; full: Full Completion Mode, only the switch sets it; merge: [games]; f: filter of the pane; until 2.3.0 also pick: {file: game}, and id by file
    shinxmap.v1.save.<game>   {"k": [keys]}; keys name bits of the game's own save (README), seen25 and own25 are dex numbers; sav: a save file was imported
    shinxmap.v1.at.<game>     {p: [map, x, y], r: [[species, map]]} from that file.   shinxmap.v1.undo: what the last import changed */
 const SAVES = {red: 'Red', blue: 'Blue', yellow: 'Yellow', gold: 'Gold', silver: 'Silver', crystal: 'Crystal'};
@@ -37,27 +37,56 @@ function readOpts() {
   const o = parse(OPTS, v => v && typeof v === 'object') || {};
   /* layers: everything on the map, set by hand. Until 2.4.43 only `all`, whose false was also written when nobody had touched the button */
   const layers = typeof o.layers === 'boolean' ? o.layers : o.all === true ? true : null;
-  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, vig: o.vig !== false, hd: !!o.hd, layers, all: layers === null ? DESKTOP : layers, full: typeof o.full === 'boolean' ? o.full : null, merge: Array.isArray(o.merge) ? o.merge.filter(g => SAVES[g]) : [], f: ['all', 'miss', 'have'].includes(o.f) ? o.f : null, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
+  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, vig: o.vig !== false, hd: !!o.hd, layers, all: layers === null ? DESKTOP : layers, full: o.full === true, merge: Array.isArray(o.merge) ? o.merge.filter(g => SAVES[g]) : [], f: ['all', 'miss', 'have'].includes(o.f) ? o.f : null, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
 }
 const done = {};                                            // game -> Set of keys
 let opts = readOpts();
-function readSave(g) { const v = parse(SAVE + g, v => v && Array.isArray(v.k)); return done[g] = v ? new Set(v.k.filter(k => typeof k === 'string' && KEY.test(k))) : broken && done[g] || new Set(); }
-const writeSave = (g, set) => { done[g] = set; return put(SAVE + g, JSON.stringify({k: [...set].sort()})); };
-const setOpt = o => { opts = {...(broken ? opts : readOpts()), ...o}; put(OPTS, JSON.stringify(opts)); };
-/* Full Completion Mode: what the player chose; before a choice it is on as soon as any game has an imported save */
-const imported = () => Object.keys(SAVES).some(g => done[g] ? done[g].has('sav') : /"sav"/.test(peek(SAVE + g) || ''));
-const fullOn = () => opts.full === null ? imported() : opts.full;
+function readSave(g) { fate = null; const v = parse(SAVE + g, v => v && Array.isArray(v.k)); return done[g] = v ? new Set(v.k.filter(k => typeof k === 'string' && KEY.test(k))) : broken && done[g] || new Set(); }
+const writeSave = (g, set) => { fate = null; done[g] = set; return put(SAVE + g, JSON.stringify({k: [...set].sort()})); };
+const setOpt = o => { opts = {...(broken ? opts : readOpts()), ...o}; put(OPTS, JSON.stringify(opts)); setMode(); };
+/* Full Completion Mode. Off: what one cartridge and one save can reach, a choice counts once. On: everything in the game */
+const fullOn = () => opts.full;
 const checks = () => done[G.game] || readSave(G.game);      // the game on screen is the tracked game
 const all = (k, set) => k.split('|').every(q => set.has(q));  // a row can stand for several keys
 const has = k => opts.on && !!k && all(k, checks());
 let gone = null, reveal = false;                      // what was complete when this map was opened
 const hidden = k => opts.on && opts.hide && !reveal && !!k && isGone(k);
 const isGone = k => !!gone && all(k, gone);
+/* ---------- blocked and missed: worked out from the ticks (G.ch and G.ms, made by rules.py), never stored ---------- */
+let fate = null;                                            // {g, shut: key -> name of what was chosen instead, made: keys of settled choices, lost: keys, sig}
+const NONE = {shut: new Map(), made: new Set(), lost: new Set(), sig: ''};
+function fates() {
+  if (!opts.on || !G) return NONE; if (fate && fate.g === G) return fate;
+  const c = checks(), own = n => c.has('own' + n), shut = new Map(), made = new Set(), lost = new Set(), block = (k, by) => { if (!c.has(k)) shut.set(k, by); };
+  for (const {o, e} of G.ch || []) {
+    if (e) continue;                                        // the Odd Egg: any of them can still be bred
+    const took = o.map(q => q.k.some(k => c.has(k))), has1 = o.map((q, i) => took[i] || [...q.d, ...q.f].some(own)), other = (l, i) => { const j = l.findIndex((y, j) => y && j !== i); return j < 0 ? null : j; };
+    if (has1.some(Boolean)) for (const q of o) for (const k of q.k) made.add(k);
+    o.forEach((q, i) => {
+      const a = other(took, i), b = a === null ? other(has1, i) : a; if (b === null) return;
+      if (a === null ? !has1[i] : !took[i]) for (const k of q.k) block(k, o[b].n);
+      if (!has1[i]) for (const n of [...q.d, ...q.f]) { block('own' + n, o[b].n); if (!o[b].s.includes(n)) block('seen' + n, o[b].n); }
+    });
+  }
+  const yes = p => p.split('&').every(k => k === 'own>1' ? [...c].filter(q => q.startsWith('own')).length > 1 : c.has(k));
+  for (const r of G.ms || []) if (!(c.has('sav') ? r.h : r.s) && r.p.some(yes)) for (const k of r.k) if (!c.has(k) && !shut.has(k)) lost.add(k);
+  return fate = {g: G, shut, made, lost, sig: [...shut.keys(), '-', ...made, '-', ...lost].join()};
+}
+const shutBy = k => k ? fates().shut.get(k.split('|')[0]) : undefined, isLost = k => !!k && fates().lost.has(k.split('|')[0]);
+const fateOf = k => shutBy(k) ? 'shut' : isLost(k) ? 'lost' : '';
+/* the mark of an entry as it stands: [gone, one, shut or lost, line], or undefined. A choice that has been made needs no mark */
+function markOf(m, k) {
+  const q = m.mi[k], by = shutBy(k); if (by) return ['shut', 'Blocked by ' + by]; if (!q) return undefined;
+  if (isLost(k)) return ['lost', q[1]];
+  return fates().made.has(k) ? undefined : q;
+}
 const back2 = k => opts.on && opts.hide && reveal && isGone(k) && has(k);   // brought back by "Show completed items"
 const LIME = '#b6f23c', FLY = '#00e5ff';
 const placed = m => m.keys || (m.keys = [...new Set([...(m.vk || []), ...(m.hk || []), ...m.xk, ...[...m.tr, ...m.pm, ...m.td].map(t => t.k)].filter(Boolean))]);
-/* what a map counts: things you do once (choose one of several: one thing), without what comes back daily or weekly (m.rp) and without shops */
-const goals = (m, l) => Object.values(l.filter(k => k && !m.rp.includes(k)).reduce((o, k) => { const q = m.mi[k], g = q && q[0] === 'one' ? q[1] : k; if (!(o[g] = o[g] || []).includes(k)) o[g].push(k); return o; }, {}));
+/* key of a choice -> the choice, while it counts once */
+const choiceOf = k => { if (G.full) return undefined; if (!G.sets) { G.sets = new Map(); (G.ch || []).forEach((c, i) => { for (const o of c.o) for (const q of o.k) G.sets.set(q, 'choice' + i); }); } return G.sets.get(k); };
+/* what a map counts: things you do once (choose one of several: one thing, in Full Completion Mode each), without what comes back daily or weekly (m.rp) and without shops */
+const goals = (m, l) => Object.values(l.filter(k => k && !m.rp.includes(k)).reduce((o, k) => { const g = choiceOf(k) || k; if (!(o[g] = o[g] || []).includes(k)) o[g].push(k); return o; }, {}));
 const fights = m => m.fk || (m.fk = goals(m, [...m.tr, ...m.pm.filter(p => p.t === 'battle')].map(t => t.k)));
 const things = m => m.ok || (m.ok = goals(m, [...(m.vk || []), ...(m.hk || []), ...m.xk]));                    // items, hidden items, gifts
 const mine = m => m.pk || (m.pk = [...goals(m, [...m.pm.filter(p => p.t !== 'battle'), ...m.td].map(p => p.k)), ...monsOf(m, false).map(i => ['own' + i])]);      // Pokemon: gifts, trades, standing ones, species in this game's wild tables

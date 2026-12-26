@@ -1,12 +1,12 @@
 {
- "version": "2.4.44",
+ "version": "2.4.46",
  "maps": {
   "rb": 222,
   "y": 223
  },
  "bytes": {
-  "rb": 330788,
-  "y": 316248
+  "rb": 332912,
+  "y": 318066
  },
  "unreached": {
   "rb": {
@@ -605,7 +605,7 @@
      "x:OAKS_LAB:gift:CHARMANDER",
      "CHARMANDER",
      "one",
-     "Choose one of the three",
+     "Choose Charmander, Squirtle or Bulbasaur",
      "scripts/OaksLab.asm: BIT_GOT_STARTER is set after one choice"
     ],
     [
@@ -613,7 +613,7 @@
      "x:OAKS_LAB:gift:SQUIRTLE",
      "SQUIRTLE",
      "one",
-     "Choose one of the three",
+     "Choose Charmander, Squirtle or Bulbasaur",
      "scripts/OaksLab.asm: BIT_GOT_STARTER is set after one choice"
     ],
     [
@@ -621,7 +621,7 @@
      "x:OAKS_LAB:gift:BULBASAUR",
      "BULBASAUR",
      "one",
-     "Choose one of the three",
+     "Choose Charmander, Squirtle or Bulbasaur",
      "scripts/OaksLab.asm: BIT_GOT_STARTER is set after one choice"
     ],
     [
@@ -645,7 +645,7 @@
      "x:CINNABAR_LAB_FOSSIL_ROOM:gift:OMANYTE",
      "OMANYTE",
      "one",
-     "Only from the fossil taken in Mt Moon",
+     "Omanyte or Kabuto, by the fossil taken in Mt Moon",
      "scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject"
     ],
     [
@@ -653,7 +653,7 @@
      "x:CINNABAR_LAB_FOSSIL_ROOM:gift:KABUTO",
      "KABUTO",
      "one",
-     "Only from the fossil taken in Mt Moon",
+     "Omanyte or Kabuto, by the fossil taken in Mt Moon",
      "scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject"
     ],
     [
@@ -2151,7 +2151,7 @@
      "x:CINNABAR_LAB_FOSSIL_ROOM:gift:OMANYTE",
      "OMANYTE",
      "one",
-     "Only from the fossil taken in Mt Moon",
+     "Omanyte or Kabuto, by the fossil taken in Mt Moon",
      "scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject"
     ],
     [
@@ -2159,7 +2159,7 @@
      "x:CINNABAR_LAB_FOSSIL_ROOM:gift:KABUTO",
      "KABUTO",
      "one",
-     "Only from the fossil taken in Mt Moon",
+     "Omanyte or Kabuto, by the fossil taken in Mt Moon",
      "scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject"
     ],
     [
@@ -4527,7 +4527,7 @@
  "gen2": {
   "gs": {
    "maps": 355,
-   "bytes": 658404,
+   "bytes": 660154,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",
@@ -6017,7 +6017,7 @@
       "e27",
       "CYNDAQUIL",
       "one",
-      "Choose one of the three",
+      "Choose Cyndaquil, Totodile or Chikorita",
       "maps/ElmsLab.asm: the other balls answer EVENT_GOT_A_POKEMON_FROM_ELM"
      ],
      [
@@ -6025,7 +6025,7 @@
       "e28",
       "TOTODILE",
       "one",
-      "Choose one of the three",
+      "Choose Cyndaquil, Totodile or Chikorita",
       "maps/ElmsLab.asm: the other balls answer EVENT_GOT_A_POKEMON_FROM_ELM"
      ],
      [
@@ -6033,7 +6033,7 @@
       "e29",
       "CHIKORITA",
       "one",
-      "Choose one of the three",
+      "Choose Cyndaquil, Totodile or Chikorita",
       "maps/ElmsLab.asm: the other balls answer EVENT_GOT_A_POKEMON_FROM_ELM"
      ],
      [
@@ -7064,7 +7064,7 @@
   },
   "c": {
    "maps": 372,
-   "bytes": 652315,
+   "bytes": 654477,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",
@@ -8905,7 +8905,7 @@
       "e27",
       "CYNDAQUIL",
       "one",
-      "Choose one of the three",
+      "Choose Cyndaquil, Totodile or Chikorita",
       "maps/ElmsLab.asm: the other balls answer EVENT_GOT_A_POKEMON_FROM_ELM"
      ],
      [
@@ -8913,7 +8913,7 @@
       "e28",
       "TOTODILE",
       "one",
-      "Choose one of the three",
+      "Choose Cyndaquil, Totodile or Chikorita",
       "maps/ElmsLab.asm: the other balls answer EVENT_GOT_A_POKEMON_FROM_ELM"
      ],
      [
@@ -8921,7 +8921,7 @@
       "e29",
       "CHIKORITA",
       "one",
-      "Choose one of the three",
+      "Choose Cyndaquil, Totodile or Chikorita",
       "maps/ElmsLab.asm: the other balls answer EVENT_GOT_A_POKEMON_FROM_ELM"
      ],
      [

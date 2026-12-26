@@ -1,0 +1,141 @@
+"""What excludes what, and what proves that something is gone: build.py and gsc_export.py put it into the map files, comp_build.py reads it from there.
+
+  ch  choices, [{o: [option, ...], e?}]. Taking one option locks out the others.
+      option  {n: name, k: [keys of the thing itself], d: [species it gives], f: [species it becomes], s: [species of the other options the player still sees]}
+      f only where the evolutions are lost with it; an option without d (the one Eevee of Gen 1) counts nothing in the off list, which has no evolutions
+      e: 1  the game picks (Odd Egg) and every one can be had another way: counts once, locks nothing
+  nv  [keys] no single English cartridge gives: Full Completion Mode only
+  ms  [{p: [proof, ...], k: [keys], s?, h?}]. One proof ticked and a key of k not: that one is missed. A proof is "key" or "key&key", own>1 is two species caught
+      s: 1  only with an imported save: the proof is the battle itself, and a player who ticks it by hand may be about to tick Caught
+      h: 1  only without one: a save does not tell whether these were done
+
+tests/full_reach.py proves the off list reachable with every choice."""
+import re
+
+SELF = ('One battle only', 'One battle each', 'Gone once caught')      # the mark is about the battle itself: nothing else proves it lost
+
+
+def evolutions(src, num):
+    """dex number -> [(way, dex number it becomes)]. num: folded name -> dex number"""
+    f = next(p for p in (src / 'data/pokemon/evos_moves.asm', src / 'data/pokemon/evos_attacks.asm') if p.exists()); out = {}; at = None
+    for l in f.read_text().splitlines():
+        if h := re.match(r'(\w+?)Evos(?:Moves|Attacks):', l): at = num.get(fold(h[1]))
+        elif h := re.match(r'\s*db (EVOLVE_\w+),.*?(\w+)\s*(?:;.*)?$', l): assert at, l; out.setdefault(at, []).append((h[1], num[fold(h[2])]))
+    return out
+
+
+fold = lambda s: re.sub('[^a-z0-9]', '', s.lower().replace('♀', 'f').replace('♂', 'm'))
+
+
+def numbers(src):
+    """folded name -> National Dex number, from the decompilation"""
+    p = src / 'constants/pokedex_constants.asm'
+    l = re.findall(r'^\s*const DEX_(\w+)', p.read_text(), re.M) if p.exists() else re.findall(r'^\s*const (\w+)\s*; [0-9a-f]{2}', (src / 'constants/pokemon_constants.asm').read_text().split('const EGG')[0], re.M)[:251]
+    assert len(l) in (151, 251) and l[0] == 'BULBASAUR', (len(l), l[:3]); return {fold(n): i + 1 for i, n in enumerate(l)}
+
+
+def family(n, evo):
+    out = [n]
+    for q in out: out += [b for _, b in evo.get(q, []) if b not in out]
+    return out[1:]
+
+
+def add(d, gen, src, ev):
+    """d: the map file, changed in place. ev: event name -> number"""
+    M = list(d['maps'].values()); num = numbers(src); evo = evolutions(src, num); dex = lambda n: num[fold(re.sub(r'_([MF])$', r'\1', n))]; e = lambda n: f'e{ev[n]}'
+    have = {k for m in M for k in [*(m.get('vk') or []), *(m.get('hk') or []), *(m.get('xk') or []), *(t['k'] for t in m['tr'] + m.get('pm', []) + m.get('td', []))]}
+    gifts = {p['n']: p['k'] for m in M for p in m.get('pm', []) if p['t'] == 'gift'}
+
+    # ---- what trainers bring: fixed teams, and the rival's by the player's starter
+    WEAK = {'Totodile': 'Chikorita', 'Chikorita': 'Cyndaquil', 'Cyndaquil': 'Totodile'}      # the rival's starter -> the player's
+    fixed, rival = set(), {}
+    for m in M:
+        for t in m['tr']:
+            for q in [dict(p=t.get('p') or [], t=t.get('th')), *t.get('re', [])]:
+                seen = {dex(p[0]) for p in q['p']}; pick = re.match(r'Player chose (\w+)', q.get('t') or '')
+                if pick: rival.setdefault(pick[1], set()).update(seen)
+                elif any(r['t'] == 'Depends on your starter' for r in t.get('re', [])):
+                    last = dex(q['p'][-1][0]); mine = next(w for n, w in WEAK.items() if last in (dex(n), *family(dex(n), evo))); rival.setdefault(mine, set()).update(seen)
+                else: fixed |= seen
+    shown = set()                                            # a Poke Ball in the dojo opens the Pokedex, which counts as seen
+    if gen == 1:
+        t = (src / 'scripts/FightingDojo.asm').read_text(); assert t.count('call DisplayPokedex') == 2; shown = {dex('HITMONLEE'), dex('HITMONCHAN')}
+
+    # ---- choices
+    ch = []
+    def choice(rows, **more):
+        """rows: [(name, [keys], species or None, [species it becomes])]"""
+        o = []
+        for n, k, s, f in rows:
+            assert set(k) <= have, k; o.append(dict(n=n, k=k, d=[s] if s else [], f=f))
+        for q in o:
+            other = {i for r in o if r is not q for i in r['d'] + r['f']}; q['s'] = sorted(other & (fixed | shown | rival.get(q['n'], set())))
+        ch.append(dict(o=o, **more))
+    one = lambda names: [(n.title(), [gifts[n]], dex(n), family(dex(n), evo)) for n in names]
+    if gen == 1:
+        if gifts['BULBASAUR'][0] == 'x': choice(one(['CHARMANDER', 'SQUIRTLE', 'BULBASAUR']))      # Red and Blue; in Yellow the three are separate gifts
+        choice([(f, [e(f'EVENT_GOT_{f.split()[0].upper()}_FOSSIL'), gifts[n]], dex(n), family(dex(n), evo)) for f, n in (('Dome Fossil', 'KABUTO'), ('Helix Fossil', 'OMANYTE'))])
+        choice(one(['HITMONLEE', 'HITMONCHAN']))
+        choice([(n.title(), [], None, [dex(n)]) for n in ('VAPOREON', 'JOLTEON', 'FLAREON')])      # one Eevee and no eggs
+    else:
+        choice(one(['Cyndaquil', 'Totodile', 'Chikorita']))
+        egg = next((p for m in M for p in m.get('pm', []) if p.get('sp')), None)
+        if egg:
+            rest = {dex(p['n']) for m in M for p in m.get('pm', []) if p is not egg}; l = [n for n in egg['sp'] if dex(n) not in rest]; assert len(l) == 6, l      # Tyrogue also comes from Kiyo
+            choice([(n, [], dex(n), []) for n in l], e=1)
+    marked = {k for m in M for k, q in (m.get('mi') or {}).items() if q[0] == 'one'}; assert marked == {k for c in ch for o in c['o'] for k in o['k']}, marked
+
+    # ---- no single cartridge
+    nv = []
+    if any(m.get('c') == 'GOLDENROD_POKECENTER_1F' and 'e832' in m['xk'] for m in M):
+        assert e('EVENT_GOT_GS_BALL_FROM_GOLDENROD_POKEMON_CENTER') == 'e832' and 'GS_BALL_AVAILABLE' in (src / 'maps/GoldenrodPokecenter1F.asm').read_text() and 'takeitem EON_MAIL' in (src / 'maps/GoldenrodPokecenter1F.asm').read_text()
+        nv = ['e832', 'x:AZALEA_TOWN:item:GS_BALL', 'x:ILEX_FOREST:static:CELEBI', 'x:GOLDENROD_POKECENTER_1F:item:REVIVE', 'x:GOLDENROD_POKECENTER_1F:item:EON_MAIL']      # the mobile event of Japan; Eon Mail is a Mystery Gift
+        nv = [k for k in nv if k in have]; assert len(nv) == 5, nv
+
+    # ---- missed
+    lost = {}                                                # text of the mark -> its keys
+    for m in M:
+        for k, (kind, text) in (m.get('mi') or {}).items():
+            if kind == 'gone' and not text.startswith(SELF): lost.setdefault(text, []).append(k)
+    boss = {}                                                # Leader -> key: the one trainer of a gym without a mark
+    for m in M:
+        for t in m['tr']:
+            if gen == 1 and re.search(' Gym$|Dojo$', m['n']) and t['k'] not in m.get('mi', {}): boss[{'LT.SURGE': 'Lt. Surge', 'BLACKBELT': 'the Karate Master'}.get(t['c'], t['c'].title())] = t['k']
+            if gen == 2 and t['c'] == 'Leader': boss[t['n'].replace('Lt.S', 'Lt. S')] = t['k']
+    late = [boss[n] for n in (('Lt. Surge', 'Erika', 'Koga', 'Sabrina', 'Blaine', 'Giovanni') if gen == 1 else ('Lt. Surge', 'Misty', 'Erika', 'Janine', 'Sabrina', 'Brock', 'Blaine', 'Blue'))]
+    if gen == 1:
+        P = {'Gone after beating Brock': [boss['Brock']], 'Gone after beating Giovanni on 11F': [e('EVENT_BEAT_SILPH_CO_GIOVANNI')], 'After the rival on Route 22': ['own>1'],
+             'Gone when the ship leaves': [f"{e('EVENT_GOT_HM01')}&{k}" for k in late]}      # HM01 alone does not do it: the player may still be on board. Every later Leader is behind a tree
+    else:
+        P = {'Gone after the last Rocket in the well': [e('EVENT_BEAT_ROCKET_GRUNTM_1')], 'Gone after the Rocket hideout': [e('EVENT_GOT_HM06_WHIRLPOOL')], 'Gone after the Radio Tower': [e('EVENT_BEAT_ROCKET_EXECUTIVEM_1')],
+             'Gone after battling Suicune': [e('EVENT_FOUGHT_SUICUNE')] if 'EVENT_FOUGHT_SUICUNE' in ev else [], 'Only on the first S.S. Aqua trip': late,      # Kanto is reached by ship first: Snorlax blocks the way round
+             'Gone after the rival battle in the Goldenrod': ['x:GOLDENROD_UNDERGROUND_SWITCH_ROOM_ENTRANCES:battle:RIVAL1']}
+        t = (src / 'maps/TeamRocketBaseB2F.asm').read_text(); assert re.search(r'verbosegiveitem HM_WHIRLPOOL\n\tsetevent EVENT_GOT_HM06_WHIRLPOOL\n(?:\t(?!end).*\n)+?\tsetevent EVENT_CLEARED_ROCKET_HIDEOUT', t)
+        t = (src / 'maps/VictoryRoadGate.asm').read_text(); assert re.search(r'VictoryRoadGateRightBlackBeltScript, EVENT_FOUGHT_SNORLAX', t)
+    ms = []
+    for text, k in lost.items():
+        who = re.match(r'No battle after beating (.*)', text); p = [boss[who[1]]] if who else next(v for q, v in P.items() if text.startswith(q)); assert p, text
+        for q in p: assert q == 'own>1' or set(q.split('&')) <= have, (text, q)
+        h = dict(h=1) if text.startswith(('Only on the first', 'Gone after the rival battle')) else {}; ms.append(dict(p=p, k=sorted(set(k)), **h))
+
+    # ---- caught: a species whose every source is a battle that comes once
+    src1, more = {}, set()
+    def walk(v):                                             # the names in the wild tables: [name, chance, ...], roamers as plain names
+        if isinstance(v, str): more.add(v)
+        elif isinstance(v, list) and len(v) > 1 and isinstance(v[0], str) and isinstance(v[1], (int, float)): more.add(v[0])
+        elif isinstance(v, (list, dict)):
+            for q in v.values() if isinstance(v, dict) else v: walk(q)
+    walk(d.get('rods'))
+    for m in M:
+        walk(m.get('e')); more |= {l[0] for s in m.get('sh', []) for l in s['l'] if len(l) > 2 and l[2]} | {n for t in m.get('td', []) for n in (t['get'], t.get('evo')) if n}
+        for p in m.get('pm', []):
+            if p['t'] == 'gift' or p['k'] in m.get('rp', []): more |= set(p.get('sp') or [p['n']])
+            elif p['t'] == 'wild' and p['k'] not in nv: src1.setdefault(p['n'], set()).add(p['k'])
+    more = {n for n in more if isinstance(n, str) and fold(n) in num}
+    for n, k in sorted(src1.items()):
+        if n in more: continue
+        if any(b == dex(n) for l in evo.values() for _, b in l): continue                        # Yellow's Electrode: a Voltorb becomes one
+        assert gen == 1 or not evo.get(dex(n)), n; ms.append(dict(p=['&'.join(sorted(k))], k=[f'own{dex(n)}'], s=1))
+    d['ch'], d['ms'] = ch, ms
+    if nv: d['nv'] = nv
+    return d

@@ -84,15 +84,22 @@ $('optBody').addEventListener('click', e => {
 });
 /* ---------- the four numbers on top of the list ----------
    shared/saves.json (save_build.py) names the items and trainers, shared/comp.json (comp_build.py) the species and what no map holds.
-   Map-only: what can be ticked on the maps. Full Completion Mode: everything, 151 or 251 species */
+   Off: what can be ticked on the maps with one cartridge and one save, a choice once. Full Completion Mode: everything, 151 or 251 species */
 const ROAMERS = {243: 'Raikou', 244: 'Entei', 245: 'Suicune'};
 let info = null, master = null, infoing = null;
 const loadInfo = () => infoing || (infoing = Promise.all(['saves', 'comp'].map(f => readJson(`../shared/${f}.json`))).then(l => { master = l[1]; return info = l[0]; }, e => { infoing = null; throw e; }));
 const dexList = (g, full) => full ? Array.from({length: FILE[g] === 'rb' || FILE[g] === 'y' ? 151 : 251}, (_, i) => i + 1) : master.sp[g];
-const itemList = (g, full) => { const f = master.f[FILE[g]], n = info[FILE[g]].n.i; return full ? [...new Set([...n, ...f.key, ...f.hm, ...f.out])] : n; };
+/* what Seen and Caught count: lists of dex numbers, one of each is enough. A choice (master.one) is one list, unless another of the merged games has the species without one */
+function dexGoals(games, full) {
+  const l = [...new Set(games.flatMap(g => dexList(g, full)))].sort((a, b) => a - b); if (full) return l.map(i => [i]);
+  const free = new Set(games.flatMap(g => master.sp[g].filter(i => !master.one[g].some(s => s.includes(i))))), sets = games.flatMap(g => master.one[g]), used = new Set(), out = [];
+  for (const i of l) { if (used.has(i)) continue; const q = free.has(i) ? [i] : sets.find(s => s.includes(i)).filter(n => !free.has(n) && !used.has(n)); q.forEach(n => used.add(n)); out.push(q); }
+  return out;
+}
+const itemList = (g, full) => { const f = master.f[FILE[g]], n = info[FILE[g]].n.i; return full ? [...new Set([...n.flatMap(k => k.split('|')), ...f.key, ...f.hm, ...f.out])] : n; };
 const share = (l, c) => [l.filter(k => k.split('|').some(q => c.has(q))).length, l.length];
 function four(g, c, full = fullOn()) {                      // [[done, all] for items, trainers, seen, caught]
-  const mons = dexList(g, full); return [itemList(g, full), info[FILE[g]].n.t, mons.map(i => 'seen' + i), mons.map(i => 'own' + i)].map(l => share(l, c));
+  const mons = dexGoals([g], full), of = w => mons.map(q => q.map(i => w + i).join('|')); return [itemList(g, full), info[FILE[g]].n.t, of('seen'), of('own')].map(l => share(l, c));
 }
 const fourHtml = l => l.map(([a, b], i) => `<div${a === b ? ' class="all4"' : ''}><b>${a}/${b}</b> <span>${['Items', 'Trainers', 'Seen', 'Caught'][i]}</span></div>`).join('');
 function quick() {

@@ -24,8 +24,8 @@ for p in pages:
     ok(all(not re.match(r'\w+:|//|/', r) and ((p.parent / r).is_file() or (p.parent / r / 'index.html').is_file()) for r in refs if r), f'{p.relative_to(S)}: every link is relative and exists', len(refs))
     icons = re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>', t); ok(len(icons) == 3 and 'favicon-32.png' in icons[0] and 'favicon-16.png' in icons[1] and 'icon-180d.png' in icons[2], '  icons')
     live = W / 'releases/live' / p.relative_to(S)
-    if live.exists(): meta = lambda t: re.findall(r'<meta (?:name="(?:description|twitter:\w+)"|property)[^>]*>', t); ok(len(meta(t)) == 9 and meta(t) == meta(live.read_text()), '  same description and link preview as the live site')
-    if live.exists(): ok(icons == re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>', live.read_text()), '  same icons as the live site')
+    if live.exists(): meta = lambda t: re.findall(r'<meta (?:name="(?:description|twitter:\w+)"|property)[^>]*>', re.sub(r'\?v=[\d.]+', '', t)); ok(len(meta(t)) == 9 and meta(t) == meta(live.read_text()), '  same description and link preview as the live site')
+    if live.exists(): bare = lambda l: [re.sub(r'\?v=[\d.]+', '', i) for i in l]; ok(bare(icons) == bare(re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>', live.read_text())), '  same icons as the live site')
 for n in ('favicon-16.png', 'favicon-32.png', 'icon-180d.png', 'embed-256.png', 'mascot-4x.png', 'title-20x.png', 'suicune-icon-4x.png', 'suicune-icon-2-4x.png'):
     live = W / 'releases/live/shared' / n
     if live.exists(): ok(sha(live) == sha(S / 'shared' / n), f'{n} is the live one')

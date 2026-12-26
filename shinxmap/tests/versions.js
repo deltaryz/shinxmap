@@ -10,7 +10,7 @@ const FILE = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crys
     const opts = o => p.evaluate(o => { localStorage.setItem('shinxmap.v1.options', JSON.stringify(o)); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); }, o);
     for (const g of games) {
       const raw = JSON.parse(fs.readFileSync(path.join(__dirname, `../site/${gen}/data/${FILE[g]}.json`)));
-      await pick(g); await opts({on: true});
+      await pick(g); await opts({on: true, full: true});
       const r = await p.evaluate(([raw, g, NAME, G2]) => {
         const $$ = q => [...document.querySelectorAll('#info ' + q)], bad = [], n = {maps: 0, tables: 0, rows: 0, items: 0, trainers: 0, moves: 0, gifts: 0, goods: 0, trades: 0}, others = Object.values(NAME).filter(x => x !== NAME[g]);
         const dash = s => s.replace('-', '\u2013'), dex = raw.dex, sexless = t => t.replace(/[\u2640\u2642]/g, '').replace(/\s+/g, ' ').trim();

@@ -331,7 +331,7 @@ def missable(g, d, gm):
             if M['mi'][k][0] == 'one' or n == 'OAKS_LAB': kind.setdefault((m, k), 'one' if M['mi'][k][0] == 'one' else 'bag')
     a = {(d[m]['n'], k) for m, k in kind}; b = {(M['n'], k) for M in d.values() for k in M['mi']}; R.ok(gm, 'what can be missed', len(a))
     if any((M['n'], 't') in b for M in d.values()) or a != b: R.bad.append((gm, 'what can be missed', 'keys', sorted(a - b), sorted(b - a)))
-    say = {'gym leader beaten': '^No battle after beating', 'the ship leaves': '^Gone when the ship leaves', 'Giovanni beaten': '^Gone after beating Giovanni', 'one': 'Choose|Only from'}
+    say = {'gym leader beaten': '^No battle after beating', 'the ship leaves': '^Gone when the ship leaves', 'Giovanni beaten': '^Gone after beating Giovanni', 'one': 'Choose|Omanyte or Kabuto'}
     for (m, k), w in kind.items():
         if k in d[m]['mi'] and w in say: R.eq(gm, 'what can be missed', (d[m]['n'], k), True, bool(re.search(say[w], d[m]['mi'][k][1])))
     R.eq(gm, 'what can be missed', 'one of several', (0 if g.yellow else 3) + 2 + 2 + 2, sum(v[0] == 'one' for M in d.values() for v in M['mi'].values()))

@@ -75,7 +75,8 @@ function cell(ctx, lines, x, y0, w, paint) {
     else if (k === 'moves') { const l = [a, b, c, d].filter(Boolean); for (let j = 0; j < l.length; j += 2) { if (paint) { write1(ctx, l[j], L + 6, y + 13, 13, INK.move); if (l[j + 1]) write1(ctx, l[j + 1], L + W / 2, y + 13, 13, INK.move); } y += 18; } y += 3; }
     else if (k === 'row') { const q = right(b, R, y + 13, 13, INK.dim), was = y; for (const l of wrapped(ctx, a, 14, W - q - 12, 500)) { if (paint) write1(ctx, l, L, y + 13, 14, INK.text); y += 19; } y = Math.max(y, was + 19); }
     else if (k === 'dot') para(a, INK.text, 14, L, 600);
-    else if (k === 'miss') { if (paint) { ctx.save(); ctx.translate(L + 7, y + 8.5); ctx.scale(.62, .62); ctx.lineJoin = ctx.lineCap = 'round'; ctx.fillStyle = a === 'gone' ? WARN : '#fff'; ctx.fill(missPath[a][0]); ctx.lineWidth = 2.8; ctx.strokeStyle = INK.back; ctx.stroke(missPath[a][1]); ctx.restore(); } para(b, INK.warn, 13, L + 20); }
+    else if (k === 'miss') {      // a warning in color; a choice is none
+      if (paint) { ctx.save(); ctx.translate(L + 7, y + 8.5); ctx.scale(.62, .62); ctx.lineJoin = ctx.lineCap = 'round'; ctx.fillStyle = MARK[a]; ctx.fill(missPath[a][0]); ctx.lineWidth = 2.8; ctx.strokeStyle = INK.back; ctx.stroke(missPath[a][1]); ctx.restore(); } para(b, a === 'one' ? INK.text : INK.warn, 13, L + 20); }
     else if (k === 'fly') { if (paint) { ctx.save(); ctx.translate(L, y + 1); ctx.scale(.9, .9); ctx.fillStyle = '#c82d00'; ctx.fillRect(0, 0, 16, 16); ctx.fillStyle = '#d9793a'; ctx.fillRect(1, 1, 14, 14); ctx.lineCap = ctx.lineJoin = 'round'; for (const [lw, col] of [[4.5, '#1b1026'], [2, FLY]]) { ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke(ARROW); } ctx.restore(); } para([a, b].filter(Boolean).join(', '), INK.dim, 13, L + 20); }
     else para(a, k === 'note' ? INK.dim : INK.text, 13);
   }

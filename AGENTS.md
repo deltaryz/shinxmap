@@ -34,7 +34,7 @@ Read `shinxmap/README.md` for the files and commands, `shinxmap/notes/details.md
 - Boxes, rows and tables line up with the edge of the heading above them.
 - One game at a time: the map only shows what is in the selected version (Red, Blue, Yellow, Gold, Silver, Crystal; from phase 5 on). What a version lacks is listed only in the completion pane, and merging games happens only there.
 - The count beside a map name is everything on it: items, hidden items, gifts, trainers, every species. Rematches, shop goods and daily things do not count.
-- Totals cover what can be ticked on the maps. With Full Completion Mode (switch in the completion pane, turned on by a save import) they cover everything.
+- Totals without Full Completion Mode: what one cartridge and one save can reach, so 100% is always possible; a choice (starters, fossils) counts once. With it (switch in the completion pane, off by default) they cover everything. Only the switch changes the mode, never an import, undo or reset, and switching changes no tick.
 - Section order: Pokemon categories, Roaming last of them, items, hidden items, trainers, the rest, exits.
 - Map zoom rests only on whole steps in real screen pixels: 1/16, 1/8, 1/4, 1/2, 1, 2, 3 ... In between is allowed only during a gesture or animation, and after the Fit button, which is exact on purpose (delta, 2.4.1) until the next zoom. No other scaling tricks on the maps.
 - Everything that floats over the map uses the `--drop` shadow. Dark pink-purple palette, no DejaVu or Liberation fonts.
@@ -53,7 +53,8 @@ Read `shinxmap/README.md` for the files and commands, `shinxmap/notes/details.md
 - Emulator on the page (own ROM and save) that updates the map while playing. Do not start without delta asking.
 
 ## Git
-- Repo root is this folder. Author is the model that did the work, by name (`Claude Opus 5.6`, noreply@anthropic.com), set per commit if it differs. Local only, no remote.
+- Repo root is this folder. Author is the model that did the work, by name (`Claude Opus 5.6`, noreply@anthropic.com), set per commit if it differs. Workers commit locally only.
+- Pull before working on anything and before every commit: delta edits files on GitHub by hand (root `README.md` first). Workers have no key, Wendy fetches into `origin/main`. Check `git log main..origin/main`; if it lists anything, merge or rebase that first and never overwrite delta's edits.
 - `main`: source and builds. Commit each finished step with a message that says what changed and why. Commit only what passed its tests; mark unfinished work as `wip:`.
 - `live`: what is published, one commit per publish, written with `./commit_live.sh "message"`. `git diff main live -- shinxmap/site` shows hotfixes not ported yet.
 - `.gitignore` is an allow list, plus ROM, save, state, patch and archive extensions that stay out of every folder. Those come last in the file, so no allow line can bring them back. Never add ROMs, saves, decompilations or release snapshots, and never rewrite history.

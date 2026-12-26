@@ -8,6 +8,8 @@ from gsc_track import flagkey, fightkey, giftkey
 from gsc_week import RADIO, weekdays
 from gsc_reach import OPP, Walk
 from gsc_more import More
+from gsc_track import event_ids
+from rules import add as add_rules
 from tips import mentioned
 
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
@@ -237,7 +239,7 @@ def export(key, vers, path, report):
         fix = lambda t: t if t < 0x80 else t - 0x20         # tiles $80 up sit in VRAM bank 1, stored after the first $60
         top = max(map(fix, blk)) + 1
         out['tilesets'][tk] = dict(b=b64(map(fix, blk)), g=b64(gfx[:top * 16].ljust(top * 16, b'\0')), p=b64(g.rom[pm + (t >> 1)] >> (4 * (t & 1)) & 7 for t in blk))
-    out['nm'] = mentioned(out, 2)
+    add_rules(out, 2, g.src, event_ids(g)); out['nm'] = mentioned(out, 2)
     path.parent.mkdir(parents=True, exist_ok=True); path.write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False))
     report[key] = dict(maps=len(ids), bytes=path.stat().st_size, unreached=[m for m in g.maps if m not in seen], dormant=[list(map(str, d)) for d in g.dormant], insets=inset, joins_off=bad, size=size, tiles_reached=len(tiles), maps_without_a_reached_tile=sorted(seen - {m for m, _ in tiles}), weekday=wlog, headbutt_trees=sum(len(o.get('hb', [])) for o in out['maps'].values()),
                        more=X.log,

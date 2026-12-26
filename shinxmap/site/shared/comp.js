@@ -62,21 +62,21 @@ const pickSpot = ({m, x, y, el}) => {
   if (el && wide.matches) showEntry(el);
 };
 
-/* ---------- the categories. A row: {goal: keys, one is enough; k: key of its checkbox; n: name as HTML; at: spots; sub: text below} ---------- */
-function species0() {                                       // [rows, rows this game cannot have]
-  const g = G.game, full = fullOn(), own = new Set(master.ob[g]), l = [...new Set(merged().flatMap(q => dexList(q, full)))].sort((a, b) => a - b), at = homes();
+/* ---------- the categories. A row: {goal: keys, one is enough; k: key of its checkbox, dex: number for two of them; of: how many the choice has, when it counts once; n: name as HTML; at: spots; sub: text below} ---------- */
+function species0() {                                       // [rows, rows this game cannot have, goals]
+  const g = G.game, full = fullOn(), own = new Set(master.ob[g]), goals = dexGoals(merged(), full), l = goals.flatMap(q => q.map(i => [i, q])), at = homes();
   const other = i => { const has = q => q !== g && master.ob[q].includes(i), l = GAMES.filter(has); return nameList(l.length ? l : Object.keys(SAVES).filter(has)); };
-  const row = i => ({dex: i, goal: ['own' + i], n: `<i>${String(i).padStart(3, '0')}</i>${rich(master.dex[i - 1])}`, at: at[i] || [], sub: own.has(i) ? '' : other(i)});
-  return [l.filter(i => own.has(i)).map(row), l.filter(i => !own.has(i)).map(row)];
+  const row = ([i, q]) => ({dex: i, goal: q.map(n => 'own' + n), of: q.length, n: `<i>${String(i).padStart(3, '0')}</i>${rich(master.dex[i - 1])}`, at: at[i] || [], sub: own.has(i) ? '' : other(i)});
+  return [l.filter(q => own.has(q[0])).map(row), l.filter(q => !own.has(q[0])).map(row), goals.map(q => q.map(n => 'own' + n))];
 }
-const keyRow = (goal, of) => k => { const at = (spots()[k] || []).filter(q => q.of === of).filter((q, i, l) => l.findIndex(p => p.m === q.m) === i); return {k, goal, n: at[0].n, at, hid: at[0].hid}; };
+const keyRow = (goal, of) => k => { const at = (spots()[k] || []).filter(q => q.of === of).filter((q, i, l) => l.findIndex(p => p.m === q.m) === i); return {k, goal, of: goal.length, n: at[0].n, at, hid: at[0].hid}; };
 const keyRows = (l, of = 'i') => l.flatMap(k => k.split('|').map(keyRow(k.split('|'), of)));
 const special = () => G.list.flatMap(m => goals(m, [...m.pm, ...m.td].map(p => p.k)));
 function category(id) {                                     // {name, goals for the count, groups: [heading, rows, map]}
   const f = master.f[G.key], n = info[G.key].n, full = fullOn();
-  if (id === 'mon') { const [a, b] = species0(); return {name: 'Pok\u00e9mon', count: [...a, ...b].map(r => r.goal), groups: () => [['', a], ['Not in ' + SAVES[G.game], b]]}; }
+  if (id === 'mon') { const [a, b, count] = species0(); return {name: 'Pok\u00e9mon', count, groups: () => [['', a], ['Not in ' + SAVES[G.game], b]]}; }
   if (id === 'pm') { const l = special(); return {name: 'Gift, trade and overworld Pok\u00e9mon', count: l, groups: () => byMap(l.flatMap(q => q.map(keyRow(q, 'pm'))))}; }
-  const [name, list, lack] = {i: ['Map items', n.i, 'i'], key: ['Key items', f.key], hm: ['HMs', f.hm], out: ['Story items', f.out], t: ['Trainers', n.t, 't']}[id];
+  const [name, list, lack] = {i: ['Map items', full ? n.i.flatMap(k => k.split('|')) : n.i, 'i'], key: ['Key items', f.key], hm: ['HMs', f.hm], out: ['Story items', f.out], t: ['Trainers', n.t, 't']}[id];
   return {name, count: list.map(k => k.split('|')), groups: () => lack ? [...byMap(keyRows(list, lack)), ...(full ? [['Not in ' + SAVES[G.game], master.no[G.game][lack].map(([n, m, l, c]) => ({n: `${lack === 'i' ? nm(itemName(n)) : rich(n)}${c ? ` \u00d7${c}` : ''}`, sub: `${esc(m)} \u00b7 ${nameList(l)}`, at: []}))]] : [])] : [['', keyRows(list).map(r => ({...r, sub: r.at.length === 1 ? esc(r.at[0].m.n) : ''}))]]};
 }
 const byMap = l => { const by = new Map(); for (const r of l) { const m = r.at[0].m; if (!by.has(m)) by.set(m, []); by.get(m).push(r); } return [...by].sort((a, b) => byName2(a[0], b[0])).map(([m, q]) => [m.n, q, m]); };
@@ -88,26 +88,36 @@ const readOnly = g => { if (broken && done[g]) return done[g]; try { return new 
 const reread = () => { sets = {}; for (const g of merged()) sets[g] = g === G.game ? checks() : readOnly(g); };
 function snapshot0() { if (!G) return; reread(); mark0 = {}; for (const g in sets) mark0[g] = new Set(sets[g]); }
 const got = (r, s) => r.goal.some(k => r.dex ? Object.values(s).some(q => q.has(k)) : s[G.game].has(k));
+const mine1 = r => r.dex ? ['own' + r.dex] : [r.k];      // the row's own keys, where goal holds those of the whole choice
+/* a row that is nothing to do any more: blocked by a choice or missed. With other games merged it may still come from one of those */
+const over1 = r => !r.goal || r.dex && merged().length > 1 ? '' : fateOf(mine1(r)[0]);
 const tallyOf = (l, dex) => [l.filter(goal => got({goal, dex}, sets)).length, l.length];
 
 /* ---------- HTML ---------- */
 function numbers() {
   const l = merged(), full = fullOn(); if (l.length === 1) return `<div class="quick">${fourHtml(four(G.game, sets[G.game]))}</div>`;
-  const cell = ([a, b]) => `<td${a === b ? ' class="full"' : ''}>${a}/${b}</td>`, mons = [...new Set(l.flatMap(g => dexList(g, full)))], sum = k => [mons.filter(i => l.some(g => sets[g].has(k + i))).length, mons.length];
+  const cell = ([a, b]) => `<td${a === b ? ' class="full"' : ''}>${a}/${b}</td>`, mons = dexGoals(l, full), sum = k => [mons.filter(q => q.some(i => l.some(g => sets[g].has(k + i)))).length, mons.length];
   return `<table><thead><tr><td></td>${['Items', 'Trainers', 'Seen', 'Caught'].map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${l.map(g => `<tr><th scope="row">${SAVES[g]}</th>${four(g, sets[g], full).map(cell).join('')}</tr>`).join('')}<tr class="sum"><th scope="row" colspan="3">${l.map(g => SAVES[g]).join(' + ')}</th>${cell(sum('seen'))}${cell(sum('own'))}</tr></tbody></table>`;
 }
 const letters = i => merged().filter(g => g !== G.game).map(g => { const s = sets[g], st = s.has('own' + i) ? 'caught' : s.has('seen' + i) ? 'seen' : ''; return st ? `<b class="${st}" role="img" aria-label="${SAVES[g]}: ${st}">${SAVES[g][0]}</b>` : ''; }).join('');
-function rowHtml(r) {
-  const i = rows.push(r) - 1, name = plain(r.n.replace(/<i>.*?<\/i>|<\/?x-name>/g, '').replace(/<svg.*?aria-label="(\w+)".*?<\/svg>/g, ' ($1)')), text = `<span>${r.n}</span>${r.hid || r.sub ? `<small>${[r.hid ? 'Hidden' : '', r.sub].filter(Boolean).join(' \u00b7 ')}</small>` : ''}`;
+const rowSig = r => r.dex ? fateOf('own' + r.dex) + fateOf('seen' + r.dex) : fateOf(r.k);
+const rowHtml = r => { rows.push(r); return (r.head ? `<li class="one">${r.head}</li>` : '') + liHtml(r, rows.length - 1); };
+function liHtml(r, i) {
+  r.sig = rowSig(r); const by = r.goal && shutBy(mine1(r)[0]), lost = r.goal && isLost(mine1(r)[0]), state = by ? 'Blocked by ' + esc(by) : lost ? 'Missed' : '', name = plain(r.n.replace(/<i>.*?<\/i>|<\/?x-name>/g, '').replace(/<svg.*?aria-label="(\w+)".*?<\/svg>/g, ' ($1)')), text = `<span>${r.n}</span>${r.hid || r.sub || state || r.where ? `<small>${[r.where, r.hid ? 'Hidden' : '', r.sub, state].filter(Boolean).join(' \u00b7 ')}</small>` : ''}`;
   const boxes = r.dex ? tick('seen' + r.dex, 'Seen ' + name, 'Seen') + tick('own' + r.dex, 'Caught ' + name, 'Caught') : tick(r.k, name);
-  return `<li data-r="${i}"${r.goal && got(r, sets) ? ' class="done"' : ''}>${r.dex ? '' : boxes}${r.at.length ? `<button type="button"${r.at.length > 1 ? ' aria-expanded="false"' : ''}>${text}</button>` : `<p>${text}</p>`}${r.dex ? `<em>${letters(r.dex)}</em>${boxes}` : ''}</li>`;
+  const c = [r.goal && got(r, sets) ? 'done' : '', state ? by ? 'shut' : 'lost' : '', r.of > 1 ? 'of' : ''].filter(Boolean).join(' '); return `<li data-r="${i}"${c ? ` class="${c}"` : ''}>${r.dex ? '' : boxes}${r.at.length ? `<button type="button"${r.at.length > 1 ? ' aria-expanded="false"' : ''}>${text}</button>` : `<p>${text}</p>`}${r.dex ? `<em>${letters(r.dex)}</em>${boxes}` : ''}</li>`;
 }
 /* A list is written in parts of some 40 rows: the first at once, more than a screen of it, the others one by one, so that nothing waits for 400 rows */
-const PART = 40; let todo = [], pumping = 0;                // [[where, () => HTML]]
+const COUNT = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven'], PART = 40; let todo = [], pumping = 0;                // [[where, () => HTML]]
 function parts(c) {
-  const f = filterNow(), show = r => f === 'all' || (!!r.goal && got(r, mark0)) === (f === 'have'), out = [[]]; let n = 0;
-  for (const [head, l, m] of c.groups()) {
-    const left = l.filter(show); if (!left.length) continue;
+  const f = filterNow(), out = [[]], groups = c.groups(), end = {lost: [], shut: []}; let n = 0;
+  const show = (r, m) => {
+    if (f === 'all') return true; if (f === 'have') return !!r.goal && got({goal: mine1(r), dex: r.dex}, mark0);
+    if (r.goal && got(r, mark0)) return false; const o = over1(r); if (o) end[o].push({...r, where: m ? esc(m.n) : ''}); return !o;      // Missing: what cannot be had any more stands below the rest
+  };
+  const lists = groups.map(([head, l, m]) => [head, l.filter(r => show(r, m)), m]); lists.push(['Missed', end.lost], ['Blocked by a choice', end.shut]);
+  for (const [head, left, m] of lists) {
+    if (!left.length) continue; left.forEach((r, i) => { r.head = r.of > 1 && (!i || left[i - 1].goal !== r.goal && left[i - 1].goal.join() !== r.goal.join()) ? 'One of ' + COUNT[r.of] : ''; });
     for (let i = 0; i < left.length; i += PART) { if (n >= PART) { out.push([]); n = 0; } const q = left.slice(i, i + PART); n += q.length; out[out.length - 1].push([i ? '' : head, q, m]); }
   }
   return out.map(p => () => p.map(([head, l, m]) => `${head ? m ? `<h4><button type="button" data-map="${m.id}">${esc(head)}</button></h4>` : `<h4>${head}</h4>` : ''}<ul>${l.map(rowHtml).join('')}</ul>`).join(''));
@@ -133,13 +143,16 @@ function syncPane() {                                       // after a tick here
   if (!info || !$('cNum')) return; reread(); const others = merged().length > 1;
   $('cNum').innerHTML = numbers(); for (const s of $('compBody').querySelectorAll('section')) s.querySelector('h3 em').outerHTML = badge(category(s.dataset.c));
   for (const i of $('compBody').querySelectorAll('input[data-k]')) i.checked = has(i.dataset.k);
-  for (const l of $('compBody').querySelectorAll('li[data-r]')) { const r = rows[l.dataset.r]; if (r.goal) l.classList.toggle('done', got(r, sets)); if (r.dex && others) l.querySelector('em').innerHTML = letters(r.dex); }
+  for (const l of $('compBody').querySelectorAll('li[data-r]')) {
+    const r = rows[l.dataset.r]; if (r.goal && rowSig(r) !== r.sig) { const a = document.activeElement, k = l.contains(a) && a.dataset.k; l.outerHTML = liHtml(r, l.dataset.r); if (k) $('compBody').querySelector(`li[data-r="${l.dataset.r}"] input[data-k="${k}"]`).focus({preventScroll: true}); continue; }
+    if (r.goal) l.classList.toggle('done', got(r, sets)); if (r.dex && others) l.querySelector('em').innerHTML = letters(r.dex);
+  }
 }
 const redo = id => { snapshot0(); renderPane(); const el = id && $('compBody').querySelector(id); if (el) el.focus({preventScroll: true}); };
 $('compBody').addEventListener('change', e => {
   const i = e.target;
   if (i.dataset.k) return tickBox(i);
-  if (i.id === 'cFull') { setOpt({full: i.checked}); redo('#cFull'); }
+  if (i.id === 'cFull') { setOpt({full: i.checked}); if (cur) { freeze(); redraw(); } region.dirty(); local.dirty(); redo('#cFull'); }
   if (i.name === 'cShow') { setOpt({f: i.value}); redo('input[name=cShow]:checked'); }
   if (i.dataset.merge) { const l = [...$('compBody').querySelectorAll('[data-merge]:checked')].map(q => q.dataset.merge); setOpt({merge: [...opts.merge.filter(g => !GAMES.includes(g)), ...(l.length > 1 ? l : [])]}); redo(`[data-merge=${i.dataset.merge}]`); }
 });

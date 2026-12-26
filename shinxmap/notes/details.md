@@ -22,7 +22,7 @@ From `gen1_more.py` and `gsc_more.py`, for each map. What each entry rests on: `
 - Map names say Pokémon Center and Pokémon Tower since 2.4.36; links with `pokecenter` still open (`fromHash()` in `nav.js`).
 - `pm` Pokemon: `{t: gift|wild|battle, x, y, n, l, k, h, v, sp}`. `battle` is the ghost Marowak: a fight, never caught. `v`: Ho-Oh and Lugia have one entry per version under one key.
 - `hl` healer tiles: color and legend only, nothing to tap. `mi`: key -> `[gone|one, line]`. `rp`: keys that come back daily or weekly.
-- Marks: yellow triangle with "!" and a throbbing red glow is missable, white diamond with "1" is choose one, without glow. On a map the glow is a second canvas (`View.drawGlow()`, `canvas.glow`), painted only when the map is; it throbs by CSS opacity, so a map at rest draws nothing. Checked entries have no glow. Things that only move or reset are not marked.
+- Marks: yellow triangle with "!" and a throbbing red glow is missable, white diamond with "1" is choose one, without glow, while nothing of the choice is ticked. A struck diamond is blocked by a choice, a red X is missed. On a map the glow is a second canvas (`View.drawGlow()`, `canvas.glow`), painted only when the map is; it throbs by CSS opacity, so a map at rest draws nothing. Checked entries have no glow. Things that only move or reset are not marked.
 - Teams: one at a time (`re`; with tracking on, a phone trainer opens on the first battle not ticked), chosen in the row above. `th` is the heading of the first one when each has its own. Phone rematches are matched by trainer name: for Parry and some others the first battle is not number 1 in the game's list.
 
 ## Front page import
@@ -35,14 +35,23 @@ All in the browser's localStorage. The switch is above the Options button, its s
 - Keys are the game's own numbers, so a save file maps to them directly: Gen 1 `e` event flag, `o` toggle object, `h` hidden item, `c` hidden coin; Gen 2 `e` event flag, `t` fruit tree, `n` trade. `seen<number>` and `own<number>` are National Dex numbers. `x:<MAP>:<kind>:<WHAT>` is used where the game keeps no dependable flag; `build_report.json` lists these under `no_flag`. Never renumber or reuse a key. Added in 2.3.0: Gen 1 `n` trades; `r2:<key>` to `r5:<key>`, the rematch teams of the trainer with that key, in no total, and a row is done only with all of them. Added in 2.2.0: `sav` (a save file was imported), `s3` `s4` `s5` (the rods, Gen 1).
 - `shinxmap.v1.at.<game>`: `{p:[map,x,y], r:[[species, "group.map"]]}` from the imported save. `shinxmap.v1.undo`: what the last import replaced.
 - Backup text: `{"app":"shinxmap","v":1,"date":...,"saves":{game:[keys]}}`. Restore replaces all six saves.
-- The count beside a map name: items, hidden items, gifts, trades, trainers, gift and overworld Pokemon and every species in the game's tables. Not in it: rematches, shop goods, prizes, daily and weekly things (`rp`). One of three starters counts as one.
+- The count beside a map name: items, hidden items, gifts, trades, trainers, gift and overworld Pokemon and every species in the game's tables. Not in it: rematches, shop goods, prizes, daily and weekly things (`rp`). A choice counts as one, in Full Completion Mode each option.
 - "Hide completed" freezes what was complete when a map opens, so nothing disappears under the finger.
 
 ## The four numbers
 On top of the list and in the completion pane, only with the tracker on. The lists are in `shared/saves.json` (`n`) and `shared/comp.json` (`f`), the exclusions with reasons in `saves_report.json`.
-- Map-only (default): only what can be ticked on the site, so every total can be reached by hand. Items leave out key items, HMs, whatever is handed over in a scene, shops and things that come back. Trainers count once; rival teams by starter are one. Seen and Caught are the species with a checkbox in that game.
+- Default: what one cartridge and one save can reach, without a second cartridge or an event, so every total can be reached. A choice is one goal, any option fulfils it (`one` in `shared/comp.json`, `ch` in the map files); more than one ticked still counts once. `tests/full_reach.py` and `tests/fate.js` prove it. Species that need evolving or breeding stay out, except the six of Crystal's Odd Egg, one goal together. Items leave out key items, HMs, whatever is handed over in a scene, shops and things that come back. Trainers count once; rival teams by starter are one. Seen and Caught are the species with a checkbox in that game.
 - Full Completion Mode: Seen and Caught out of 151 or 251, items include key items, HMs and story items, trainers as before. The totals are fixed: what a save cannot prove (Gen 2: the S.S. Aqua trainers, most rival battles, Red) is counted and left to tick by hand. Until 2.4.26 those counted only once ticked, so the total moved.
-- `opts.full` is null until the switch is used. Null means: on as soon as any game has an imported save (key `sav`). So an import turns it on, resetting the last imported game turns it off, and undoing an import restores what it was. A choice by hand stays, until the next import turns the mode on again.
+- `opts.full` is on only when it is stored as true; null from older versions means off. Only the switch writes it: an import, an undo and a reset leave it alone (until 2.4.45 an import turned it on). Switching never changes a tick.
+
+## Choices, blocked and missed (2.4.46)
+`rules.py` writes three lists into each map file; `fates()` in `store.js` works out the states from them and the ticks each time. Nothing of it is stored, and no tick changes another.
+- `ch` choices: `[{o: [{n: name, k: [keys], d: [species], f: [species it becomes], s: [species blocked in Seen too]}], e}]`. With one option ticked the others are blocked; `e` marks a choice that blocks nothing (Odd Egg: all six can be bred).
+- `ms` missed: `[{p: [proof], k: [keys], s, h}]`. A proof is a key, `a&b`, or `own>1`. `s`: only with an imported save, `h`: only without one, because the game sets those flags itself or a save does not hold them.
+- `nv`: keys that need an event or a second cartridge. With the tracker on and the mode off they are not on the maps (`setMode()` in `data.js`); their ticks stay stored.
+- A Pokemon that can be had another way is neither blocked nor missed.
+- "Hide completed" hides blocked things and keeps missed ones. Under Missing both stand at the end of their category with a heading.
+- Without a trace in a save, so never called missed after an import: Gym trainers, the first trip of the S.S. Aqua, the rival in the Burned Tower (Gold, Silver), Raikou and Entei, shops that close.
 
 ## Completion pane (2.4.27)
 `site/shared/comp.js`, `#comp`, `level` 3, history state `menu: 3`. The button `#compBtn` exists only with the tracker on: in the bar on wide screens, above the stack button on phones (hidden there while a map is open).
@@ -196,7 +205,7 @@ From 1100 px wide, 560 px high and landscape: map left, data right. The media qu
 16 routes. A move picks a neighbour, or 1 time in 8n (n neighbours) any of the 16. A walk (not a jump) never picks `wRoamMons_LastMap`, the map the player was on 2 maps ago; the hint says so. The hint gives 1 in 8n for the tapped route. That is the base chance: when the route from 2 maps ago is one of the neighbours, the game rolls again and a jump gets likelier (certain on Route 39, which has one neighbour). A jump never lands on the map the player is on. Checked row by row against `data/wild/roammon_maps.asm`.
 
 ## Mascot
-The Shinx is drawn by delta since 2.4.42 (`../mascot/mascot.png`, 44 x 44; `mascot-4x.png` is it four times larger; `shinx.py` no longer makes it), the rest by Wendy. Source `../mascot/`; `mascot-4x.png`, `title-20x.png` (the title in the games' text font), `icon-180d.png` (home screen), `embed-256.png` (link preview), `favicon-16.png` and `favicon-32.png` (new in 2.4.43, no longer from `tail_favicon.py`; `embed-256.png` is the 32 px one eight times larger) are copied unchanged from `../releases/live`.
+The Shinx is drawn by delta since 2.4.42 (`../mascot/mascot.png`, 44 x 44; `mascot-4x.png` is it four times larger; `shinx.py` no longer makes it), the rest by Wendy. Source `../mascot/`; `mascot-4x.png`, `title-20x.png` (the title in the games' text font), `icon-180d.png` (home screen; drawn by delta in Affinity since 2.4.45, the scripts in `../mascot/homeicon` no longer make it), `embed-256.png` (link preview), `favicon-16.png` and `favicon-32.png` (new in 2.4.43, no longer from `tail_favicon.py`; `embed-256.png` is the 32 px one eight times larger) are copied unchanged from `../releases/live`.
 
 The roamer button's Suicune sprite (HGSS party icon, two frames, 4 times larger) is `suicune-icon-4x.png` and `suicune-icon-2-4x.png`, also copied unchanged.
 

@@ -45,6 +45,16 @@ function only(d, game) {
   }
   return {...d, game, maps, list: d.list.map(m => maps[m.id])};
 }
+/* Full Completion Mode off: what no single cartridge gives (d.nv) is not on the maps, in no list and in no number. Its ticks stay stored.
+   Without the tracker there is no mode, and the maps show everything */
+function setMode() {
+  const full = !opts.on || fullOn(); if (!G || G.full === full) return; G.full = full; G.spots = G.homes = fate = null;
+  for (const m of G.list) {
+    m.spots = m.keys = m.fk = m.ok = m.pk = null; if (!G.nv) continue;
+    const a = m.every || (m.every = {pm: m.pm, xt: m.xt, xk: m.xk, mi: m.mi}), ok = k => full || !G.nv.includes(k);
+    m.pm = a.pm.filter(p => ok(p.k)); m.xt = a.xt.filter((_, i) => ok(a.xk[i])); m.xk = a.xk.filter(ok); m.mi = Object.fromEntries(Object.entries(a.mi).filter(q => ok(q[0])));
+  }
+}
 /* A JSON file of the site. The host sends files as they are, so beside each NAME.json lies a gzip copy (pack.py), unpacked here.
    A browser that cannot unpack, or a copy that does not arrive whole, gets the plain file. asked: the answer the page's head has asked for */
 async function readJson(path, asked) {

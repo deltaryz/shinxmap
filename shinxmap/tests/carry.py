@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 NOW = Path(__file__).resolve().parents[1] / 'site'; OLD = Path(sys.argv[1]); bad = 0
-NEW = {'gs': {'18 Coins'}, 'c': {'18 Coins'}}                 # things the site did not have in 2.4.34
+NEW = {'gs': {'18 Coins'}, 'c': {'18 Coins'}}                 # things the site did not have in 2.4.34; a later OLD_SITE has them already
 
 
 def ok(c, what, more=''):
@@ -27,7 +27,7 @@ def read(site, f):
 for f in ('rb', 'y', 'gs', 'c'):
     (a, an, af, say), (b, bn, bf, _) = read(OLD, f), read(NOW, f); flat = lambda l: [k for q in l for k in q.split('|')]
     full = lambda n, f: list(dict.fromkeys(n['n']['i'] + f['key'] + f['hm'] + f['out'])); old, new = set(flat(full(an, af))), set(flat(full(bn, bf)))
-    more = {b[k][0][0] for k in new - old}; ok(not old - new and more == NEW.get(f, set()), f'{f}: Full Completion Mode counts what it counted', f'{len(full(an, af))} -> {len(full(bn, bf))} {sorted(more)}')
+    more = {b[k][0][0] for k in new - old}; ok(not old - new and more <= NEW.get(f, set()), f'{f}: Full Completion Mode counts what it counted', f'{len(full(an, af))} -> {len(full(bn, bf))} {sorted(more)}')
     ok(set(an['n']['t']) == set(bn['n']['t']), f'{f}: the same trainers', len(bn['n']['t']))
     ok(not set(an['n']['i']) - set(bn['n']['i']), f'{f}: map-only leaves nothing out that it counted', f"{len(an['n']['i'])} -> {len(bn['n']['i'])}")
     every = bn['n']['i'] + bf['key'] + bf['hm'] + bf['out']; ok(len(every) == len(set(every)), f'{f}: nothing is counted twice')

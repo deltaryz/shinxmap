@@ -129,7 +129,7 @@ class More:
                 self.drop[m].add(k); c = name[r[3]]; q = dict(v=r[5].lower()) if len(r) > 5 else {}
                 if r[0] != 'static':
                     put(m, 'gift', *r[1:5], k, GIFT[c])
-                    if m == 'ELMS_LAB': self.miss(m, k, 'one', 'Choose one of the three', 'maps/ElmsLab.asm: the other balls answer EVENT_GOT_A_POKEMON_FROM_ELM', c); assert 'checkevent EVENT_GOT_A_POKEMON_FROM_ELM' in self.raw[m]
+                    if m == 'ELMS_LAB': self.miss(m, k, 'one', 'Choose Cyndaquil, Totodile or Chikorita', 'maps/ElmsLab.asm: the other balls answer EVENT_GOT_A_POKEMON_FROM_ELM', c); assert 'checkevent EVENT_GOT_A_POKEMON_FROM_ELM' in self.raw[m]
                 elif m == 'ROUTE_29': assert 'CatchTutorial' in self.raw[m] or 'catchtutorial' in self.raw[m]; self.log['pokemon_left_out'].append([m, c, 'the catching lesson, never your battle'])
                 elif m == 'TEAM_ROCKET_BASE_B1F': pass            # floor traps, below
                 else:

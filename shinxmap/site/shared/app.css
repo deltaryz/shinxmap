@@ -141,6 +141,8 @@ canvas.glow[hidden]{display:none}
 .mw{position:relative;display:inline-block;flex:none;width:16px;height:16px;margin-left:6px;vertical-align:-3px}
 .mw.gone::before{content:'';position:absolute;inset:-4px;border-radius:50%;background:radial-gradient(circle closest-side,rgba(255,20,40,1) 25%,rgba(255,20,40,.75) 55%,rgba(255,20,40,0));animation:throb 1.6s ease-in-out infinite alternate}
 .mw.gone svg.mi{fill:var(--yellow)}
+.mw.shut svg.mi{fill:var(--muted)}
+.mw.lost svg.mi{fill:#ff5a5f}
 @media (prefers-reduced-motion:reduce){canvas.glow,.mw.gone::before{animation:none;opacity:.35}}
 svg.mi{position:relative;display:block;width:16px;height:16px;fill:#fff;stroke:#1b1026;stroke-width:2}
 svg.mi .in{fill:none;stroke-width:3}
@@ -251,6 +253,9 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .ck input::after{content:'';width:6px;height:11px;margin-top:-3px;border:solid #1b1026;border-width:0 3px 3px 0;transform:rotate(45deg);visibility:hidden}
 .ck input:checked{border-color:var(--lime);background-color:var(--lime)}
 .ck input:checked::after{visibility:visible}
+/* blocked by a choice: struck through and quiet. Missed: a red cross. Ticked all the same, a box is simply ticked */
+.ck input.shut:not(:checked){border-color:#7d6799;background-image:linear-gradient(to bottom right,transparent calc(50% - 1.5px),#a48fc2 calc(50% - 1.5px),#a48fc2 calc(50% + 1.5px),transparent calc(50% + 1.5px))}
+.ck input.lost:not(:checked){border-color:#ff5a5f;background-color:#3d1026;background-image:linear-gradient(45deg,transparent calc(50% - 1.5px),#ff5a5f calc(50% - 1.5px),#ff5a5f calc(50% + 1.5px),transparent calc(50% + 1.5px)),linear-gradient(-45deg,transparent calc(50% - 1.5px),#ff5a5f calc(50% - 1.5px),#ff5a5f calc(50% + 1.5px),transparent calc(50% + 1.5px));background-size:14px 14px;background-position:center;background-repeat:no-repeat}
 .dex{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 16px;font-size:13px;color:var(--muted)}
 .it{display:inline-flex;align-items:center;max-width:100%}
 .it .ck{flex:none;width:36px;justify-content:center}
@@ -259,8 +264,9 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .tr .dex .ck{margin-left:0;width:auto;justify-content:flex-start}
 .again{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:2px}
 .tr .again .ck{margin-left:0;width:auto;min-width:44px;justify-content:flex-start}
-.mon.done b,.mon.done i,.mon.done small,.it.done>button{opacity:.5}
-.tr.done:not(.on) :is(.pk,h5,header b,header span,header button,.st,.ty,.facts,.miss){opacity:.5}
+.mon:is(.done,.shut,.lost) :is(b,i,small),.it:is(.done,.shut,.lost)>button{opacity:.5}
+.tr:is(.done,.shut,.lost):not(.on) :is(.pk,h5,header b,header span,header button,.st,.ty,.facts,.miss){opacity:.5}
+.tr:is(.shut,.lost):not(.on) .miss{opacity:1}
 .mon.was b{color:var(--lime);opacity:1}
 .it.was>button,.tr.was header>button{border-color:var(--lime);background-color:var(--lime);color:#1b1026;opacity:1!important}
 
@@ -356,7 +362,11 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #comp li>em{display:flex;gap:3px;font-style:normal}
 #comp li>em b{width:18px;border:1px solid var(--lime);border-radius:2px;font-size:11px;line-height:16px;text-align:center;color:var(--lime)}
 #comp li>em b.caught{background-color:var(--lime);color:var(--bg)}
-#comp li.done>:is(button,p){opacity:.5}
+#comp li:is(.done,.shut,.lost)>:is(button,p){opacity:.5}
+#comp li.lost small,#comp li.shut small{color:var(--text)}
+/* a choice that counts once: its label, and a line down its rows */
+#comp li.one{min-height:32px;padding:6px 8px 0;font-weight:600;font-size:13px;color:var(--muted);box-shadow:inset 3px 0 var(--edge)}
+#comp li.of{box-shadow:inset 3px 0 var(--edge)}
 #comp .on{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 10px 8px}
 #comp .on button,#cAgain{min-height:40px;padding:4px 10px;border-radius:var(--r);background-color:#3b2358;background-image:var(--up);box-shadow:var(--lift);font-size:13px;font-weight:600}
 @media (max-width:699px){

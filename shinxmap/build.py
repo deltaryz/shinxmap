@@ -11,10 +11,11 @@ from gen1_reach import Walk
 from gen1_track import Keys, fly_tiles
 from gen1_moves import fix_party, tables  # after extract, which puts the old tool on sys.path
 from gen1_more import More
+from rules import add as add_rules
 from tips import mentioned
 
 SITE = HERE / 'site/gen1'
-VERSION = '2.4.44'
+VERSION = '2.4.46'
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 hexc = lambda c: '%02x%02x%02x' % tuple(c)
 c5 = lambda v: hexc(A._c(v & 31, v >> 5 & 31, v >> 10 & 31))
@@ -252,7 +253,7 @@ def export(key, g, versions):
     seen = {e[0] for o in [*out['maps'].values()] for v in o['e'].values() for l in (v['g'][1], v['s'][1], v['r']) for e in l} | {e[0] for r in out['rods'].values() for e in r} | {p['n'] for o in out['maps'].values() for p in o.get('pm', [])} | {n for o in out['maps'].values() for t in o.get('td', []) for n in (t['get'], t.get('evo')) if n} | {l[0] for o in out['maps'].values() for s in o.get('sh', []) for l in s['l'] if len(l) == 3}
     out['dex'] = {n: dexno(n) for n in sorted(seen)}; out['st'] = X.stats; report['more'][key] = X.log
     got = {(m, k) for m, o in out['maps'].items() for k in o['vk'] + o['hk'] + o.get('xk', []) + [t['k'] for t in o['tr'] + o.get('pm', [])]}; assert all((m, k) in got for m, o in out['maps'].items() for k in [*o.get('mi', {}), *o.get('cd', {})]); assert not [g.const[m] for m, d in X.data.items() if m not in mk and any(d.values())]
-    out['nm'] = mentioned(out, 1)
+    add_rules(out, 1, g.src, K.ev); out['nm'] = mentioned(out, 1)
     p = SITE / 'data' / f'{key}.json'; p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False))
     report['maps'][key] = len(mk); report['bytes'][key] = p.stat().st_size

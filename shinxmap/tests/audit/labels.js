@@ -9,7 +9,7 @@ const FILE = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crys
     for (const g of Object.keys(FILE).filter(g => (gen === 'gen2') === ['gold', 'silver', 'crystal'].includes(g))) {
       const raw = JSON.parse(fs.readFileSync(path.join(__dirname, `../../site/${gen}/data/${FILE[g]}.json`)));
       await p.evaluate(g => document.querySelector(`#ver [data-v=${g}]`).click(), g); await p.waitForFunction(g => kanto.game.game === g, g);
-      await p.evaluate(() => { localStorage.setItem('shinxmap.v1.options', '{"on":true}'); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); });
+      await p.evaluate(() => { localStorage.setItem('shinxmap.v1.options', '{"on":true,"full":true,"layers":false}'); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); });
       const r = await p.evaluate(([raw, g, G2]) => {
         const bad = [], n = {maps: 0, legend: 0, sections: 0, counts: 0, checkboxes: 0, names: 0, notes: 0, ways: 0}, said = {}, info = document.querySelector('#info'), $$ = q => [...info.querySelectorAll(q)];
         const say = (t, m) => { t = t.replace(/\s+/g, ' ').trim(); if (t) (said[t] = said[t] || new Set()).add(m.n); };
@@ -39,7 +39,7 @@ const FILE = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crys
           for (const w of M.wk || []) if (w.k && G2 && M.wkr) { want.delete(w.k); boxes.delete(w.k); }                       // one day at a time: today's only
           same(M, 'checkboxes', boxes, want); n.checkboxes += want.size;
           // the count beside the name in the list of maps
-          const one = l => { const o = new Set(); for (const k of l) if (k && !rp.includes(k)) o.add(mi[k] && mi[k][0] === 'one' ? mi[k][1] : k); return o.size; }, wild = new Set(), walk = v => { if (Array.isArray(v)) typeof v[0] === 'string' && typeof v[1] === 'number' && v.length > 2 ? wild.add(raw.dex[v[0]]) : v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+          const one = l => { const o = new Set(); for (const k of l) if (k && !rp.includes(k)) o.add(k); return o.size; }, wild = new Set(), walk = v => { if (Array.isArray(v)) typeof v[0] === 'string' && typeof v[1] === 'number' && v.length > 2 ? wild.add(raw.dex[v[0]]) : v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
           walk({...e, roam: 0}); (e.roam || []).forEach(q => wild.add(raw.dex[q])); if (!G2 && M.water) walk(raw.rods); wild.delete(undefined);
           const total = one(it.map(q => q[0])) + one([...m.tr, ...m.pm.filter(q => q.t === 'battle')].map(q => q.k)) + one([...m.pm.filter(q => q.t !== 'battle'), ...m.td].map(q => q.k)) + wild.size, text = count(kanto.game.maps[id]).replace(/<.*?>/g, '');
           if (text !== (total ? '0/' + total : '')) bad.push([M.n, 'count in the list', text, total]); n.counts++;

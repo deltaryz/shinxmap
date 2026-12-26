@@ -6,8 +6,9 @@ const told = s => { const l = G.nm || []; return l.length ? s.split(G.nmx || (G.
 /* ---------- tables ---------- */
 const mon = e => `<div${opts.on ? cls('own' + dexOf(e[0]), 'mon') : ' class="mon"'}><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small>${dexCheck(e[0])}</div>`;
 /* checkboxes. With the tracker off all of these return nothing. */
-const cls = (k, c = '') => { const l = [c, has(k) ? 'done' : '', back2(k) ? 'was' : ''].filter(Boolean).join(' '); return ` data-row="${k}"${l ? ` class="${l}"` : ''}`; };
-const tick = (k, name, text = '') => !opts.on || !k ? '' : `<label class="ck"><input type="checkbox" data-k="${esc(k)}" aria-label="${esc(name)}"${has(k) ? ' checked' : ''}>${text ? `<span>${text}</span>` : ''}</label>`;
+const cls = (k, c = '') => { const l = [c, has(k) ? 'done' : fateOf(k), back2(k) ? 'was' : ''].filter(Boolean).join(' '); return ` data-row="${k}"${l ? ` class="${l}"` : ''}`; };
+const tick = (k, name, text = '') => !opts.on || !k ? '' : `<label class="ck"><input type="checkbox" data-k="${esc(k)}"${fateOf(k) ? ` class="${fateOf(k)}"` : ''} aria-label="${esc(name + fateSay(k))}"${has(k) ? ' checked' : ''}>${text ? `<span>${text}</span>` : ''}</label>`;
+const fateSay = k => shutBy(k) ? ', blocked by ' + shutBy(k) : isLost(k) ? ', missed' : '';
 const dexCheck = n => { const i = dexOf(n), s = plain(species(n)); return opts.on && i ? `<div class="dex">${tick('seen' + i, 'Seen ' + s, 'Seen')}${tick('own' + i, 'Caught ' + s, 'Caught')}</div>` : ''; };
 const allDone = n => `<p class="note all">All done (${n})</p>`;
 /* a list without its hidden rows: rows is [key, html] */
@@ -77,12 +78,12 @@ function week(m) {
   return `<section data-s="week"><h3>Weekday</h3>${tabs(radios('', 'Day', 'name="day"', DAYS.map((d, i) => ({v: i, on: i === today, say: d, text: d[0]}))), `<div id="day">${weekRows(m, today)}</div>`)}</section>`;
 }
 /* ---------- shops, trades, gifts, overworld Pokemon, what can be missed ---------- */
-const mark = (m, k) => m.mi[k] ? missIcon(...m.mi[k]) : '';
-const missLine = (q, of = '') => q ? `<p class="miss">${missIcon(q[0])}${of}${told(q[1])}</p>` : '';      // of: whom it is about, as HTML
+const mark = (m, k) => { const q = markOf(m, k); return q ? missIcon(...q) : ''; };
+const missLine = (q, of = '') => q ? `<p class="miss">${missIcon(q[0])}<span>${of}${told(q[1])}</span></p>` : '';      // of: whom it is about, as HTML
 /* rows: [key, name]. One line per reason; names only when a list has more than one */
 function missNote(m, rows) {
-  const by = new Map(); for (const [k, n] of rows) if (m.mi[k] && !hidden(k)) { const t = m.mi[k].join('|'); by.set(t, [...(by.get(t) || []), n]); }
-  return [...by].map(([t, l]) => { const [kind, text] = t.split('|'); return by.size > 1 ? missLine([kind, text[0].toLowerCase() + text.slice(1)], [...new Set(l)].map(n => n[0] === '#' ? n : nm(n)).join(', ') + ': ') : missLine([kind, text]); }).join('');
+  const by = new Map(); for (const [k, n] of rows) { const q = !hidden(k) && markOf(m, k); if (!q) continue; const t = q.join('|'); by.set(t, [...(by.get(t) || []), n]); }
+  return [...by].map(([t, l]) => { const [kind, text] = t.split('|'); return by.size > 1 || kind === 'shut' ? missLine([kind, text[0].toLowerCase() + text.slice(1)], [...new Set(l)].map(n => n[0] === '#' ? n : nm(n)).join(', ') + ': ') : missLine([kind, text]); }).join('');
 }
 /* what has to come first, or the only time of day: the name in front when the list has more than one row */
 const condNote = (m, rows) => rows.filter(([k]) => m.cd[k] && !hidden(k)).map(([k, n]) => `<p class="note">${rows.length > 1 ? `${nm(n)}: ${told(m.cd[k][0].toLowerCase() + m.cd[k].slice(1))}` : told(m.cd[k])}</p>`).join('');
@@ -94,11 +95,11 @@ function shopList(m) {
 }
 const STAT = GEN2 ? ['HP', 'Attack', 'Defense', 'Speed', 'Sp. Atk', 'Sp. Def'] : ['HP', 'Attack', 'Defense', 'Speed', 'Special'];
 const stats = n => `<p class="ty"><b>${rich(species(n))}</b> ${G.st[n][1].join(', ')}</p><dl class="st" aria-label="Base stats">${G.st[n][0].map((v, i) => `<div><dt>${STAT[i]}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
-const entry = (k, id, c, html) => `<article class="tr${c && ' ' + c}${has(k) ? ' done' : ''}${back2(k) ? ' was' : ''}"${opts.on && k ? ` data-row="${esc(k)}"` : ''} id="${id}">${html}</article>`;
-const tradeList = m => `<section data-s="trades"><h3>Trades</h3>${listed(m.td.map((t, i) => { const say = `Gives ${species(t.get)}, wants ${species(t.want)}`; return [t.k, entry(t.k, 'd' + i, 'swap', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show this trade on the map">${signIcon('trade')}</button><b>${rich(say)}</b>${tick(t.k, 'Trade: ' + plain(say))}</header>${missLine(m.mi[t.k])}${stats(t.get)}${t.evo ? stats(t.evo) : ''}<ul class="facts">${[`Nickname ${t.nick}`, ...t.f].map(x => `<li>${told(x)}</li>`).join('')}</ul>${dexCheck(t.get)}${t.evo ? dexRow(t.evo) : ''}`)]; }))}</section>`;
+const entry = (k, id, c, html) => `<article class="tr${c && ' ' + c}${has(k) ? ' done' : fateOf(k) && ' ' + fateOf(k)}${back2(k) ? ' was' : ''}"${opts.on && k ? ` data-row="${esc(k)}"` : ''} id="${id}">${html}</article>`;
+const tradeList = m => `<section data-s="trades"><h3>Trades</h3>${listed(m.td.map((t, i) => { const say = `Gives ${species(t.get)}, wants ${species(t.want)}`; return [t.k, entry(t.k, 'd' + i, 'swap', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show this trade on the map">${signIcon('trade')}</button><b>${rich(say)}</b>${tick(t.k, 'Trade: ' + plain(say))}</header>${missLine(markOf(m, t.k))}${stats(t.get)}${t.evo ? stats(t.evo) : ''}<ul class="facts">${[`Nickname ${t.nick}`, ...t.f].map(x => `<li>${told(x)}</li>`).join('')}</ul>${dexCheck(t.get)}${t.evo ? dexRow(t.evo) : ''}`)]; }))}</section>`;
 function pmList(m, gift) {
   const l = m.pm.map((p, i) => [p, i]).filter(([p]) => (p.t === 'gift') === gift), traps = l.filter(([p]) => p.h === TRAP);
-  const row = ([p, i]) => { const n = species(p.n); return hidden(p.k) ? null : entry(p.k, 'p' + i, gift ? 'mon1 gift' : 'mon1', `<header><button type="button" data-at="${p.x},${p.y}">${rich(n)} L${p.l}</button>${p.h ? `<span>${told(p.h)}</span>` : ''}${tick(p.k, plain(n))}</header>${missLine(m.mi[p.k])}${p.sp ? opts.on ? p.sp.map(dexRow).join('') : `<p class="note">${p.sp.map(rich).join(', ')}</p>` : p.t === 'battle' ? '' : dexCheck(p.n)}`); };
+  const row = ([p, i]) => { const n = species(p.n); return hidden(p.k) ? null : entry(p.k, 'p' + i, gift ? 'mon1 gift' : 'mon1', `<header><button type="button" data-at="${p.x},${p.y}">${rich(n)} L${p.l}</button>${p.h ? `<span>${told(p.h)}</span>` : ''}${tick(p.k, plain(n))}</header>${missLine(markOf(m, p.k))}${p.sp ? opts.on ? p.sp.map(dexRow).join('') : `<p class="note">${p.sp.map(rich).join(', ')}</p>` : p.t === 'battle' ? '' : dexCheck(p.n)}`); };
   const rows = l.filter(q => !traps.includes(q)).map(row), left = rows.filter(q => q !== null), h = [left.length || !rows.length ? left.join('') : allDone(rows.length)];
   if (traps.length) h.push(`<h4>Floor traps</h4>${missLine(m.mi[traps[0][0].k])}${listed(traps.map(([p, i]) => [p.k, `<span class="trap" id="p${i}">${item(p.k, `${p.n}, floor trap ${p.x},${p.y}`, `${p.x},${p.y}`, `${rich(species(p.n))} L${p.l}`)}</span>`]), q => `<div class="items ow">${q}</div>`)}${[...new Set(traps.map(([p]) => p.n))].map(dexRow).join('')}`);
   return `<section data-s="${gift ? 'gifts' : 'overworld'}"><h3>${gift ? 'Gift Pok\u00e9mon' : 'Overworld Pok\u00e9mon'}</h3><div class="trs">${h.join('')}</div></section>`;
@@ -125,7 +126,7 @@ function renderInfo(m) {
   for (const t of ['gift', 'wild']) if (m.pm.some(p => (p.t === 'gift') === (t === 'gift'))) key.push([PM[t][0], PM[t][2]]);
   if (m.tr.some(t => t.fl)) key.push([, 'Fly glitch tile', FLYICON]);
   if (opts.hb && m.hb && myId() !== null) for (const t of TIERS) key.push([, t[0].toLowerCase() + ' tree', tierIcon(t[2])]);
-  for (const k of ['gone', 'one']) if ([...Object.values(m.mi), ...m.sh.map(q => q.mi)].some(q => q && q[0] === k)) key.push([, MISS[k][2], missIcon(k)]);
+  const marks = [...new Set([...Object.keys(m.mi), ...placed(m)])].map(k => markOf(m, k)).concat(m.sh.map(q => q.mi)); for (const k of ['gone', 'one', 'shut', 'lost']) if (marks.some(q => q && q[0] === k)) key.push([, MISS[k][2], missIcon(k)]);
   h.push(`<p class="key">${key.map(k => `<span>${k[2] || `<i style="border-color:${k[0]}"></i>`}${k[1]}</span>`).join('')}</p>`, opts.on ? '<div id="prog"></div>' : '', '<nav class="toc" aria-label="On this map"></nav>');
 
   if (GEN2) gen2Wild(m, h); else {
@@ -167,7 +168,7 @@ function writeParts(m, h) {
   const old = [...$('info').children], same = written.m === m && old.length === h.length;
   if (same) h.forEach((t, i) => { if (t !== written.h[i]) old[i].outerHTML = t; }); else $('info').innerHTML = h.join('');
   for (const e of $('info').querySelectorAll('.on')) e.classList.remove('on');
-  written = {m, h};
+  written = {m, h, sig: fates().sig};
 }
 function progress(m) {
   if (!opts.on || !$('prog')) return;

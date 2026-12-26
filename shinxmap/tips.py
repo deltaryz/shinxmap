@@ -153,6 +153,7 @@ def title(n):
 
 
 def sentences(d):
+    for c in d.get('ch') or []: yield from (o['n'] for o in c['o'])
     for m in d['maps'].values():
         yield from (m.get('cd') or {}).values()
         yield from (v[1] for v in (m.get('mi') or {}).values())
