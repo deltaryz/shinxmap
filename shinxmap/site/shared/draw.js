@@ -97,7 +97,7 @@ function drawHot(v, ctx, hot) {
   const c = CELL * v.s, m = hot.area || (hot.mark ? G.maps[hot.mark.from] : v.maps[0]), ox = v.o.region ? m.rx : 0, oy = v.o.region ? m.ry : 0;
   const at = (x, y) => [(ox + (x + .5) * CELL - v.x) * v.s, (oy + (y + .5) * CELL - v.y) * v.s], box = (x, y, r) => [x - r, y - r, 2 * r, 2 * r];
   for (const m of placesOf(v, hot)) outline(ctx, [[(m.rx - v.x) * v.s, (m.ry - v.y) * v.s, m.pw * v.s, m.ph * v.s]], '#ffd23f', 2, true);
-  if (v.o.region && opts.inside && (hot.mark || hot.exit)) drawLit(v, ctx, hot.mark || hot.exit);
+  if (v.o.region && (opts.inside || G.inset) && (hot.mark || hot.exit)) drawLit(v, ctx, hot.mark || hot.exit);
   if (hot.mark) { const k = hot.mark; outline(ctx, [box(...v.markPos(k), v.near(k) ? clamp(c * .45, 5, 13) + 1 : 3), ...(c >= 11 && v.near(k) ? k.c.map(q => box(...at(...q), c / 2 + 1)) : [])], '#fff', 2, v.o.region); }
   else if (hot.x !== undefined) outline(ctx, [box(...at(hot.x, hot.y), Math.max(c / 2, 3))], '#fff', 2, v.o.region);
 }
@@ -412,7 +412,7 @@ function drawInside(v, ctx) {
 }
 /* the lines of the one warp under the mouse, never those of a whole place (delta) */
 function drawLit(v, ctx, k) {
-  const l = linesOf().filter(q => q[4] === k || q[5] === k).map(q => [(q[0] - v.x) * v.s, (q[1] - v.y) * v.s, (q[2] - v.x) * v.s, (q[3] - v.y) * v.s]); ctx.save(); ctx.lineCap = 'round';
+  const l = (opts.inside ? linesOf() : tiesOf()).filter(q => q[4] === k || q[5] === k).map(q => [(q[0] - v.x) * v.s, (q[1] - v.y) * v.s, (q[2] - v.x) * v.s, (q[3] - v.y) * v.s]); ctx.save(); ctx.lineCap = 'round';
   for (const [w, col] of [[5, '#1b1026'], [3, LINK.lit]]) { ctx.lineWidth = w; ctx.strokeStyle = ctx.fillStyle = col; for (const [a, b, c, d] of l) { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); for (const [x, y] of [[a, b], [c, d]]) ctx.fillRect(x - w / 2 - 2.5, y - w / 2 - 2.5, w + 5, w + 5); } }
   ctx.restore();
 }
@@ -422,12 +422,34 @@ function drawPaper(v, ctx) {
   ctx.fillStyle = '#1d1826'; for (let x = step; x < w; x += step) ctx.fillRect(x, 0, 1, h); for (let y = step; y < h; y += step) ctx.fillRect(0, y, w, 1);
 }
 
-/* with the interiors off: outdoor maps with no walkable edge sit in a free spot beside the place they belong to, tied by a dashed line */
+/* with the interiors off: outdoor maps with no walkable edge sit in a free spot, tied by dashed lines from their warps to the doors one comes out of, the shortest ways through the interiors between (delta). Like linesOf() */
+function tiesOf() {
+  if (G.ties) return G.ties; const out = G.ties = [], put = (m, k) => { const [x, y] = [0, 1].map(i => k.c.reduce((a, q) => a + q[i], 0) / k.c.length + .5); return [m.rx + x * CELL, m.ry + y * CELL]; };
+  for (const id in G.inset) {
+    const m = G.maps[id], l = []; let best = 1e9;
+    for (const k of m.m) if (k.k !== 'edge' && k.c.length) {
+      const seen = new Set([m.id]); let now = k.d;
+      for (let n = 0; now.length && n <= best; n++) {
+        const next = [];
+        for (const [to, x, y] of now) {
+          const o = G.maps[to]; if (!o || seen.has(to)) continue;
+          if (o.out) { const door = to in G.inset ? null : o.m.find(q => q.k !== 'edge' && q.c.some(c => c[0] === x && c[1] === y)); if (door) { best = n; l.push([n, ...put(m, k), ...put(o, door), k, door]); } continue; }
+          seen.add(to); for (const q of o.m) next.push(...q.d);
+        }
+        now = next;
+      }
+    }
+    /* each door with the nearest warp, then each warp left over with the nearest door */
+    const far = q => Math.hypot(q[1] - q[3], q[2] - q[4]), ways = l.filter(q => q[0] === best).sort((a, b) => far(a) - far(b)), used = new Set(), mine = [];
+    for (const i of [6, 5]) for (const q of ways) if (!used.has(q[i])) { used.add(q[5]).add(q[6]); if (!mine.includes(q)) mine.push(q); }
+    out.push(...mine.map(q => q.slice(1)));
+  }
+  return out;
+}
 function drawInsets(v, ctx, box) {
   ctx.save(); ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.strokeStyle = '#b9a3d6';
-  for (const [a, b] of Object.entries(G.inset)) {
-    const p = box(G.maps[a]), q = box(G.maps[b]); if (opts.lines) { ctx.beginPath(); ctx.moveTo(p[0] + p[2] / 2, p[1] + p[3] / 2); ctx.lineTo(clamp(p[0] + p[2] / 2, q[0], q[0] + q[2]), clamp(p[1] + p[3] / 2, q[1], q[1] + q[3])); ctx.stroke(); }
-    ctx.strokeRect(p[0] - 3, p[1] - 3, p[2] + 6, p[3] + 6);
-  }
+  if (opts.lines) for (const [w, col] of [[5, '#1b1026'], [2, '#e6d6ff']]) { ctx.lineWidth = w; ctx.strokeStyle = col; for (const [a, b, c, d] of tiesOf()) { ctx.beginPath(); ctx.moveTo((a - v.x) * v.s, (b - v.y) * v.s); ctx.lineTo((c - v.x) * v.s, (d - v.y) * v.s); ctx.stroke(); } }
+  ctx.lineWidth = 2; ctx.strokeStyle = '#b9a3d6';
+  for (const a in G.inset) { const p = box(G.maps[a]); ctx.strokeRect(p[0] - 3, p[1] - 3, p[2] + 6, p[3] + 6); }
   ctx.restore();
 }

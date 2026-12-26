@@ -472,9 +472,7 @@ class View {
   inUse(i, j) {
     const {used} = this.hold, key = i + '|' + j; if (used.has(key)) return used.get(key);
     const {v} = this.part(i * TILE, j * TILE, TILE, TILE), X = v.x + v.w / v.s, Y = v.y + v.h / v.s, meets = (x0, y0, x1, y1) => x0 < X && y0 < Y && x1 > v.x && y1 > v.y;
-    const yes = this.maps.some(m => meets(m.rx, m.ry, m.rx + m.pw, m.ry + m.ph)) || (opts.inside ? G.frames.some(([x, y, w, h]) => meets(x, y, x + w, y + h)) || linesOf().some(l => crosses(l, v.x, v.y, X, Y)) : Object.entries(G.inset || {}).some(([a, b]) => {
-      const p = G.maps[a], q = G.maps[b]; return meets(Math.min(p.rx, q.rx), Math.min(p.ry, q.ry), Math.max(p.rx + p.pw, q.rx + q.pw), Math.max(p.ry + p.ph, q.ry + q.ph));
-    }));
+    const yes = this.maps.some(m => meets(m.rx, m.ry, m.rx + m.pw, m.ry + m.ph)) || (opts.inside ? G.frames.some(([x, y, w, h]) => meets(x, y, x + w, y + h)) || linesOf().some(l => crosses(l, v.x, v.y, X, Y)) : tiesOf().some(l => crosses(l, v.x, v.y, X, Y)));
     used.set(key, yes); return yes;
   }
   tile(i, j) {

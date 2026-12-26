@@ -96,6 +96,24 @@ const L = require('./lib.js'), {ok} = L, [eng = 'webkit', dev = 'phone', gen = '
   }); ok(seams.looked > 250 && !seams.n, 'no background shows between two outdoor maps', seams);
   const strokes = await p.evaluate(() => { let n = 0; const real = region.ctx.strokeRect; region.ctx.strokeRect = function (x, y, w, h) { if (G.list.some(m => m.out && Math.abs(m.pw * region.s - w) < 1e-6 && Math.abs(m.ph * region.s - h) < 1e-6 && Math.abs((m.rx - region.x) * region.s - x) < 1e-6)) n++; return real.call(this, x, y, w, h); }; const all = opts.all; opts.all = false; region.dropTiles(); region.draw(performance.now()); opts.all = all; delete region.ctx.strokeRect; region.dirty(); return n; }); ok(strokes === 0, 'no outline around outdoor maps', strokes);
 
+  // the interiors off: the dashed lines of the outdoor maps set aside go from their warps to the doors one comes out of; yellow under the mouse, with Show connections off too
+  if (!G1) for (const game of ['gold', 'crystal']) {
+    await press(`#ver [data-v=${game}]`); await p.waitForFunction(g => kanto.game.game === g, game); await wait(300);
+    await press('#roomBtn'); await wait(400);
+    const t = await p.evaluate(() => { setOpt({lines: true}); region.dirty(); const on = ([x, y], k) => { const m = G.maps[k.from]; return k.c.some(c => Math.abs(m.rx + (c[0] + .5) * CELL - x) <= CELL && Math.abs(m.ry + (c[1] + .5) * CELL - y) <= CELL); };
+      return {shown: opts.inside || region.maps.some(m => !m.out), ways: tiesOf().map(l => [l[4], l[5]].map(k => G.maps[k.from].n).join(' > ')).sort(), off: tiesOf().filter(l => !on(l, l[4]) || !on([l[2], l[3]], l[5])).length, none: Object.keys(G.inset).filter(id => !tiesOf().some(l => l[4].from == id)).length}; });
+    const want = ['Mt Moon Square > Route 3', 'Mt Moon Square > Route 4', 'Mt Moon Square > Route 4', 'National Park > Route 35', 'National Park > Route 36', 'Olivine Port > Olivine City', 'Ruins of Alph Outside > Route 32', 'Ruins of Alph Outside > Route 36', 'Tin Tower Roof > Ecruteak City', 'Vermilion Port > Vermilion City', ...game === 'crystal' ? ['Battle Tower Outside > Route 40'] : []].sort();
+    ok(t.ways.join() === want.join() && !t.off && !t.none && !t.shown, `${game}, interiors off: every line goes from a warp to the door it leads to`, t);
+    if (shots) for (const n of ['National Park', 'Tin Tower Roof', 'Mt Moon Square', 'Vermilion Port', 'Olivine Port']) { await p.evaluate(n => { const l = tiesOf().filter(l => G.maps[l[4].from].n === n), xs = l.flatMap(q => [q[0], q[2]]), ys = l.flatMap(q => [q[1], q[3]]), mid = a => (Math.min(...a) + Math.max(...a)) / 2; region.stop(); region.center(mid(xs), mid(ys), .5); }, n); await wait(500); await s.shot(`ties_${game}_${dev}_${n.replace(/\W+/g, '_')}`); }
+    if (!phone) for (const lines of [true, false]) for (const end of [0, 2]) {
+      const q = await p.evaluate(([lines, end]) => { setOpt({lines}); const l = tiesOf().find(l => G.maps[l[4].from].n === 'National Park'); region.stop(); region.center(l[end], l[end + 1], .5); const r = region.c.getBoundingClientRect(); return [(l[end] - region.x) * region.s + r.left, (l[end + 1] - region.y) * region.s + r.top]; }, [lines, end]);
+      await wait(200); await p.mouse.move(q[0] - 1, q[1]); await p.mouse.move(...q); await wait(200);
+      const n = await p.evaluate(() => { const c = region.ctx, real = c.lineTo, l = []; c.lineTo = function (...a) { if (c.strokeStyle === LINK.lit) l.push(a); return real.apply(this, a); }; region.draw(performance.now()); delete c.lineTo; return l.length; }); ok(n === 1, `${game}, interiors off, connections ${lines ? 'on' : 'off'}: the ${end ? 'door' : 'warp'} under the mouse lights its line`, n);
+      if (shots && lines && !end) await s.shot(`ties_${game}_hover`);
+    }
+    await p.evaluate(() => { setOpt({lines: true}); region.dirty(); }); await press('#roomBtn'); await wait(400);
+  }
+
   // the grid paper
   for (const n of G1 ? ['Celadon Mart Elevator', 'Rock Tunnel 1F'] : ['Goldenrod Dept. Store Elevator', 'Mt Mortar 1F Inside']) {
     await p.evaluate(n => kanto.open(G.list.find(m => m.n === n).id), n); await wait(500); if (shots) await s.shot(`interiors_${gen}_${dev}_paper_${n.replace(/\W+/g, '_')}`);
