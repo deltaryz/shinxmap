@@ -119,7 +119,10 @@ body.open #roam{display:none}
 #body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #pane{position:relative;background-color:#0a080d;border-bottom:1px solid var(--line)}
 #mapCanvas{width:100%;cursor:grab}
-#hbBox{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);pointer-events:none;justify-content:center;display:flex;flex-wrap:wrap;gap:4px 14px;padding:6px 10px;border:1px solid var(--edge);border-radius:var(--r);background-color:var(--toast);box-shadow:var(--drop);font-size:13px}
+/* the map lies underneath the title bar and the data below it (delta) */
+#pane::before,#pane::after{content:'';position:absolute;left:0;right:0;top:0;height:28px;pointer-events:none;background-image:linear-gradient(rgba(8,3,14,.62),rgba(8,3,14,.3) 35%,rgba(8,3,14,.09) 70%,rgba(8,3,14,0))}
+#pane::after{top:auto;bottom:0;transform:scaleY(-1)}
+#pane .zoom{z-index:1}
 
 /* ---- the data of an open map ---- */
 #info{padding:16px calc(var(--sr) + 14px) calc(var(--sb) + 28px) calc(var(--sl) + 14px)}

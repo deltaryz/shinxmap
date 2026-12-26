@@ -54,7 +54,7 @@ function refresh() {                                        // after an option c
   if (opts.on && !info) loadInfo().catch(() => {});
   if (cur) { freeze(); redraw(); }
   if (region.inside !== opts.inside) setInside();
-  if (GEN2) { if (roamOn !== opts.roam) setRoam(opts.roam, true); hbBox(); }
+  if (GEN2) { if (roamOn !== opts.roam) setRoam(opts.roam, true); }
   trackers.forEach(i => { i.checked = opts.on; }); if (level === 1) fillMenu(); if (level === 2) renderOpts(); if (level === 3) opts.on ? renderPane() : closePane(); region.dirty(); local.dirty();
 }
 trackers.forEach(i => { i.checked = opts.on; i.onchange = () => { setOpt({on: i.checked}); refresh(); }; });
@@ -187,7 +187,7 @@ async function setVersion(key) {
   const first = !G, at = cur && sectionAt(); G = d; setMode(); store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
   if (opts.on) loadInfo().then(() => { if (level === 1) quick(); region.dirty(); local.dirty(); }, () => {});
   if (first) { readSave(G.game); if (GEN2 && opts.roam) setRoam(true, true); }
-  hbBox(); if (level === 2) renderOpts(); if (level === 3) renderPane(); limitSchemes();
+  if (level === 2) renderOpts(); if (level === 3) renderPane(); limitSchemes();
   layRegion(!first && opts.inside);
   if (first) { region.resize(innerWidth, $('region').clientHeight); GEN2 ? region.center(120 * 32, 80 * 32, region.w / (246 * 32)) : region.center(region.W / 2, region.H / 2, 0); layRegion(opts.inside); }   // gen 2 opens on Johto. The outdoor world decides how large the first view is, with the interiors or without
   region.clamp(); region.dirty(); closeChooser();

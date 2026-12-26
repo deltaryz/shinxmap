@@ -1,11 +1,5 @@
 /* shinxmap, 8 of 12: the options screen, backups and the four numbers above the list. */
 'use strict';
-function hbBox() {
-  if (!GEN2 || !G) return;
-  const on = opts.hb && !!cur && !!(cur.hb && cur.hb.length); $('hbBox').hidden = !on; if (!on) return;      // over the open map, when it has trees
-  $('hbBox').innerHTML = myId() === null ? 'Needs Trainer ID (options)' : TIERS.map((t, i) => `<span>${tierIcon(t[2])}${t[0]} ${['80%', '50%', '10%'][i]}</span>`).join('');
-}
-
 /* ---------- options ---------- */
 const sw = (id, on, text) => `<label class="sw"><span>${text}</span><input type="checkbox" role="switch" id="${id}"${on ? ' checked' : ''}><i></i></label>`;
 /* every game with progress, imported or ticked by hand: what the import window shows, always in view, and a reset that asks for the name (delta) */
@@ -73,7 +67,7 @@ $('optBody').addEventListener('input', e => {
   const i = e.target;
   if (i.id === 'oId') {
     const t = i.value.trim(), ok = /^\d{1,5}$/.test(t) && +t <= 65535; $('idBad').textContent = t && !ok ? '0 to 65535' : '';
-    if (ok || !t) { setOpt({id: {...opts.id, [G.game]: ok ? +t : null}}); hbBox(); region.dirty(); local.dirty(); if (cur) redraw(); }
+    if (ok || !t) { setOpt({id: {...opts.id, [G.game]: ok ? +t : null}}); region.dirty(); local.dirty(); if (cur) redraw(); }
   }
   if (i.className === 'wText') { const w = i.closest('.wipe'); w.querySelector('.wGo').disabled = i.value.trim().toLowerCase() !== SAVES[w.dataset.g].toLowerCase(); }
   if (i.id === 'bText') { pasted = i.value; checkPaste(); }

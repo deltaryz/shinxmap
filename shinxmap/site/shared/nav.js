@@ -139,7 +139,7 @@ function show(id, arrive, saved, spot) {
   local.stop(); local.pts.clear(); local.hover = local.press = local.pulse = null;
   local.t0 = performance.now(); local.f = 0;                 // its tiles begin to move from the still picture, as on entering it in the game
   local.maps = [m]; local.marks = m.m.filter(k => k.c.length); local.W = m.pw; local.H = m.ph;
-  freeze(); renderInfo(m); layoutPane(); hbBox();
+  freeze(); renderInfo(m); layoutPane();
   if (saved && saved.v) local.center(...saved.v);
   else {
     const s = startScale(m);
