@@ -3,7 +3,7 @@
 function hbBox() {
   if (!GEN2 || !G) return;
   const on = opts.hb && !!cur && !!(cur.hb && cur.hb.length); $('hbBox').hidden = !on; if (!on) return;      // over the open map, when it has trees
-  $('hbBox').innerHTML = myId() === null ? 'Enter the Trainer ID in the options.' : TIERS.map((t, i) => `<span>${tierIcon(t[2])}${t[0]} ${['80%', '50%', '10%'][i]}</span>`).join('');
+  $('hbBox').innerHTML = myId() === null ? 'Needs Trainer ID (options)' : TIERS.map((t, i) => `<span>${tierIcon(t[2])}${t[0]} ${['80%', '50%', '10%'][i]}</span>`).join('');
 }
 
 /* ---------- options ---------- */
@@ -21,7 +21,7 @@ function renderOpts() {
   h.push('<section id="trackOpts"><h3>Progress tracker</h3>');                          // also while tracking is off (delta)
   h.push(sw('oHide', opts.hide, 'Hide completed items')); if (spotOf(g)) h.push(sw('oSpot', opts.spot, 'Save position'));
   h.push(`<h4>Save file</h4><div class="row"><label class="file">Import save<input type="file" id="iFile"></label>${undoOf() ? '<button type="button" id="iUndo">Undo import</button>' : ''}</div>`);
-  h.push(`<h4>Backup</h4><p class="note">Safari can clear saved progress after 7 days of Safari use without interacting with this site. Home Screen apps are exempt from this limit. Keep a backup.</p><div class="row"><button type="button" id="bCopy">Copy</button><button type="button" id="bSave">Download</button><button type="button" id="bLoad" aria-expanded="${pasted !== null}">Restore</button></div>`);
+  h.push(`<h4>Backup</h4><p class="note">Safari can clear progress after 7 days of use without a visit here. Home Screen apps exempt.</p><div class="row"><button type="button" id="bCopy">Copy</button><button type="button" id="bSave">Download</button><button type="button" id="bLoad" aria-expanded="${pasted !== null}">Restore</button></div>`);
   if (pasted !== null) h.push(`<div id="paste"><textarea id="bText" aria-label="Backup text" placeholder="Paste a backup" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(pasted)}</textarea><label class="file">Choose a file<input type="file" id="bFile" accept=".json,.txt,application/json,text/plain"></label><div id="bInfo"></div></div>`);
   h.push(`<p id="bSaid" role="status">${esc(said)}</p>`);
   h.push(`<details id="wipe"><summary>Reset ${SAVES[g]}</summary><p class="note">Erases all ${SAVES[g]} progress. Type ${SAVES[g]} to confirm.</p><div class="row"><input id="wText" type="text" aria-label="Type ${SAVES[g]} to confirm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button type="button" id="wGo" disabled>Erase ${SAVES[g]}</button></div></details></section>`);
@@ -31,11 +31,11 @@ function renderOpts() {
 const counts = l => Object.keys(SAVES).map(g => [g, l[g].filter(k => k !== 'sav').length]).filter(q => q[1]).map(q => `${SAVES[q[0]]} ${q[1]}`).join(', ');
 const backup = () => { const saves = {}; for (const g of Object.keys(SAVES)) saves[g] = [...(broken && done[g] || readSave(g))].sort(); return JSON.stringify({app: 'shinxmap', v: 1, date: new Date().toISOString().slice(0, 10), saves}); };
 function readBackup(t) {
-  let b; try { b = JSON.parse(t.trim()); } catch (e) { return 'This is not a complete backup.'; }
-  if (!b || b.app !== 'shinxmap' || !b.saves || typeof b.saves !== 'object') return 'This is not a shinxmap backup.';
-  if (b.v !== 1) return 'This backup is from a newer version.';
+  let b; try { b = JSON.parse(t.trim()); } catch (e) { return 'Incomplete backup'; }
+  if (!b || b.app !== 'shinxmap' || !b.saves || typeof b.saves !== 'object') return 'Not a shinxmap backup';
+  if (b.v !== 1) return 'Backup from a newer version';
   const out = {};
-  for (const g of Object.keys(SAVES)) { const l = b.saves[g] === undefined ? [] : b.saves[g]; if (!Array.isArray(l) || !l.every(k => typeof k === 'string' && KEY.test(k))) return `The ${SAVES[g]} part of this backup is damaged.`; out[g] = l; }
+  for (const g of Object.keys(SAVES)) { const l = b.saves[g] === undefined ? [] : b.saves[g]; if (!Array.isArray(l) || !l.every(k => typeof k === 'string' && KEY.test(k))) return `${SAVES[g]} part damaged`; out[g] = l; }
   return out;
 }
 function checkPaste() {
@@ -54,7 +54,7 @@ $('optBody').addEventListener('change', e => {
   else if (id === 'oTree') { setOpt({hb: i.checked}); refresh(); if (i.checked && myId() === null) $('oId').focus(); return; }
   else if (id === 'oSpot') { setOpt({spot: i.checked}); refresh(); }
   else if (id === 'iFile') { const l = [...i.files]; i.value = ''; if (l.length) takeFiles(l); return; }
-  else if (id === 'bFile') { const f = i.files[0]; if (f) f.text().then(t => { pasted = t; if ($('bText')) { $('bText').value = t; checkPaste(); } }, () => say('That file could not be read.')); return; }
+  else if (id === 'bFile') { const f = i.files[0]; if (f) f.text().then(t => { pasted = t; if ($('bText')) { $('bText').value = t; checkPaste(); } }, () => say('Unreadable file')); return; }
   else return;
   const again = $(id); if (again) again.focus({preventScroll: true});
 });

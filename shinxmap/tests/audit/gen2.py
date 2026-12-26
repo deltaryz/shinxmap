@@ -391,7 +391,7 @@ def missable(g, d, gm, F):
                     elif c == 'sjump': a2 = g.at(bank, v[0])
                     a = a2
             if p['n'] == 'Celebi' and b'\x32' + g.event['EVENT_FOREST_IS_RESTLESS'].to_bytes(2, 'little') in g.rom[q['p'] - 80:q['p']]: go = dict.fromkeys(go, 1)      # nobody stands there: clearevent before the battle ends it for good
-            t = 'One battle only, disappears after' if all(go.values()) else 'One battle only unless the player loses' if go['run'] and go['win'] else 'Gone once caught or beaten' if go['win'] else 'stays'
+            t = 'One battle only, disappears after' if all(go.values()) else 'One battle only, unless lost' if go['run'] and go['win'] else 'Gone once caught or beaten' if go['win'] else 'stays'
             R.eq(gm, 'overworld Pokemon that go', (M['n'], p['n']), t, mi[p['k']][1], 3)
 
 

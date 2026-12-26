@@ -285,8 +285,8 @@ function describe(h, img, fname) {
 
 /* ---------- the way in ---------- */
 const SAY = {
-  none: 'No Red, Blue, Yellow, Gold, Silver or Crystal save in this file.', empty: 'This file is empty.', big: 'This file is too large.', broken: 'This save is damaged or from a ROM hack.', cut: 'This save is incomplete: the end is missing.',
-  archive: 'Unpack 7z and RAR files first.', locked: 'This zip has a password.', rom: 'This is a game, not a save.', pack: 'This compressed file is damaged.', png: 'This picture has no savestate in it.',
+  none: 'No Red, Blue, Yellow, Gold, Silver or Crystal save found', empty: 'Empty file', big: 'File too large', broken: 'Damaged save or ROM hack', cut: 'Incomplete save, end missing',
+  archive: 'Unpack 7z and RAR first', locked: 'Zip has a password', rom: 'Game file, not a save', pack: 'Damaged compressed file', png: 'No savestate in this picture',
 };
 function read(d, fname = '') {
   const no = why => ({saves: [], error: SAY[why] || SAY.pack}); if (!d.length) return no('empty'); if (d.length > MAX) return no('big');

@@ -110,7 +110,7 @@ body.open #roam{display:none}
 #info h3:focus{outline:none}
 #info h3:focus-visible{outline:2px solid var(--yellow);outline-offset:4px}
 #info h4{font-size:15px;margin:16px 0 4px}
-.note{color:var(--muted);font-size:14px;max-width:65ch}
+.note{color:var(--muted);font-size:14px}
 .note+*{margin-top:8px}
 .warn{color:var(--warn);font-size:14px}
 .all{padding:6px 0}
@@ -160,7 +160,7 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .mon small:last-child{text-align:right}
 
 /* rows of choices: rod, time, team, weekday, game of a save */
-.days{display:flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;max-width:420px}
+.days{display:flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .days label{position:relative;flex:1;min-width:0}
 .days input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .days span{display:grid;place-items:center;height:44px;font-weight:600;font-size:14px;color:var(--muted);background-color:var(--bg)}
@@ -215,7 +215,7 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .tr.on .pk ul,.tr.on .pk li{border-color:var(--muted)}
 .ty{margin-top:8px;font-size:14px;color:var(--muted)}
 .ty b{color:var(--text);font-weight:600}
-.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));max-width:420px;margin:4px 0 0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));margin:4px 0 0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .st div{padding:4px 2px;text-align:center}
 .st dt{font-size:11px;color:var(--muted);white-space:nowrap}
 .st dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
@@ -235,7 +235,7 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .shop .dex{flex-basis:100%}
 .wk{padding:8px 0;border-bottom:1px solid var(--line)}
 .wk>b{display:block;margin-bottom:6px;font-weight:600;font-size:14px;color:var(--muted)}
-.wk ul{list-style:none;margin:8px 0 0;padding:0;max-width:300px;font-size:14px}
+.wk ul{list-style:none;margin:8px 0 0;padding:0;font-size:14px}
 .wk li{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
 .wk li span{color:var(--muted);font-variant-numeric:tabular-nums}
 .ways{display:grid;gap:8px}
@@ -461,7 +461,6 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
   #head{padding:10px 14px}
   #title{font-size:23px}
   #info{padding:20px 24px 32px}
-  .cols{max-width:440px}
   .trs{columns:2;column-gap:36px}
 }
 /* map left, data right. The same query is `wide` in nav.js */
@@ -473,12 +472,11 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
   .trs{columns:auto}
 }
 /* ---- tabs with their content, one box ---- */
-.tabs{max-width:440px;border:1px solid var(--line);border-radius:var(--r);background-color:rgba(12,6,18,.28);box-shadow:var(--lift);overflow:hidden}
-.tr .tabs{max-width:none}
+.tabs{border:1px solid var(--line);border-radius:var(--r);background-color:rgba(12,6,18,.28);box-shadow:var(--lift);overflow:hidden}
 .note+.tabs,.tr header+.tabs{margin-top:8px}
-.tabs .days{max-width:none;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
-.tabs .tabs{max-width:none;margin:0;border:0;border-radius:0;background:none;box-shadow:none}
-.tabs .cols{max-width:none;margin:0}
+.tabs .days{margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+.tabs .tabs{margin:0;border:0;border-radius:0;background:none;box-shadow:none}
+.tabs .cols{margin:0}
 .tabs .note,.tabs>h4,.tabs .tabs>h4{margin:0;padding:8px}
 .tabs>#day{margin:0;padding:0 8px}
 .tabs .wk:last-child{border-bottom:0}

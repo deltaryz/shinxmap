@@ -11,7 +11,7 @@ from gsc_week import MTMOON
 
 OW = {  # map: species -> (how, kind of loss, text, proof)
     ('ROUTE_36', 'SUDOWOODO'): ('SquirtBottle', 'One battle only, disappears after', 'disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too'),
-    ('LAKE_OF_RAGE', 'GYARADOS'): ('Always shiny, leaves a Red Scale', 'One battle only unless the player loses', 'the object disappears after the battle'),
+    ('LAKE_OF_RAGE', 'GYARADOS'): ('Always shiny, leaves a Red Scale', 'One battle only, unless lost', 'the object disappears after the battle'),
     ('VERMILION_CITY', 'SNORLAX'): ('Pok\u00e9 Flute radio channel', 'One battle only, disappears after', 'disappear, then EVENT_FOUGHT_SNORLAX'),
     ('TIN_TOWER_ROOF', 'HO_OH'): ('Rainbow Wing', 'One battle only, disappears after', 'EVENT_FOUGHT_HO_OH is set before the battle'),
     ('WHIRL_ISLAND_LUGIA_CHAMBER', 'LUGIA'): ('Silver Wing', 'One battle only, disappears after', 'EVENT_FOUGHT_LUGIA is set before the battle'),
@@ -19,7 +19,7 @@ OW = {  # map: species -> (how, kind of loss, text, proof)
     ('ILEX_FOREST', 'CELEBI'): ('', 'One battle only, disappears after', 'the GS Ball is used up before the battle'),
     ('TEAM_ROCKET_BASE_B2F', 'ELECTRODE'): ('', 'Gone once caught or beaten', 'the object disappears after the battle'),
     ('UNION_CAVE_B2F', 'LAPRAS'): ('Fridays, comes back every week', None, None)}
-GIFT = {'EEVEE': 'After meeting Bill in Ecruteak', 'TYROGUE': 'After Black Belt Kiyo', 'SPEAROW': 'Holds mail', 'TOGEPI': 'Egg, after Falkner', 'DRATINI': 'Knows ExtremeSpeed if every answer is right', 'CYNDAQUIL': 'Starter', 'TOTODILE': 'Starter', 'CHIKORITA': 'Starter'}
+GIFT = {'EEVEE': 'After meeting Bill in Ecruteak', 'TYROGUE': 'After Black Belt Kiyo', 'SPEAROW': 'Holds mail', 'TOGEPI': 'Egg, after Falkner', 'DRATINI': 'ExtremeSpeed if all answers right', 'CYNDAQUIL': 'Starter', 'TOTODILE': 'Starter', 'CHIKORITA': 'Starter'}
 LEAD = dict(VIOLET_GYM='Falkner', AZALEA_GYM='Bugsy', GOLDENROD_GYM='Whitney', ECRUTEAK_GYM='Morty', CIANWOOD_GYM='Chuck', MAHOGANY_GYM='Pryce', BLACKTHORN_GYM_1F='Clair', BLACKTHORN_GYM_2F='Clair', FUCHSIA_GYM='Janine', PEWTER_GYM='Brock', CERULEAN_GYM='Misty',
             VERMILION_GYM='Lt.Surge', CELADON_GYM='Erika', SAFFRON_GYM='Sabrina')
 
@@ -142,7 +142,7 @@ class More:
         assert len(at) == 22
         for t in sorted(at, key=lambda t: int(t[13:])):
             assert len(at[t]) == 1; b = '\n'.join(B[t]); c, l = re.search(r'loadwildmon (\w+), (\d+)', '\n'.join(B[re.search(r'scall (\w+)', b)[1]])).groups(); k = f"e{self.ev[re.search(r'setevent (EVENT_EXPLODING_TRAP_[0-9]+)', b)[1]]}"
-            put(m, 'wild', *at[t][0], g.mon(c), int(l), k, 'Floor trap'); self.miss(m, k, 'gone', 'One battle each unless the player loses', f'maps/TeamRocketBaseB1F.asm {t}: EVENT_EXPLODING_TRAP after the battle', c)
+            put(m, 'wild', *at[t][0], g.mon(c), int(l), k, 'Floor trap'); self.miss(m, k, 'gone', 'One battle each, unless lost', f'maps/TeamRocketBaseB1F.asm {t}: EVENT_EXPLODING_TRAP after the battle', c)
         m = 'MANIAS_HOUSE'; x, y, _ = self.spots(m, r'^special GiveShuckle')[0]; put(m, 'gift', x, y, 'Shuckle', self.shuckle(), f"e{self.ev['EVENT_GOT_SHUCKIE']}", 'Holds a Berry')
         if self.crystal:
             m = 'DAY_CARE'; x, y, _ = self.spots(m, r'^special GiveOddEgg')[0]; sp = list(dict.fromkeys(re.findall(r'^\s*db ([A-Z]+)\n', self.rd('data/events/odd_eggs.asm').replace(' ; Species', ''), re.M))); sp = [s for s in sp if s in g.spid]; assert len(sp) == 7, sp

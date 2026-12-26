@@ -8,7 +8,7 @@ ROWS = [
     ('BLACKTHORN_CITY', [SA], '', 'Santos gives {}', 'SantosScript', 'BlackthornCitySantosCallback', '=', 'SPELL_TAG'),
     ('DRAGONS_DEN_B1F', [TU, TH], '', 'Rival trains here', 'DragonsDenB1FRivalScript', 'DragonsDenB1FCheckRivalCallback', '=', None),
     ('GOLDENROD_CITY', [WE, SA], '', 'Move tutor: Flamethrower, Thunderbolt or Ice Beam, 4000 coins', 'MoveTutorScript', 'GoldenrodCityMoveTutorCallback', '=', None),
-    ('GOLDENROD_DEPT_STORE_5F', [SU], '', 'TM27 Return for a happy lead Pokémon, TM21 Frustration for an unhappy one', 'GoldenrodDeptStore5FReceptionistScript', 'GoldenrodDeptStore5FReceptionistScript', '=', None),
+    ('GOLDENROD_DEPT_STORE_5F', [SU], '', 'Happy lead Pokémon: TM27 Return, unhappy: TM21 Frustration', 'GoldenrodDeptStore5FReceptionistScript', 'GoldenrodDeptStore5FReceptionistScript', '=', None),
     ('GOLDENROD_GAME_CORNER', [WE, SA], '', 'Move tutor stands outside', 'MoveTutorInsideScript', 'GoldenrodGameCornerMoveTutorCallback', '=', None),
     ('INDIGO_PLATEAU_POKECENTER_1F', [MO, WE], '', 'Rival battle', 'PlateauRivalBattle1', 'PlateauRivalBattle1', '!', None),
     ('LAKE_OF_RAGE', [WE], '', 'Wesley gives {}', 'WesleyScript', 'LakeOfRageWesleyCallback', '=', 'BLACKBELT_I'),

@@ -57,17 +57,17 @@ function variants(id, kind, data, show) {
 const byTime = (e, id, key) => variants(id, 'time', HOURS.map((n, i) => e[key] && e[key][i]), i => table(e[key][i]));
 function gen2Wild(m, h) {
   const e = m.e, sec = (id, name, html, note) => h.push(`<section data-s="${id}"><h3>${name}</h3>${note ? `<p class="note">${note}</p>` : ''}${html}</section>`);
-  if (m.dark) h.push('<section><p class="note">Pitch dark until ' + nm('Flash') + ' is used.</p></section>');
-  if (e.bug) sec('bug', 'Bug-Catching Contest', table([0, e.bug]), 'Tuesday, Thursday and Saturday.');
-  const SWARM = '<p class="note">After a phone call about it, for the rest of the day.</p>';
+  if (m.dark) h.push('<section><p class="note">Dark, needs ' + nm('Flash') + '</p></section>');
+  if (e.bug) sec('bug', 'Bug-Catching Contest', table([0, e.bug]), 'Tuesday, Thursday, Saturday');
+  const SWARM = '<p class="note">After a phone call, rest of the day</p>';
   const swarm = (id, normal, key, show) => variants(id, 'swarm', [e[normal], e[key]], i => (i ? SWARM : '') + show(i ? key : normal));
   if (e.g || e.sg) sec('grass', m.cave ? 'Wild Pok\u00e9mon' : 'Grass', rateLine(swarm('grass', 'g', 'sg', k => byTime(e, 'grass', k))));
   if (e.s || e.ss) sec('surf', 'Surfing', rateLine(swarm('surf', 's', 'ss', k => table(e[k]))));
   const rod = (k, i) => { const at = [0, 0, 1].map(t => e[k][i] && [0, e[k][i][t]]); return variants('fish', 'time', at, t => table(at[t])); };      // fish know only day and night
   if (e.r || e.sr) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => e[k][i]), i => rod(k, i))), 'Rate 50%');
-  if (e.tree) sec('tree', nm('Headbutt') + ' trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, e.tree[j]]), i => `<p class="note">Something falls out ${['80%', '50%', '10%'][i]} of the time.</p>${table([0, e.tree[i ? 0 : 1]])}`), 'Which trees are rare depends on the Trainer ID.');
-  if (e.rock) sec('rock', nm('Rock Smash'), table([0, e.rock[0]]), 'A broken rock hides something 40% of the time.');
-  if (e.roam) sec('roam', 'Roaming', `<p>${e.roam.join(', ')} at level 40, once they are released from Burned Tower.</p>${opts.on ? listed(e.roam.map(n => ['own' + dexOf(n), `<div${cls('own' + dexOf(n), 'mon')}><b>${n}</b>${dexCheck(n)}</div>`]), h => `<div class="cols">${h}</div>`) : ''}`);
+  if (e.tree) sec('tree', nm('Headbutt') + ' trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, e.tree[j]]), i => `<p class="note">Rate ${['80%', '50%', '10%'][i]}</p>${table([0, e.tree[i ? 0 : 1]])}`), 'Rare trees depend on Trainer ID');
+  if (e.rock) sec('rock', nm('Rock Smash'), table([0, e.rock[0]]), 'Rate 40%');
+  if (e.roam) sec('roam', 'Roaming', `<p class="note">${e.roam.join(', ')} L40, after Burned Tower</p>${opts.on ? listed(e.roam.map(n => ['own' + dexOf(n), `<div${cls('own' + dexOf(n), 'mon')}><b>${n}</b>${dexCheck(n)}</div>`]), h => `<div class="cols">${h}</div>`) : ''}`);
 }
 const item = (k, name, at, html, to) => { const b = `<button type="button" ${to ? `data-go="${to}"` : `data-at="${at}"`}>${html}</button>`; return opts.on && k ? `<span${cls(k, 'it')}>${tick(k, name)}${b}</span>` : b; };
 /* what depends on the day of the week; maps with a lot of it get one radio button per day */
@@ -182,5 +182,5 @@ function progress(m) {
   for (const [l, one, many] of [[things(m), 'item', 'items'], [fights(m), 'trainer', 'trainers'], [mine(m), 'Pok\u00e9mon caught', 'Pok\u00e9mon caught']]) if (l.length) { const [a, b] = some(l); out.push(`<li${a === b ? ' class="full"' : ''}>${a} of ${b} ${b === 1 ? one : many}</li>`); }
   $('prog').innerHTML = `${out.length ? `<ul>${out.join('')}</ul>` : ''}${broken ? `<p class="warn">${NOSAVE}</p>` : ''}${opts.hide && n ? `<button type="button" id="reveal" aria-pressed="${reveal}">${reveal ? 'Hide' : 'Show'} completed items (${n})</button>` : ''}`;
 }
-const NOSAVE = 'This browser is not saving. Progress is lost when you close the page.';
+const NOSAVE = 'Browser not saving, progress lost on close';
 const mineGone = m => { const w = monsOf(m, false).map(i => 'own' + i), row = new Map(m.tr.map(t => [t.k, rowKey(t)])); return [...placed(m), ...w].filter(k => isGone(row.get(k) || k)).length; };

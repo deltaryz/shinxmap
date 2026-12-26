@@ -131,7 +131,7 @@ const badge = c => { const [a, b] = tallyOf(c.count, c.name === 'Pok\u00e9mon');
 function renderPane(at) {
   if (level !== 3 || !G) return; const top = at >= 0 ? at : $('compBody').scrollTop, g = G.game;
   $('compTitle').textContent = SAVES[g] + ' completion';
-  if (!info) { $('compBody').innerHTML = '<p class="note" role="status">Loading</p>'; loadInfo().then(() => renderPane(paneTop), () => { if (level === 3) $('compBody').innerHTML = '<p class="warn" role="alert">The list did not load.</p><div class="row"><button type="button" id="cAgain">Try again</button></div>'; }); return; }
+  if (!info) { $('compBody').innerHTML = '<p class="note" role="status">Loading</p>'; loadInfo().then(() => renderPane(paneTop), () => { if (level === 3) $('compBody').innerHTML = '<p class="warn" role="alert">List did not load</p><div class="row"><button type="button" id="cAgain">Try again</button></div>'; }); return; }
   if (!sets[g] || merged().some(q => !sets[q])) snapshot0(); else reread(); rows = [];
   $('compBody').innerHTML = `${broken ? `<p class="warn">${NOSAVE}</p>` : ''}<div class="line" role="group" aria-label="Merge"><span>Merge</span>${GAMES.map(q => `<label class="ck"><input type="checkbox" data-merge="${q}"${merged().includes(q) ? ' checked' : ''}${q === g ? ' disabled' : ''}><span>${SAVES[q]}</span></label>`).join('')}</div>
 <div id="cNum">${numbers()}</div>${sw('cFull', fullOn(), 'Full Completion Mode')}${radios(' show', 'Show', 'name="cShow"', [['all', 'All'], ['miss', 'Missing'], ['have', 'Have']].map(([v, text]) => ({v, text, on: v === filterNow()})))}

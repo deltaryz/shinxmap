@@ -40,7 +40,7 @@ const {start, ok, done} = require('./lib');
   await p.evaluate(() => document.querySelector('#close').click()); await wait(300);
   // options
   await tap('#menuBtn'); await wait(300); await p.evaluate(() => document.querySelector('#optBtn').click()); await wait(300); await p.evaluate(() => { const i = document.querySelector('#oTrack'); if (!i.checked) i.click(); }); await wait(400);
-  const o = await p.locator('#optBody').innerText(); ok(/Safari can clear saved progress after 7 days of Safari use/.test(o) && !/stays on this device|Roamer paths|deletes this/.test(o), 'option texts');
+  const o = await p.locator('#optBody').innerText(); ok(/Safari can clear progress after 7 days of use without a visit here/.test(o) && !/stays on this device|Roamer paths|deletes this/.test(o), 'option texts');
   ok(await p.evaluate(() => { const i = document.querySelector('#oTrack'), b = document.querySelector('#optBody .ck, #optBody input[type=file]'); return i.checked && !!b; }), 'tracker is on'); await p.evaluate(() => document.querySelector('#optClose').click()); await wait(300);
   const four = await p.evaluate(async () => { for (let i = 0; i < 40 && !kanto.info; i++) await new Promise(f => setTimeout(f, 100)); return kanto.four(); }); ok(four && four[2][1] > 80 && four[3][1] > 80, 'Seen and Caught have totals', four);
   if (gen === 'gen2') {

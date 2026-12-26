@@ -194,7 +194,7 @@ class More:
             assert f'SetEvent EVENT_GOT_{c}_FOSSIL' in T['MtMoonB2F']; k = self.ev(f'EVENT_GOT_{c}_FOSSIL'); self.give(m, self.at('MtMoonB2F', f'TEXT_MTMOONB2F_{c}_FOSSIL'), f'{c.title()} Fossil', k); self.miss(m, k, 'one', 'Choose one fossil', 'scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject', f'{c} FOSSIL')
         o = I['OAKS_LAB']; b = self.block('OaksLab', 'OaksLabOak1Text'); assert re.search(r'cp 2\s*\n\s*jr c', b) and 'IsItemInBag' in b and 'EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE' in b
         k = self.ev('EVENT_GOT_POKEBALLS_FROM_OAK'); self.give(o, self.at('OaksLab', 'TEXT_OAKSLAB_OAK1'), '5 Pok\u00e9 Balls', k)
-        self.miss(o, k, 'gone', 'After the rival on Route 22, only while the player owns one species and no Pok\u00e9 Balls', 'scripts/OaksLab.asm OaksLabOak1Text: wPokedexOwned cp 2, IsItemInBag POKE_BALL, EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE', '5 POKE BALLS')
+        self.miss(o, k, 'gone', 'After the rival on Route 22, with one species owned and no Pok\u00e9 Balls', 'scripts/OaksLab.asm OaksLabOak1Text: wPokedexOwned cp 2, IsItemInBag POKE_BALL, EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE', '5 POKE BALLS')
         rod = {'s3': 'OLD', 's4': 'GOOD', 's5': 'SUPER'}
         for ev, lab, who, name, const in GIFTS:
             t, m, k = T[lab], self.mapid(lab), ev if ev in rod else self.tg(ev) if ev.startswith('TOGGLE') else self.ev(ev)

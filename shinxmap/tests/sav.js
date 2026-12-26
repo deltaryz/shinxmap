@@ -1,5 +1,5 @@
 // The save reader on made-up saves (save_fixtures.js): every format with a good, a cut, a damaged and a wrong file. Node only: node tests/sav.js [red|gold|crystal|...|rest]; all of it takes about 3 minutes
-const F = require('./save_fixtures.js'), {ok, done} = require('./lib_ok.js'), fs = require('fs'), path = require('path'), S = path.join(__dirname, '../site/shared/');
+const F = require('./save_fixtures.js'), {ok, done} = require('./lib.js'), fs = require('fs'), path = require('path'), S = path.join(__dirname, '../site/shared/');
 globalThis.fzstd = require(S + 'fzstd.js'); require(S + 'sav.js'); const R = globalThis.shinxSave, T = JSON.parse(fs.readFileSync(S + 'saves.json')), V = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crystal: 'c'};
 const game = k => k.replace(/JP|KR/, ''), keys = s => R.keys(s, T[V[s.games[0]]]).sort(), read = (d, n = 'file.bin') => { try { return R.read(d, n); } catch (e) { return {saves: [], error: 'THREW ' + e.stack.slice(0, 200), threw: true}; } };
 const right = (s, m) => { const w = F.expect(m, T[V[game(m.kind)]]); return !!s && s.games.includes(game(m.kind)) && JSON.stringify(keys(s)) === JSON.stringify(w) && s.name === m.name && s.id === 12345 && s.badges === m.badges && s.time.join() === m.time.join() && s.own.join() === m.own.join() && s.hof === m.hof; };

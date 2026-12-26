@@ -160,7 +160,7 @@ class Game:
         assert any((o['x'], o['y']) == (fx, fy) for o in self.maps[I['POKEMON_TOWER_7F']]['objs'])
         wx, wy = self.maps[I['MR_FUJIS_HOUSE']]['warps'][1][:2]
         self.extra[I['POKEMON_TOWER_7F']].append(dict(x=fx, y=fy, k='script', d=[(I['MR_FUJIS_HOUSE'], wx, wy)],
-                                                      n='Mr. Fuji takes the player to his house'))
+                                                      n='Mr. Fuji, to his house'))
         # Cable Club attendants (text script TX_SCRIPT_CABLE_CLUB_RECEPTIONIST = $F6)
         self.cable = []
         tc, co = I['TRADE_CENTER'], I['COLOSSEUM']
@@ -170,7 +170,7 @@ class Game:
                     self.cable.append((m, o['x'], o['y']))
         for m, x, y in self.cable:
             self.extra[m].append(dict(x=x, y=y, k='script', d=[(tc, 3, 4), (co, 3, 4)],
-                                      n='Cable Club attendant (needs a linked second Game Boy)'))
+                                      n='Cable Club, needs a linked Game Boy'))
         for m in (tc, co):
             self.extra[m].append(dict(x=None, y=None, k='script', d=[(c, x, y + 2) for c, x, y in self.cable],
                                       n='After a reset, back at the Pok\u00e9mon Center with the save'))
@@ -182,7 +182,7 @@ class Game:
             self.extra[I['SAFARI_ZONE_' + n]].append(dict(x=None, y=None, k='script', d=[(gate, gx, gy)],
                                                           n='When the steps or Safari Balls run out'))
         self.extra[I['HALL_OF_FAME']].append(dict(x=None, y=None, k='script', d=[(0, 5, 6)],
-                                                  n='After the credits, Continue starts here'))
+                                                  n='Start point after the credits'))
         # maps whose script pins wLastMap on entry
         for f in (self.src / 'scripts').glob('*.asm'):
             t = f.read_text()

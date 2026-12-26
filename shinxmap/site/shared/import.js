@@ -12,12 +12,12 @@ const loadReader = () => Promise.all([loadInfo(), window.fzstd || script('fzstd.
 async function takeFiles(files) {
   const me = ++asked; imp = null; card('Import save', '<p>Reading</p>', [['no', 'Cancel']]);
   const fail = t => { if (me === asked) card('Import save', `<p class="warn" role="alert">${esc(t)}</p>`, [['no', 'Close']]); };
-  try { await loadReader(); } catch (e) { return fail('The save reader did not load. Check your connection.'); }
+  try { await loadReader(); } catch (e) { return fail('Save reader did not load, check connection'); }
   const saves = []; let error = null;
   for (const f of files.slice(0, 20)) {
-    let d; try { if (f.size > shinxSave.MAX) { error = error || shinxSave.SAY.big; continue; } d = new Uint8Array(await f.arrayBuffer()); } catch (e) { error = error || 'That file could not be read.'; continue; }
+    let d; try { if (f.size > shinxSave.MAX) { error = error || shinxSave.SAY.big; continue; } d = new Uint8Array(await f.arrayBuffer()); } catch (e) { error = error || 'Unreadable file'; continue; }
     if (me !== asked) return;
-    if (d[0] === 123 && d.length < 1e6 && /"app":\s*"shinxmap"/.test(new TextDecoder().decode(d))) { error = error || 'This is a shinxmap backup. Use Restore.'; continue; }
+    if (d[0] === 123 && d.length < 1e6 && /"app":\s*"shinxmap"/.test(new TextDecoder().decode(d))) { error = error || 'shinxmap backup, use Restore'; continue; }
     let q; try { q = shinxSave.read(d, f.name); } catch (e) { q = {saves: [], error: shinxSave.SAY.broken}; }
     saves.push(...q.saves); error = error || q.error;
   }
@@ -33,7 +33,7 @@ function summary() {
   const {s, g} = imp, v = g || s.games[0], gen2 = !['rb', 'y'].includes(FILE[v]), h = [];
   if (s.games.length > 1) h.push(radios('', 'Which game?', 'name="impGame"', s.games.map(q => ({v: q, on: q === g, text: SAVES[q]}))));
   h.push(`<dl>${[['Trainer', s.name], ['Badges', s.badges], ['Play time', clock(s)]].filter(q => q[1] !== '').map(q => `<div><dt>${q[0]}</dt><dd>${esc(String(q[1]))}</dd></div>`).join('')}</dl><div class="quick">${fourHtml(four(v, found(v)))}</div>`);
-  if (s.from === 'backup') h.push('<p class="warn">The main copy is damaged. This is the backup copy.</p>');
+  if (s.from === 'backup') h.push('<p class="warn">Main copy damaged, using backup copy</p>');
   if (gen2 !== GEN2) h.push(`<p>Goes to the Gen ${gen2 ? 2 : 1} map.</p>`);
   const full = g && kept(g).size, off = !g;
   card(g ? SAVES[g] : `${s.games.slice(0, -1).map(q => SAVES[q]).join(', ')} or ${SAVES[s.games[s.games.length - 1]]}?`, h.join(''), full ? [['merge', 'Merge', off], ['replace', 'Replace', off], ['no', 'Cancel']] : [['replace', 'Import', off], ['no', 'Cancel']]);
