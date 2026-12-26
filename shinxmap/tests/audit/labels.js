@@ -31,7 +31,7 @@ const FILE = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crys
           const weekly = new Set((M.wk || []).map(w => w.k)), xt = it.filter(q => ['tree', 'item'].includes(q[2]) && !weekly.has(q[0])), land = M.t === 0 || M.t === 3 || M.t === 23;
           const sec = [...(G2 ? [e.bug && 'Bug-Catching Contest', (e.g || e.sg) && (M.cave ? 'Wild Pok\u00e9mon' : 'Grass'), (e.s || e.ss) && 'Surfing', (e.r || e.sr) && 'Fishing', e.tree && 'Headbutt trees', e.rock && 'Rock Smash', e.roam && 'Roaming'] : [e.g[1].length && (land ? 'Grass' : 'Wild Pok\u00e9mon'), e.s[1].length && 'Surfing', (M.water || e.r.length) && 'Fishing']),
             it.some(q => q[2] === 'items') && 'Items', it.some(q => q[2] === 'hidden') && 'Hidden items', m.tr.length && 'Trainers', m.sh.length && 'Shops', m.td.length && 'Trades', m.pm.some(q => q.t === 'gift') && 'Gift Pok\u00e9mon', m.pm.some(q => q.t !== 'gift') && 'Overworld Pok\u00e9mon',
-            xt.length && (xt.some(q => q[2] === 'tree') ? xt.some(q => q[2] === 'item') ? 'Trees and gifts' : 'Trees' : 'Gifts'), M.wk && 'Weekday', 'Exits'].filter(Boolean);
+            xt.some(q => q[2] === 'item') && 'Gifts', xt.some(q => q[2] === 'tree') && 'Trees', M.wk && 'Weekday', 'Exits'].filter(Boolean);
           same(M, 'sections', $$('h3').map(q => q.textContent), sec); n.sections += sec.length;
           // checkboxes: one for each thing, two for each species
           const boxes = new Set($$('input[data-k]').flatMap(q => q.dataset.k.split('|')).filter(k => !/^(own|seen)/.test(k)));
@@ -46,7 +46,7 @@ const FILE = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crys
           if (!rows.get(+id).el.textContent.startsWith(M.n)) bad.push([M.n, 'name in the list', rows.get(+id).el.textContent]);
           // names on the map: what a tap or a mouse finds there
           same(M, 'labels on the map', entries(kanto.game.maps[id]).map(q => `${q.x},${q.y} ${q.label.replace(/^#\d+ /, '')}`), [...m.tr.map(t => `${t.x},${t.y} ${plain(t.n ? t.c + ' ' + t.n : t.c)}`), ...m.td.map(t => `${t.x},${t.y} Trade: gives ${plain(species(t.get))}, wants ${plain(species(t.want))}`), ...m.pm.map(q => `${q.x},${q.y} ${plain(species(q.n))} L${q.l}`), ...m.sh.flatMap(q => [q.at, ...(q.also || [])].map(a => `${a} ${q.t}`))]); n.names += m.tr.length + m.td.length + m.pm.length + m.sh.length;
-          same(M, 'item names', $$('[data-s=items] [data-at], [data-s=hidden] [data-at], [data-s=extra] [data-at]').map(q => q.dataset.at + ' ' + fit(q.textContent)), [...it.filter(q => !weekly.has(q[0]))].map(q => `${q[3]},${q[4]} ${fit((q[2] === 'tree' ? 'Tree: ' : q[2] === 'item' ? 'Gift: ' : '') + q[1])}`)); n.names += it.length;
+          same(M, 'item names', $$('[data-s=items] [data-at], [data-s=hidden] [data-at], [data-s=extra] [data-at], [data-s=fruit] [data-at]').map(q => q.dataset.at + ' ' + fit(q.textContent)), [...it.filter(q => !weekly.has(q[0]))].map(q => `${q[3]},${q[4]} ${fit((q[2] === 'tree' ? 'Tree: ' : q[2] === 'item' ? 'Gift: ' : '') + q[1])}`)); n.names += it.length;
           // what can be missed: every line belongs to something on this map in this game
           const lines = [...new Set($$('.miss').map(q => q.textContent.trim().replace(/^.*?: /, '').toLowerCase()))], may = new Set([...Object.values(mi), ...m.sh.map(q => q.mi).filter(Boolean)].map(q => q[1].replace(/^.*?: /, '').toLowerCase()));
           for (const t of lines) { n.notes++; if (!may.has(t)) bad.push([M.n, 'note', t, [...may]]); }

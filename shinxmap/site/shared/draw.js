@@ -97,7 +97,7 @@ function drawHot(v, ctx, hot) {
   const c = CELL * v.s, m = hot.area || (hot.mark ? G.maps[hot.mark.from] : v.maps[0]), ox = v.o.region ? m.rx : 0, oy = v.o.region ? m.ry : 0;
   const at = (x, y) => [(ox + (x + .5) * CELL - v.x) * v.s, (oy + (y + .5) * CELL - v.y) * v.s], box = (x, y, r) => [x - r, y - r, 2 * r, 2 * r];
   for (const m of placesOf(v, hot)) outline(ctx, [[(m.rx - v.x) * v.s, (m.ry - v.y) * v.s, m.pw * v.s, m.ph * v.s]], '#ffd23f', 2, true);
-  if (v.o.region && (opts.inside || G.inset) && (hot.mark || hot.exit)) drawLit(v, ctx, hot.mark || hot.exit);
+  if (hot.mark || hot.exit) drawLit(v, ctx, hot.mark || hot.exit);
   if (hot.mark) { const k = hot.mark; outline(ctx, [box(...v.markPos(k), v.near(k) ? clamp(c * .45, 5, 13) + 1 : 3), ...(c >= 11 && v.near(k) ? k.c.map(q => box(...at(...q), c / 2 + 1)) : [])], '#fff', 2, v.o.region); }
   else if (hot.x !== undefined) outline(ctx, [box(...at(hot.x, hot.y), Math.max(c / 2, 3))], '#fff', 2, v.o.region);
 }
@@ -389,6 +389,16 @@ function linesOf() {
   }
   return l;
 }
+/* the same for the warps of a map that lead to the map itself, from its own corner: under the mouse on an open map too (delta) */
+function selfLines(m) {
+  if (m.self) return m.self; const l = m.self = [], mid = c => [0, 1].map(i => (c.reduce((a, q) => a + q[i], 0) / c.length + .5) * CELL);
+  for (const k of m.m) if (k.k !== 'edge' && k.c.length) for (const [id, x, y] of k.d) {
+    if (id !== m.id || x === null || x === undefined) continue;
+    const to = m.m.find(q => q !== k && q.k !== 'edge' && q.c.some(c => c[0] === x && c[1] === y)); if (l.some(q => q[4] === to && q[5] === k)) continue;
+    l.push([...mid(k.c), ...mid(to ? to.c : [[x, y]]), k, to]);
+  }
+  return l;
+}
 /* does this line touch the box? */
 function crosses([ax, ay, bx, by], x0, y0, x1, y1) {
   let a = 0, b = 1; for (const [p, d, lo, hi] of [[ax, bx - ax, x0, x1], [ay, by - ay, y0, y1]]) {
@@ -414,7 +424,8 @@ function drawInside(v, ctx) {
 }
 /* the lines of the one warp under the mouse, never those of a whole place (delta) */
 function drawLit(v, ctx, k) {
-  const l = (opts.inside ? linesOf() : tiesOf()).filter(q => q[4] === k || q[5] === k).map(q => [(q[0] - v.x) * v.s, (q[1] - v.y) * v.s, (q[2] - v.x) * v.s, (q[3] - v.y) * v.s]); ctx.save(); ctx.lineCap = 'round';
+  const m = G.maps[k.from], o = v.o.region, x0 = o ? m.rx : 0, y0 = o ? m.ry : 0, own = selfLines(m).map(q => [q[0] + x0, q[1] + y0, q[2] + x0, q[3] + y0, q[4], q[5]]);
+  const l = [...(!o ? [] : opts.inside ? linesOf() : G.inset ? tiesOf() : []), ...own].filter(q => q[4] === k || q[5] === k).map(q => [(q[0] - v.x) * v.s, (q[1] - v.y) * v.s, (q[2] - v.x) * v.s, (q[3] - v.y) * v.s]); ctx.save(); ctx.lineCap = 'round';
   for (const [w, col] of [[5, '#1b1026'], [3, LINK.lit]]) { ctx.lineWidth = w; ctx.strokeStyle = ctx.fillStyle = col; for (const [a, b, c, d] of l) { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); for (const [x, y] of [[a, b], [c, d]]) ctx.fillRect(x - w / 2 - 2.5, y - w / 2 - 2.5, w + 5, w + 5); } }
   ctx.restore();
 }
