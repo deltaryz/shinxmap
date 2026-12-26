@@ -21,9 +21,20 @@ From `gen1_more.py` and `gsc_more.py`, for each map. What each entry rests on: `
 - Gen 1 `xt`/`xk` hold what people hand over since 2.4.36 (`GIFTS` in `gen1_more.py`), with the keys the completion pane had before. HMs, key items and the Gym Leaders' TMs count only in Full Completion Mode, as in Gen 2.
 - Map names say Pokémon Center and Pokémon Tower since 2.4.36; links with `pokecenter` still open (`fromHash()` in `nav.js`).
 - `pm` Pokemon: `{t: gift|wild|battle, x, y, n, l, k, h, v, sp}`. `battle` is the ghost Marowak: a fight, never caught. `v`: Ho-Oh and Lugia have one entry per version under one key.
-- `hl` healer tiles: color and legend only, nothing to tap. `mi`: key -> `[gone|one, line]`. `rp`: keys that come back daily or weekly.
+- `hl` healer tiles: `mechanics.py` puts them at the head of `sv`. `mi`: key -> `[gone|one, line]`. `rp`: keys that come back daily or weekly.
 - Marks: yellow triangle with "!" and a throbbing red glow is missable, white diamond with "1" is choose one, without glow, while nothing of the choice is ticked. A struck diamond is blocked by a choice, a red X is missed. On a map the glow is a second canvas (`View.drawGlow()`, `canvas.glow`), painted only when the map is; it throbs by CSS opacity, so a map at rest draws nothing. Checked entries have no glow. Things that only move or reset are not marked.
 - Teams: one at a time (`re`; with tracking on, a phone trainer opens on the first battle not ticked), chosen in the row above. `th` is the heading of the first one when each has its own. Phone rematches are matched by trainer name: for Parry and some others the first battle is not number 1 in the game's list.
+
+## Locks, events, obstacles, services, prerequisites
+All lists are written by hand in `mechanics.py`, which works on the finished map files; the format stands at its top. `tests/mechanics_check.py` finds each door, guard, boulder, rock and service again in the ROMs, and each flag where the game sets it.
+- A lock opens one place that could not be walked through. An event makes something else appear, change or become available. A flag is never in both lists (`make()` stops). An event without a lasting flag is not listed.
+- A door that takes an item has the key of that item, so both are one tick. The flags of the open doors prove the item in an import (`or` in saves.json).
+- `alt` `{key: [[keys]]}`: a lock or event that is also ticked when all keys of one group are (a gate of the Cinnabar quiz and its trainer, a badge guard and the Gym Leader, the five Kimono Girls). Its checkbox is then on and cannot be cleared by itself. Worked out in `altOn()`, nothing of it is stored.
+- `no` in saves.json: flags that are on from the start of the game and cleared by the event (Bill, Misty, Blue).
+- New keys: flags no other thing had, and `x:<MAP>:lock:<WHAT>`, `x:<MAP>:event:<WHAT>`. No older key changed.
+- Events count on the maps, in the menu and as a category of the completion pane; in both modes, all can be reached with one save. Locks count nowhere (delta).
+- Without a checkbox: the doors and switches of the Pokémon Mansion and of the Goldenrod Underground switch room (they open and shut again), and all obstacles (they are back after leaving the map).
+- An event on the tile of a trainer, Pokémon or gift has no sign of its own; the text leads there.
 
 ## Front page import
 `shared/pass.js` hands the files chosen on the front page to `gen1/` or `gen2/`: IndexedDB `shinxmap`, store `pass`, plus a sessionStorage flag. Both are deleted when read; a hand-over older than 2 minutes is ignored.
@@ -35,10 +46,10 @@ All in the browser's localStorage. The switch is above the Options button, its s
 - Keys are the game's own numbers, so a save file maps to them directly: Gen 1 `e` event flag, `o` toggle object, `h` hidden item, `c` hidden coin; Gen 2 `e` event flag, `t` fruit tree, `n` trade. `seen<number>` and `own<number>` are National Dex numbers. `x:<MAP>:<kind>:<WHAT>` is used where the game keeps no dependable flag; `build_report.json` lists these under `no_flag`. Never renumber or reuse a key. Added in 2.3.0: Gen 1 `n` trades; `r2:<key>` to `r5:<key>`, the rematch teams of the trainer with that key, in no total, and a row is done only with all of them. Added in 2.2.0: `sav` (a save file was imported), `s3` `s4` `s5` (the rods, Gen 1).
 - `shinxmap.v1.at.<game>`: `{p:[map,x,y], r:[[species, "group.map"]]}` from the imported save. `shinxmap.v1.undo`: what the last import replaced.
 - Backup text: `{"app":"shinxmap","v":1,"date":...,"saves":{game:[keys]}}`. Restore replaces all six saves.
-- The count beside a map name: items, hidden items, gifts, trades, trainers, gift and overworld Pokemon and every species in the game's tables. Not in it: rematches, shop goods, prizes, daily and weekly things (`rp`). A choice counts as one, in Full Completion Mode each option.
+- The count beside a map name: items, hidden items, gifts, trades, trainers, events, gift and overworld Pokemon and every species in the game's tables. Not in it: rematches, shop goods, prizes, daily and weekly things (`rp`). A choice counts as one, in Full Completion Mode each option.
 - "Hide completed" freezes what was complete when a map opens, so nothing disappears under the finger.
 
-## The four numbers
+## The five numbers
 On top of the list and in the completion pane, only with the tracker on. The lists are in `shared/saves.json` (`n`) and `shared/comp.json` (`f`), the exclusions with reasons in `saves_report.json`.
 - Default: what one cartridge and one save can reach, without a second cartridge or an event, so every total can be reached. A choice is one goal, any option fulfils it (`one` in `shared/comp.json`, `ch` in the map files); more than one ticked still counts once. `tests/full_reach.py` and `tests/fate.js` prove it. Species that need evolving or breeding stay out, except the six of Crystal's Odd Egg, one goal together. Items leave out key items, HMs, whatever is handed over in a scene, shops and things that come back. Trainers count once; rival teams by starter are one. Seen and Caught are the species with a checkbox in that game.
 - Full Completion Mode: Seen and Caught out of 151 or 251, items include key items, HMs and story items, trainers as before. The totals are fixed: what a save cannot prove (Gen 2: the S.S. Aqua trainers, most rival battles, Red) is counted and left to tick by hand. Until 2.4.26 those counted only once ticked, so the total moved.
@@ -57,7 +68,7 @@ On top of the list and in the completion pane, only with the tracker on. The lis
 `site/shared/comp.js`, `#comp`, `level` 3, history state `menu: 3`. The button `#compBtn` exists only with the tracker on: in the bar on wide screens, above the stack button on phones (hidden there while a map is open).
 - Ticks go to the game on screen, chosen in the top bar; the title names it. Merged games (`opts.merge`) are read from storage each time and never written.
 - Merged: Seen and Caught are the union, over the species of all chosen games. Trainers and items get one line of numbers per game and are not combined. A letter behind a species is another merged game that has seen (outline) or caught (filled) it; the checkboxes are the game on screen.
-- Categories: Pokemon, gifts/trades/overworld Pokemon (in no total of the menu), items, trainers; in full mode also key items, HMs, story items. Items in the menu is the sum of the four item categories.
+- Categories: Pokemon, gifts/trades/overworld Pokemon (in no total of the menu), items, trainers, events; in full mode also key items, HMs, story items. Items in the menu is the sum of the four item categories.
 - "Not in Red" (full mode): species that game cannot have by catching, evolving, trading for evolution or breeding, with the games that can; and items and trainers standing on a map of another game of the page. Shop goods are not compared. Yellow has no Raichu: the starter refuses the stone and there is no wild Pikachu.
 - One flag can be two rows: the Executive in Radio Tower 5F and his Basement Key.
 - The filter goes by what was done when it was set, so a ticked row stays. With "Hide completed items" it starts on Missing.

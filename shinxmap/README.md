@@ -4,6 +4,7 @@ Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crysta
 
 - Rules for working here, design rules and the test budget: `../AGENTS.md`.
 - Data formats, storage keys and the game rules behind each mark: `notes/details.md`.
+- Every event with its map, text and flag: `notes/events.md`. Their signs, and those of locks, obstacles and services, on real maps: `notes/mechanics_png/`.
 - What the ROM audit found and what it left to decide: `notes/audit-2.4.34.md`.
 - What each shop, trade and missable mark rests on: `notes/evidence-2.3.0.md`.
 
@@ -21,7 +22,7 @@ Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crysta
 | `SHA256SUMS` | checksums of `site/` |
 | `tests/` | browser tests (Playwright) and data checks (Python) |
 
-The page script is twelve plain files that share one global scope and load in this order:
+The page script is thirteen plain files that share one global scope and load in this order:
 
 | File | Part |
 |---|---|
@@ -31,8 +32,9 @@ The page script is twelve plain files that share one global scope and load in th
 | `anim.js` | the tiles that move, as in the games |
 | `draw.js` | everything drawn over the pixels |
 | `info.js` | the data of an open map as HTML |
+| `mech.js` | locks, events, obstacles, services, prerequisites: on the map and as HTML |
 | `nav.js` | open and close a map, list of maps, browser history |
-| `options.js` | options, backups, the four numbers |
+| `options.js` | options, backups, the five numbers |
 | `import.js` | the import dialog |
 | `export.js` | "Export PNG" on an open map |
 | `comp.js` | the completion pane |
@@ -62,6 +64,7 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
     python3 interiors.py export problem.json; python3 solve_interiors.py problem.json best.json; python3 interiors.py use best.json
                                     # packs the interiors without a frame anew (minutes, 8 processes, needs gcc), only after a change of the framed blocks or the rules
     python3 tests/interiors_report.py [FOLDER]      # how long their lines are, before and after, and pictures
+    python3 mechanics.py            # only locks, events, obstacles, services, prerequisites, after a change of its lists: seconds; save_build.py after it. `check` only compares, `list` prints them, `events` writes notes/events.md
     python3 save_build.py           # after build.py
     python3 comp_build.py           # after save_build.py
     python3 tips.py                 # last: the tooltips and notes/tooltips.md; exit 1 when a name has no line. `check` only compares
@@ -88,6 +91,9 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/animperf.js webkit phone gen2      # what moving tiles cost at rest, panning and pinching (SITE=folder for another build)
     node tests/sameexport.js chromium OLD_SITE    # the exported images of two builds are the same files
     node tests/sav.js                     # every save format, good and damaged; 3 minutes
+    node tests/mechanics.js               # locks, events, obstacles, services, prerequisites on every map of all six games, their ticks, totals and saves. No browser (tests/page.js)
+    python3 tests/mechanics_check.py      # their places and flags against the six ROMs
+    python3 tests/signs.py                # their signs on real maps into notes/mechanics_png/. No browser, needs matplotlib and fonttools
     python3 tests/audit/gen1.py           # every value of Red, Blue and Yellow against the three ROMs, exit 1 when one differs (add all: every line)
     python3 tests/audit/gen2.py           # the same for Gold, Silver and Crystal; about a minute
     python3 tests/full_reach.py           # Full Completion Mode off: every number can reach 100% on one cartridge, worked out from the decompilations
