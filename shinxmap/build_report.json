@@ -5,8 +5,8 @@
   "y": 223
  },
  "bytes": {
-  "rb": 332609,
-  "y": 317763
+  "rb": 332636,
+  "y": 317769
  },
  "unreached": {
   "rb": {
@@ -4527,7 +4527,7 @@
  "gen2": {
   "gs": {
    "maps": 355,
-   "bytes": 660637,
+   "bytes": 660625,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",
@@ -7064,7 +7064,7 @@
   },
   "c": {
    "maps": 372,
-   "bytes": 654199,
+   "bytes": 654187,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",

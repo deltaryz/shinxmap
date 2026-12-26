@@ -43,7 +43,11 @@ class One:                                                      # Gen 1
 
 
 LABEL = {"Oak's Lab": 'OaksLab', "Bill's House": 'BillsHouse', "Warden's House": 'WardensHouse', "Name Rater's House": 'NameRatersHouse', 'Daycare': 'Daycare'}
+PIC1 = {'red': {0x3D: 'ball', 0x3E: 'fossil', 0x45: 'amber'}, 'yellow': {0x47: 'ball', 0x48: 'fossil', 0x4F: 'amber'}}; PIC1['blue'] = PIC1['red']
+LABEL1 = {'ball': 'PokeBallSprite', 'fossil': 'FossilSprite', 'amber': 'OldAmberSprite'}
 BOULDER1 = {'red': 0x3F, 'blue': 0x3F, 'yellow': 0x49}         # the number of the sprite in each ROM
+ZOO = [('fuchsiacity', (6, 5), 'fossil'), ('fuchsiacity', (25, 6), 'ball')]
+SPARE = {'red': ZOO, 'blue': ZOO, 'yellow': [*ZOO, ('ceruleancity', (28, 26), 'ball'), ('oakslab', (7, 3), 'ball')]}      # to look at, not to take: the zoo, and in Yellow a ball in Cerulean and the Eevee the rival grabs
 def one(key, ver):
     g, d = One(ver), json.loads((HERE / 'site' / M.FILES[key][1]).read_text()); s = M.make(key, d)
     names = {low(l[:-7]): l[:-7] for l in g.sym if l.endswith('_Object')}
@@ -70,6 +74,19 @@ def one(key, ver):
         l = {o[:2] for o in g.objects(lb) if o[2] == BOULDER1[ver]}
         if l: got[low(lb)] = l
     ok({low(k): v for k, v in boulders.items()} == got, ver, 'boulders', boulders, got)
+    # what lies on the maps: every object with one of these sprites, its picture and its place
+    want, seen, spare = {}, {}, []
+    for i, m in d['maps'].items():
+        l = {(q[0], q[1]): 'ball' for q in m['vi'] if q[2] != 'NO_ITEM'} | {(x, y): kind for x, y, kind, _ in m.get('pi', [])}
+        if l: want[low(lab(m['n']))] = l
+    for lb in names.values():
+        l = {o[:2]: PIC1[ver][o[2]] for o in g.objects(lb) if o[2] in PIC1[ver]}
+        if l: seen[low(lb)] = l
+    for at, l in seen.items(): spare += [(at, q, k) for q, k in l.items() if want.get(at, {}).get(q) != k]
+    ok(all(seen.get(at, {}).get(q) == k for at, l in want.items() for q, k in l.items()), ver, 'items on the map', [(at, q, k) for at, l in want.items() for q, k in l.items() if seen.get(at, {}).get(q) != k])
+    ok(sorted(spare) == sorted(SPARE[ver]), ver, 'balls the site has nothing for', spare); n[f'{ver} pictures'] = sum(map(len, want.values()))
+    for num, kind in PIC1[ver].items():                         # the game's own table of sprites leads to the picture
+        o = g.sym['SpriteSheetPointerTable'] + (num - 1) * 4; a = g.sym[LABEL1[kind]]; ok(g.rom[o + 3] == a // 0x4000 and g.rom[o] | g.rom[o + 1] << 8 == 0x4000 + a % 0x4000 and M.picture(g.rom, a) == d['spr'][kind], ver, 'picture', kind)
     # people and lines that stop the player: (map, tiles, how the ROM names them)
     def coords(label, l): o = g.sym[label]; ok(all(any(g.rom[o + 2 * j:o + 2 * j + 2] == bytes([y, x]) for j in range(8)) for x, y in l), ver, label, l)
     box = lambda m, t: next(l['b'] for l in s.out[s.by[m]]['lk'] if l['t'] == t); tiles = lambda b: [(x, y) for y in range(b[1], b[1] + b[3]) for x in range(b[0], b[0] + b[2])]
@@ -161,6 +178,11 @@ def two(key, ver, s, d):
             l = {(o['x'], o['y']) for o in m['objs'] if o['sprite'] == NUM[kind]}
             if l: got[at] = l
         ok(got == want[kind], ver, kind, {k: (got.get(k), want[kind].get(k)) for k in {*got, *want[kind]} if got.get(k) != want[kind].get(k)})
+    own = {}; got = {at: {(o['x'], o['y']) for o in m['objs'] if o['sprite'] == BALL} for at, m in r.maps.items()}
+    for m in d['maps'].values(): own[m['c']] = {(q[0], q[1]) for q in m['vi'] if q[2] != 'NO_ITEM'} | {(q[0], q[1]) for q in m.get('pi', [])}; ok(all(q[2] == 'ball' for q in m.get('pi', [])), ver, m['c'], 'pictures')
+    ok({at: l for at, l in got.items() if l} == {at: l for at, l in own.items() if l}, ver, 'items on the map', {at: (l, own.get(at)) for at, l in got.items() if l != own.get(at, set())}); n[f'{ver} pictures'] = sum(map(len, own.values()))
+    ok(all(o['pal'] in (0, 8) for m in r.maps.values() for o in m['objs'] if o['sprite'] == BALL), ver, 'balls with a color of their own')
+    o = r.sym['OverworldSprites'] + (BALL - 1) * 6; a = r.sym['PokeBallSpriteGFX']; ok(r.w(o) == 0x4000 + a % 0x4000 and rom[o + 3] == a // 0x4000 and rom[o + 5] == 0 and M.picture(rom, a) == d['spr']['ball'], ver, 'picture and palette of the ball', rom[o:o + 6].hex())
     wild = {t['k'] for m in d['maps'].values() for t in m['tr']}
     for at, t, f, kind in s.flags:
         n[kind] += 1; v = int(f[1:]); op = 'clearevent' if kind == 'cleared' else 'setevent'; pat = bytes([cmd[op], v & 255, v >> 8])
@@ -172,7 +194,7 @@ def two(key, ver, s, d):
     n[f'{ver} doors'] = sum(1 for q in s.out.values() for l in q.get('lk', []) if l['b'][2] == 2 and l['b'][3] >= 2); stays2(key, ver, r, s, d, cmd)
 
 
-NUM = {'rock': 0x59, 'boulder': 0x5A}                         # the sprite numbers in the ROMs
+BALL = 0x54; NUM = {'rock': 0x59, 'boulder': 0x5A}                         # the sprite numbers in the ROMs
 
 
 if __name__ == '__main__':

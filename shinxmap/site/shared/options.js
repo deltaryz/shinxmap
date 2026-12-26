@@ -96,7 +96,7 @@ const ROAMERS = {243: 'Raikou', 244: 'Entei', 245: 'Suicune'};
 let info = null, master = null, infoing = null;
 const loadInfo = () => infoing || (infoing = Promise.all(['saves', 'comp'].map(f => readJson(`../shared/${f}.json`))).then(l => { master = l[1]; return info = l[0]; }, e => { infoing = null; throw e; }));
 const dexList = (g, full) => full ? Array.from({length: FILE[g] === 'rb' || FILE[g] === 'y' ? 151 : 251}, (_, i) => i + 1) : master.own[g];
-/* what Seen and Caught count: lists of dex numbers, one of each is enough. A choice (master.one) is one list, unless another of the merged games has the species without one. Lists of two games that share a species are one: Gold's Fire Stone makes an Arcanine or a Flareon, Silver's a Ninetales or a Flareon */
+/* what Caught counts: lists of dex numbers, one of each is enough. A choice (master.one) is one list, unless another of the merged games has the species without one. Lists of two games that share a species are one: Gold's Fire Stone makes an Arcanine or a Flareon, Silver's a Ninetales or a Flareon */
 function dexGoals(games, full) {
   const l = [...new Set(games.flatMap(g => dexList(g, full)))].sort((a, b) => a - b); if (full) return l.map(i => [i]);
   const free = new Set(games.flatMap(g => master.own[g].filter(i => !master.one[g].some(s => s.includes(i))))), used = new Set(), out = []; let sets = [];
@@ -104,12 +104,20 @@ function dexGoals(games, full) {
   for (const i of l) { if (used.has(i)) continue; const q = free.has(i) ? [i] : sets.find(s => s.includes(i)); q.forEach(n => used.add(n)); out.push(q); }
   return out;
 }
+/* what Seen counts: [[dex numbers], how many of them]. Off: also what is only shown (master.see); of the stages of a choice as many as every way to choose shows (master.two), all of them when another of the merged games shows them anyway */
+function seenGoals(games, full) {
+  if (full) return dexGoals(games, true).map(l => [l, 1]);
+  const all = g => [...master.own[g], ...master.see[g]], free = new Set(games.flatMap(g => all(g).filter(i => !master.two[g].some(q => q[1].includes(i))))), sets = new Map();
+  for (const [n, l] of games.flatMap(g => master.two[g])) { const mine = l.filter(i => !free.has(i)), k = mine.join(), need = n - l.length + mine.length; if (need > 0) sets.set(k, [mine, Math.max(need, sets.has(k) ? sets.get(k)[1] : 0)]); }
+  return [...[...free].map(i => [[i], 1]), ...sets.values()];
+}
+const seenTally = (goals, saw) => goals.reduce(([a, b], [l, n]) => [a + Math.min(n, l.filter(saw).length), b + n], [0, 0]);
 /* a category of master.f: key items, HMs, story items. Off: without what takes an event */
 const itemsOf = (f, id, full) => full ? master.f[f][id] : master.f[f][id].filter(k => !(master.nv[f] || []).includes(k));
 const itemList = (g, full) => { const f = FILE[g], n = info[f].n.i; return [...new Set([...(full ? n.flatMap(k => k.split('|')) : n), ...['key', 'hm', 'out'].flatMap(id => itemsOf(f, id, full))])]; };
 const share = (l, c) => [l.filter(k => k.split('|').some(q => c.has(q))).length, l.length];
 function four(g, c, full = fullOn()) {                      // [[done, all] for items, trainers, seen, caught, events]
-  const mons = dexGoals([g], full), of = w => mons.map(q => q.map(i => w + i).join('|')); return [itemList(g, full), info[FILE[g]].n.t, of('seen'), of('own')].map(l => share(l, c)).concat([[info[FILE[g]].n.e.filter(k => c.has(k) || altOn(k, c, info[FILE[g]].alt)).length, info[FILE[g]].n.e.length]]);
+  return [share(itemList(g, full), c), share(info[FILE[g]].n.t, c), seenTally(seenGoals([g], full), i => c.has('seen' + i)), share(dexGoals([g], full).map(q => q.map(i => 'own' + i).join('|')), c)].concat([[info[FILE[g]].n.e.filter(k => c.has(k) || altOn(k, c, info[FILE[g]].alt)).length, info[FILE[g]].n.e.length]]);
 }
 const fourHtml = l => l.map(([a, b], i) => `<div${a === b ? ' class="all4"' : ''}><b>${a}/${b}</b> <span>${['Items', 'Trainers', 'Seen', 'Caught', 'Events'][i]}</span></div>`).join('');
 function quick() {

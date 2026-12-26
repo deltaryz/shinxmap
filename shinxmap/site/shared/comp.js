@@ -54,6 +54,11 @@ function homes() {                                          // dex number -> [{m
   for (const l of Object.values(out)) l.sort((a, b) => byName2(a.m, b.m));
   return G.homes = out;
 }
+function shows() {                                          // dex number -> [{m, x, y, el, who}]: the trainers who have it, one per map
+  if (G.shows) return G.shows;
+  const out = {}, num = new Map(master.dex.map((n, i) => [n, i + 1])); for (const m of G.list) for (const t of m.tr) for (const n of new Set([t, ...(t.re || [])].flatMap(q => (q.p || []).map(p => num.get(p[0]))))) { const l = out[n] = out[n] || []; if (!l.some(q => q.m === m)) l.push({m, x: t.x, y: t.y, el: 't' + t.id, who: trainerName(t)}); }
+  for (const l of Object.values(out)) l.sort((a, b) => byName2(a.m, b.m)); return G.shows = out;
+}
 const byName2 = (a, b) => abc(a.n, b.n) || a.id - b.id;
 const pickSpot = ({m, x, y, el}) => {
   const same = cur === m, at = x === undefined ? null : [m.id, x, y];
@@ -66,18 +71,31 @@ const pickSpot = ({m, x, y, el}) => {
 /* ---------- the categories. A row: {goal: keys, one is enough; k: key of its checkbox, dex: number for two of them; of: how many the choice has, when it counts once; n: name as HTML; at: spots; sub: text below} ---------- */
 /* on no map: what it evolves from, or whose egg it is */
 const origin = i => { const [from, words, item] = master.from[GEN2 ? 2 : 1][i], n = rich(master.dex[from - 1]); return words ? `Evolves from ${n} ${words}${item ? ' ' + nm(item) : ''}` : `Hatches from an egg of ${n}`; };
-function species0() {                                       // [rows, rows this game cannot have, goals]
+/* a species to see and not to have: only a Seen box, and who shows it */
+function seenRow(i) {
+  const at = shows()[i] || [], by = master.by[G.game][i]; return {dex: i, only: true, goal: ['seen' + i], of: 1, n: dexName(i), at, sub: at.length > 1 ? `Trainers on ${at.length} maps` : at.length ? `${rich(at[0].who)}, ${esc(at[0].m.n)}` : by ? esc(by.join(', ')) : ''};
+}
+const dexName = i => `<i>${String(i).padStart(3, '0')}</i>${rich(master.dex[i - 1])}`;
+/* [rows, rows this game cannot have, goals, rows only to be seen] */
+function species0() {
   const g = G.game, full = fullOn(), can = full ? master.ob : master.own, own = new Set(can[g]), goals = dexGoals(merged(), full), l = goals.flatMap(q => q.map(i => [i, q])), at = homes();
   const other = i => { const has = q => q !== g && can[q].includes(i), l = GAMES.filter(has); return nameList(l.length ? l : Object.keys(SAVES).filter(has)); };
-  const row = ([i, q]) => ({dex: i, goal: q.map(n => 'own' + n), of: q.length, n: `<i>${String(i).padStart(3, '0')}</i>${rich(master.dex[i - 1])}`, at: at[i] || [], sub: !own.has(i) ? other(i) : at[i] ? '' : origin(i)});
-  return [l.filter(q => own.has(q[0])).map(row), l.filter(q => !own.has(q[0])).map(row), goals.map(q => q.map(n => 'own' + n))];
+  const row = ([i, q]) => ({dex: i, goal: q.map(n => 'own' + n), of: q.length, n: dexName(i), at: at[i] || [], sub: !own.has(i) ? other(i) : at[i] ? '' : origin(i)});
+  const mine = l.filter(q => own.has(q[0])).map(row), more = [], away = []; if (!full) {
+    const had = new Set(goals.flat()), here = new Set(master.see[g]); for (const i of [...new Set(merged().flatMap(q => master.see[q]))].sort((a, b) => a - b)) if (!had.has(i)) here.has(i) ? more.push(seenRow(i)) : away.push({...seenRow(i), sub: nameList(merged().filter(q => master.see[q].includes(i)))});
+    if (filterNow() === 'miss') {                           // a choice that is made leaves the list, but Seen may still want the others
+      const saw = i => got({goal: ['seen' + i], dex: i}, mark0), lack = new Set(seenGoals(merged(), false).filter(([q, n]) => q.filter(saw).length < n).flatMap(q => q[0]));
+      for (const r of mine) if (r.of > 1 && got(r, mark0) && lack.has(r.dex) && !saw(r.dex) && !fateOf('seen' + r.dex)) more.push(seenRow(r.dex)); more.sort((a, b) => a.dex - b.dex);
+    }
+  }
+  return [mine, [...l.filter(q => !own.has(q[0])).map(row), ...away], goals.map(q => q.map(n => 'own' + n)), more];
 }
 const keyRow = (goal, of) => k => { const at = (spots()[k] || []).filter(q => q.of === of).filter((q, i, l) => l.findIndex(p => p.m === q.m) === i); return {k, goal, of: goal.length, n: at[0].n, at, hid: at[0].hid, sub: at[0].sub}; };
 const keyRows = (l, of = 'i') => l.flatMap(k => k.split('|').map(keyRow(k.split('|'), of)));
 const special = () => G.list.flatMap(m => goals(m, [...m.pm, ...m.td].map(p => p.k)));
 function category(id) {                                     // {name, goals for the count, groups: [heading, rows, map]}
   const n = info[G.key].n, full = fullOn(), f = id => itemsOf(G.key, id, full);
-  if (id === 'mon') { const [a, b, count] = species0(); return {name: 'Pok\u00e9mon', count, groups: () => [['', a], ['Not in ' + SAVES[G.game], b]]}; }
+  if (id === 'mon') { const [a, b, count, more] = species0(); return {name: 'Pok\u00e9mon', count, groups: () => [['', a], ['Only seen', more], ['Not in ' + SAVES[G.game], b]]}; }
   if (id === 'pm') { const l = special(); return {name: 'Gift, trade and overworld Pok\u00e9mon', count: l, groups: () => byMap(l.flatMap(q => q.map(keyRow(q, 'pm'))))}; }
   if (id === 'ev') return {name: 'Events', count: n.e.map(k => [k]), groups: () => byMap(keyRows(n.e, 'ev'))};
   const [name, list, lack] = {i: ['Map items', full ? n.i.flatMap(k => k.split('|')) : n.i, 'i'], key: ['Key items', f('key')], hm: ['HMs', f('hm')], out: ['Story items', f('out')], t: ['Trainers', n.t, 't']}[id];
@@ -100,7 +118,7 @@ const readOnly = g => { if (broken && done[g]) return done[g]; try { return new 
 const reread = () => { sets = {}; for (const g of merged()) sets[g] = g === G.game ? checks() : readOnly(g); };
 function snapshot0() { if (!G) return; reread(); mark0 = {}; for (const g in sets) mark0[g] = new Set(sets[g]); }
 const got = (r, s) => r.goal.some(k => r.dex ? Object.values(s).some(q => q.has(k)) : all(k, s[G.game]));
-const mine1 = r => r.dex ? ['own' + r.dex] : [r.k];      // the row's own keys, where goal holds those of the whole choice
+const mine1 = r => r.only ? r.goal : r.dex ? ['own' + r.dex] : [r.k];      // the row's own keys, where goal holds those of the whole choice
 /* a row that is nothing to do any more: blocked by a choice or missed. With other games merged it may still come from one of those */
 const over1 = r => !r.goal || r.dex && merged().length > 1 ? '' : fateOf(mine1(r)[0]);
 const tallyOf = (l, dex) => [l.filter(goal => got({goal, dex}, sets)).length, l.length];
@@ -108,15 +126,15 @@ const tallyOf = (l, dex) => [l.filter(goal => got({goal, dex}, sets)).length, l.
 /* ---------- HTML ---------- */
 function numbers() {
   const l = merged(), full = fullOn(); if (l.length === 1) return `<div class="quick">${fourHtml(four(G.game, sets[G.game]))}</div>`;
-  const cell = ([a, b]) => `<td${a === b ? ' class="full"' : ''}>${a}/${b}</td>`, mons = dexGoals(l, full), sum = k => [mons.filter(q => q.some(i => l.some(g => sets[g].has(k + i)))).length, mons.length];
-  return `<table><thead><tr><td></td>${['Items', 'Trainers', 'Seen', 'Caught', 'Events'].map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${l.map(g => `<tr><th scope="row">${SAVES[g]}</th>${four(g, sets[g], full).map(cell).join('')}</tr>`).join('')}<tr class="sum"><th scope="row" colspan="3">${l.map(g => SAVES[g]).join(' + ')}</th>${cell(sum('seen'))}${cell(sum('own'))}<td></td></tr></tbody></table>`;
+  const cell = ([a, b]) => `<td${a === b ? ' class="full"' : ''}>${a}/${b}</td>`, mons = dexGoals(l, full), any = (k, i) => l.some(g => sets[g].has(k + i));
+  return `<table><thead><tr><td></td>${['Items', 'Trainers', 'Seen', 'Caught', 'Events'].map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${l.map(g => `<tr><th scope="row">${SAVES[g]}</th>${four(g, sets[g], full).map(cell).join('')}</tr>`).join('')}<tr class="sum"><th scope="row" colspan="3">${l.map(g => SAVES[g]).join(' + ')}</th>${cell(seenTally(seenGoals(l, full), i => any('seen', i)))}${cell([mons.filter(q => q.some(i => any('own', i))).length, mons.length])}<td></td></tr></tbody></table>`;
 }
 const letters = i => merged().filter(g => g !== G.game).map(g => { const s = sets[g], st = s.has('own' + i) ? 'caught' : s.has('seen' + i) ? 'seen' : ''; return st ? `<b class="${st}" role="img" aria-label="${SAVES[g]}: ${st}">${SAVES[g][0]}</b>` : ''; }).join('');
 const rowSig = r => r.dex ? fateOf('own' + r.dex) + fateOf('seen' + r.dex) : fateOf(r.k);
 const rowHtml = r => { rows.push(r); return (r.head ? `<li class="one">${r.head}</li>` : '') + liHtml(r, rows.length - 1); };
 function liHtml(r, i) {
   r.sig = rowSig(r); const by = r.goal && shutBy(mine1(r)[0]), lost = r.goal && isLost(mine1(r)[0]), state = by ? 'Blocked by ' + esc(by) : lost ? 'Missed' : '', name = plain(r.n.replace(/<i>.*?<\/i>|<\/?x-name>/g, '').replace(/<svg.*?aria-label="(\w+)".*?<\/svg>/g, ' ($1)')), text = `<span>${r.n}</span>${r.hid || r.sub || state || r.where ? `<small>${[r.where, r.hid ? 'Hidden' : '', r.sub, state].filter(Boolean).join(' \u00b7 ')}</small>` : ''}`;
-  const boxes = r.dex ? tick('seen' + r.dex, 'Seen ' + name, 'Seen') + tick('own' + r.dex, 'Caught ' + name, 'Caught') : tick(r.k, name);
+  const boxes = r.only ? tick('seen' + r.dex, 'Seen ' + name, 'Seen') + '<span class="ck void" aria-hidden="true"><b></b><span>Caught</span></span>' : r.dex ? tick('seen' + r.dex, 'Seen ' + name, 'Seen') + tick('own' + r.dex, 'Caught ' + name, 'Caught') : tick(r.k, name);
   const c = [r.goal && got(r, sets) ? 'done' : '', state ? by ? 'shut' : 'lost' : '', r.of > 1 ? 'of' : ''].filter(Boolean).join(' '); return `<li data-r="${i}"${c ? ` class="${c}"` : ''}>${r.dex ? '' : boxes}${r.at.length ? `<button type="button"${r.at.length > 1 ? ' aria-expanded="false"' : ''}>${text}</button>` : `<p>${text}</p>`}${r.dex ? `<em>${letters(r.dex)}</em>${boxes}` : ''}</li>`;
 }
 /* A list is written in parts of some 40 rows: the first at once, more than a screen of it, the others one by one, so that nothing waits for 400 rows */

@@ -11,8 +11,9 @@ On a map, in tiles (b is a box: x, y, width, height):
   ob  obstacles     {t: 'boulder', 'rock', 'switch' or 'barrier', at or b, n: number of a pair, from: the floor it falls from}
   sv  services      {t: who, n: what, c: [tiles], h: 1 for a healer, w: until when, d: weekdays, h0: hours, x: a condition}
   pr  prerequisites [[what is wrong here, item]]          sw  who calls about the swarm
+  pi  pictures      [[x, y, 'ball', 'fossil' or 'amber', key]] of gifts and Pokemon that lie on the map. A visible item (vi) is always a ball and not listed
   mi  the missable marks of an event, and of the items lost with it, are added to those of the build
-On the file: alt {key: [[keys], ...]}, any group complete ticks it too; spr: the two pictures; nm: the names in sentences (tips.py), with those of these lists. Run tips.py last.
+On the file: alt {key: [[keys], ...]}, any group complete ticks it too; spr: the pictures, in Gen 2 with their colors by day and at night, c for boulders and rocks, b for balls; nm: the names in sentences (tips.py), with those of these lists. Run tips.py last.
 For save_build.py (not in the map files): PROOF, flags that prove another key; CLEARED, keys proved by a flag that is off."""
 import base64
 import json
@@ -25,7 +26,12 @@ ROOT = HERE.parent
 SITE = HERE / 'site'
 FILES = {'rb': (1, 'gen1/data/rb.json', 'pokered', ('red', 'blue')), 'y': (1, 'gen1/data/y.json', 'pokeyellow', ('yellow',)),
          'gs': (2, 'gen2/data/gs.json', 'pokegold', ('gold', 'silver')), 'c': (2, 'gen2/data/c.json', 'pokecrystal', ('crystal',))}
-FIELDS = ('lk', 'ev', 'ob', 'sv', 'pr', 'sw')
+FIELDS = ('lk', 'ev', 'ob', 'sv', 'pr', 'sw', 'pi')
+# what the game draws for things that are no visible item (vi, always a Poke Ball): map -> [(picture, tile)]. The key is that of the gift or Pokemon there
+POWER = [('ball', q) for q in ((9, 20), (32, 18), (21, 25), (25, 18), (23, 34), (26, 28), (21, 14), (37, 32))]
+PICS1 = {'Mt Moon B2F': [('fossil', (12, 6)), ('fossil', (13, 6))], 'Museum 1F': [('amber', (16, 2))], 'Power Plant': POWER, 'Celadon Mansion Roof House': [('ball', (4, 3))], 'Fighting Dojo': [('ball', (4, 1)), ('ball', (5, 1))]}
+PICS = {'rb': {**PICS1, "Oak's Lab": [('ball', (x, 3)) for x in (6, 7, 8)]}, 'y': PICS1}
+PICS['gs'] = PICS['c'] = {'ELMS_LAB': [('ball', (x, 3)) for x in (6, 7, 8)], 'DRAGONS_DEN_B1F': [('ball', (35, 16))]}
 LEADERS1 = [('Pewter Gym', 'BROCK'), ('Cerulean Gym', 'MISTY'), ('Vermilion Gym', 'LT.SURGE'), ('Celadon Gym', 'ERIKA'), ('Fuchsia Gym', 'KOGA'), ('Saffron Gym', 'SABRINA'), ('Cinnabar Gym', 'BLAINE'), ('Viridian Gym', 'GIOVANNI')]
 BADGES1 = ['Boulder', 'Cascade', 'Thunder', 'Rainbow', 'Soul', 'Marsh', 'Volcano', 'Earth']
 JOHTO = ['FALKNER', 'BUGSY', 'WHITNEY', 'MORTY', 'JASMINE', 'CHUCK', 'PRYCE', 'CLAIR']
@@ -270,15 +276,18 @@ def sprites(key):
     rgb = lambda w: '#' + ''.join(f'{(w >> i & 31) * 255 // 31:02x}' for i in (0, 5, 10))
     if FILES[key][0] == 1:
         ver = FILES[key][3][0]; rom = (ROOT / f'pokemon_{ver}.gb').read_bytes()
-        b, a = re.search(r'^(\w+):(\w+) BoulderSprite$', gzip.open(HERE / f'sym/{ver}.sym.gz', 'rt').read(), re.M).groups()
-        return {'boulder': picture(rom, int(b, 16) * 0x4000 + int(a, 16) - 0x4000)}      # its colors are those of the map: 1 the lightest, 2 the next, 3 black (OBP0 is $d0)
-    r = Rom(FILES[key][3][0]); pal = r.sym['MapObjectPals']; out = {k: picture(r.rom, r.sym[n]) for k, n in (('boulder', 'BoulderSpriteGFX'), ('rock', 'RockSpriteGFX'))}
-    PAL_OW_ROCK, DAY, SIZE = 7, 1, 8                                                       # palette 7 of each time of day: morning, day, night, dark
-    return {**out, 'c': [[rgb(r.w(pal + (t * 8 + PAL_OW_ROCK) * SIZE + i * 2)) for i in (1, 2, 3)] for t in (DAY, 2)]}
+        sym = gzip.open(HERE / f'sym/{ver}.sym.gz', 'rt').read(); at = lambda n: (lambda b, a: int(b, 16) * 0x4000 + int(a, 16) - 0x4000)(*re.search(rf'^(\w+):(\w+) {n}$', sym, re.M).groups())
+        return {k: picture(rom, at(n)) for k, n in (('boulder', 'BoulderSprite'), ('ball', 'PokeBallSprite'), ('fossil', 'FossilSprite'), ('amber', 'OldAmberSprite'))}      # its colors are those of the map: 1 the lightest, 2 the next, 3 black (OBP0 is $d0)
+    r = Rom(FILES[key][3][0]); pal = r.sym['MapObjectPals']; out = {k: picture(r.rom, r.sym[n]) for k, n in (('boulder', 'BoulderSpriteGFX'), ('rock', 'RockSpriteGFX'), ('ball', 'PokeBallSpriteGFX'))}
+    PAL_OW_RED, PAL_OW_ROCK, DAY, SIZE = 0, 7, 1, 8                                                       # palette 7 of each time of day: morning, day, night, dark
+    return {**out, **{f: [[rgb(r.w(pal + (t * 8 + p) * SIZE + i * 2)) for i in (1, 2, 3)] for t in (DAY, 2)] for f, p in (('c', PAL_OW_ROCK), ('b', PAL_OW_RED))}}
 
 
 def make(key, d):
     s = Sheet(key, d); gen1(s) if s.gen == 1 else gen2(s)
+    for at, l in PICS[key].items():
+        m = s.raw(at); here = [(p['x'], p['y'], p['k']) for p in m.get('pm') or []] + [(i[1], i[2], k) for i, k in zip(m.get('xt') or [], m.get('xk') or [])]
+        for kind, (x, y) in l: s.add(at, 'pi', [x, y, kind, s.held('Old Amber', at) if kind == 'amber' else next(k for a, b, k in here if (a, b) == (x, y))])      # the amber lies on the table, the scientist beside it hands it over
     locks, events = ({r['k'] for q in s.out.values() for r in q.get(f, []) if r.get('k')} for f in ('lk', 'ev')); assert not locks & events, locks & events
     assert not set(s.alt) & {k for g in s.alt.values() for l in g for k in l}                 # one step, never a chain
     return s

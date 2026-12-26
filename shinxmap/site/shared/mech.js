@@ -25,7 +25,7 @@ const implied = k => opts.on && !!k && !checks().has(k) && altOn(k, checks());
 const sprites = new Map();
 function spriteOf(kind, m) {
   let ink;
-  if (GEN2) ink = G.spr.c[m.nite ? 1 : 0];
+  if (GEN2) ink = G.spr[kind === 'ball' ? 'b' : 'c'][m.nite ? 1 : 0];
   else if (scheme === 'gbc' && FILE[G.game] === 'rb') ink = G.game === 'red' ? ['#ffffff', '#7bff31', '#000000'] : ['#ffffff', '#ff8484', '#000000'];      // the Game Boy Color's own colors for people and things
   else { const p = G.palettes[scheme][palKey(m)]; ink = [p[0], p[1], p[3]].map(h => '#' + h); }
   const id = kind + ink.join(); let c = sprites.get(id); if (c) return c;
@@ -33,6 +33,8 @@ function spriteOf(kind, m) {
   for (let i = 0; i < 256; i++) { const q = d[i >> 2] >> 6 - (i & 3) * 2 & 3; if (q) { g.fillStyle = ink[q - 1]; g.fillRect(i & 15, i >> 4, 1, 1); } }
   sprites.set(id, c); return c;
 }
+/* what lies on a map is drawn in every frame of a gesture: the picture is looked up once for a map and its colors */
+function picOf(kind, m) { const l = m.pics && m.pics.s === scheme ? m.pics : (m.pics = {s: scheme}); return l[kind] || (l[kind] = spriteOf(kind, m)); }
 const middle = b => [b[0] + (b[2] - 1) / 2, b[1] + (b[3] - 1) / 2];
 /* t: the helpers of drawMapOverlay() */
 function drawMech(ctx, m, t) {
@@ -46,11 +48,18 @@ function drawMech(ctx, m, t) {
     ctx.globalAlpha = o.from ? .5 : 1; const [x, y] = boxOf(o);
     if (o.t === 'barrier') { area(o.b, OBSTACLE); sign(...middle(o.b), 'barrier'); } else if (o.t === 'switch') sign(x, y, 'switch');
     else if (dots || tiny) { if (!off(x, y)) dotAt(x, y, OBSTACLE); }
-    else if (!off(x, y)) { ctx.imageSmoothingEnabled = false; ctx.drawImage(spriteOf(o.t, m), X(x), Y(y), c, c); }      // on its tile, like every mark here. The games draw people and things 4 pixels higher
+    else if (!off(x, y)) { ctx.imageSmoothingEnabled = false; ctx.drawImage(picOf(o.t, m), X(x), Y(y), c, c); }      // on its tile, like every mark here. The games draw people and things 4 pixels higher
   }
   for (const l of m.lk) if (!hidden(l.k)) { faint(l.k); area(l.b, SIGN.lock[0]); sign(...middle(l.b), l.sw ? 'switch' : 'lock', back2(l.k) && LIME); }
   for (const e of m.ev) if (!hidden(e.k) && !someoneAt(m, ...e.at)) { faint(e.k); sign(...e.at, 'event', back2(e.k) && LIME); }
   ctx.globalAlpha = 1; for (const s of m.sv) for (const [x, y] of s.c) sign(x, y, s.h ? 'heal' : 'serve');
+}
+/* visible items, fossils and the Pokemon that look like an item: under their outline, on their tile like the boulders. A hidden item has no picture, nor what a person gives */
+function drawBalls(ctx, m, t) {
+  const {X, Y, c, tiny, dots, off, faint} = t; if (tiny || dots || !m.vi.length && !m.pi.length) return; ctx.imageSmoothingEnabled = false;
+  const pic = (x, y, kind, k) => { if (hidden(k) || off(x, y)) return; faint(k); ctx.drawImage(picOf(kind, m), X(x), Y(y), c, c); };
+  m.vi.forEach((i, n) => pic(i[0], i[1], 'ball', m.vk[n])); for (const q of m.pi) pic(...q);
+  ctx.globalAlpha = 1;
 }
 const someoneAt = (m, x, y) => m.tr.some(t => t.x === x && t.y === y) || m.pm.some(p => p.x === x && p.y === y) || m.xt.some(i => i[1] === x && i[2] === y);      // a trainer's number stays readable: the event is in the text
 /* tiles that labels keep clear of, [x, y] */

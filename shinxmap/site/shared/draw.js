@@ -283,6 +283,7 @@ function drawMapOverlay(v, ctx) {
   ctx.globalAlpha = 1;
   const pm = m.pm.filter(p => !hidden(p.k));
   const vi = m.vi.map((i, n) => [i, m.vk[n]]).filter(q => !hidden(q[1])), hi = m.hi.map((i, n) => [i, m.hk[n]]).filter(q => !hidden(q[1])), xt = m.xt.map((i, n) => [i, m.xk[n]]).filter(q => !hidden(q[1]));
+  drawBalls(ctx, m, {X, Y, c, tiny, dots, off, faint});
   for (const [i, k] of vi) put1(i[0], i[1], '#5a96ff', k);
   for (const [i, k] of xt) put1(i[1], i[2], XT[i[0]][0], k);
   for (const p of pm) put1(p.x, p.y, PM[p.t][0], p.k);

@@ -43,7 +43,7 @@ The page script is thirteen plain files that share one global scope and load in 
 `sav.js` and `fzstd.js` load with the first save file, `pass.js` hands a file from the front page to a game page.
 
 ## From the ROM to the page
-`build.py` (Gen 1) and `gsc_export.py` (Gen 2) write one JSON per pair of games: `rb`, `y`, `gs`, `c`. `only(file, game)` in `data.js` makes the data of one game from it, and nothing after that asks for a version. `save_build.py` writes `shared/saves.json`, the table between save bytes and checked keys. `comp_build.py` writes `shared/comp.json`: species per game, on its maps and within reach of one save, how those on no map are had, what each version lacks, HMs, key items and story items. `rules.py`, used by all of them, holds the choices (also which stones a save gets only once), what shows that something was missed, and what needs an event or a second cartridge.
+`build.py` (Gen 1) and `gsc_export.py` (Gen 2) write one JSON per pair of games: `rb`, `y`, `gs`, `c`. `only(file, game)` in `data.js` makes the data of one game from it, and nothing after that asks for a version. `save_build.py` writes `shared/saves.json`, the table between save bytes and checked keys. `comp_build.py` writes `shared/comp.json`: species per game, on its maps, within reach of one save and only to be seen, how those on no map are had, what each version lacks, HMs, key items and story items. `rules.py`, used by all of them, holds the choices (also which stones a save gets only once), what shows that something was missed, and what needs an event or a second cartridge.
 
 ### Inputs for a data build
 None of these are in git (`../.gitignore`). They go in the repo root, the folder above this one, except `sym/`:

@@ -4,6 +4,9 @@
   sp    game -> dex numbers with a checkbox on some map of that game (monsOf() in store.js; tests/comp.js compares them)
   own   game -> dex numbers one save can have by itself: sp, what they evolve into without a link cable, in Gen 2 also eggs. Every option of a choice is in it
   one   game -> [[dex numbers]]: of these a save can have one, so they count once while Full Completion Mode is off (ch in rules.py). A starter's three stages are three such lists
+  see   game -> dex numbers one save can see and not have: trainers show them (shown() in rules.py)
+  two   game -> [[how many, [dex numbers]]]: of these Seen counts so many, as every way to choose shows no fewer. The stages of `one` that every way shows in full are not here
+  by    game -> {dex number: [what, map]}: what shows a species of a choice where no trainer does
   ob    game -> dex numbers one can have in that game without another version: own and what evolves when traded
   from  generation -> {dex number: [from, words, item]}: how a species that stands on no map is had. Words null: it hatches from an egg of `from`
   nv    file -> keys no single cartridge gives (rules.py): only counted in Full Completion Mode
@@ -89,15 +92,25 @@ def origins(src, gen):
 def main():
     D = {f: data(f) for f in FILES}; saves = json.loads((S.SITE / 'shared/saves.json').read_text()); left = json.loads((S.HERE / 'saves_report.json').read_text())['left_out_of_the_count']
     names = [n for n, _ in sorted(D['gs']['dex'].items(), key=lambda q: q[1])]; assert len(names) == 251
-    out = {'dex': names, 'sp': {}, 'own': {}, 'one': {}, 'ob': {}, 'from': {}, 'nv': {}, 'no': {}, 'f': {}}
+    out = {'dex': names, 'sp': {}, 'own': {}, 'one': {}, 'see': {}, 'two': {}, 'by': {}, 'ob': {}, 'from': {}, 'nv': {}, 'no': {}, 'f': {}}
     for f, (gen, src, games) in FILES.items():
         if D[f].get('nv'): out['nv'][f] = D[f]['nv']
+        fixed, by = rules.shown(D[f], int(gen[-1]), S.ROOT / src)
         if f in ('rb', 'gs'): out['from'][gen[-1]] = origins(S.ROOT / src, gen)
         for g in games:
             q = [mons(D[f], m, g) for m in D[f]['maps'].values()]; sp = set().union(*(a for a, _ in q)); E = rules.evolutions(S.ROOT / src, rules.numbers(S.ROOT / src)); evo = {a: [b for _, b in l] for a, l in E.items()}; level = {a: [b for w, b in l if w != 'EVOLVE_TRADE'] for a, l in E.items()}
             if g == 'yellow': assert 25 not in set().union(*(b for _, b in q)); evo.pop(25); level.pop(25)      # the starter refuses the Thunder Stone, and there is no wild Pikachu
             out['sp'][g] = sorted(sp); out['own'][g] = sorted(reach(sp, level, gen == 'gen2'))
             out['one'][g] = [sorted(l) for c in D[f]['ch'] if not c.get('e') and c.get('v') in (None, g) for l in zip(*(o['d'] + o['f'] for o in c['o']), strict=True)]; assert all(set(l) <= set(out['own'][g]) for l in out['one'][g]) and len(sum(out['one'][g], [])) == len(set(sum(out['one'][g], []))); out['ob'][g] = sorted(reach(sp, evo, gen == 'gen2'))
+        for g in games:
+            own = set(out['own'][g]); assert set().union(*by.values()) <= own | fixed; out['see'][g] = sorted(fixed - own); out['two'][g] = []
+            for c in D[f]['ch']:
+                if c.get('e') or c.get('v') not in (None, g): continue
+                for l in zip(*(o['d'] + o['f'] for o in c['o']), strict=True):
+                    n = min(len(set(l) & {*o['d'], *o['f'], *o['s']}) for o in c['o'])
+                    if n < len(l): out['two'][g].append([n, sorted(l)])
+            assert all(n > 0 and sorted(l) in out['one'][g] for n, l in out['two'][g])
+            num = rules.numbers(S.ROOT / src); out['by'][g] = {} if gen == 'gen2' else {num[n.lower()]: q for q, l in ((['PC', "Bill's House"], rules.BILLS_PC[1:]), (['Zoo sign', 'Fuchsia City'], ('OMANYTE', 'KABUTO'))) for n in l}
         # the items a save adds to the count, in three categories
         n = saves[f]['n']; extra = [k for k in dict.fromkeys(n['I'] + n['xi']) if k not in set(n['i'])]; why = {q['key']: q for q in left[f]}
         cat = {'hm': [], 'key': [], 'out': []}
@@ -128,7 +141,7 @@ def main():
                         rows.setdefault((n, at, c), []).append(o)
                 out['no'][g][k] = [[n, label[at], l] + ([c] if c > 1 else []) for (n, at, c), l in sorted(rows.items(), key=lambda q: (label[q[0][1]], q[0][0]))]
     (S.SITE / 'shared/comp.json').write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False)); pack(S.SITE / 'shared/comp.json')
-    for g in out['sp']: top = 151 if g in PAGE[0] else 251; print(g, len(out['sp'][g]), 'on maps,', len(out['own'][g]) - sum(len(l) - 1 for l in out['one'][g]), 'in one save,', out['one'][g], 'not to be had:', [names[i - 1] for i in range(1, top + 1) if i not in set(out['ob'][g])], {k: len(v) for k, v in out['no'][g].items()})
+    for g in out['sp']: top = 151 if g in PAGE[0] else 251; print(g, len(out['sp'][g]), 'on maps,', len(out['own'][g]) - sum(len(l) - 1 for l in out['one'][g]), 'in one save, seen', len(out['own'][g]) + len(out['see'][g]) - sum(len(l) - n for n, l in out['two'][g]), out['two'][g], out['one'][g], 'not to be had:', [names[i - 1] for i in range(1, top + 1) if i not in set(out['ob'][g])], {k: len(v) for k, v in out['no'][g].items()})
     for f, q in out['f'].items(): print(f, {k: len(v) for k, v in q.items()})
 
 

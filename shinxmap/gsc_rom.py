@@ -90,7 +90,7 @@ class Rom:
         for i in range(r[p]):
             o = p + 1 + i * 13
             m['objs'].append(dict(sprite=r[o], y=r[o + 1] - 4, x=r[o + 2] - 4, move=r[o + 3], ry=r[o + 4] >> 4, rx=r[o + 4] & 15, h1=r[o + 5], h2=r[o + 6],
-                                  type=r[o + 7] & 15, sight=r[o + 8], script=self.ptr(m['bank'], o + 9), flag=self.w(o + 11)))
+                                  pal=r[o + 7] >> 4, type=r[o + 7] & 15, sight=r[o + 8], script=self.ptr(m['bank'], o + 9), flag=self.w(o + 11)))
         return m
 
 

@@ -14,7 +14,7 @@ const L = require('./lib.js'), {ok} = L, [eng = 'chromium', gen = 'gen1'] = proc
         const names = [...new Set([...info.querySelectorAll('input[data-pick]')].map(i => i.name))];
         for (const n of names) for (const v of [...info.querySelectorAll(`input[name="${n}"]`)].map(i => i.value)) { const i = info.querySelector(`input[name="${n}"][value="${v}"]`); if (i && !i.checked) { i.checked = true; i.dispatchEvent(new Event('change', {bubbles: true})); tick(); } }
       }
-      { const n = kanto.master; setKeys(Object.fromEntries(n.own[kanto.game.game].flatMap(i => ['seen' + i, 'own' + i]).map(k => [k, true]))); }      // what is on no map stands in the completion pane
+      { const n = kanto.master; setKeys(Object.fromEntries([...n.own[kanto.game.game].flatMap(i => ['seen' + i, 'own' + i]), ...n.see[kanto.game.game].map(i => 'seen' + i)].map(k => [k, true]))); }      // what is on no map stands in the completion pane
       const c = new Set(kanto.checks()), n = kanto.info[kanto.game.key].n, f = kanto.master.f[kanto.game.key], count = [...n.i, ...n.t, ...f.key, ...f.hm, ...f.out].filter(k => !(kanto.game.nv || []).includes(k)), pokemon = [...all].filter(k => /^own/.test(k)).length === kanto.master.sp[kanto.game.game].length;
       return {four: kanto.four(), missing: count.filter(k => !k.split('|').some(q => all.has(q))), checked: c.size, all: all.size, extra: [...all].filter(k => !/^(seen|own)/.test(k) && !count.includes(k)).length, pokemon};
     });

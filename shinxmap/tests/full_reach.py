@@ -3,8 +3,10 @@
 
 For every game and every way to choose (starter, fossil, dojo, the one Eevee of Gen 1, which Pokemon gets a stone that comes once): the species one save ends up with, by wild
 Pokemon, prizes, gifts, trades with the game's own people, evolution without a link cable and, in Gen 2, eggs. That set has to hold exactly one species of every goal, so the total
-is the most a save can have and every way reaches it. How often a stone can be had is counted here from the scripts. Also: nothing in the list needs another cartridge or an event,
+is the most a save can have and every way reaches it. Seen: the same with what trainers, the rival and (Gen 1, read from the ROMs) the Pokedex entries on signs and the PC show;
+its total is the fewest any way to choose shows, and every way reaches it. How often a stone can be had is counted here from the scripts. Also: nothing in the list needs another cartridge or an event,
 and the full list lacks nothing the off list has. Reads site/ and the decompilations; shares no code with rules.py and comp_build.py."""
+import gzip
 import itertools
 import json
 import re
@@ -14,6 +16,7 @@ from pathlib import Path
 X = Path(__file__).resolve().parents[1]; S = X / 'site'; R = X.parent; bad = 0
 SRC = {'rb': 'pokered', 'y': 'pokeyellow', 'gs': 'gsc/pokegold', 'c': 'gsc/pokecrystal'}; GAMES = {'red': 'rb', 'blue': 'rb', 'yellow': 'y', 'gold': 'gs', 'silver': 'gs', 'crystal': 'c'}
 TOTAL = {'red': (124, 213), 'blue': (124, 213), 'yellow': (129, 218), 'gold': (199, 305), 'silver': (199, 305), 'crystal': (206, 355)}      # species, items
+SEEN = {'red': 145, 'blue': 145, 'yellow': 146, 'gold': 236, 'silver': 235, 'crystal': 238}
 WAYS = {'red': 3 * 2 * 2 * 3, 'blue': 3 * 2 * 2 * 3, 'yellow': 2 * 2 * 3, 'gold': 3 * 2 * 4 * 3 * 2, 'silver': 3 * 2 * 4 * 3 * 2, 'crystal': 3}
 MANY = 999; STONES = ('FIRE_STONE', 'WATER_STONE', 'LEAF_STONE', 'THUNDER_STONE', 'MOON_STONE', 'SUN_STONE')
 ALONE = {'c': {'e832', 'x:AZALEA_TOWN:item:GS_BALL', 'x:ILEX_FOREST:static:CELEBI', 'x:GOLDENROD_POKECENTER_1F:item:EON_MAIL', 'x:GOLDENROD_POKECENTER_1F:item:REVIVE'}}      # no English cartridge by itself
@@ -72,6 +75,27 @@ def barren(f):
     out = {NUM[fold(p.stem)] for p in (R / SRC[f] / 'data/pokemon/base_stats').glob('*.asm') if 'EGG_NONE, EGG_NONE' in p.read_text()}; assert {144, 201, 172, 31, 243} <= out and 132 not in out, out; return out
 
 
+def dexed(game):
+    """Gen 1: {symbol: species} for every place that opens the Pokedex, which sets the seen flag. From the ROM: ld a, species; (jr); call DisplayPokedex"""
+    rom = (R / f'pokemon_{game}.gb').read_bytes(); sym = [(int(b, 16), int(a, 16), n) for b, a, n in re.findall(r'^(\w+):(\w+) (\S+)$', gzip.open(X / f"sym/{'yellow' if game == 'yellow' else 'red'}.sym.gz", 'rt').read(), re.M)]; at = {n: (b, a) for b, a, n in sym}
+    flat = lambda n: at[n][0] * 0x4000 + at[n][1] % 0x4000; order = flat('PokedexOrder'); name = lambda i: rom[order + i - 1]; call = bytes([0xCD, *at['DisplayPokedex'][1].to_bytes(2, 'little')]); out = {}; o = rom.find(call)
+    seen = at['wPokedexSeen'][1].to_bytes(2, 'little'); assert bytes([6, 1, 0x21]) + seen in rom[flat('_DisplayPokedex'):flat('_DisplayPokedex') + 0x60]
+    while o >= 0:
+        who = max((q[1], q[2]) for q in sym if q[0] == o // 0x4000 and q[1] <= 0x4000 + o % 0x4000)[1].split('.')[0]; out[who] = {name(rom[o - 1])} if rom[o - 2] == 0x3E else set()
+        for j in range(o - 40, o):
+            if rom[j] == 0xFE and rom[j + 2] == 0x28 and j + 4 + rom[j + 3] == o: out[who].add(name(rom[j + 1]))      # cp species; jr z to the call
+            if rom[j] == 0x3E and rom[j + 2] == 0x18 and j + 4 + rom[j + 3] == o: out[who].add(name(rom[j + 1]))      # ld a, species; jr to the call
+        o = rom.find(call, o + 1)
+    return out
+
+
+def foe(f):
+    """Gen 2: the player's starter -> the rival's first, from the script of their first battle"""
+    t = (R / SRC[f] / 'maps/CherrygroveCity.asm').read_text().split('CherrygroveRivalSceneNorth:')[1]; load = r'loadtrainer RIVAL1, RIVAL1_1_(\w+)'
+    out = {NUM[fold(n)]: NUM[fold(re.search(load, t.split(f'.{l}:')[1])[1])] for n, l in re.findall(r'checkevent EVENT_GOT_(\w+?)_FROM_ELM\n\tiftrue \.(\w+)', t)[:2]}
+    out[({152, 155, 158} - set(out)).pop()] = NUM[fold(re.search(load, t)[1])]; assert sorted(out) == sorted(out.values()) == [152, 155, 158], out; return out
+
+
 for game, f in GAMES.items():
     d = json.loads((S / ('gen1' if f in ('rb', 'y') else 'gen2') / 'data' / f'{f}.json').read_text()); E = evos(f); M = list(d['maps'].values()); mine = lambda l: [q for q in l or [] if q.get('v') in (None, game)]; nv = set(d.get('nv', [])); eggs = f in ('gs', 'c')
     again = set()                                            # as many as one likes: grass, water, trees, prizes
@@ -110,15 +134,32 @@ for game, f in GAMES.items():
     fork = {a for a, *_ in E if a not in steady and a in full and len([1 for e in E if e[0] == a]) > 1}      # one of its kind, no eggs, several ways to evolve
     for a in fork: assert all(e[1] == 'EVOLVE_ITEM' for e in E if e[0] == a); limits.append([e[3] for e in E if e[0] == a])
     limited = {b for l in limits for b in l}; assert len(limited) == sum(map(len, limits)); n = 0; short = []; seen = set()
+    # what one sees without having it
+    folk = [(m, t) for m in M for t in m['tr']]; team = lambda q: {num(p[0]) for p in q.get('p') or []}; line = lambda i: {i, i + 1, i + 2}; rival, plain = {}, set(); foes = foe(f) if eggs else {}
+    for m, t in folk:
+        for j, q in enumerate([t, *t.get('re', [])]):
+            word = (t.get('th') if j == 0 else q['t']) or ''; own_ = re.match(r'Player chose (\w+)', word)
+            if own_: rival.setdefault(num(own_[1]), set()).update(team(q))
+            elif t['c'] == 'Rival' and eggs: [rival.setdefault(a, set()).update(team(q)) for a, b in foes.items() if team(q) & line(b)]; assert len([b for b in foes.values() if team(q) & line(b)]) == 1, q
+            elif word.startswith('His Eevee is'): plain |= team(q) - {134, 135, 136}
+            elif m['n'] == 'Trainer House B1F' and j == 0: assert 'cp CAL2\n\tjr z, .cal2' in (R / SRC[f] / 'engine/battle/read_trainer_party.asm').read_text() and team(q) == {153, 156, 159}      # another player's team
+            else: plain |= team(q)
+    zoo = {}
+    if not eggs:
+        q = dexed(game); fossils = q.pop('FuchsiaCityFossilSignText'); q.pop('SilphCo11FPorygonText', None); assert fossils == {138, 140} and q['BillsHousePokemonList'] == {133, 134, 135, 136} and len(q) == 9, q
+        plain |= set().union(*q.values()); zoo = {138: {140}, 140: {138}}
+    see, two = comp['see'][game], comp['two'][game]; every = set(own) | set(see); part = {i for _, l in two for i in l}; shown, few = set(), []
     for pick in itertools.product(*(range(len(sets[i]['o'])) for i in counted), *limits):
-        take = dict(zip(counted, pick)); turn = set(pick[len(counted):]); n += 1; got = grow(first(take), lambda a, s, b: b not in limited or b in turn); seen |= got
+        take = dict(zip(counted, pick)); turn = set(pick[len(counted):]); n += 1; got = grow(first(take), lambda a, s, b: b not in limited or b in turn); seen |= got; first_ = {sets[i]['o'][j]['d'][0] for i, j in take.items()}; saw = got | plain | set().union(*(rival.get(i, set()) | zoo.get(i, set()) for i in first_)); shown |= saw
+        few.append(len(every - part) + sum(min(k, len(set(l) & saw)) for k, l in two) if every - part <= saw else -1); room = [len(set(l) & saw) - k for k, l in two]; tight = [min(a, b) for a, b in zip(tight, room)] if n > 1 else room
         short += [(pick, [comp['dex'][i - 1] for i in g], len(set(g) & got)) for g in goals if len(set(g) & got) != 1] + ([(pick, 'not counted', [comp['dex'][i - 1] for i in got - set(own)])] if got - set(own) else [])
         assert len(got) == len(goals) or short, (game, len(got), len(goals))
     ok(not short and n == WAYS[game] and seen == set(own), f'{game}: one save has {len(goals)} species, exactly one of every goal, with each of the {n} ways to choose', short[:4] or f"{len(comp['sp'][game])} species on the maps, {len(own)} with every option")
-    ok(len(goals) == TOTAL[game][0], f'{game}: the total of Seen and Caught', len(goals))
+    ok(len(goals) == TOTAL[game][0], f'{game}: the total of Caught', len(goals))
+    ok(set(few) == {SEEN[game]} == {len(every - part) + sum(k for k, _ in two)} and not any(tight) and shown == every and not set(own) & set(see), f'{game}: one save sees {SEEN[game]} species, with each of the {n} ways to choose', (sorted(set(few)), tight, [comp['dex'][i - 1] for i in shown ^ every]))
     print('note', f'{game}: stones in one save', {s: 'any number' if k >= MANY else k for s, k in stones.items()}, 'shared by', [[comp['dex'][b - 1] for b in l] for l in limits])
     marked = sorted(sorted(o['f'][0] for o in c['o']) for c in sets if not c['o'][0]['d']); ok(marked == sorted(map(sorted, limits)), f'{game}: each of these is a choice in the map file', len(marked))
-    show = {num(p[0]) for m in M for t in m['tr'] for q in [t, *t.get('re', [])] for p in q.get('p') or []} - set(own); print('note', f'{game}: trainers also show {len(show)} species this save cannot have; not counted under Seen')
+    print('note', f'{game}: only seen', len(see), [comp['dex'][i - 1] for i in see])
     if eggs: ok(all({q for o in c['o'] for q in o['d']} <= grow(wild | lone, lambda *_: False) for c in sets if c.get('e')), f'{game}: everything in the Odd Egg can be bred')
     ok(not stuck, f'{game}: every trade can be done alone, with a Pokemon that can be had again', stuck or len(trades))
     n0 = saves[f]['n']; off = {k for q in n0['i'] for k in q.split('|')}; pairs = [q.split('|') for q in n0['i'] if '|' in q]; ks = set(keyed)

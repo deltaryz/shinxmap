@@ -59,26 +59,39 @@ def family(n, evo):
     return out[1:]
 
 
+def shown(d, gen, src):
+    """what the player sees without having it: (species every save can see, {option of a choice: species seen with it}). Trainers, the rival by the player's starter, and in Gen 1 what opens the
+    Pokedex (DisplayPokedex sets the seen flag): the balls in the dojo, the PC in Bill's House, and the zoo sign, which shows the fossil the player did not take. Battles of the Battle Tower set none"""
+    num = numbers(src); evo = evolutions(src, num); dex = lambda n: num[fold(re.sub(r'_([MF])$', r'\1', n))]
+    WEAK = {'Totodile': 'Cyndaquil', 'Chikorita': 'Totodile', 'Cyndaquil': 'Chikorita'}      # the rival's starter -> the player's
+    fixed, by = set(), {}
+    for m in d['maps'].values():
+        for t in m['tr']:
+            for q in [dict(p=t.get('p') or [], t=t.get('th')), *t.get('re', [])]:
+                seen = {dex(p[0]) for p in q['p']}; pick = re.match(r'Player chose (\w+)', q.get('t') or '')
+                if pick: by.setdefault(pick[1], set()).update(seen)
+                elif any(r['t'] == 'Depends on your starter' for r in t.get('re', [])):
+                    last = dex(q['p'][-1][0]); mine = next(w for n, w in WEAK.items() if last in (dex(n), *family(dex(n), evo))); by.setdefault(mine, set()).update(seen)
+                elif (q.get('t') or '').startswith('His Eevee is'): fixed |= seen - {dex(n) for n in ('VAPOREON', 'JOLTEON', 'FLAREON')}      # Yellow's rival: one of the three. The PC shows them all
+                elif m.get('c') == 'TRAINER_HOUSE_B1F' and not q.get('t'): continue      # CAL2: only after a Mystery Gift, which takes a second player
+                else: fixed |= seen
+    if gen == 1:
+        t = (src / 'scripts/FightingDojo.asm').read_text(); assert t.count('call DisplayPokedex') == 2; fixed |= {dex('HITMONLEE'), dex('HITMONCHAN')}
+        t = (src / 'scripts/FuchsiaCity.asm').read_text(); assert re.search(r'got_dome_fossil\n.*?ld a, OMANYTE\n.*?got_helix_fossil\n.*?ld a, KABUTO\n\.display\n\tcall DisplayPokedex', t, re.S)
+        by['Dome Fossil'], by['Helix Fossil'] = {dex('OMANYTE')}, {dex('KABUTO')}; fixed |= {dex(n) for n in BILLS_PC}
+    return fixed, by
+
+
+BILLS_PC = ('EEVEE', 'FLAREON', 'JOLTEON', 'VAPOREON')      # BillsHousePokemonList; tests/full_reach.py reads it from the ROMs
+
+
 def add(d, gen, src, ev):
     """d: the map file, changed in place. ev: event name -> number"""
     M = list(d['maps'].values()); num = numbers(src); evo = evolutions(src, num); dex = lambda n: num[fold(re.sub(r'_([MF])$', r'\1', n))]; e = lambda n: f'e{ev[n]}'
     have = {k for m in M for k in [*(m.get('vk') or []), *(m.get('hk') or []), *(m.get('xk') or []), *(t['k'] for t in m['tr'] + m.get('pm', []) + m.get('td', []))]}
     gifts = {p['n']: p['k'] for m in M for p in m.get('pm', []) if p['t'] == 'gift'}
 
-    # ---- what trainers bring: fixed teams, and the rival's by the player's starter
-    WEAK = {'Totodile': 'Chikorita', 'Chikorita': 'Cyndaquil', 'Cyndaquil': 'Totodile'}      # the rival's starter -> the player's
-    fixed, rival = set(), {}
-    for m in M:
-        for t in m['tr']:
-            for q in [dict(p=t.get('p') or [], t=t.get('th')), *t.get('re', [])]:
-                seen = {dex(p[0]) for p in q['p']}; pick = re.match(r'Player chose (\w+)', q.get('t') or '')
-                if pick: rival.setdefault(pick[1], set()).update(seen)
-                elif any(r['t'] == 'Depends on your starter' for r in t.get('re', [])):
-                    last = dex(q['p'][-1][0]); mine = next(w for n, w in WEAK.items() if last in (dex(n), *family(dex(n), evo))); rival.setdefault(mine, set()).update(seen)
-                else: fixed |= seen
-    shown = set()                                            # a Poke Ball in the dojo opens the Pokedex, which counts as seen
-    if gen == 1:
-        t = (src / 'scripts/FightingDojo.asm').read_text(); assert t.count('call DisplayPokedex') == 2; shown = {dex('HITMONLEE'), dex('HITMONCHAN')}
+    fixed, by = shown(d, gen, src)
 
     # ---- choices
     ch = []
@@ -88,7 +101,7 @@ def add(d, gen, src, ev):
         for n, k, s, f in rows:
             assert set(k) <= have, k; o.append(dict(n=n, k=k, d=[s] if s else [], f=f))
         for q in o:
-            other = {i for r in o if r is not q for i in r['d'] + r['f']}; q['s'] = sorted(other & (fixed | shown | rival.get(q['n'], set())))
+            other = {i for r in o if r is not q for i in r['d'] + r['f']}; q['s'] = sorted(other & (fixed | by.get(q['n'], set())))
         ch.append(dict(o=o, **more))
     one = lambda names: [(n.title(), [gifts[n]], dex(n), family(dex(n), evo)) for n in names]
     if gen == 1:

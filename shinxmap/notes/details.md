@@ -53,12 +53,15 @@ All in the browser's localStorage. The switch is above the Options button, its s
 ## The five numbers
 On top of the list and in the completion pane, only with the tracker on. The lists are in `shared/saves.json` (`n`) and `shared/comp.json` (`f`), the exclusions with reasons in `saves_report.json`.
 - Default: everything one cartridge and one save can do, without a second player, a second cartridge or an event, and every total can be reached.
-  - Seen and Caught: the species one save can have by catching, gifts, trades with the game's own people, prizes, evolving and, in Gen 2, breeding (`own` in `shared/comp.json`). Red and Blue 124, Yellow 129, Gold and Silver 199, Crystal 206.
+  - Caught: the species one save can have by catching, gifts, trades with the game's own people, prizes, evolving and, in Gen 2, breeding (`own` in `shared/comp.json`). Red and Blue 124, Yellow 129, Gold and Silver 199, Crystal 206.
   - A choice is one goal, any option fulfils it (`one` in `shared/comp.json`, `ch` in the map files); more than one ticked still counts once. A starter's three stages are three goals. Gen 1 also: the one Eevee.
   - Gold and Silver have one Fire, Water, Leaf and Thunderstone each, from Bill's grandfather. So one of Arcanine (Silver: Ninetales) and Flareon; of Poliwrath, Cloyster, Starmie and Vaporeon; of Vileplume, Victreebel and Exeggutor; of Raichu and Jolteon. More only by Mystery Gift, which takes a second player. In Crystal Alan, Tully, Gina and Dana find such stones again and again, so nothing is left out. Moon Stones: five in Gen 1 for at most four species, every week in Gen 2; Sun Stones from the Bug-Catching Contest.
   - Crystal's Odd Egg is no choice for the total: all six can be bred.
   - Items: also key items, HMs and story items. Out: shops and things that come back, and Crystal's two GS Balls (`nv`). Trainers count once; rival teams by starter are one.
-  - Species that only trainers show are not counted under Seen: both numbers have the same list.
+  - Seen: every species one save can see (delta), so Caught and what is only shown (`see` in `shared/comp.json`): Red and Blue 145, Yellow 146, Gold 236, Silver 235, Crystal 238. `shown()` in `rules.py` works it out: teams, phone rematches included; the rival by the player's starter; in Gen 1 also what opens the Pokedex, which sets the seen flag (`DisplayPokedex`): the PC in Bill's House (Eevee and its three), the zoo sign (the fossil Pokemon the player did not take), the balls in the dojo.
+  - Of the stages of a choice Seen counts as many as every way to choose shows (`two`): two of Venusaur, Charizard and Blastoise (with Charmander nobody shows Venusaur), one of Omastar and Kabutops, in Gen 2 two of the three starters and two of their second stages. The others count one by one.
+  - Not counted: Cal's first team in the Trainer House (Bayleef, Quilava, Croconaw), it takes a Mystery Gift. The Battle Tower sets no seen flag.
+  - In the pane, off: what is only seen stands under "Only seen" with a Seen box and who shows it. Under Missing the options of a settled choice stand there too while Seen wants them. The number behind "Pokémon" is Caught.
   - `tests/full_reach.py` works the numbers out from the decompilations, for every way to choose; `tests/complete.js` ticks them on the page's own scripts.
   - Merged: choices of two games that share a species are one goal; a species another game has without a choice is a goal of its own.
 - Full Completion Mode: Seen and Caught out of 151 or 251, every option of a choice, Crystal's GS Balls and Celebi; trainers and events as before, and in Gold and Silver the items too. The totals are fixed: what a save cannot prove (Gen 2: the S.S. Aqua trainers, most rival battles, Red, what Elm's aide hands over) is counted and left to tick by hand, in both modes. Until 2.4.26 those counted only once ticked, so the total moved.
@@ -152,6 +155,12 @@ A tile counts when a trainer sees it although he was off screen one step earlier
 - Gen 1 has none. Damage, type and chances come from `data/moves/moves.asm` and `engine/battle/effects.asm`; Red, Blue and Yellow share them. Focus Energy and Dire Hit cut the critical hit rate to a quarter.
 - In the page every name is an `<x-name>` (`nm()` in `info.js`), moves of teams are the `.pk li`. Names inside sentences are listed in `nm` of the map file (`mentioned()`) and marked by `told()`. `mechanics.py` makes `nm` again with its own lines. Not marked: Magnet Train, Charcoal maker, Thunder Badge (the text after the name, in `told()` and `mentioned()`) and Lake of Rage. A new text with a name in it: use one of the two; `tests/tips.js` finds the ones that do not.
 - One tooltip, `#tip`, one function, `showTip()`, also for the labels on the map.
+
+## Things that lie on the map
+- A visible item is drawn as the Poke Ball of the game, under its outline, on its tile. All of them are balls in the ROMs. `pi` in the map files lists the others: `[x, y, 'ball', 'fossil' or 'amber', key]`: starters, Eevee, the dojo, the Voltorb and Electrode of the Power Plant, the Dragon Fang, the fossils. The Old Amber lies beside the scientist who gives it: picture on its tile, outline and label on his.
+- `PICS` in `mechanics.py`; `tests/mechanics_check.py` compares every object with one of these sprites in all six ROMs. Without an entry on the site, so without a picture: the zoo's Voltorb and fossil, in Yellow a ball in Cerulean City and the rival's Eevee.
+- Gen 1: the colors of the map, like the boulders. Gen 2: palette 0 (`PAL_OW_RED`) of `MapObjectPals`, `spr.b`. The Electrode of the Rocket base have a sprite of their own and stay an outline.
+- `picOf()` in `mech.js` looks a picture up once per map and color scheme; a dot (tiny on the overworld) has none.
 
 ## Boulders and rocks, Gen 2
 - Their colors are palette 7 (`PAL_OW_ROCK`) of `MapObjectPals`, read from the ROMs by `sprites()` in `mechanics.py`: the day set, or the night set on maps with `nite`.
