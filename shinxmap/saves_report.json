@@ -82,6 +82,9 @@
    "x:AZALEA_TOWN:battle:RIVAL1": "no flag",
    "x:BURNED_TOWER_1F:battle:RIVAL1": "no flag",
    "x:CHERRYGROVE_CITY:battle:RIVAL1": "no flag",
+   "x:CINNABAR_ISLAND:event:BLUE": "no flag",
+   "x:DANCE_THEATER:event:KIMONO_GIRLS": "no flag",
+   "x:ECRUTEAK_POKECENTER_1F:event:BILL": "no flag",
    "x:ELMS_LAB:item:POKE_BALL": "no flag",
    "x:ELMS_LAB:item:POTION": "no flag",
    "x:GOLDENROD_DEPT_STORE_5F:item:TM_FRUSTRATION": "no flag",
@@ -100,6 +103,7 @@
    "x:RADIO_TOWER_1F:item:MASTER_BALL": "no flag",
    "x:RADIO_TOWER_1F:item:PP_UP": "no flag",
    "x:ROUTE_24:battle:GRUNTM": "no flag",
+   "x:ROUTE_25:event:MISTY": "no flag",
    "x:ROUTE_36_NATIONAL_PARK_GATE:item:BERRY": "no flag",
    "x:ROUTE_36_NATIONAL_PARK_GATE:item:EVERSTONE": "no flag",
    "x:ROUTE_36_NATIONAL_PARK_GATE:item:GOLD_BERRY": "no flag",
@@ -107,7 +111,8 @@
    "x:SILVER_CAVE_ROOM_3:battle:RED": "no flag",
    "x:TRAINER_HOUSE_B1F:battle:CAL": "no flag",
    "x:UNION_CAVE_B2F:static:LAPRAS": "no flag",
-   "x:VICTORY_ROAD:battle:RIVAL1": "no flag"
+   "x:VICTORY_ROAD:battle:RIVAL1": "no flag",
+   "x:VICTORY_ROAD_GATE:lock:BADGES": "no flag"
   },
   "c": {
    "e236": "comes back every week",
@@ -169,6 +174,9 @@
    "x:AZALEA_TOWN:item:GS_BALL": "no flag",
    "x:BURNED_TOWER_1F:battle:RIVAL1": "no flag",
    "x:CHERRYGROVE_CITY:battle:RIVAL1": "no flag",
+   "x:CINNABAR_ISLAND:event:BLUE": "no flag",
+   "x:DANCE_THEATER:event:KIMONO_GIRLS": "no flag",
+   "x:ECRUTEAK_POKECENTER_1F:event:BILL": "no flag",
    "x:ELMS_LAB:item:POKE_BALL": "no flag",
    "x:ELMS_LAB:item:POTION": "no flag",
    "x:GOLDENROD_DEPT_STORE_5F:item:TM_FRUSTRATION": "no flag",
@@ -191,6 +199,7 @@
    "x:RADIO_TOWER_1F:item:MASTER_BALL": "no flag",
    "x:RADIO_TOWER_1F:item:PP_UP": "no flag",
    "x:ROUTE_24:battle:GRUNTM": "no flag",
+   "x:ROUTE_25:event:MISTY": "no flag",
    "x:ROUTE_27:item:STAR_PIECE": "no flag",
    "x:ROUTE_31:item:BERRY": "no flag",
    "x:ROUTE_31:item:BITTER_BERRY": "no flag",
@@ -208,7 +217,8 @@
    "x:SILVER_CAVE_ROOM_3:battle:RED": "no flag",
    "x:TRAINER_HOUSE_B1F:battle:CAL": "no flag",
    "x:UNION_CAVE_B2F:static:LAPRAS": "no flag",
-   "x:VICTORY_ROAD:battle:RIVAL1": "no flag"
+   "x:VICTORY_ROAD:battle:RIVAL1": "no flag",
+   "x:VICTORY_ROAD_GATE:lock:BADGES": "no flag"
   }
  },
  "left_out_of_the_count": {

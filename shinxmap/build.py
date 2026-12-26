@@ -298,6 +298,7 @@ if __name__ == '__main__':
     for k, v in (('gs', ['gold', 'silver']), ('c', ['crystal'])): export2(k, v, HERE / f'site/gen2/data/{k}.json', report['gen2'])
     import interiors; interiors.write()                      # where they stand around the outdoor maps; two on one spot stop the build
     import anim; anim.write()                                # which tiles move, and when
+    import mechanics; mechanics.write()                      # locks, events, obstacles, services, prerequisites
     from pack import pack
     pack(*(HERE / 'site').glob('gen*/data/*.json'))
     if '--no-fonts' not in sys.argv: fonts()

@@ -4,8 +4,12 @@
   hof   keys proved by the Hall of Fame (the Elite Four's own flags are cleared after every run)
   maps  Gen 2: "group.number" -> map constant
   is    keys proved by a value instead of a bit: the Red and Blue starter; Crystal's rematches (r2:<key> ...), see again()
-  s<n> is a bit counted from wStatusFlags1 (Gen 1's rods)
+  s<n> is a bit counted from wStatusFlags1 (Gen 1's rods, the drink of the Saffron guards)
+  alt   {key: [[keys], ...]} all of one group ticked count as the key itself (altOn() in mech.js)
+  or    {key: [flags]} one set bit proves the key too: an open door proves its Card Key
+  no    {key: flag} proved by a bit that is off: on from the start of the game, cleared by the event. Both from mechanics.py
   n     the lists behind the four numbers in the menu:  i, t  items and trainers a player can tick on the site
+        e     events, on the site and after an import alike
         I, T  after an import: everything the save can prove ("a|b": either one)   xi, xt  no dependable flag: counted only when ticked
 
 Keys left out, because their bit does not mean "done": see SKIP. Everything else on the maps without a flag is x:... or t<n>."""
@@ -39,6 +43,7 @@ def view(gen, key):
     for m in json.loads((SITE / gen / 'data' / f'{key}.json').read_text())['maps'].values():
         vi = [k for i, k in zip(m['vi'], m.get('vk') or []) if i[2] != 'NO_ITEM']      # Blue's House: Daisy and the map on the table are people to the game
         keys += vi + (m.get('hk') or []) + (m.get('xk') or []) + [t.get('k') for t in m['tr'] + m.get('pm', []) + m.get('td', [])]
+        keys += [q['k'] for f in ('lk', 'ev') for q in m.get(f, []) if q.get('k')]      # locks and events (mechanics.py)
     return sorted({k for k in keys if k}, key=lambda k: (k[0], int(k[1:]) if k[1:].isdigit() else 0, k))
 
 
@@ -174,9 +179,10 @@ def gen2(key, src):
 def main():
     import sys
     sys.path.insert(0, str(HERE)); sys.path.insert(0, str(ROOT / 'old-renderer'))
+    import mechanics
     out, rep, left = {}, {}, {}
     for key, f, src in (('rb', gen1, 'pokered'), ('y', gen1, 'pokeyellow'), ('gs', gen2, 'pokegold'), ('c', gen2, 'pokecrystal')):
-        out[key], rep[key], left[key] = f(key, src); n = out[key]['n']
+        out[key], rep[key], left[key] = f(key, src); n = out[key]['n']; more = mechanics.make(key, json.loads((SITE / mechanics.FILES[key][1]).read_text())); n['e'] = [q['k'] for i in more.d['maps'] for q in more.out.get(i, {}).get('ev', [])]; out[key] |= {'or': more.proof, 'no': more.cleared, 'alt': more.alt}
         why = {}
         for k, w in rep[key].items(): why.setdefault(w, []).append(k)
         print(key, len(out[key]['k']), 'keys,', len(out[key]['need']), 'with a condition; left out:', {w: len(l) for w, l in why.items()}); print('   on the site: items', len(n['i']), 'trainers', len(n['t']), '| after an import: items', len(n['I']), 'trainers', len(n['T']), '| only when ticked:', n['xi'], len(n['xt']))
