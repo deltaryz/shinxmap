@@ -19,8 +19,11 @@ import tips; lack = [n for g in (1, 2) for n in tips.shown(g) if not json.loads(
 version = json.loads((X / 'build_report.json').read_text())['version']; pages = [S / 'index.html', S / 'gen1/index.html', S / 'gen2/index.html']
 stamps = {v for p in pages for v in re.findall(r'\?v=(\d+\.[\d.]+)', p.read_text())} | set(re.findall(r"const VERSION = '([\d.]+)'", (S / 'shared/store.js').read_text())) | set(re.findall(r"^VERSION = '([\d.]+)'", (X / 'build.py').read_text(), re.M)) | set(re.findall(r'^# shinxmap ([\d.]+)', (X / 'README.md').read_text()))
 ok(stamps == {version}, 'one version everywhere', version)
+OUT = [f'<a href="{u}">' for u in ('https://github.com/deltaryz/shinxmap', 'https://deltaryz.com')]      # the line at the bottom of the front page: the only two links that leave the site
 for p in pages:
-    t = p.read_text(); refs = [r.split('?')[0].split('#')[0] for r in re.findall(r'(?:href|src)="([^"]+)"', t)]
+    t = p.read_text()
+    if p == pages[0]: ok(all(t.count(a) == 1 for a in OUT), 'index.html: source and deltaryz.com once each'); t = t.replace(OUT[0], '').replace(OUT[1], '')
+    refs = [r.split('?')[0].split('#')[0] for r in re.findall(r'(?:href|src)="([^"]+)"', t)]
     ok(all(not re.match(r'\w+:|//|/', r) and ((p.parent / r).is_file() or (p.parent / r / 'index.html').is_file()) for r in refs if r), f'{p.relative_to(S)}: every link is relative and exists', len(refs))
     icons = re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>', t); ok(len(icons) == 3 and 'favicon-32.png' in icons[0] and 'favicon-16.png' in icons[1] and 'icon-180d.png' in icons[2], '  icons')
     live = W / 'releases/live' / p.relative_to(S)
