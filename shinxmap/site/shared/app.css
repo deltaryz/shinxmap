@@ -107,6 +107,8 @@ body.open #roam{display:none}
 #sheet{position:fixed;z-index:20;top:var(--bar);left:0;right:0;bottom:0;display:flex;flex-direction:column;background-color:var(--panel);border-top:1px solid var(--line);box-shadow:var(--drop)}
 #head{flex:none;display:flex;align-items:center;gap:8px;padding:8px calc(var(--sr) + 6px) 8px calc(var(--sl) + 6px);border-bottom:1px solid var(--line);background-image:linear-gradient(rgba(255,255,255,.055),rgba(255,255,255,.01) 55%,rgba(0,0,0,.07))}
 .icon{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:var(--r)}
+#close{color:#fff;background-color:#a82a35;background-image:var(--up);box-shadow:var(--lift)}      /* red (delta) */
+#close:active{background-image:var(--in);box-shadow:var(--sink)}
 #back[disabled]{opacity:.28;cursor:default}
 #names{flex:1;min-width:0}
 #title{font-size:19px;line-height:1.15;text-wrap:balance}
@@ -540,6 +542,7 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
   #head{padding:7px 14px}
   #head .icon{width:30px;height:30px}
   #head .icon svg{width:18px;height:18px}
+  #head #close:hover{color:#fff;background-color:#c93643}
   #find,#png{height:30px}
   #hTrack{display:flex;flex:none;min-height:30px;margin-right:6px;border:0;font-size:13px}
   #names{display:flex;flex-wrap:wrap;align-items:center}
