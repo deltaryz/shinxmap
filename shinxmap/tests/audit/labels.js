@@ -51,7 +51,7 @@ const FILE = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crys
           const lines = [...new Set($$('.miss').map(q => q.textContent.trim().replace(/^.*?: /, '').toLowerCase()))], may = new Set([...Object.values(mi), ...m.sh.map(q => q.mi).filter(Boolean)].map(q => q[1].replace(/^.*?: /, '').toLowerCase()));
           for (const t of lines) { n.notes++; if (!may.has(t)) bad.push([M.n, 'note', t, [...may]]); }
           // exits
-          same(M, 'exits', $$('[data-s=ways] [data-way]').map(q => q.textContent.trim()), M.m.flatMap(k => k.d.map(d => raw.maps[d[0]].n))); n.ways += M.m.length;
+          same(M, 'exits', $$('[data-s=ways] .to button').map(q => q.textContent.trim()), M.m.flatMap(k => k.d.filter(d => String(d[0]) !== id).map(d => raw.maps[d[0]].n))); n.ways += M.m.length;
           for (const q of $$('h3, h4, .note, .miss, header span, .shop header button, .shop small, .fly, dt, .wk b, .wk .items button, [data-s=ways] p, .tr li, .days span, #prog li, [data-s=trades] ul li, .again')) if (!q.closest('.pk') && !q.closest('label.ck')) say(q.tagName.toLowerCase() + ': ' + q.textContent, M);
           for (const q of info.querySelectorAll('[aria-label]')) if (!/^(#\d|Seen|Caught)/.test(q.getAttribute('aria-label'))) say('aria: ' + q.getAttribute('aria-label'), M);
           const word = /\b(you|your|yours|about|roughly|approx\w*|probably|maybe|undefined|null|NaN)\b/i.exec(info.innerText); if (word) bad.push([M.n, 'word', info.innerText.substr(Math.max(0, word.index - 40), 90)]);
