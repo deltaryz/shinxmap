@@ -33,5 +33,14 @@ const {start, ok, done} = require('./lib');
     await s.shot(`${eng}_${phone ? 'phone' : 'desktop'}_trainer_${id}`);
     if (phone) await p.tap('#close'); else await p.click('#close'); await wait(150);
   }
+  // an item tapped or clicked on the map: its button in the panel is lit and on screen (delta: on phones too), also with a trainer beside it
+  for (const name of ['Viridian Forest', 'Mt Moon 1F', 'Pok\u00e9mon Tower 5F', 'Silph Co 5F']) {
+    const l = await p.evaluate(n => { const m = kanto.game.list.find(m => m.n === n); kanto.open(m.id); const all = [...m.vi, ...m.hi].map(i => [i[0], i[1]]), busy = q => entries(m).some(e => e.x === q[0] && e.y === q[1]), near = q => entries(m).some(e => Math.abs(e.x - q[0]) + Math.abs(e.y - q[1]) === 1); return all.filter(q => !busy(q)).sort((a, b) => near(b) - near(a)).slice(0, 4); }, name); await wait(600); const bad = [];
+    for (const [x, y] of l) {
+      const q = await p.evaluate(([x, y]) => { kanto.scroller().scrollTop = 0; const v = kanto.local; v.stop(); v.center(x * 16 + 8, y * 16 + 8, 1.5); const b = v.c.getBoundingClientRect(); return [b.left + (x * 16 + 8 - v.x) * v.s, b.top + (y * 16 + 8 - v.y) * v.s]; }, [x, y]); await wait(250); await hit(q); await p.sleep(1200);
+      const r = await p.evaluate(() => { const l = [...document.querySelectorAll('#info .on')], B = kanto.scroller().getBoundingClientRect(), q = l[0] && l[0].getBoundingClientRect(); return {lit: l.map(e => e.dataset.at || e.id).join(' '), seen: !!q && q.top >= B.top && q.bottom <= B.bottom, open: kanto.current && kanto.current.n}; }); if (r.lit !== `${x},${y}` || !r.seen || r.open !== name) bad.push([x, y, r]);
+    }
+    ok(l.length && !bad.length, `${name}: ${l.length - bad.length}/${l.length} items light their button and scroll to it`, bad); if (phone) await p.tap('#close'); else await p.click('#close'); await wait(150);
+  }
   ok(!s.errors.length, 'no console errors', s.errors); await s.end(); done();
 })();

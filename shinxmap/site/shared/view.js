@@ -353,8 +353,9 @@ class View {
         const d = Math.hypot(Math.max(x - px, 0, px - x - cell), Math.max(y - py, 0, py - y - cell)) + Math.hypot(px - x - cell / 2, py - y - cell / 2) * 1e-3;
         if (d < nd) { nd = d; near = q; }
       }
-      if (near && nd <= reach && nd < bd) return {key: near.el + near.x + ',' + near.y, entry: near.el, label: near.label, x: near.x, y: near.y};
-      const t = !touch && itemAt(this, px, py, reach); if (t && t.d < bd) return t;
+      const t = itemAt(this, px, py, reach);      // a trainer goes before an item on the same tile. What the finger is on goes before a trainer beside it
+      if (near && nd <= reach && nd < bd && !(touch && t && t.d + .05 < nd)) return {key: near.el + near.x + ',' + near.y, entry: near.el, label: near.label, x: near.x, y: near.y};
+      if (t && t.d < bd) return t;
     }
     if (this.o.region && opts.all && !touch) {              // everything is shown: name what is under the mouse, a click still opens the place
       const t = thingAt(this, px, py, reach); if (t && t.d < bd) return t;
