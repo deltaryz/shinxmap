@@ -80,9 +80,9 @@ function week(m) {
 /* ---------- shops, trades, gifts, overworld Pokemon, what can be missed ---------- */
 const mark = (m, k) => { const q = markOf(m, k); return q ? missIcon(...q) : ''; };
 const missLine = (q, of = '') => q ? `<p class="miss">${missIcon(q[0])}<span>${of}${told(q[1])}</span></p>` : '';      // of: whom it is about, as HTML
-/* rows: [key, name]. One line per reason; names only when a list has more than one */
+/* rows: [key, name]. One line per reason; names only when a list has more than one. Missed or not is said by each box: here all share the one line (delta) */
 function missNote(m, rows) {
-  const by = new Map(); for (const [k, n] of rows) { const q = !hidden(k) && markOf(m, k); if (!q) continue; const t = q.join('|'); by.set(t, [...(by.get(t) || []), n]); }
+  const by = new Map(); for (const [k, n] of rows) { let q = !hidden(k) && markOf(m, k); if (!q) continue; if (q[0] === 'lost') q = m.mi[k]; const t = q.join('|'); by.set(t, [...(by.get(t) || []), n]); }
   return [...by].map(([t, l]) => { const [kind, text] = t.split('|'); return by.size > 1 || kind === 'shut' ? missLine([kind, text[0].toLowerCase() + text.slice(1)], [...new Set(l)].map(n => n[0] === '#' ? n : nm(n)).join(', ') + ': ') : missLine([kind, text]); }).join('');
 }
 /* what has to come first, or the only time of day: the name in front when the list has more than one row */
