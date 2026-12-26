@@ -5,7 +5,7 @@ const entries = m => m.spots || (m.spots = [
   ...m.tr.map(t => ({x: t.x, y: t.y, k: rowKey(t), el: 't' + t.id, label: `#${t.id} ${plain(trainerName(t))}`})),
   ...m.td.map((t, i) => ({x: t.x, y: t.y, k: t.k, el: 'd' + i, label: `Trade: gives ${plain(species(t.get))}, wants ${plain(species(t.want))}`})),
   ...m.pm.map((p, i) => ({x: p.x, y: p.y, k: p.k, el: 'p' + i, label: `${plain(species(p.n))} L${p.l}`})),
-  ...m.sh.flatMap((q, i) => [q.at, ...(q.also || [])].map(([x, y]) => ({x, y, el: 's' + i, label: q.t})))]);
+  ...m.sh.flatMap((q, i) => [q.at, ...(q.also || [])].map(([x, y]) => ({x, y, el: 's' + i, label: q.t}))), ...mechEntries(m)]);
 
 /* ---------- overlays ---------- */
 const font = (px, w = 700) => `${w} ${px}px Grotesk, Inter, sans-serif`;
@@ -112,6 +112,7 @@ function drawHot(v, ctx, hot) {
   for (const m of placesOf(v, hot)) outline(ctx, [[(m.rx - v.x) * v.s, (m.ry - v.y) * v.s, m.pw * v.s, m.ph * v.s]], '#ffd23f', 2, true);
   if (hot.mark || hot.exit) drawLit(v, ctx, hot.mark || hot.exit);
   if (hot.mark) { const k = hot.mark; outline(ctx, [box(...v.markPos(k), v.near(k) ? clamp(c * .45, 5, 13) + 1 : 3), ...(c >= 11 && v.near(k) ? k.c.map(q => box(...at(...q), c / 2 + 1)) : [])], '#fff', 2, v.o.region); }
+  else if (hot.b && hot.b[2] * hot.b[3] > 1) outline(ctx, [[(ox + hot.b[0] * CELL - v.x) * v.s, (oy + hot.b[1] * CELL - v.y) * v.s, hot.b[2] * c, hot.b[3] * c]], '#fff', 2, v.o.region);
   else if (hot.x !== undefined) outline(ctx, [box(...at(hot.x, hot.y), Math.max(c / 2, 3))], '#fff', 2, v.o.region);
 }
 
@@ -151,7 +152,9 @@ function drawNames(v, ctx) {
 }
 
 /* filled tiles with a sign on them: [tile, sign, path]. The legend draws the same paths */
-const SIGN = {shop: ['#3558c8', '#fff', 'M-5-7L0-.5L5-7M0-.5V7.5M-4.5 1.2H4.5M-4.5 4.4H4.5'], trade: ['#fff', '#1b1026', 'M-6.5-3H6.5L3-6.5M6.5 3H-6.5L-3 6.5'], heal: ['#e8476a', '#fff', 'M0-6V6M-6 0H6']};
+const SIGN = {shop: ['#3558c8', '#fff', 'M-5-7L0-.5L5-7M0-.5V7.5M-4.5 1.2H4.5M-4.5 4.4H4.5'], trade: ['#fff', '#1b1026', 'M-6.5-3H6.5L3-6.5M6.5 3H-6.5L-3 6.5'], heal: ['#e8476a', '#fff', 'M0-6V6M-6 0H6'],
+  serve: ['#e8476a', '#fff', 'M2.8-3.8A2.8 2.8 0 1 1-2.8-3.8A2.8 2.8 0 1 1 2.8-3.8ZM-5.6 6.8A5.6 5.6 0 0 1 5.6 6.8'], lock: ['#0f8f8a', '#fff', 'M-5.5-1H5.5V6.5H-5.5ZM-3.4-1V-3.6A3.4 3.4 0 0 1 3.4-3.6V-1M0 2.2V3.4'], event: ['#2b1a3d', '#ffd23f', 'M-4.5 7.5V-7M-4.5-6.2H5.8L2.8-2.4L5.8 1.4H-4.5'],
+  switch: ['#a98f74', '#1b1026', 'M-6.5 6.5H6.5M-1.5 6.5L3.5-4.5M3.5-5.6V-5.5'], barrier: ['#a98f74', '#1b1026', 'M-5.5-6.5V6.5M0-6.5V6.5M5.5-6.5V6.5M-5.5-2.5H5.5M-5.5 2.5H5.5']};
 const signIcon = k => `<svg class="gl" viewBox="-10 -10 20 20" aria-hidden="true" style="background-color:${SIGN[k][0]};stroke:${SIGN[k][1]}"><path d="${SIGN[k][2]}"/></svg>`;
 const signPath = Object.fromEntries(Object.entries(SIGN).map(([k, v]) => [k, new Path2D(v[2])]));
 /* what can be missed: a triangle for gone for good. What is a choice: a diamond. With ticks: the diamond struck through for what the choice locked out, a cross for what was missed */
@@ -192,15 +195,14 @@ function thingAt(v, px, py, reach) {
   let d = reach + 1e-6, hit = null;
   for (const m of v.maps) {
     if (wx < m.rx - slack || wy < m.ry - slack || wx > m.rx + m.pw + slack || wy > m.ry + m.ph + slack) continue;
-    const at = (x, y, k, label, name, exit) => {            // name: of an item, for the line that says what it does
+    const at = (x, y, k, label, name, exit, b) => {            // name: of an item, for the line that says what it does
       if (hidden(k)) return;
       const dx = Math.abs((m.rx + (x + .5) * CELL - v.x) * v.s - px), dy = Math.abs((m.ry + (y + .5) * CELL - v.y) * v.s - py);
       const q = Math.hypot(Math.max(0, dx - half), Math.max(0, dy - half)) + Math.hypot(dx, dy) * 1e-3;
       if (hit && hit.area === m && hit.x === x && hit.y === y) { hit.label += ', ' + label; hit.key += k; hit.parts.push([label, name]); hit.exit = hit.exit || exit; }
-      else if (q < d) { d = q; hit = {key: 'i' + m.id + k, area: m, label, parts: [[label, name]], spot: [(x + .5) * CELL, (y + .5) * CELL], x, y, d, exit}; }
+      else if (q < d) { d = q; hit = {key: 'i' + m.id + k, area: m, label, parts: [[label, name]], spot: [(x + .5) * CELL, (y + .5) * CELL], x, y, d, exit, b}; }
     };
-    for (const q of entries(m)) at(q.x, q.y, q.k || q.el, q.label);
-    for (const [x, y] of m.hl) at(x, y, 'heal', 'Healer');
+    for (const q of entries(m)) at(q.x, q.y, q.k || q.el, q.label, undefined, undefined, q.b);
     for (const k of m.m) if (k.c.length && !v.near(k)) for (const c of k.c) at(c[0], c[1], 'exit' + m.m.indexOf(k), markLabel(k), undefined, k);
     m.vi.forEach((i, n) => at(i[0], i[1], m.vk[n], itemName(i[2]), itemName(i[2])));
     m.hi.forEach((i, n) => at(i[0], i[1], m.hk[n], itemName(i[2]) + ' (hidden)', itemName(i[2])));
@@ -213,7 +215,6 @@ function thingAt(v, px, py, reach) {
 function partsAt(m, cells) {
   const on = (x, y) => cells.some(c => c[0] === x && c[1] === y), out = [], add = (x, y, k, label, name) => { if (on(x, y) && !hidden(k)) out.push([label, name]); };
   for (const q of entries(m)) add(q.x, q.y, q.k, q.label);
-  for (const [x, y] of m.hl) add(x, y, undefined, 'Healer');
   m.vi.forEach((i, n) => add(i[0], i[1], m.vk[n], itemName(i[2]), itemName(i[2]))); m.hi.forEach((i, n) => add(i[0], i[1], m.hk[n], itemName(i[2]) + ' (hidden)', itemName(i[2])));
   m.xt.forEach((i, n) => add(i[1], i[2], m.xk[n], itemName(i[3]), itemName(i[3])));
   return out;
@@ -274,7 +275,7 @@ function drawMapOverlay(v, ctx) {
   for (const k of v.marks) drawMarker(v, ctx, k);
   const box = (x, y, col) => { if (off(x, y)) return; if (tiny) return dotAt(x, y, col); ctx.lineWidth = lw + 1; ctx.strokeStyle = '#1b1026'; ctx.strokeRect(X(x), Y(y), c, c); ctx.lineWidth = lw + .5; ctx.strokeStyle = col; ctx.strokeRect(X(x) + lw, Y(y) + lw, c - lw * 2, c - lw * 2); };
   const put1 = (x, y, col, k) => { faint(k); box(x, y, back2(k) ? LIME : col); };
-  for (const [x, y] of m.hl) sign(x, y, 'heal');
+  drawMech(ctx, m, {X, Y, c, lw, tiny, dots, off, sign, dotAt, faint});
   const clerks = new Map(m.sh.flatMap(q => [q.at, ...(q.also || [])]).map(a => [a.join(), a])); for (const [x, y] of clerks.values()) sign(x, y, 'shop');
   for (const t of m.td) if (!hidden(t.k)) { faint(t.k); sign(t.x, t.y, 'trade', back2(t.k) && LIME); }
   ctx.globalAlpha = 1;
@@ -319,10 +320,10 @@ function drawMapOverlay(v, ctx) {
   // item labels: above the tile, or wherever the first free slot is
   if (c >= 12) {
     const px = clamp(c * .5, 11, 15), h = px + 5;
-    const used = v.used || []; used.push(...[...trs, ...m.td, ...m.hl.map(([x, y]) => ({x, y})), ...[...clerks.values()].map(([x, y]) => ({x, y}))].map(t => [X(t.x) + c / 2, Y(t.y) + c / 2, c]));       // keep trainer numbers and signs readable
+    const used = v.used || []; used.push(...[...trs, ...m.td, ...mechSigns(m).map(([x, y]) => ({x, y})), ...[...clerks.values()].map(([x, y]) => ({x, y}))].map(t => [X(t.x) + c / 2, Y(t.y) + c / 2, c]));       // keep trainer numbers and signs readable
     const pmText = p => [[p.x, p.y, plain(species(p.n)), p.h === TRAP], p.k];
     ctx.font = font(px, 600);
-    for (const [list, bg] of [[vi, '#143ca0'], [hi, '#a00a0a'], [xt.map(([i, k]) => [[i[1], i[2], i[3]], k]), '#1d5a34'], [pm.filter(p => p.t === 'gift').map(pmText), PM.gift[1]], [pm.filter(p => p.t !== 'gift').map(pmText), PM.wild[1]]]) for (const [[x, y, n, spare], k] of list) {
+    for (const [list, bg] of [[vi, '#143ca0'], [lockLabels(m), '#0a5f5b'], [hi, '#a00a0a'], [xt.map(([i, k]) => [[i[1], i[2], i[3]], k]), '#1d5a34'], [pm.filter(p => p.t === 'gift').map(pmText), PM.gift[1]], [pm.filter(p => p.t !== 'gift').map(pmText), PM.wild[1]]]) for (const [[x, y, n, spare], k] of list) {
       if (X(x) < -c || Y(y) < -c || X(x) > v.w || Y(y) > v.h) continue;
       const text = itemName(n), w = ctx.measureText(text).width + 8;
       const rim = v.flush ? 0 : 1, lx = clamp(X(x) + c / 2, w / 2 + rim, v.w - w / 2 - rim);      // in an exported image right against its side (delta)

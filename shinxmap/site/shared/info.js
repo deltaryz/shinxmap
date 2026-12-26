@@ -7,7 +7,7 @@ const told = s => { const l = G.nm || []; return l.length ? s.split(G.nmx || (G.
 const mon = e => `<div${opts.on ? cls('own' + dexOf(e[0]), 'mon') : ' class="mon"'}><div><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><br><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small></div>${dexCheck(e[0])}</div>`;
 /* checkboxes. With the tracker off all of these return nothing. */
 const cls = (k, c = '') => { const l = [c, has(k) ? 'done' : fateOf(k), back2(k) ? 'was' : ''].filter(Boolean).join(' '); return ` data-row="${k}"${l ? ` class="${l}"` : ''}`; };
-const tick = (k, name, text = '') => !opts.on || !k ? '' : `<label class="ck"><input type="checkbox" data-k="${esc(k)}"${fateOf(k) ? ` class="${fateOf(k)}"` : ''} aria-label="${esc(name + fateSay(k))}"${has(k) ? ' checked' : ''}>${text ? `<span>${text}</span>` : ''}</label>`;
+const tick = (k, name, text = '') => !opts.on || !k ? '' : `<label class="ck"><input type="checkbox" data-k="${esc(k)}"${fateOf(k) ? ` class="${fateOf(k)}"` : ''} aria-label="${esc(name + fateSay(k))}"${has(k) ? ' checked' : ''}${implied(k) ? ' disabled' : ''}>${text ? `<span>${text}</span>` : ''}</label>`;
 const fateSay = k => shutBy(k) ? ', blocked by ' + shutBy(k) : isLost(k) ? ', missed' : '';
 const dexCheck = n => { const i = dexOf(n), s = plain(species(n)); return opts.on && i ? `<div class="dex">${tick('seen' + i, 'Seen ' + s, 'Seen')}${tick('own' + i, 'Caught ' + s, 'Caught')}</div>` : ''; };
 const allDone = n => `<p class="note all">All done (${n})</p>`;
@@ -59,9 +59,8 @@ const byTime = (e, id, key) => variants(id, 'time', HOURS.map((n, i) => e[key] &
 const roamers = e => [0, e.roam.map(n => [n, 25 / 2.56, '40', 3])];
 function gen2Wild(m, h) {
   const e = m.e, sec = (id, name, html, note, rate) => h.push(`<section data-s="${id}">${ratedTitle(name, html, note, rate)}</section>`);
-  if (m.dark) h.push('<section><p class="note">Dark, needs ' + nm('Flash') + '</p></section>');
   if (e.bug) sec('bug', 'Bug-Catching Contest', table([0, e.bug]), 'Tuesday, Thursday, Saturday');
-  const SWARM = '<p class="note">After a phone call, rest of the day</p>';
+  const SWARM = `<p class="note">After ${m.sw}\u2019s phone call</p>`;
   const swarm = (id, normal, key, show) => variants(id, 'swarm', [e[normal], e[key]], i => (i ? SWARM : '') + show(i ? key : normal));
   if (e.g || e.sg) sec('grass', m.cave ? 'Wild Pok\u00e9mon' : 'Grass', swarm('grass', 'g', 'sg', k => byTime(e, 'grass', k)));
   if (e.s || e.ss) sec('surf', 'Surfing', swarm('surf', 's', 'ss', k => table(e[k])));
@@ -126,7 +125,7 @@ function renderInfo(m) {
   if (m.tr.length) key.push(['#ff7800', m.tr.some(t => t.s) ? 'trainer and sight line' : 'trainer']);
   if (m.td.length) key.push([, 'trade', signIcon('trade')]);
   if (m.sh.length) key.push([, 'shop', signIcon('shop')]);
-  if (m.hl.length) key.push([, m.hw ? `Healer, ${m.hw}` : 'Healer', signIcon('heal')]);
+  key.push(...mechLegend(m));
   if (m.vi.length) key.push(['#5a96ff', 'item']);
   if (m.hi.length) key.push(['#ff3b3b', 'hidden item']);
   for (const k of new Set(m.xt.map(i => XT[i[0]].join('|')))) key.push(k.split('|'));
@@ -136,6 +135,7 @@ function renderInfo(m) {
   const marks = [...new Set([...Object.keys(m.mi), ...placed(m)])].map(k => markOf(m, k)).concat(m.sh.map(q => q.mi)); for (const k of ['gone', 'one', 'shut', 'lost']) if (marks.some(q => q && q[0] === k)) key.push([, MISS[k][2], missIcon(k)]);
   h.push(`<p class="key">${key.map(k => `<span>${k[2] || `<i style="border-color:${k[0]}"></i>`}${k[1]}</span>`).join('')}</p>`, opts.on ? '<div id="prog"></div>' : '', '<nav class="toc" aria-label="On this map"></nav>');
 
+  h.push(preList(m), eventList(m));
   if (GEN2) gen2Wild(m, h); else {
   if (e.g[1].length) h.push(`<section data-s="grass">${ratedTitle(m.t === 0 || m.t === 3 || m.t === 23 ? 'Grass' : 'Wild Pok\u00e9mon', table(e.g))}</section>`);
   if (e.s[1].length) h.push(`<section data-s="surf">${ratedTitle('Surfing', table(e.s))}</section>`);
@@ -153,6 +153,7 @@ function renderInfo(m) {
       entry(rowKey(t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${mark(m, t.k)}${battles(t)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Trainer-Fly glitch tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}${condLine(m, t.k)}` +
       teams(m, t))]), h => `<div class="trs">${h}</div>`) + '</section>');
   }
+  h.push(lockList(m), obList(m), serveList(m));
   if (m.sh.length) h.push(shopList(m));
   if (m.td.length) h.push(tradeList(m));
   if (m.pm.some(p => p.t === 'gift')) h.push(pmList(m, true));
@@ -181,8 +182,8 @@ function writeParts(m, h) {
 function progress(m) {
   if (!opts.on || !$('prog')) return;
   const n = mineGone(m), out = [];
-  for (const [l, one, many] of [[things(m), 'item', 'items'], [fights(m), 'trainer', 'trainers'], [mine(m), 'Pok\u00e9mon caught', 'Pok\u00e9mon caught']]) if (l.length) { const [a, b] = some(l); out.push(`<li${a === b ? ' class="full"' : ''}>${a} of ${b} ${b === 1 ? one : many}</li>`); }
+  for (const [l, one, many] of [[things(m), 'item', 'items'], [fights(m), 'trainer', 'trainers'], [mine(m), 'Pok\u00e9mon caught', 'Pok\u00e9mon caught'], [events(m), 'event', 'events']]) if (l.length) { const [a, b] = some(l); out.push(`<li${a === b ? ' class="full"' : ''}>${a} of ${b} ${b === 1 ? one : many}</li>`); }
   $('prog').innerHTML = `${out.length ? `<ul>${out.join('')}</ul>` : ''}${broken ? `<p class="warn">${NOSAVE}</p>` : ''}${opts.hide && n ? `<button type="button" id="reveal" aria-pressed="${reveal}">${reveal ? 'Hide' : 'Show'} completed items (${n})</button>` : ''}`;
 }
 const NOSAVE = 'Browser not saving, progress lost on close';
-const mineGone = m => { const w = monsOf(m, false).map(i => 'own' + i), row = new Map(m.tr.map(t => [t.k, rowKey(t)])); return [...placed(m), ...w].filter(k => isGone(row.get(k) || k)).length; };
+const mineGone = m => { const w = monsOf(m, false).map(i => 'own' + i), row = new Map(m.tr.map(t => [t.k, rowKey(t)])); return [...new Set([...placed(m), ...mechKeys(m)]), ...w].filter(k => isGone(row.get(k) || k)).length; };

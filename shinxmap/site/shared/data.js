@@ -21,7 +21,7 @@ function tilePixels(t) {
 }
 
 function prepare(d) {
-  for (const m of Object.values(d.maps)) { for (const k of ['sh', 'td', 'pm', 'hl', 'xt', 'xk']) m[k] = m[k] || []; m.mi = m.mi || {}; m.cd = m.cd || {}; m.rp = m.rp || []; }
+  for (const m of Object.values(d.maps)) { for (const k of ['sh', 'td', 'pm', 'hl', 'xt', 'xk', 'lk', 'ev', 'ob', 'sv', 'pr']) m[k] = m[k] || []; m.mi = m.mi || {}; m.cd = m.cd || {}; m.rp = m.rp || []; }
   for (const m of Object.values(d.maps)) if (m.vk) { const ok = m.vi.map(i => i[2] !== 'NO_ITEM'); m.vk = m.vk.filter((_, i) => ok[i]); m.vi = m.vi.filter((_, i) => ok[i]); }   // Blue's House: Daisy and the map on the table
   for (const t of Object.values(d.tilesets)) t.lv = {};     // the shrunk blocks, see blockPixels()
   d.list = [];

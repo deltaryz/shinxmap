@@ -211,6 +211,14 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .items.hid button{border-color:#ff6b6b;background-color:#7a1622}
 .items.xt button{border-color:#5fd08a}
 .items.ow button{border-color:#b98cff;background-color:#5b2f94}
+.items.lk button{background-color:#0a5f5b}
+.items.lk svg.gl{vertical-align:-4px;margin-right:6px}
+.items.ob button{background-color:#5d4c3c}
+.items.sv button{background-color:#8f1f3b}
+.items.ev button{background-color:#4a2f66;color:var(--yellow)}
+.items.said{display:grid;gap:10px}
+.items.said>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.items.said small{font-size:14px;line-height:1.35;color:var(--muted)}
 .miss{display:flex;align-items:flex-start;gap:8px;margin:4px 0;font-size:14px;line-height:1.35}
 .miss .mw{margin-top:1px}
 .miss+.items,.miss+.trs{margin-top:8px}
@@ -334,7 +342,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #menu .drawer{width:min(340px,calc(100% - 44px));height:100%;display:flex;flex-direction:column;background-color:var(--panel);border-right:1px solid var(--line);box-shadow:var(--drop);padding:calc(var(--st) + 6px) 0 0 var(--sl)}
 #menu .top{flex:none;display:flex;gap:4px;padding:0 6px 0 12px}
 #listView,#optView{flex:1;min-height:0;display:flex;flex-direction:column}
-#quick,.quick{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:4px 8px;font-size:12px;color:var(--muted)}
+#quick,.quick{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;gap:4px 8px;font-size:12px;color:var(--muted)}
 #quick{flex:none;padding:4px 14px 10px}
 #quick b,.quick b{display:block;font-size:14px;font-variant-numeric:tabular-nums;color:var(--text)}
 #quick .all4 b,.quick .all4 b{color:var(--lime)}
@@ -365,7 +373,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #compBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 14px calc(var(--sb) + 24px)}
 #comp .line{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;min-height:46px;font-size:14px;font-weight:600}
 #comp .line>span{min-width:74px;font-weight:400;color:var(--muted)}
-#comp .ck input:disabled{opacity:.6}
+.ck input:disabled{opacity:.6;cursor:default}
 #cNum{padding:10px 0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 #cNum table{width:100%;border-collapse:collapse}
 #cNum :is(th,td){padding:4px 0 4px 6px;font-weight:400;text-align:right}

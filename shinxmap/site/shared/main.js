@@ -14,7 +14,7 @@ function rewrite() {
 }
 function syncChecks() {
   if (cur && written.m === cur && written.sig !== markSig(cur)) rewrite();
-  for (const i of $('info').querySelectorAll('input[data-k]')) i.checked = has(i.dataset.k);
+  for (const i of $('info').querySelectorAll('input[data-k]')) { i.checked = has(i.dataset.k); i.disabled = implied(i.dataset.k); }
   for (const r of $('info').querySelectorAll('[data-row]')) { r.classList.toggle('done', has(r.dataset.row)); r.classList.toggle('was', back2(r.dataset.row)); }
   if (cur) progress(cur); if (level === 1) quick(); if (level === 3) syncPane(); local.dirty();
   clearTimeout(behind); behind = covered() ? setTimeout(() => { behind = 0; region.dirty(); }, 300) : 0; if (!behind) region.dirty();
@@ -70,7 +70,7 @@ function light(el) {
 }
 /* the tile that was clicked last, on the map or in the text, stays marked until another one is or a click hits nothing (delta). An exit is marked with all its tiles */
 function pick(x, y) {
-  const m = cur, on = !!m && x !== undefined, k = on && !entries(m).some(q => q.x === x && q.y === y) && m.m.find(k => k.k !== 'edge' && k.c.some(c => c[0] === x && c[1] === y)), l = k ? k.c : [[x, y]], of = (f, i) => Math.min(...l.map(c => f * c[i])) * f;
+  const m = cur, on = !!m && x !== undefined, z = on && entries(m).find(q => q.x === x && q.y === y), k = on && !z && m.m.find(k => k.k !== 'edge' && k.c.some(c => c[0] === x && c[1] === y)), l = k ? k.c : z && z.b ? cellsOf(z.b) : [[x, y]], of = (f, i) => Math.min(...l.map(c => f * c[i])) * f;
   local.picked = on ? {m, x0: of(1, 0), y0: of(1, 1), x1: of(-1, 0), y1: of(-1, 1)} : null; local.dirty();
 }
 /* its glow: an element of its own, the browser fades it in and out without drawing the map again */

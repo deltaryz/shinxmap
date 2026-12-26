@@ -30,9 +30,9 @@ $('compBtn').onclick = () => { if (G && !level) { if ($('cFind').value) { $('cFi
 $('compClose').onclick = closePane; $('comp').addEventListener('click', e => { if (e.target === $('comp')) closePane(); });
 
 /* ---------- where things are, for the game on screen ---------- */
-function spots() {                                          // key -> [{m, x, y, n: name as HTML, el: its entry in the data of the map, hid, of: i, t or pm}]. One flag can be two things: the Executive and his Basement Key
+function spots() {                                          // key -> [{m, x, y, n: name as HTML, el: its entry in the data of the map, hid, of: i, t, pm or ev, sub: text below}]. One flag can be two things: the Executive and his Basement Key
   if (G.spots) return G.spots;
-  const out = {}, add = (m, of, k, x, y, n, el, hid) => { if (k) (out[k] = out[k] || []).push({m, x, y, n, el, hid, of}); };
+  const out = {}, add = (m, of, k, x, y, n, el, hid, sub) => { if (k) (out[k] = out[k] || []).push({m, x, y, n, el, hid, of, sub}); };
   for (const m of G.list) {
     m.vi.forEach((i, j) => add(m, 'i', m.vk[j], i[0], i[1], nm(itemName(i[2]))));
     m.hi.forEach((i, j) => add(m, 'i', m.hk[j], i[0], i[1], nm(itemName(i[2])), '', true));
@@ -40,6 +40,7 @@ function spots() {                                          // key -> [{m, x, y,
     m.tr.forEach(t => add(m, 't', t.k, t.x, t.y, `<i>${t.id}</i>${rich(trainerName(t))}`, 't' + t.id));
     m.pm.forEach((p, i) => add(m, 'pm', p.k, p.x, p.y, `${rich(species(p.n))} L${p.l}`, 'p' + i));
     m.td.forEach((t, i) => add(m, 'pm', t.k, t.x, t.y, `${rich(species(t.want))} for ${rich(species(t.get))}`, 'd' + i));
+    m.ev.forEach((e, i) => add(m, 'ev', e.k, ...e.at, esc(e.t), 'q' + i, false, esc(e.n)));
   }
   return G.spots = out;
 }
@@ -69,18 +70,19 @@ function species0() {                                       // [rows, rows this 
   const row = ([i, q]) => ({dex: i, goal: q.map(n => 'own' + n), of: q.length, n: `<i>${String(i).padStart(3, '0')}</i>${rich(master.dex[i - 1])}`, at: at[i] || [], sub: own.has(i) ? '' : other(i)});
   return [l.filter(q => own.has(q[0])).map(row), l.filter(q => !own.has(q[0])).map(row), goals.map(q => q.map(n => 'own' + n))];
 }
-const keyRow = (goal, of) => k => { const at = (spots()[k] || []).filter(q => q.of === of).filter((q, i, l) => l.findIndex(p => p.m === q.m) === i); return {k, goal, of: goal.length, n: at[0].n, at, hid: at[0].hid}; };
+const keyRow = (goal, of) => k => { const at = (spots()[k] || []).filter(q => q.of === of).filter((q, i, l) => l.findIndex(p => p.m === q.m) === i); return {k, goal, of: goal.length, n: at[0].n, at, hid: at[0].hid, sub: at[0].sub}; };
 const keyRows = (l, of = 'i') => l.flatMap(k => k.split('|').map(keyRow(k.split('|'), of)));
 const special = () => G.list.flatMap(m => goals(m, [...m.pm, ...m.td].map(p => p.k)));
 function category(id) {                                     // {name, goals for the count, groups: [heading, rows, map]}
   const f = master.f[G.key], n = info[G.key].n, full = fullOn();
   if (id === 'mon') { const [a, b, count] = species0(); return {name: 'Pok\u00e9mon', count, groups: () => [['', a], ['Not in ' + SAVES[G.game], b]]}; }
   if (id === 'pm') { const l = special(); return {name: 'Gift, trade and overworld Pok\u00e9mon', count: l, groups: () => byMap(l.flatMap(q => q.map(keyRow(q, 'pm'))))}; }
+  if (id === 'ev') return {name: 'Events', count: n.e.map(k => [k]), groups: () => byMap(keyRows(n.e, 'ev'))};
   const [name, list, lack] = {i: ['Map items', full ? n.i.flatMap(k => k.split('|')) : n.i, 'i'], key: ['Key items', f.key], hm: ['HMs', f.hm], out: ['Story items', f.out], t: ['Trainers', n.t, 't']}[id];
   return {name, count: list.map(k => k.split('|')), groups: () => lack ? [...byMap(keyRows(list, lack)), ...(full ? [['Not in ' + SAVES[G.game], master.no[G.game][lack].map(([n, m, l, c]) => ({n: `${lack === 'i' ? nm(itemName(n)) : rich(n)}${c ? ` \u00d7${c}` : ''}`, sub: `${esc(m)} \u00b7 ${nameList(l)}`, at: []}))]] : [])] : [['', keyRows(list).map(r => ({...r, sub: r.at.length === 1 ? esc(r.at[0].m.n) : ''}))]]};
 }
 const byMap = l => { const by = new Map(); for (const r of l) { const m = r.at[0].m; if (!by.has(m)) by.set(m, []); by.get(m).push(r); } return [...by].sort((a, b) => byName2(a[0], b[0])).map(([m, q]) => [m.n, q, m]); };
-const CATS = () => fullOn() ? ['mon', 'pm', 'i', 'key', 'hm', 'out', 't'] : ['mon', 'pm', 'i', 't'];
+const CATS = () => fullOn() ? ['mon', 'pm', 'i', 'key', 'hm', 'out', 't', 'ev'] : ['mon', 'pm', 'i', 't', 'ev'];
 
 /* ---------- the filter box. Every word in the name of a thing and one of its maps, or the number of a species. While it is used every category with a hit is open, but for those folded by hand (`folded`) ---------- */
 const findNow = () => fold($('cFind').value).split(' ').filter(Boolean), isOpen = id => findNow().length ? !folded.has(id) : unfolded.has(id);
@@ -95,7 +97,7 @@ $('compBody').addEventListener('touchmove', () => $('cFind').blur(), {passive: t
 const readOnly = g => { if (broken && done[g]) return done[g]; try { return new Set(JSON.parse(peek(SAVE + g)).k); } catch (e) { return new Set(); } };
 const reread = () => { sets = {}; for (const g of merged()) sets[g] = g === G.game ? checks() : readOnly(g); };
 function snapshot0() { if (!G) return; reread(); mark0 = {}; for (const g in sets) mark0[g] = new Set(sets[g]); }
-const got = (r, s) => r.goal.some(k => r.dex ? Object.values(s).some(q => q.has(k)) : s[G.game].has(k));
+const got = (r, s) => r.goal.some(k => r.dex ? Object.values(s).some(q => q.has(k)) : all(k, s[G.game]));
 const mine1 = r => r.dex ? ['own' + r.dex] : [r.k];      // the row's own keys, where goal holds those of the whole choice
 /* a row that is nothing to do any more: blocked by a choice or missed. With other games merged it may still come from one of those */
 const over1 = r => !r.goal || r.dex && merged().length > 1 ? '' : fateOf(mine1(r)[0]);
@@ -105,7 +107,7 @@ const tallyOf = (l, dex) => [l.filter(goal => got({goal, dex}, sets)).length, l.
 function numbers() {
   const l = merged(), full = fullOn(); if (l.length === 1) return `<div class="quick">${fourHtml(four(G.game, sets[G.game]))}</div>`;
   const cell = ([a, b]) => `<td${a === b ? ' class="full"' : ''}>${a}/${b}</td>`, mons = dexGoals(l, full), sum = k => [mons.filter(q => q.some(i => l.some(g => sets[g].has(k + i)))).length, mons.length];
-  return `<table><thead><tr><td></td>${['Items', 'Trainers', 'Seen', 'Caught'].map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${l.map(g => `<tr><th scope="row">${SAVES[g]}</th>${four(g, sets[g], full).map(cell).join('')}</tr>`).join('')}<tr class="sum"><th scope="row" colspan="3">${l.map(g => SAVES[g]).join(' + ')}</th>${cell(sum('seen'))}${cell(sum('own'))}</tr></tbody></table>`;
+  return `<table><thead><tr><td></td>${['Items', 'Trainers', 'Seen', 'Caught', 'Events'].map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${l.map(g => `<tr><th scope="row">${SAVES[g]}</th>${four(g, sets[g], full).map(cell).join('')}</tr>`).join('')}<tr class="sum"><th scope="row" colspan="3">${l.map(g => SAVES[g]).join(' + ')}</th>${cell(sum('seen'))}${cell(sum('own'))}<td></td></tr></tbody></table>`;
 }
 const letters = i => merged().filter(g => g !== G.game).map(g => { const s = sets[g], st = s.has('own' + i) ? 'caught' : s.has('seen' + i) ? 'seen' : ''; return st ? `<b class="${st}" role="img" aria-label="${SAVES[g]}: ${st}">${SAVES[g][0]}</b>` : ''; }).join('');
 const rowSig = r => r.dex ? fateOf('own' + r.dex) + fateOf('seen' + r.dex) : fateOf(r.k);
@@ -153,7 +155,7 @@ ${CATS().map(id => { const c = category(id), on = isOpen(id); if (words.length &
 function syncPane() {                                       // after a tick here or in another tab: same rows, new state
   if (!info || !$('cNum')) return; reread(); const others = merged().length > 1;
   $('cNum').innerHTML = numbers(); for (const s of $('compBody').querySelectorAll('section')) s.querySelector('h3 em').outerHTML = badge(category(s.dataset.c));
-  for (const i of $('compBody').querySelectorAll('input[data-k]')) i.checked = has(i.dataset.k);
+  for (const i of $('compBody').querySelectorAll('input[data-k]')) { i.checked = has(i.dataset.k); i.disabled = implied(i.dataset.k); }
   for (const l of $('compBody').querySelectorAll('li[data-r]')) {
     const r = rows[l.dataset.r]; if (r.goal && rowSig(r) !== r.sig) { const a = document.activeElement, k = l.contains(a) && a.dataset.k; l.outerHTML = liHtml(r, l.dataset.r); if (k) $('compBody').querySelector(`li[data-r="${l.dataset.r}"] input[data-k="${k}"]`).focus({preventScroll: true}); continue; }
     if (r.goal) l.classList.toggle('done', got(r, sets)); if (r.dex && others) l.querySelector('em').innerHTML = letters(r.dex);

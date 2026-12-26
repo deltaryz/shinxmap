@@ -355,7 +355,7 @@ class View {
         if (d < nd) { nd = d; near = q; }
       }
       const t = itemAt(this, px, py, reach);      // a trainer goes before an item on the same tile. What the finger is on goes before a trainer beside it
-      if (near && nd <= reach && nd < bd && !(touch && t && t.d + .05 < nd)) return {key: near.el + near.x + ',' + near.y, entry: near.el, label: near.label, x: near.x, y: near.y};
+      if (near && nd <= reach && nd < bd && !(touch && t && t.d + .05 < nd)) return {key: near.el + near.x + ',' + near.y, entry: near.el, label: near.label, x: near.x, y: near.y, b: near.b};
       if (t && t.d < bd) return t;
     }
     if (this.o.region && opts.all && !touch) {              // everything is shown: name what is under the mouse, a click still opens the place

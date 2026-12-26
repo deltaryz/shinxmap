@@ -1,5 +1,5 @@
 /* shinxmap, 1 of 12: what the browser remembers. Options, checked keys per game, and what a map counts.
-   These files are plain scripts that share one global scope and load in this order: store, data, view, anim, draw, info, nav, options, import, export, comp, main.
+   These files are plain scripts that share one global scope and load in this order: store, data, view, anim, draw, info, mech, nav, options, import, export, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
 const VERSION = '2.5.48', GEN2 = document.body.dataset.gen === '2';
@@ -49,7 +49,7 @@ const setOpt = o => { opts = {...(broken ? opts : readOpts()), ...o}; put(OPTS, 
 /* Full Completion Mode. Off: what one cartridge and one save can reach, a choice counts once. On: everything in the game */
 const fullOn = () => opts.full;
 const checks = () => done[G.game] || readSave(G.game);      // the game on screen is the tracked game
-const all = (k, set) => k.split('|').every(q => set.has(q));  // a row can stand for several keys
+const all = (k, set) => k.split('|').every(q => set.has(q) || altOn(q, set));  // a row can stand for several keys
 const has = k => opts.on && !!k && all(k, checks());
 let gone = null, reveal = false;                      // what was complete when this map was opened
 const hidden = k => opts.on && opts.hide && !reveal && !!k && isGone(k);
@@ -93,8 +93,8 @@ const goals = (m, l) => Object.values(l.filter(k => k && !m.rp.includes(k)).redu
 const fights = m => m.fk || (m.fk = goals(m, [...m.tr, ...m.pm.filter(p => p.t === 'battle')].map(t => t.k)));
 const things = m => m.ok || (m.ok = goals(m, [...(m.vk || []), ...(m.hk || []), ...m.xk]));                    // items, hidden items, gifts
 const mine = m => m.pk || (m.pk = [...goals(m, [...m.pm.filter(p => p.t !== 'battle'), ...m.td].map(p => p.k)), ...monsOf(m, false).map(i => ['own' + i])]);      // Pokemon: gifts, trades, standing ones, species in this game's wild tables
-const some = l => { const c = checks(); return [l.filter(q => q.some(k => c.has(k))).length, l.length]; };
-const tally = m => [things(m), fights(m), mine(m)].map(some).reduce((a, b) => [a[0] + b[0], a[1] + b[1]]);
+const some = l => { const c = checks(); return [l.filter(q => q.some(k => all(k, c))).length, l.length]; };
+const tally = m => [things(m), fights(m), mine(m), events(m)].map(some).reduce((a, b) => [a[0] + b[0], a[1] + b[1]]);
 const dexOf = n => G.dex[n];
 function monsOf(m, all = true) {                             // dex numbers in the wild tables; all: also gifts, trades, prizes and overworld Pokemon
   const out = new Set(), walk = v => { if (Array.isArray(v)) typeof v[0] === 'string' && v.length > 2 && typeof v[1] === 'number' ? out.add(dexOf(v[0])) : v.forEach(walk); else if (v && typeof v === 'object') Object.entries(v).forEach(([k, q]) => { if (k === 'roam') q.forEach(n => out.add(dexOf(n))); else walk(q); }); };

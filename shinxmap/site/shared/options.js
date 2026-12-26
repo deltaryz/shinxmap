@@ -105,10 +105,10 @@ function dexGoals(games, full) {
 }
 const itemList = (g, full) => { const f = master.f[FILE[g]], n = info[FILE[g]].n.i; return full ? [...new Set([...n.flatMap(k => k.split('|')), ...f.key, ...f.hm, ...f.out])] : n; };
 const share = (l, c) => [l.filter(k => k.split('|').some(q => c.has(q))).length, l.length];
-function four(g, c, full = fullOn()) {                      // [[done, all] for items, trainers, seen, caught]
-  const mons = dexGoals([g], full), of = w => mons.map(q => q.map(i => w + i).join('|')); return [itemList(g, full), info[FILE[g]].n.t, of('seen'), of('own')].map(l => share(l, c));
+function four(g, c, full = fullOn()) {                      // [[done, all] for items, trainers, seen, caught, events]
+  const mons = dexGoals([g], full), of = w => mons.map(q => q.map(i => w + i).join('|')); return [itemList(g, full), info[FILE[g]].n.t, of('seen'), of('own')].map(l => share(l, c)).concat([[info[FILE[g]].n.e.filter(k => c.has(k) || altOn(k, c, info[FILE[g]].alt)).length, info[FILE[g]].n.e.length]]);
 }
-const fourHtml = l => l.map(([a, b], i) => `<div${a === b ? ' class="all4"' : ''}><b>${a}/${b}</b> <span>${['Items', 'Trainers', 'Seen', 'Caught'][i]}</span></div>`).join('');
+const fourHtml = l => l.map(([a, b], i) => `<div${a === b ? ' class="all4"' : ''}><b>${a}/${b}</b> <span>${['Items', 'Trainers', 'Seen', 'Caught', 'Events'][i]}</span></div>`).join('');
 function quick() {
   const q = $('quick'), on = opts.on && !!info; q.hidden = !on; if (!on) return;
   q.setAttribute('aria-label', SAVES[G.game] + ' progress'); q.innerHTML = fourHtml(four(G.game, checks()));

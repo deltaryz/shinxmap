@@ -319,6 +319,8 @@ function keys(save, T) {
   const out = T.k.filter(k => save.has(k) && (T.need[k] || []).every(yes));
   if (save.hof) out.push(...T.hof);
   for (const [k, l] of Object.entries(T.is || {})) if (l.every(yes)) out.push(k);
+  for (const [k, l] of Object.entries(T.or || {})) if (l.some(q => save.has(q)) && !out.includes(k)) out.push(k);      // the open door proves its key
+  for (const [k, q] of Object.entries(T.no || {})) if (!save.has(q)) out.push(k);      // on from the start of the game, cleared by the event
   for (const n of save.seen) out.push('seen' + n); for (const n of save.own) out.push('own' + n);
   return out;
 }
