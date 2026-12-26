@@ -10,24 +10,39 @@
 <meta property="og:title" content="shinxmap">
 <meta property="og:description" content="Interactive map browser and progress tracker for Pokémon Red, Blue, Yellow, Gold, Silver, and Crystal with save data import and visually-driven navigation">
 <meta property="og:url" content="https://wendy.monster/shinxmap/">
-<meta property="og:image" content="https://wendy.monster/shinxmap/shared/embed-256.png?v=2.5.6">
+<meta property="og:image" content="https://wendy.monster/shinxmap/shared/embed-256.png?v=2.5.7">
 <meta property="og:image:width" content="256">
 <meta property="og:image:height" content="256">
 <meta name="twitter:card" content="summary">
-<link rel="icon" type="image/png" sizes="32x32" href="shared/favicon-32.png?v=2.5.6">
-<link rel="icon" type="image/png" sizes="16x16" href="shared/favicon-16.png?v=2.5.6">
+<link rel="icon" type="image/png" sizes="32x32" href="shared/favicon-32.png?v=2.5.7">
+<link rel="icon" type="image/png" sizes="16x16" href="shared/favicon-16.png?v=2.5.7">
 <link rel="apple-touch-icon" href="shared/icon-180d.png?v=9">
-<link rel="stylesheet" href="shared/app.css?v=2.5.6">
+<link rel="stylesheet" href="shared/app.css?v=2.5.7">
 </head>
 <body class="land">
 <main>
-  <h1><img src="shared/mascot-4x.png?v=2.5.6" alt=""><img class="word" src="shared/title-20x.png" alt="shinxmap"></h1>
+  <h1><img src="shared/mascot-4x.png?v=2.5.7" alt=""><img class="word" src="shared/title-20x.png" alt="shinxmap"></h1>
   <div class="game"><a href="gen1/index.html"><b>Red, Blue, and Yellow</b></a><label class="file">Import save<input type="file" data-to="gen1/index.html" aria-label="Import a save from Red, Blue, and Yellow"></label></div>
   <div class="game"><a href="gen2/index.html"><b>Gold, Silver, and Crystal</b></a><label class="file">Import save<input type="file" data-to="gen2/index.html" aria-label="Import a save from Gold, Silver, and Crystal"></label></div>
   <p id="say" role="alert"></p>
+  <section class="tips">
+    <h2>Trainer Tips</h2>
+    <ul>
+      <li>Import takes emulator savestates and zips too, not just .sav files. You can also drop the file right onto the map.</li>
+      <li>Click a door to go through it.</li>
+      <li>Some trainers, items, and Pokémon can be permanently missed. Be mindful of those!</li>
+      <li>Playing more than one version? The completion checklist can merge their Pokédexes.</li>
+      <li>Any open map can be exported as a PNG.</li>
+      <li>Use the roaming Pokémon helper button (lower-left on overview map) to help chase Entei, Raikou, and Suicune.</li>
+      <li>Each headbutt tree is assigned one of three “quality” values based on your Trainer ID. Enter your ID in the options to see info on maps.</li>
+      <li>In Red, Blue, and Yellow, Focus Energy cuts your critical hit rate to a quarter instead of raising it. This is a bug.</li>
+      <li>In Red, Blue, and Yellow, Ghost moves do nothing to Psychic types, even though a trainer in the game says otherwise.</li>
+      <li>In Gold, Silver, and Crystal, Dragon Fang does nothing. Dragon Scale is the one that boosts Dragon moves. This is a bug.</li>
+    </ul>
+  </section>
 </main>
 <footer><a href="https://github.com/deltaryz/shinxmap">source</a> • Made with &lt;3 by <a href="https://deltaryz.com"><b>deltaryz</b></a></footer>
-<script src="shared/pass.js?v=2.5.6"></script>
+<script src="shared/pass.js?v=2.5.7"></script>
 <script>
 addEventListener('change', async e => {
   const i = e.target, l = [...i.files]; i.value = ''; if (!l.length) return;
