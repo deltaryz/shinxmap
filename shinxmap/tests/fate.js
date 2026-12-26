@@ -15,7 +15,7 @@ const G1 = gen === 'gen1', GAMES = G1 ? ['red', 'blue', 'yellow'] : ['gold', 'si
     await boot(game); const r = await p.evaluate(() => {
       const g = kanto.game, m = kanto.master, n = kanto.info[g.key].n, ch = g.ch.filter(c => c.o.some(o => o.d.length)), never = new Set(g.nv || []), out = {n: 0, bad: []};
       const inChoice = k => ch.some(c => c.o.some(o => o.k.includes(k) || o.d.some(i => k === 'own' + i || k === 'seen' + i)));
-      const every = [...new Set([...n.i.filter(k => !k.includes('|')), ...n.t, ...m.sp[g.game].flatMap(i => ['seen' + i, 'own' + i]), ...g.list.flatMap(q => placed(q))])].filter(k => !inChoice(k));
+      const every = [...new Set([...n.i.filter(k => !k.includes('|')), ...n.t, ...n.e, ...m.sp[g.game].flatMap(i => ['seen' + i, 'own' + i]), ...g.list.flatMap(q => placed(q))])].filter(k => !inChoice(k));
       const picks = ch.reduce((l, c) => l.flatMap(q => c.o.map(o => [...q, o])), [[]]);
       for (const q of picks) {
         writeSave(g.game, new Set([...every, ...q.flatMap(o => [...o.k, ...o.d.flatMap(i => ['seen' + i, 'own' + i])])])); out.n++;

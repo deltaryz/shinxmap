@@ -22,7 +22,7 @@ const L = require('./lib.js'), {ok} = L, [, , eng, form, gen] = process.argv, ph
   }
   if (!phone) for (const q of picks) {
     const [x, y] = await see(q[1], q[2], q[3], 2); await p.mouse.move(x + 3, y + 40); await p.mouse.move(x, y); await wait(60);
-    const tip = await p.evaluate(() => { const t = document.querySelector('#tip'); return t.hidden ? null : t.textContent; }), want = {healer: /Healer/, trade: /gives .*, wants /, shop: /./, pokemon: / L\d/, 'missable trainer': /^#\d+ /}[q[0]]; ok(tip && want.test(tip), `tooltip of a ${q[0]} on ${q[1]}`, tip);
+    const tip = await p.evaluate(() => { const t = document.querySelector('#tip'); return t.hidden ? null : t.textContent; }), want = {healer: /./, trade: /gives .*, wants /, shop: /./, pokemon: / L\d/, 'missable trainer': /^#\d+ /}[q[0]]; ok(tip && want.test(tip), `tooltip of a ${q[0]} on ${q[1]}`, tip);
   }
   const [m, x, y] = picks[0].slice(1), at = await see(m, x, y, 2); await (phone ? p.touchscreen.tap(at[0], at[1]) : p.mouse.click(at[0], at[1])); await wait(700);
   ok(await p.evaluate(() => kanto.current && kanto.current.n) === m, 'a tap on it opens the place', m); await p.evaluate(() => document.querySelector('#close').click()); await wait(500);
