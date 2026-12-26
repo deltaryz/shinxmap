@@ -1,11 +1,11 @@
-# shinxmap 2.6.0
+# shinxmap 2.7.0
 
 Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
 - Rules for working here, design rules and the test budget: `../AGENTS.md`.
 - Data formats, storage keys and the game rules behind each mark: `notes/details.md`.
+- What the ROM audit found and what it left to decide: `notes/audit-2.4.34.md`. The second one, against running ROMs, saves and guides: `notes/audit-2.md`; its sources: `notes/sources.md`.
 - Every event with its map, text and flag: `notes/events.md`. Their signs, and those of locks, obstacles and services, on real maps: `notes/mechanics_png/`.
-- What the ROM audit found and what it left to decide: `notes/audit-2.4.34.md`.
 - What each shop, trade and missable mark rests on: `notes/evidence-2.3.0.md`.
 
 ## Files
@@ -102,8 +102,15 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     python3 tests/carry.py OLD_SITE       # a full save of an older version stays full, no key lost or counted twice
     node tests/tips.js chromium desktop   # tooltips: a line for every name in all six games, place, clicks, Tab; phone: nothing on touch
     node tests/audit/labels.js            # what the page says on every map of all six games
+    python3 tests/water_reach.py          # wherever the page has fishing or surfing there is a tile for it in reach; the known exceptions are in KEEP
+    python3 tests/emu/run.py 3 OUT        # the running games (PyBoy) against the page: wild, fishing, trees, trainers, sight, items, shops, gifts, trades, ways; 3 at a time, hours
+    ONLY='Route 3$' python3 tests/emu/gen1.py yellow trainers      # one game, one part, some maps; gen2.py for the others
+    python3 -I tests/emu/saves.py FOLDER  # saves: what the importer reads equals the box under CONTINUE in the game, and the ticks agree with each other
+    python3 -I tests/ref/veekun.py FOLDER # wild tables against PokeAPI's CSV files; bulba.py: Bulbapedia, serebii.py: Serebii. Differences are questions, not errors
     python3 tests/edges_check.py          # also parity2, more_check, gen1_regress, fly_reach, unreachable, unreachable2
     python3 -I tests/release_check.py     # last: checksums, version, links, leftovers, nothing private
+
+`tests/emu/` needs `pyboy` 2.9 (`pip install --target ../.tools/pylib pyboy==2.9.0`, or on `PYTHONPATH`) and the inputs of a data build; the first state of each game goes to `../.tools/emu/`. No network.
 
 Each test says at its top what it checks and which arguments it takes. `suite.js` writes `tests/last_run.txt`.
 
