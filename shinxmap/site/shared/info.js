@@ -60,7 +60,7 @@ function gen2Wild(m, h) {
   if (e.g || e.sg) sec('grass', m.cave ? 'Wild Pok\u00e9mon' : 'Grass', rateLine(swarm('grass', 'g', 'sg', k => byTime(e, 'grass', k))));
   if (e.s || e.ss) sec('surf', 'Surfing', rateLine(swarm('surf', 's', 'ss', k => table(e[k]))));
   const rod = (k, i) => { const at = [0, 0, 1].map(t => e[k][i] && [0, e[k][i][t]]); return variants('fish', 'time', at, t => table(at[t])); };      // fish know only day and night
-  if (e.r || e.sr) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => e[k][i]), i => rod(k, i))), 'Something bites 50% of the time.');
+  if (e.r || e.sr) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => e[k][i]), i => rod(k, i))), 'Rate 50%');
   if (e.tree) sec('tree', nm('Headbutt') + ' trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, e.tree[j]]), i => `<p class="note">Something falls out ${['80%', '50%', '10%'][i]} of the time.</p>${table([0, e.tree[i ? 0 : 1]])}`), 'Which trees are rare depends on the Trainer ID.');
   if (e.rock) sec('rock', nm('Rock Smash'), table([0, e.rock[0]]), 'A broken rock hides something 40% of the time.');
   if (e.roam) sec('roam', 'Roaming', `<p>${e.roam.join(', ')} at level 40, once they are released from Burned Tower.</p>${opts.on ? listed(e.roam.map(n => ['own' + dexOf(n), `<div${cls('own' + dexOf(n), 'mon')}><b>${n}</b>${dexCheck(n)}</div>`]), h => `<div class="cols">${h}</div>`) : ''}`);
