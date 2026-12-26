@@ -1,0 +1,131 @@
+# Second audit (base 2.5.45 to 2.7.0)
+
+The first audit (`audit-2.4.34.md`) read the ROMs with code of its own. This one lets the games run (PyBoy 2.9.0, `tests/emu/`), reads saves other people made and compares guides. Sources and their faults: `sources.md`. The six ROMs have the checksums in pret's `roms.sha1` (Crystal is 1.0).
+
+How the running games are used: a state with a strong party is made once per game, the player is put on a map through the game's own map loading, and the game's own routine or a button press does the rest. Forced random numbers go through every encounter slot. Pictures: none, only memory is compared.
+
+## Wrong and fixed, most serious first
+
+| Games | Where | Game | The site had | Commit |
+|---|---|---|---|---|
+| Red, Blue, Yellow | sight of 26 trainers (25 in Yellow) with a long range | One tile less to the right (4 at most) and downward (3 at most) than the header says, because `TrainerEngage` works out the distance without a sign and a trainer still past the screen edge gets a huge one. Every beam walked in the emulator: 2,180 / 2,180 / 2,143 values | the full range | `34d9304` |
+| Red, Blue, Yellow | hidden Nugget, Safari Zone Gate 10,1 | Lies past the edge of the map (10 tiles wide), nothing there can be faced | a checkbox, counted in the totals | `34d9304` |
+| Red, Blue, Yellow | hidden coins, Game Corner 12,15 | The slot machine on the same tile comes earlier in the list and answers instead. Bulbapedia has 11 spots too | a checkbox, counted in the totals | `34d9304` |
+| saves | cartridge dump of a Crystal save | One Gen 2 save | also a Gen 1 save that is not there, found by chance inside the first one | `bbeab34` |
+
+The two removed tick keys are listed in `tests/carry.py` (GONE); no other key changed, none is used again.
+
+## Checked in the running games
+
+"all": every entry the page has for that game was run; numbers are compared values. The few that did not come up stand below the table.
+
+| | Red | Blue | Yellow | Gold | Silver | Crystal |
+|---|---|---|---|---|---|---|
+| wild, every slot, rate and level | all 1,530 | all 1,536 | all 1,554 | sample 1,245 | sample 1,254 | sample 1,127 |
+| fishing | all 561 | all 561 | all 439 | sample 475 | sample 475 | sample 427 |
+| headbutt and rock smash | - | - | - | sample | sample | sample |
+| trainers: team, moves, class, flag | all 5,337 | all 5,323 | all 5,124 | all 4,374 | all 4,374 | all 4,467 |
+| sight | all 2,180 | all 2,180 | all 2,143 | not run | not run | all 1,354 |
+| items on the ground | all 416 | all 416 | all 432 | all 414 | all 414 | all 534 |
+| hidden items | all 189 | all 189 | all 192 | all 261 | all 261 | all 255 |
+| shops | all 188 | all 188 | all 192 | all 390 | all 390 | all 390 |
+| gifts, coins, vending machines | all 94 | all 94 | all 94 | 24 of 133 gifts | not run | 6 gifts |
+| trades | all 27 | all 27 | all 21 | all 49 | all 49 | all 57 |
+| Pokemon that stand there or are given | all 75 | all 75 | all 75 | all 117 | all 117 | 120 of 129 |
+| doors, holes: tile of arrival | all 2,361 | all 2,361 | all 2,373 | all 3,517 | not run | all 3,645 |
+| map edges | all 228 | all 228 | all 228 | all 354 | all 354 | all 354 |
+
+No value of the page is wrong in any of these, apart from the table above. What did not come up is listed next, never counted as agreeing.
+
+Not reached by the test, or differences that are the test's:
+- Gen 1: 8 trainers in Red and Blue and 18 in Yellow fight by script, not by talking (rivals, Giovanni in Silph Co, Jessie & James, the quiz guards of Cinnabar Gym). They stand by name in `SCRIPTED` of `gen1.py`. The static audit covers their teams.
+- Gen 2: 86 trainers in Gold and Silver and 92 in Crystal need a story state before they fight; every other one agrees. A search for that state on a part of Crystal's maps reached most of them and found no difference; 10 stayed out of reach (Fast Ship, Radio Tower, Lake of Rage, Bruno, Eusine, Joey).
+- Crystal sight: 47 of the trainers do not look at all in a new game. 42 are only there during a story event, 5 are twins who share a flag. Every beam that does look has the length the page shows.
+- Crystal Pokemon: Celebi (its event does not exist on the English cartridge), Suicune (starts by script) and Lapras (swims about, missed; met in Gold and Silver).
+- Gen 2 gifts: the check needs hours for a whole game, so only a part ran, with every one agreeing but one not reached: the Pink Bow on Route 29 needs a badge and a second flag at once.
+- Gold and Crystal doors: Route 31 to Dark Cave, because a phone call comes in on that spot in a new game. The doors of the Elite Four and the stairs of Mahogany Mart are shut in a new game; where they lead agrees.
+- Four shop lists per Gen 2 game hang on a story flag.
+- Blue's House in Gen 1 holds an item that is empty in the ROM (the page hides it). The second tile of a wide door lands beside the tile named.
+- Cycling Road (Gen 1 Route 18 to 17, Gen 2 Route 17 north): the slope moves the player back at once, so that one edge is read a moment too late.
+
+The Gen 2 wild sample is not random: all places where a guide disagrees with the page (Routes 4, 8, 9, 17, 18, 31, 33, 35 to 39, 41, 43, 45, Burned Tower, Ice Path 1F, National Park, Tohjo Falls, Dark Cave, Mt. Mortar B1F, Silver Cave Room 1, Whirl Islands NE, Ilex Forest, Azalea Town). No value differs.
+
+**Lost battles** (Red, Blue and Yellow, played through to a blackout): the flag stays unset and the Pokemon is still there for Zapdos, Articuno, Moltres, Mewtwo and every Voltorb and Electrode of the Power Plant. Both Snorlax lose their sprite before the battle. See question 2.
+
+## Since 2.4.34
+
+| Topic | Checked by |
+|---|---|
+| Gen 1 gifts, vending machines | emulator, talk and shops, all three games |
+| Jessie & James | teams: static audit. The fights start by script, not run |
+| night-only notes | the talk check looks at the hour the game gives the item, Gen 2 |
+| Leaders ending their Gym's trainers | emulator, 45 marks |
+| completion totals, items out of reach | `tests/full_reach.py`, `tests/audit/gen1.py`, `tests/water_reach.py` |
+| room layout, exits, map names, labels, warnings, animations | page tests: `tests/suite.js`, `tests/audit/labels.js` (doritobox) |
+
+## Saves
+
+206 files opened: 86 readable, with 88 saves, from GitHub projects of save tools and emulators and the private folder. They range from the first minutes to a full Pokedex, all six games, cartridge saves and savestates.
+
+- Importer against the box under CONTINUE in the game (badges, species owned, hours, minutes): 54 cartridge saves, 0 different.
+- Ticks against each other (badge and Leader, story order): 86 of 88 agree. The other two contradict themselves: 8 badges and no Leader beaten (Red or Blue), 16 badges but Blue not marked (Crystal; the game always sets both). Both are edited saves.
+- Refused: 108 files that are no save of these games (tables, Gen 3, other games), 8 damaged ones (4 are made up by a save editor's tests and nearly empty), 1 empty, 3 archives to unpack first.
+
+Nothing from the saves themselves is written here or in the tests.
+
+## `tests/pan.js`, WebKit phone, Gen 1
+
+"After a drag or a glide the picture is right" fails 4 times of 4 on doritobox, in 2.5.50 and 2.5.51. Not decided: there is no browser here. The code rules out moving tiles (the tests hold them), the ring, the position and the labels: both pictures are drawn from the same numbers. So either WebKit does not draw the same thing twice alike, or a stored chunk differs from a new one. The test now says which. It prints two comparisons for each gesture, each with the number of values, the size of the difference and the place:
+
+- the gesture's last frame against the same picture drawn again: a difference here is WebKit or the test
+- that one against a picture from nothing: a difference only here is the page's store of chunks
+
+    node tests/pan.js webkit phone gen1
+
+## Guides
+
+| Guide | Compared | Result |
+|---|---|---|
+| PokeAPI (veekun) | wild tables, all six | Gen 1: 0 differ. Gen 2: 134 differ. Every case run in the emulator is veekun's error: Route 45 rods are level 10, levels of Yanma on Route 35, Whirl Islands NE, NW and SE given SW's water |
+| Bulbapedia, 124 pages | wild, trainers, items | Gen 1 wild: 3 per game, only the grouping. Gen 2 wild: 33, 33, 24. Its level ranges skip a slot: Dark Cave Dunsparce, Route 35 Yanma, Route 38 Snubbull, Mt. Mortar Marill, Tohjo Falls Golbat, Crystal Route 24 Venonat. Trainers: order of some teams, shared rooms. Items: agree; 14 coin entries are the 11 spots and 3 gifts |
+| Serebii, 71 route pages | wild, items | Gen 1 chances of the second to fourth slot 5 points off on most routes. Wrong Super Rod Poliwhirl on Routes 30, 31, 35, rods on Route 41, no Stantler at night on Route 36. Items on the wrong map: Route 40 Max Ether, Route 35 HP Up, Route 27 Moon Stone, Route 9 TM07. Many hidden items missing |
+| StrategyWiki | looked at only | No coordinates or rates |
+| GameFAQs, TCRF, Data Crystal | not used | Answer 403 to this machine |
+
+One difference where the guide has a point: Bulbapedia leaves out fishing at Cerulean City, Goldenrod City, National Park and Routes 4, 16 and 18 in Gold and Silver. The tables are in the ROM, but nobody can stand at that water. See question 1.
+
+## Labels
+
+All sentences with "only", "gone", "after" or "once" read against the scripts. One claims too much: "One battle only, disappears after" in Gen 1 (question 2).
+
+## Not checked
+
+| What | Why |
+|---|---|
+| Sight in Gold and Silver, tile of arrival in Silver, most gifts in Gen 2 | Time; the parts are written (`sight`, `warps`, `talk`) and stand under Full runs. The static audit covers them |
+| Gen 2 wild, fishing and trees of the undisputed places | Hours; static audit and veekun cover them |
+| Roaming Pokemon, swarms by phone, the Bug-Catching Contest played through | No emulator check written. Static audit only |
+| Things that go away with the story | Only flags per person, not a story played from start to end |
+| Collision | Only what the walks touch, and the reach tests |
+| Savestates in the emulator | The importer reads them, but only cartridge saves can be loaded for the box under CONTINUE |
+| Page text, layout, exits, animations | Needs a browser: doritobox |
+
+## Questions for delta
+
+1. Fishing at places where nobody can reach water: Gen 1 Route 4, Route 14, Route 16, Cerulean Cave 2F, S.S. Anne bow, Silph Co. 1F; Gen 2 Cerulean City, Goldenrod City, National Park, Routes 4, 14, 16, 18, Whirl Islands SE. The same for Rock Smash in Slowpoke Well B1F. Leave out, or mark?
+2. "One battle only, disappears after" for Zapdos, Articuno, Moltres, Mewtwo, Voltorb and Electrode: add that a lost battle does not count?
+3. Should a badge in a save also tick its Gym Leader?
+
+## Full runs on doritobox
+
+No network. Needed: `pyboy==2.9.0` in `.tools/pylib`, the ROMs, `sym/` and the decompilations under `gsc/`. From `shinxmap/`:
+
+    python3 tests/emu/run.py 3 ../.tools/emu_out gen2 gold      # the same with silver, crystal; each is one part
+    python3 tests/emu/run.py 3 ../.tools/emu_out gen1
+    node tests/audit/labels.js
+    node tests/suite.js full
+    node tests/sav.js
+
+`run.py` prints one line per game and part and ends with 1 when one differs. The save check needs the save folders, which stay on this machine:
+
+    python3 -I tests/emu/saves.py ../saves_web ../saves_ref
