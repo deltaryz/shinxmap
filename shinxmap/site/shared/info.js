@@ -4,7 +4,7 @@
 const nm = s => `<x-name>${esc(s)}</x-name>`;
 const told = s => { const l = G.nm || []; return l.length ? s.split(G.nmx || (G.nmx = new RegExp(`\\b(${l.map(n => n.replace(/\./g, '\\.')).join('|')})\\b(?! Train)`))).map((t, i) => i % 2 ? nm(t) : esc(t)).join('') : esc(s); };
 /* ---------- tables ---------- */
-const mon = e => `<div${opts.on ? cls('own' + dexOf(e[0]), 'mon') : ' class="mon"'}><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small>${dexCheck(e[0])}</div>`;
+const mon = e => `<div${opts.on ? cls('own' + dexOf(e[0]), 'mon') : ' class="mon"'}><div><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><br><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small></div>${dexCheck(e[0])}</div>`;
 /* checkboxes. With the tracker off all of these return nothing. */
 const cls = (k, c = '') => { const l = [c, has(k) ? 'done' : fateOf(k), back2(k) ? 'was' : ''].filter(Boolean).join(' '); return ` data-row="${k}"${l ? ` class="${l}"` : ''}`; };
 const tick = (k, name, text = '') => !opts.on || !k ? '' : `<label class="ck"><input type="checkbox" data-k="${esc(k)}"${fateOf(k) ? ` class="${fateOf(k)}"` : ''} aria-label="${esc(name + fateSay(k))}"${has(k) ? ' checked' : ''}>${text ? `<span>${text}</span>` : ''}</label>`;

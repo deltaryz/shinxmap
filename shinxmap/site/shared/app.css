@@ -152,12 +152,14 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .sx{display:inline-block;width:.8em;height:.8em;vertical-align:-.04em;margin-left:.1em;stroke-width:2.6}
 
 /* wild tables */
-.mon{display:grid;grid-template-columns:1fr auto;gap:0 6px;padding:7px 8px;font-variant-numeric:tabular-nums}
+/* name and rate, level and catch rate below, the two boxes at the right (delta) */
+.mon{display:flex;align-items:center;gap:0 12px;min-height:52px;padding:4px 8px;font-variant-numeric:tabular-nums}
+.mon>:first-child{flex:1;min-width:0}
 .mon:nth-of-type(odd),.shop li:nth-child(odd){background-color:rgba(255,255,255,.045)}
 .mon b{font-weight:600}
-.mon i{font-style:normal;font-weight:600;text-align:right}
+.mon i{font-style:normal;font-weight:600}
+.mon :is(i,small+small)::before{content:'\2022';margin:0 6px;font-weight:400;color:var(--muted)}
 .mon small{font-size:13px;color:var(--muted)}
-.mon small:last-child{text-align:right}
 
 /* rows of choices: rod, time, team, weekday, game of a save */
 .days{display:flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
@@ -255,7 +257,9 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 /* blocked by a choice: struck through and quiet. Missed: a red cross. Ticked all the same, a box is simply ticked */
 .ck input.shut:not(:checked){border-color:#7d6799;background-image:linear-gradient(to bottom right,transparent calc(50% - 1.5px),#a48fc2 calc(50% - 1.5px),#a48fc2 calc(50% + 1.5px),transparent calc(50% + 1.5px))}
 .ck input.lost:not(:checked){border-color:#ff5a5f;background-color:#3d1026;background-image:linear-gradient(45deg,transparent calc(50% - 1.5px),#ff5a5f calc(50% - 1.5px),#ff5a5f calc(50% + 1.5px),transparent calc(50% + 1.5px)),linear-gradient(-45deg,transparent calc(50% - 1.5px),#ff5a5f calc(50% - 1.5px),#ff5a5f calc(50% + 1.5px),transparent calc(50% + 1.5px));background-size:14px 14px;background-position:center;background-repeat:no-repeat}
-.dex{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 16px;font-size:13px;color:var(--muted)}
+.dex{display:flex;flex-wrap:wrap;gap:0 16px;font-size:13px;color:var(--muted)}
+.mon .dex{flex:none;gap:0 12px}
+@media (max-width:349px){.mon{flex-wrap:wrap}.mon>:first-child{flex-basis:100%}}
 .it{display:inline-flex;align-items:center;max-width:100%}
 .it .ck{flex:none;width:36px;justify-content:center}
 .tr .ck{margin-left:auto;width:44px;justify-content:center}
