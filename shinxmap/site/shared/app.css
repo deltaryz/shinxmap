@@ -144,6 +144,7 @@ body.open #roam{display:none}
 .toc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:22px;padding:16px 0;border:solid var(--line);border-width:1px 0}
 .toc button{min-height:30px;padding:3px 9px;border:1px solid var(--line);border-radius:var(--r);background-color:var(--bg);font-weight:600;font-size:13px;text-align:left}
 #prog{margin-bottom:16px;font-size:14px;color:var(--muted)}
+#prog:empty{display:none}      /* nothing to track here (delta) */
 #prog ul{margin:0;padding:0;list-style:none;line-height:1.6}
 #prog .full{color:var(--lime)}
 #prog .full::after{content:" \2713";line-height:0}
