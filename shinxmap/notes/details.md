@@ -134,6 +134,8 @@ A tile counts when a trainer sees it although he was off screen one step earlier
 
 ## The interiors around the overworld (2.5.0)
 - `interiors.py` gives every interior a place, from the finished map files: buildings near their door, the floors of one building in a framed block. `python3 interiors.py` writes `inn` (id: tile x, y) and `frames` into the four map files, `build.py` calls it too, `interiors.py check` only compares. Two maps on one spot, or a name that does not exist, stop the build. Move something by hand in `MOVE`: nothing else moves.
+- The interiors without a frame stand where `interiors_places.json` has them: `solve_interiors.py` packs all of them at once as near to their doors as they fit, the frames and outdoor maps stay. Cost: the square of each line's length in tiles, as `linesOf()` draws it. Rules: 2 tiles between any two, no two names on one spot at 1:1, nothing further out than before. One spot for both files of a generation, except the five in `APART`, which stand much nearer in Crystal. `build.py` only reads the file. A changed frame that runs into one of them stops the build: pack again (README).
+- `MOVE` counts from the packed place. Tried: a lower bound from pricing every tile (LP), 27% below the result and so no proof; the search ends in the same place from many seeds.
 - Not placed: Pokemon Center 2F, Trade Center, Colosseum, Time Capsule. They belong to every Center.
 - The button (`#roomBtn`, `opts.inside`): `opts.rooms` is null until it is used, `INSIDE` in store.js is what counts until then. Off is the overworld without interiors and lines, with the dashed lines of the insets.
 - `linesOf()` makes one line per pair of warps, `drawLit()` the yellow ones: only those of the warp under the mouse.

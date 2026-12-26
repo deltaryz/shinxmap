@@ -2,12 +2,17 @@
 
     python3 interiors.py          # works the places out again, writes them into site/gen*/data/*.json and .gz
     python3 interiors.py check    # only looks: are the places in the files the ones worked out here?
+    python3 interiors.py export PROBLEM.json      # what solve_interiors.py needs: the interiors without a frame, their doors and what is in the way
+    python3 interiors.py use BEST.json            # its answer: checked, kept in interiors_places.json and written into the map files
 
 Maps joined by doors or stairs are one block, with a frame around it. The largest block comes first and takes the free place with the
 shortest way to its doors. Red/Blue and Gold/Silver are placed first; Yellow and Crystal keep every block they share with them.
+Then every interior without a frame goes where interiors_places.json has it: all of them together as near to their doors as they fit
+(solve_interiors.py), on one spot in both files of a generation. The framed blocks stay where they are.
 In the files: `inn` {map: [x, y]} and `frames` [[x, y, w, h]], in tiles from the corner of the outdoor world, so they can be negative.
 Two maps on one spot, or a map inside the frame of another block, stop the build."""
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -22,7 +27,8 @@ import numpy as np
 #   ('Azalea Gym', 'Azalea Mart', 0, -20)          above the mart
 MOVE = {1: [], 2: []}
 
-# FIRST is part of the approved layout: placed before all others, which then make room. A change here can shift other blocks.
+# FIRST is part of the approved layout: placed before all others, which then make room. A change here can shift framed blocks; then the interiors
+# without a frame have to be placed again (export, solve_interiors.py, use). Hotel, Diner and Gym only keep room here, their place is in interiors_places.json.
 FIRST = {1: [('Celadon Hotel', 'Celadon City', 52, 28),
              ('Celadon Diner', 'Celadon City', 52, 38),
              ('Celadon Gym', 'Celadon City', -13, 28),
@@ -43,12 +49,17 @@ INSIDE = {1: [[('Celadon Mart Elevator', 0, 0), ('Celadon Mart 1F', 0, 6), ('Cel
                ('Goldenrod Dept. Store 4F', 0, 48), ('Goldenrod Dept. Store 5F', 18, 48), ('Goldenrod Dept. Store 6F', 36, 48),
                ('Goldenrod Dept. Store Roof', 0, 58)]]}                      # the roof: Crystal only
 
+# Interiors without a frame stand on one spot in both files of a generation, so changing the version moves no house. Only these have a place of
+# their own in Crystal: its Ruins of Alph, Dragon's Den and Whirl Islands blocks stand elsewhere and leave room much nearer to their doors.
+APART = {1: [], 2: ['Goldenrod Gym', 'Olivine Gym', 'Olivine Port Passage', 'Mahogany Gym', 'Route 32 Ruins of Alph Gate']}
+
 # ---------------------------------------------------------------- the rules
 GAP = 2                                                      # tiles between two blocks, and between the maps of one
 ROOM = 70                                                    # how far around the outdoor world a place may be looked for
 OWN = re.compile(r'Underground Path|Diglett')                # tunnels between two places are no part of the houses at their ends
 EVERY = re.compile(r'POKECENTER_2F|TRADE_CENTER|COLOSSEUM|TIME_CAPSULE')      # belong to every Pokemon Center at once, so they have no place
 SITE = Path(__file__).resolve().parent / 'site'
+PLACES = SITE.parent / 'interiors_places.json'                # {generation: {map: [x, y]}}, every interior without a frame. APART: 'map (c)' for Crystal
 FILES = [('gen1/data/rb', None, 1), ('gen1/data/y', 'gen1/data/rb', 1), ('gen2/data/gs', None, 2), ('gen2/data/c', 'gen2/data/gs', 2)]
 
 
@@ -66,6 +77,7 @@ class Layout:
         s.gen, s.m = gen, {int(i): m for i, m in sorted(d['maps'].items(), key=lambda q: int(q[0]))}
         s.key = lambda i: s.m[i]['c'] if gen == 2 else i                    # the same map in another file
         s.size = {i: (m['w'] * 2, m['h'] * 2) for i, m in s.m.items()}; s.by = {m['n']: i for i, m in s.m.items()}
+        s.first = first is None; s.other = {i: first.m[j]['n'] for j in first.m for i in s.m if s.key(i) == first.key(j)} if first else {}      # a shared map goes by the name of the first file
         s.at = {int(i): (p[0] * 2, p[1] * 2) for i, p in d['region'].items()}; s.out = set(s.at)
         every = {i for i in s.m if (EVERY.fullmatch(s.m[i]['c']) if gen == 2 else i in (239, 240))}
         s.links = [(i, tuple(k['c'][len(k['c']) >> 1]) if k['c'] else None, t[0], tuple(t[1:3]) if len(t) > 2 and t[1] is not None else None)
@@ -74,7 +86,7 @@ class Layout:
         for i in s.out: s.fill((*s.at[i], *s.size[i]))
         s.blocks = s.group([i for i in s.m if i not in s.out and i not in every]); s.done = {}
         if first: s.keep(first)
-        s.by_hand(FIRST[gen]); s.rest(); s.by_hand(MOVE[gen], True); s.check()
+        s.by_hand(FIRST[gen]); s.rest(); s.auto, s.place = dict(s.done), dict(s.at); s.stored(); s.by_hand(MOVE[gen], True); s.check()
 
     def fill(s, box):
         x, y, w, h = box; s.used[max(0, y + ROOM - GAP):max(0, y + h + ROOM + GAP), max(0, x + ROOM - GAP):max(0, x + w + ROOM + GAP)] = True
@@ -129,7 +141,6 @@ class Layout:
 
     def by_hand(s, table, move=False):
         if not move: table = [q for q in table if any(s.by.get(q[0]) in g for g in s.blocks)]        # the others are kept already
-        else: s.auto, s.place = dict(s.done), dict(s.at)
         for name, to, x, y in table:
             if name not in s.by: continue                    # only in the other file of this generation
             i, o = s.by[name], s.at[s.by[to]]
@@ -137,6 +148,36 @@ class Layout:
                 g = next(g for g in s.done if i in g); bx, by, w, h = s.done[g]; shape = (w, h, [(q, s.at[q][0] - bx, s.at[q][1] - by) for q in g])
             else: g = next(g for g in s.blocks if i in g); shape = s.shapes(g)[0]
             s.put(g, shape, o[0] + x, o[1] + y)
+
+    def called(s, i):
+        """its name in interiors_places.json"""
+        n = s.other.get(i, s.m[i]['n']); return n if s.first or n not in APART[s.gen] else f'{n} ({FILES[s.gen * 2 - 1][0][-1]})'
+
+    def singles(s): return {g[0]: b for g, b in s.done.items() if len(g) == 1}
+
+    def stored(s):
+        """the interiors without a frame, where solve_interiors.py put them"""
+        have = places().get(str(s.gen), {}); lack = [s.m[i]['n'] for i in s.singles() if s.called(i) not in have]
+        if have and lack: sys.exit(f'interiors.py: {PLACES.name} has no place for {", ".join(lack)}')
+        if have:
+            for i in s.singles(): x, y = have[s.called(i)]; s.at[i] = x, y; s.done[(i,)] = (x, y, *s.size[i])
+
+    def lines(s, at=None):
+        """linesOf() in draw.js, in tiles: [(map, x, y, map, x, y)], one line for the way there and back"""
+        at = at or s.at; seen = set(); l = []
+        mid = lambda c: tuple(sum(q[n] for q in c) / len(c) + .5 for n in (0, 1))
+        for i in s.m:
+            if i not in at: continue
+            for n, k in enumerate(s.m[i]['m']):
+                if k['k'] == 'edge' or not k['c']: continue
+                for t in k['d']:
+                    o, x, y = (*t, None, None)[:3]
+                    if o == i or o not in at or x is None: continue
+                    there = [(j, q) for j, q in enumerate(s.m[o]['m']) if q['k'] != 'edge' and [x, y] in [c[:2] for c in q['c']]]
+                    back = next((q for q in there if any(d[0] == i for d in q[1]['d'])), there[0] if there else None)
+                    key = frozenset(((i, n), (o, back[0]) if back else (o, x, y)))
+                    if key not in seen: seen.add(key); l.append((i, *mid(k['c']), o, *mid(back[1]['c'] if back else [(x, y)])))
+        return l
 
     def rest(s):
         """each block goes to the free place with the shortest way to its doors, the largest first, as soon as something it leads to has a place"""
@@ -171,6 +212,62 @@ class Layout:
     def result(s): return dict(inn={str(i): list(s.at[i]) for i in sorted(s.at) if i not in s.out}, frames=[list(b) for g, b in s.done.items() if len(g) > 1])
 
 
+def places(): return json.loads(PLACES.read_text()) if PLACES.exists() else {}
+
+
+# ---------------------------------------------------------------- for solve_interiors.py
+def label(s, i):
+    """how far the name of an interior sticks out on each side, in tiles, at the first step at which it is written in full size (drawNames() in draw.js)"""
+    from PIL import ImageFont
+    f = label.font = getattr(label, 'font', None) or ImageFont.truetype(str(SITE.parent.parent / 'old-renderer/fonts/SpaceGrotesk.ttf'), 140)
+    f.set_variation_by_axes([700]); wide = f.getlength(s.m[i]['n']) / 10 + 8; room = s.size[i][0] * 16; z = next((z for z in range(1, 9) if wide <= room * 1.5 * z), 9)
+    return max(0, math.ceil((wide / z - room) / 32))
+
+
+def problem():
+    """per generation: the files, the limits of each (nothing may stand further out than it did), what is in the way, and the interiors with their lines"""
+    out = {}; done = {p.stem: l for p, _, l in layouts()}
+    for gen, files in ((1, ('rb', 'y')), (2, ('gs', 'c'))):
+        g = out[str(gen)] = dict(files=list(files), gap=GAP, bounds=[], walls=[], names=[], items=[]); items = {}
+        for v, f in enumerate(files):
+            s = done[f]; own = s.singles(); b = [(*s.place[i], *s.size[i]) for i in s.place]; frames = [q for k, q in s.done.items() if len(k) > 1]
+            g['bounds'].append([min(q[0] for q in b), min(q[1] for q in b), max(q[0] + q[2] for q in b), max(q[1] + q[3] for q in b)])
+            g['walls'].append([[*s.at[i], *s.size[i]] for i in sorted(s.out)] + [list(q) for q in frames])
+            g['names'].append([[s.at[i][0] - label(s, i), s.at[i][1], s.size[i][0] + 2 * label(s, i), 2] for i in sorted(s.at) if i not in own and i not in s.out])
+            for i in own:
+                q = items.setdefault(s.called(i), dict(name=s.called(i), size=list(s.size[i]), label=label(s, i), files=[], lines=[], was=list(s.place[i])))
+                assert q['size'] == list(s.size[i]); q['files'].append(v); q['label'] = max(q['label'], label(s, i))
+            for a, x, y, b, u, w in s.lines():               # to a door that stays: [file, warp x, y, door x, y in the world]; to another one of these: [file, warp x, y, its name, warp x, y]
+                if a in own and b in own: items[s.called(a)]['lines'].append([v, x, y, s.called(b), u, w]); continue
+                if b in own: a, x, y, b, u, w = b, u, w, a, x, y
+                if a in own: items[s.called(a)]['lines'].append([v, x, y, s.at[b][0] + u, s.at[b][1] + w])
+        g['items'] = [items[n] for n in sorted(items)]
+    return out
+
+
+def faults(places):
+    """what is wrong with an answer: the padding, the room for the names, the limits, a name too many or missing"""
+    bad = []
+    for gen, g in problem().items():
+        got = places.get(gen, {}); want = {q['name'] for q in g['items']}
+        if set(got) != want: bad.append(f'generation {gen}: not the interiors without a frame: {sorted(set(got) ^ want)}'); continue
+        if not all(isinstance(n, int) for q in got.values() for n in q): bad.append(f'generation {gen}: places are whole tiles'); continue
+        for v, f in enumerate(g['files']):
+            l = [(q['name'], (*got[q['name']], *q['size']), (got[q['name']][0] - q['label'], got[q['name']][1], q['size'][0] + 2 * q['label'], 2)) for q in g['items'] if v in q['files']]; x0, y0, x1, y1 = g['bounds'][v]
+            for n, (a, box, tag) in enumerate(l):
+                if box[0] < x0 or box[1] < y0 or box[0] + box[2] > x1 or box[1] + box[3] > y1: bad.append(f'{f}: {a} stands outside the limits')
+                if any(meets(box, w, GAP) for w in g['walls'][v]): bad.append(f'{f}: {a} is too near to an outdoor map or a frame')
+                if any(meets(tag, w) for w in g['names'][v]): bad.append(f'{f}: the name of {a} covers one inside a frame')
+                bad += [f'{f}: {a} and {b} are too near' for b, q, _ in l[n + 1:] if meets(box, q, GAP)] + [f'{f}: the names of {a} and {b} meet' for b, _, q in l[n + 1:] if meets(tag, q)]
+    return bad
+
+
+def use(path):
+    best = {gen: g['places'] for gen, g in json.loads(Path(path).read_text()).items()}; bad = faults(best)
+    if bad: sys.exit('\n'.join('interiors.py: ' + q for q in bad))
+    PLACES.write_text('{\n' + ',\n'.join(f'"{gen}": {{\n' + ',\n'.join(f'{json.dumps(n, ensure_ascii=False)}: {json.dumps(best[gen][n])}' for n in sorted(best[gen])) + '}' for gen in sorted(best)) + '\n}\n')
+
+
 def layouts():
     done = {}; names = {g: {m['n'] for f, _, gen in FILES if gen == g for m in json.loads((SITE / f'{f}.json').read_text())['maps'].values()} for g in (1, 2)}
     lost = [n for t in (FIRST, MOVE) for g in t for q in t[g] for n in q[:2] if n not in names[g]] + [q[0] for g in INSIDE for l in INSIDE[g] for q in l if q[0] not in names[g]]
@@ -191,6 +288,9 @@ if __name__ == '__main__':
     if sys.argv[1:] == ['check']:
         old = [p.name for p, d, l in layouts() if any(d.get(k) != v for k, v in l.result().items())]
         print('\n'.join(f'{n} is out of date: run interiors.py' for n in old) or 'every interior stands where it was worked out'); sys.exit(bool(old))
+    if sys.argv[1:2] == ['export'] and len(sys.argv) == 3: Path(sys.argv[2]).write_text(json.dumps(problem(), ensure_ascii=False)); sys.exit()
+    if sys.argv[1:2] == ['use'] and len(sys.argv) == 3: use(sys.argv[2])
+    elif sys.argv[1:]: sys.exit(__doc__)
     write()
     from pack import pack
     pack(*SITE.glob('gen*/data/*.json'))

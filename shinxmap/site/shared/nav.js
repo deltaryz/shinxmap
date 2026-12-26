@@ -15,7 +15,7 @@ const region = new View($('regionCanvas'), {
 });
 const local = new View($('mapCanvas'), {
   max: 5, wheelNeedsCtrl: () => !wide.matches, hidden: () => !cur,
-  moved: v => { v.c.style.touchAction = !wide.matches && v.H * v.s <= v.h + 1 ? 'pan-y' : 'none'; },   // short maps let the page scroll
+  moved: v => { v.c.style.touchAction = !wide.matches && v.H * v.s <= v.h + 1 ? 'pan-y' : 'none'; const no = v.locked(); if ($('mapZoom').hidden !== no) $('mapZoom').hidden = no; },   // short maps let the page scroll
   tap: h => h.mark ? follow(h.mark, false) : h.entry ? showEntry(h.entry) : showThing(h),
 });
 

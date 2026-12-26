@@ -192,6 +192,7 @@ class View {
     const d = this.d || 1, lo = this.floor(), least = this.fitted || this.pts.size || this.anim || this.easing ? Math.min(lo, this.fitScale()) : lo;
     return [least, Math.max(lo * d, nearest(this.o.max * d)) / d];
   }
+  locked() { return this.limits()[1] - this.floor() < 1e-6; }      // so small a map in so large a window that there is one zoom only
   snapped(s) { return clamp(nearest(s * this.d) / this.d, this.floor(), this.limits()[1]); }
   clamp() {
     const [lo, hi] = this.limits(), [t, r, b, l] = this.pad();
