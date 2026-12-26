@@ -80,6 +80,15 @@ const L = require('./lib.js'), {ok} = L, [eng = 'webkit', dev = 'phone', gen = '
   await p.reload(); await p.waitForFunction(() => window.kanto && kanto.game); await wait(400); const again = await p.evaluate(() => [opts.inside, region.s * region.d, ...region.mid()]); ok(!again[0] && again[1] === first.k, 'off after a reload; the first view has the same scale with and without', [again, first]);
   ok(Math.hypot(again[2] - first.at[0], again[3] - first.at[1]) * first.k < 1, 'and the same place', [again.slice(2), first.at]);
   await press('#roomBtn'); await wait(200); ok(await p.evaluate(() => opts.inside && region.maps.some(m => !m.out)), 'on again');
+  // the switch never moves the map (delta): from every corner, the middle and Fit, at every zoom, there and back; then a drag back in leaves no way out again
+  const still = await p.evaluate(async () => { const v = region, bad = [], b = $('roomBtn'), at = () => [v.x, v.y, v.s], same = (a, b) => a.every((q, i) => Math.abs(q - b[i]) < 1e-6), frame = () => new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f))); let n = 0, out = 0; const strict = () => { const k = v.slack; v.slack = null; const a = at(), f = v.fitted; v.clamp(); const r = same(a, at()); [v.x, v.y, v.s] = a; v.slack = k; return r; };
+    for (const z of ['fit', 0, .125, .25, .5, 1, 2]) for (const [fx, fy] of z === 'fit' ? [[.5, .5]] : [[0, 0], [.5, 0], [1, 0], [0, .5], [.5, .5], [1, .5], [0, 1], [.5, 1], [1, 1]]) {
+      if (!opts.inside) b.click(); v.slack = null; v.center(v.X0 + v.W * fx, v.Y0 + v.H * fy, z === 'fit' ? 0 : z, z === 'fit'); await frame(); const a = at(); n++;
+      b.click(); const c = at(); await frame(); v.resize(v.w, v.h); await frame(); const d = at(); if (!same(a, c) || !same(a, d)) bad.push(['off', z, fx, fy, a, c, d]); if (!strict()) out++;
+      b.click(); await frame(); const e = at(); if (!same(a, e)) bad.push(['on', z, fx, fy, a, e]); b.click();
+      v.center(G.size[0] * 16, G.size[1] * 16, 1); if (v.slack) bad.push(['slack left in the middle', z, fx, fy]); v.x = -1e6; v.clamp(); if (!strict()) bad.push(['out again', z, fx, fy]); }
+    if (!opts.inside) b.click(); return {n, out, bad: bad.length, first: bad.slice(0, 3)}; });
+  ok(still.n === 55 && still.out > 5 && !still.bad, 'the switch never moves or zooms the map', still);
   await press('#regionZoom [data-z=fit]'); await wait(500); ok(await p.evaluate(() => { const [t] = region.pad(), v = region; return v.x <= v.X0 + 1e-6 && v.x + v.w / v.s >= v.X0 + v.W - 1e-6 && v.y + t / v.s <= v.Y0 + 1e-6 && v.y + v.h / v.s >= v.Y0 + v.H - 1e-6; }), 'Fit shows everything');
 
   // seams: where two outdoor maps touch there is neither background nor a line, whatever the scale, the place and the density

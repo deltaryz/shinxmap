@@ -160,13 +160,13 @@ function setRoam(on, quiet) {
 $('allBtn').onclick = () => { setOpt({all: !opts.all, layers: !opts.all}); allBtn(); region.dirty(); };
 /* what stands on the overworld, and how far it reaches: the interiors go around the outdoor maps, whose places never change */
 function layRegion(inside) {
-  region.inside = inside; region.core = inside && [G.size[0] * 32, G.size[1] * 32]; region.maps = G.list.filter(m => inside ? m.rx !== undefined : m.out); region.marks = region.maps.flatMap(m => m.m.filter(k => k.c.length)); region.hover = region.press = null;
+  region.slack = null; region.inside = inside; region.core = inside && [G.size[0] * 32, G.size[1] * 32]; region.maps = G.list.filter(m => inside ? m.rx !== undefined : m.out); region.marks = region.maps.flatMap(m => m.m.filter(k => k.c.length)); region.hover = region.press = null;
   const edge = inside ? 32 : 0, l = [{rx: 0, ry: 0, pw: G.size[0] * 32, ph: G.size[1] * 32}, ...region.maps], least = k => Math.min(...l.map(m => m[k])) - edge;
   region.X0 = least('rx'); region.Y0 = least('ry'); region.W = Math.max(...l.map(m => m.rx + m.pw)) + edge - region.X0; region.H = Math.max(...l.map(m => m.ry + m.ph)) + edge - region.Y0;
 }
 function setInside() {
   $('roomBtn').setAttribute('aria-pressed', opts.inside); if (!G || region.inside === opts.inside) return;
-  region.stop(); region.easing = region.pulse = null; $('tip').hidden = true; layRegion(opts.inside); if (region.fitted) region.center(region.X0 + region.W / 2, region.Y0 + region.H / 2, 0, true); else region.center(...region.mid(), region.s); region.dirty();
+  region.pulse = null; $('tip').hidden = true; layRegion(opts.inside); region.stay();
 }
 $('roomBtn').onclick = () => { setOpt({rooms: !opts.inside, inside: !opts.inside}); setInside(); }; setInside();
 function allBtn() { $('allBtn').setAttribute('aria-pressed', opts.all); }

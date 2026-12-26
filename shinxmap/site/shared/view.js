@@ -155,6 +155,7 @@ class View {
   constructor(canvas, opt) {
     this.c = canvas; this.ctx = canvas.getContext('2d', {alpha: false}); this.o = opt;
     this.x = this.y = 0; this.s = 1; this.w = this.h = 0; this.maps = []; this.marks = [];
+    this.slack = null; this.kept = 0;                       // see stay()
     this.fitted = false;                                    // after the Fit button: the exact scale at which everything fits, the one rest between two steps
     this.X0 = this.Y0 = 0; this.W = this.H = 1; this.pts = new Map(); this.hover = null; this.press = null; this.v = null; this.time = 0; this.drawn = null; this.hold = null; this.stale = false;
     this.t0 = performance.now(); this.f = 0; this.mv = false; this.on = []; this.off = false;      // moving tiles (anim.js): since when, the frame on screen, are there any, the maps with some, out of sight
@@ -181,7 +182,7 @@ class View {
       this.c.width = Math.ceil(w * d - .01); this.c.height = Math.ceil(h * d - .01);
       this.c.style.width = this.c.width / d + 'px'; this.c.style.height = this.c.height / d + 'px';   // exact, or some pixels come out wider than others
     }
-    if (!this.anim && !this.pts.size && !this.easing) { if (this.fitted) return this.center(this.X0 + this.W / 2, this.Y0 + this.H / 2, 0, true); this.s = this.snapped(this.s); }
+    if (!this.anim && !this.pts.size && !this.easing) { if (this.fitted) return this.center(this.X0 + this.W / 2, this.Y0 + this.H / 2, 0, true); if (this.s !== this.kept) this.s = this.snapped(this.s); }
     this.clamp(); this.dirty();
   }
   pad() { return this.o.pad ? this.o.pad() : [0, 0, 0, 0]; }
@@ -190,20 +191,25 @@ class View {
   floor() { return floorStep(Math.min(this.fitScale(), this.o.max) * (this.d || 1)) / (this.d || 1); }
   limits() {
     const d = this.d || 1, lo = this.floor(), least = this.fitted || this.pts.size || this.anim || this.easing ? Math.min(lo, this.fitScale()) : lo;
-    return [least, Math.max(lo * d, nearest(this.o.max * d)) / d];
+    return [this.slack ? Math.min(least, this.slack.s) : least, Math.max(lo * d, nearest(this.o.max * d)) / d];
   }
   locked() { return this.limits()[1] - this.floor() < 1e-6; }      // so small a map in so large a window that there is one zoom only
-  snapped(s) { return clamp(nearest(s * this.d) / this.d, this.floor(), this.limits()[1]); }
+  snapped(s) { return clamp(nearest(s * this.d) / this.d, this.slack ? Math.min(this.floor(), this.slack.s) : this.floor(), this.limits()[1]); }
+  /* the world has another size now, and the view stays exactly where it is (delta). What lies outside the new limits is slack: it only gets smaller, and is gone once the view is back inside */
+  stay() { if (Math.abs(nearest(this.s * this.d) - this.s * this.d) < 1e-6) this.stop(); this.fitted = false;      // a zoom on its way goes on to its step
+    this.dropTiles(); this.kept = this.s; this.slack = {s: this.s, x: null, y: null}; this.clamp(); this.dirty(); }
   clamp() {
     const [lo, hi] = this.limits(), [t, r, b, l] = this.pad();
     this.s = clamp(this.s, lo, hi);
-    const ax = (from, size, core, view, a, z, p) => {
+    const k = this.slack, ax = (from, size, core, view, a, z, p, key) => {
       const vis = view - a - z, mid = (f, n) => f - (a + (vis - n * this.s) / 2) / this.s;
       let least = size * this.s <= vis + .5 ? mid(from, size) : from - a / this.s, most = size * this.s <= vis + .5 ? least : from + size - (view - z) / this.s;
       if (core && core * this.s <= vis + .5) { const c = mid(0, core); least = Math.min(least, c); most = Math.max(most, c); }      // the outdoor world in the middle stays a place to be, as in the first view
-      return clamp(p, least, most);
+      if (!k) return clamp(p, least, most);
+      const q = k[key] === null ? p : clamp(p, least + Math.min(k[key], 0), most + Math.max(k[key], 0)); k[key] = q < least ? q - least : q > most ? q - most : 0; return q;
     };
-    const [W, H] = this.core || []; this.x = ax(this.X0, this.W, W, this.w, l, r, this.x); this.y = ax(this.Y0, this.H, H, this.h, t, b, this.y);
+    const [W, H] = this.core || []; this.x = ax(this.X0, this.W, W, this.w, l, r, this.x, 'x'); this.y = ax(this.Y0, this.H, H, this.h, t, b, this.y, 'y');
+    if (k) { k.s = this.s < this.floor() ? this.s : Infinity; if (k.s === Infinity && !k.x && !k.y) this.slack = null; }
     this.o.moved && this.o.moved(this);
   }
   center(x, y, s, fit = false) { this.easing = null; this.dropTiles(); this.fitted = fit; this.place(x, y, fit ? this.fitScale() : this.snapped(s)); }
