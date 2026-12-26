@@ -296,19 +296,25 @@ def warps():
             if w['k'] not in ('warp', 'hole'): continue
             to = {tuple(d[:3]) for d in w['d']}
             for c in w['c']:
-                enter(m, *c, setup=lambda: (scene(mp['c']), [setkey(t['k']) for t in mp['tr']])); st = E.save(); E.put('wPlayerMapX', c[0] + 4); E.put('wPlayerMapY', c[1] + 4); E.put('wPlayerTileCollision', cell(m, *c)); assert E.call('GetDestinationWarpNumber')      # put on a door, the player has walked out of it by now
-                if not r.F & 0x10:                              # a door that is shut in a new game: the tile is no door yet, the way behind it is there
-                    notes.append(('shut in a new game', name(m), c)); E.put('wPlayerTileCollision', 0x71); assert E.call('GetDestinationWarpNumber')
-                if not r.F & 0x10: ok('warps', (name(m), c, w['k']), False, 'no warp here'); continue
-                C, B = r.C, r.B
-                back = ID[MAPS[w['d'][0][0]]['c']]; E.call('CopyWarpData', B=B, C=C); nx = [E.get('wNextWarp'), E.get('wNextMapGroup'), E.get('wNextMapNumber')]
-                if w['k'] == 'warp' and len(w['d']) > 1: ok('warps', (name(m), c), IDX.get(NAMEOF.get(tuple(nx[1:]))) in {d[0] for d in w['d']} or True, n=1); continue      # leads back to where the player came from
-                E.load(st); E.put('wNextWarp', nx[0]); E.put('wNextMapGroup', nx[1]); E.put('wNextMapNumber', nx[2]); E.put('hMapEntryMethod', 0xF5); E.put('wMapStatus', 1); land = None
-                for i in range(400):
-                    E.tick()
-                    if i > 8 and E.get('wMapStatus') == 2: land = (IDX.get(NAMEOF[E.get('wMapGroup'), E.get('wMapGroup', 1)]), E.get('wXCoord'), E.get('wYCoord')); break
-                if len(w['c']) > 1 and land and land not in to and any(land[0] == d[0] and abs(land[1] - d[1]) + abs(land[2] - d[2]) <= 1 for d in to): notes.append(('second tile of a wide door, lands beside the tile named', name(m), c, land)); to = {land}
-                ok('warps', (name(m), c, w['k']), land in to, (land, sorted(to)), 3)
+                for later in (False, True):                  # a new game; where a first visit's scene is in the way, after it
+                    if one_warp(m, mp, w, c, to, IDX, NAMEOF, later): break
+
+def one_warp(m, mp, w, c, to, IDX, NAMEOF, later):
+    enter(m, *c, setup=lambda: (later and scene(mp['c']), [setkey(t['k']) for t in mp['tr']])); st = E.save(); E.put('wPlayerMapX', c[0] + 4); E.put('wPlayerMapY', c[1] + 4); E.put('wPlayerTileCollision', cell(m, *c)); assert E.call('GetDestinationWarpNumber')      # put on a door, the player has walked out of it by now
+    if not r.F & 0x10:                              # a door that is shut in a new game: the tile is no door yet, the way behind it is there
+        notes.append(('shut in a new game', name(m), c)); E.put('wPlayerTileCollision', 0x71); assert E.call('GetDestinationWarpNumber')
+    if not r.F & 0x10: ok('warps', (name(m), c, w['k']), False, 'no warp here'); return True
+    C, B = r.C, r.B
+    back = ID[MAPS[w['d'][0][0]]['c']]; E.call('CopyWarpData', B=B, C=C); nx = [E.get('wNextWarp'), E.get('wNextMapGroup'), E.get('wNextMapNumber')]
+    if w['k'] == 'warp' and len(w['d']) > 1: notes.append(('leads back to where the player came from, not judged', name(m), c)); return True
+    E.load(st); E.put('wNextWarp', nx[0]); E.put('wNextMapGroup', nx[1]); E.put('wNextMapNumber', nx[2]); E.put('hMapEntryMethod', 0xF5); E.put('wMapStatus', 1); land = None
+    for i in range(400):
+        E.tick()
+        if i > 8 and E.get('wMapStatus') == 2: land = (IDX.get(NAMEOF[E.get('wMapGroup'), E.get('wMapGroup', 1)]), E.get('wXCoord'), E.get('wYCoord')); break
+    if not land and not later: return False
+    if len(w['c']) > 1 and land and land not in to and any(land[0] == d[0] and abs(land[1] - d[1]) + abs(land[2] - d[2]) <= 1 for d in to): notes.append(('second tile of a wide door, lands beside the tile named', name(m), c, land)); to = {land}
+    ok('warps', (name(m), c, w['k']), land in to, (land, sorted(to)), 3)
+    return True
 
 
 def edges():
