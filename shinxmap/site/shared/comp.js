@@ -2,7 +2,7 @@
    Ticks go to the game on screen and to no other. Merged games are only read: they change the numbers, the Pokemon filter and the letters behind a name.
    A category is written when it is opened, see parts(). `mark0` is what was done at that moment, for the filter: a row does not vanish under the finger. */
 'use strict';
-const unfolded = new Set(); let rows = [], sets = {}, mark0 = {}, paneTop = 0;
+const unfolded = new Set(), folded = new Set(); let rows = [], sets = {}, mark0 = {}, paneTop = 0;
 const compBtn = () => { $('compBtn').hidden = !opts.on; };
 const sliding = () => todo.length > 0 || clearing > 0 || !$('comp').hidden && $('comp').getAnimations({subtree: true}).some(a => a.playState === 'running');
 const merged = () => GAMES.filter(g => g === G.game || opts.merge.includes(g));
@@ -12,10 +12,10 @@ const filterNow = () => opts.f || (opts.hide ? 'miss' : 'all');
 /* ---------- opening and closing; the browser history entry has menu: 3 (nav.js) ---------- */
 function showPane() {
   level = 3; $('comp').hidden = false; $('comp').classList.remove('leaving'); $('tip').hidden = true; $('region').inert = $('bar').inert = true; blockSheet(); region.stop(); local.stop();
-  snapshot0(); renderPane(paneTop); if (byKey) $('compClose').focus();
+  snapshot0(); renderPane(paneTop); if (matchMedia('(hover:hover)').matches) $('cFind').focus(); else if (byKey) $('compClose').focus();
 }
 function hidePane() {
-  paneTop = $('compBody').scrollTop; level = 0; todo = []; $('comp').hidden = true; $('comp').classList.add('leaving'); afterFrame(clearPane); $('bar').inert = false; blockSheet(); $('region').inert = !!cur;
+  $('cFind').blur(); paneTop = $('compBody').scrollTop; level = 0; todo = []; $('comp').hidden = true; $('comp').classList.add('leaving'); afterFrame(clearPane); $('bar').inert = false; blockSheet(); $('region').inert = !!cur;
   if (byKey) $('compBtn').focus({preventScroll: true});
 }
 /* hiding or removing hundreds of rows holds up the tap that closes the pane: it only leaves the window (.leaving), the rows go afterwards, a few ms at a time */
@@ -26,7 +26,7 @@ function clearPane() {
   if (l) clearing = setTimeout(clearPane); else { $('compBody').textContent = ''; $('comp').classList.remove('leaving'); }
 }
 function closePane() { hidePane(); const q = here(); if (q && q.menu) leave(1); }
-$('compBtn').onclick = () => { if (G && !level) { showPane(); record(3); } };
+$('compBtn').onclick = () => { if (G && !level) { if ($('cFind').value) { $('cFind').value = ''; paneTop = 0; } showPane(); record(3); } };
 $('compClose').onclick = closePane; $('comp').addEventListener('click', e => { if (e.target === $('comp')) closePane(); });
 
 /* ---------- where things are, for the game on screen ---------- */
@@ -82,6 +82,14 @@ function category(id) {                                     // {name, goals for 
 const byMap = l => { const by = new Map(); for (const r of l) { const m = r.at[0].m; if (!by.has(m)) by.set(m, []); by.get(m).push(r); } return [...by].sort((a, b) => byName2(a[0], b[0])).map(([m, q]) => [m.n, q, m]); };
 const CATS = () => fullOn() ? ['mon', 'pm', 'i', 'key', 'hm', 'out', 't'] : ['mon', 'pm', 'i', 't'];
 
+/* ---------- the filter box. Every word in the name of a thing and one of its maps, or the number of a species. While it is used every category with a hit is open, but for those folded by hand (`folded`) ---------- */
+const findNow = () => fold($('cFind').value).split(' ').filter(Boolean), isOpen = id => findNow().length ? !folded.has(id) : unfolded.has(id);
+const bare = h => fold(plain(h.replace(/<i>.*?<\/i>/g, '').replace(/<svg.*?aria-label="(\w+)".*?<\/svg>/g, ' $1').replace(/<[^>]*>|&#?\w+;/g, ''))).replace('pokemon center', 'pokemon center pokecenter');
+const fits = (r, words) => { if (r.dex && words.length === 1 && +words[0] === r.dex) return true; const n = bare(r.n) + (r.hid ? ' hidden ' : ' '); return (r.at.length ? r.at.map(q => q.m.n) : [r.sub || '']).some(t => { const l = n + bare(t); return words.every(w => l.includes(w)); }); };
+$('cFind').addEventListener('input', () => { folded.clear(); renderPane(0); });
+$('cFind').addEventListener('keydown', e => { const b = $('compBody').querySelector('li > button'); if (e.key === 'Enter' && b && findNow().length && !e.isComposing) { e.preventDefault(); b.click(); } });
+$('compBody').addEventListener('touchmove', () => $('cFind').blur(), {passive: true});
+
 /* ---------- what is done ---------- */
 /* another game's progress is read from storage each time and never kept or written */
 const readOnly = g => { if (broken && done[g]) return done[g]; try { return new Set(JSON.parse(peek(SAVE + g)).k); } catch (e) { return new Set(); } };
@@ -110,8 +118,9 @@ function liHtml(r, i) {
 /* A list is written in parts of some 40 rows: the first at once, more than a screen of it, the others one by one, so that nothing waits for 400 rows */
 const COUNT = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven'], PART = 40; let todo = [], pumping = 0;                // [[where, () => HTML]]
 function parts(c) {
-  const f = filterNow(), out = [[]], groups = c.groups(), end = {lost: [], shut: []}; let n = 0;
+  const f = filterNow(), words = findNow(), out = [[]], groups = c.groups(), end = {lost: [], shut: []}; let n = 0;
   const show = (r, m) => {
+    if (words.length && !fits(r, words)) return false;
     if (f === 'all') return true; if (f === 'have') return !!r.goal && got({goal: mine1(r), dex: r.dex}, mark0);
     if (r.goal && got(r, mark0)) return false; const o = over1(r); if (o) end[o].push({...r, where: m ? esc(m.n) : ''}); return !o;      // Missing: what cannot be had any more stands below the rest
   };
@@ -120,7 +129,7 @@ function parts(c) {
     if (!left.length) continue; left.forEach((r, i) => { r.head = r.of > 1 && (!i || left[i - 1].goal !== r.goal && left[i - 1].goal.join() !== r.goal.join()) ? 'One of ' + COUNT[r.of] : ''; });
     for (let i = 0; i < left.length; i += PART) { if (n >= PART) { out.push([]); n = 0; } const q = left.slice(i, i + PART); n += q.length; out[out.length - 1].push([i ? '' : head, q, m]); }
   }
-  return out.map(p => () => p.map(([head, l, m]) => `${head ? m ? `<h4><button type="button" data-map="${m.id}">${esc(head)}</button></h4>` : `<h4>${head}</h4>` : ''}<ul>${l.map(rowHtml).join('')}</ul>`).join(''));
+  return out.filter(p => p.length).map(p => () => p.map(([head, l, m]) => `${head ? m ? `<h4><button type="button" data-map="${m.id}">${esc(head)}</button></h4>` : `<h4>${head}</h4>` : ''}<ul>${l.map(rowHtml).join('')}</ul>`).join(''));
 }
 function pump(more) {                                       // write one part, then as many as more() asks for
   clearTimeout(pumping); if (!todo.length) return;
@@ -133,10 +142,12 @@ function renderPane(at) {
   $('compTitle').textContent = SAVES[g] + ' completion';
   if (!info) { $('compBody').innerHTML = '<p class="note" role="status">Loading</p>'; loadInfo().then(() => renderPane(paneTop), () => { if (level === 3) $('compBody').innerHTML = '<p class="warn" role="alert">List did not load</p><div class="row"><button type="button" id="cAgain">Try again</button></div>'; }); return; }
   if (!sets[g] || merged().some(q => !sets[q])) snapshot0(); else reread(); rows = [];
+  const words = findNow(), hits = new Map(CATS().filter(id => words.length || unfolded.has(id)).map(id => [id, parts(category(id))])); $('compBody').classList.toggle('finding', words.length > 0);
   $('compBody').innerHTML = `${broken ? `<p class="warn">${NOSAVE}</p>` : ''}<div class="line" role="group" aria-label="Merge"><span>Merge</span>${GAMES.map(q => `<label class="ck"><input type="checkbox" data-merge="${q}"${merged().includes(q) ? ' checked' : ''}${q === g ? ' disabled' : ''}><span>${SAVES[q]}</span></label>`).join('')}</div>
 <div id="cNum">${numbers()}</div>${sw('cFull', fullOn(), 'Full Completion Mode')}${radios(' show', 'Show', 'name="cShow"', [['all', 'All'], ['miss', 'Missing'], ['have', 'Have']].map(([v, text]) => ({v, text, on: v === filterNow()})))}
-${CATS().map(id => { const c = category(id), on = unfolded.has(id); return `<section data-c="${id}"><h3><button type="button" aria-expanded="${on}"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span>${c.name}</span>${badge(c)}</button></h3><div></div></section>`; }).join('')}`;
-  todo = CATS().filter(id => unfolded.has(id)).flatMap(id => { const d = $('compBody').querySelector(`[data-c=${id}] > div`); return parts(category(id)).map(h => [d, h]); });
+${CATS().map(id => { const c = category(id), on = isOpen(id); if (words.length && !hits.get(id).length) return ''; return `<section data-c="${id}"><h3><button type="button" aria-expanded="${on}"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span>${c.name}</span>${badge(c)}</button></h3><div></div></section>`; }).join('')}`;
+  todo = CATS().filter(id => isOpen(id) && hits.get(id).length).flatMap(id => { const d = $('compBody').querySelector(`[data-c=${id}] > div`); return hits.get(id).map(h => [d, h]); });
+  $('cHits').textContent = words.length ? `${$('compBody').querySelectorAll('section').length} categories` : '';
   pump(() => $('compBody').scrollHeight < top + 2 * $('compBody').clientHeight); $('compBody').scrollTop = top;
 }
 function syncPane() {                                       // after a tick here or in another tab: same rows, new state
@@ -163,7 +174,7 @@ $('compBody').addEventListener('click', e => {
   if (b.dataset.at) return pickSpot(rows[b.closest('li').dataset.r].at[b.dataset.at]);
   const s = b.closest('section'), li = b.closest('li');
   if (!li) {                                                // a category
-    const id = s.dataset.c, on = !unfolded.has(id); on ? unfolded.add(id) : unfolded.delete(id); b.setAttribute('aria-expanded', on);
+    const id = s.dataset.c, on = !isOpen(id); if (findNow().length) on ? folded.delete(id) : folded.add(id); else on ? unfolded.add(id) : unfolded.delete(id); b.setAttribute('aria-expanded', on);
     const d = s.lastElementChild; todo = todo.filter(q => q[0] !== d); d.textContent = '';
     if (on) { todo.unshift(...parts(category(id)).map(h => [d, h])); pump(); } else s.scrollIntoView({block: 'nearest'}); return;
   }

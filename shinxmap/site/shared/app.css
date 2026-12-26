@@ -328,8 +328,8 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #quick b,.quick b{display:block;font-size:14px;font-variant-numeric:tabular-nums;color:var(--text)}
 #quick .all4 b,.quick .all4 b{color:var(--lime)}
 /* --box: at least 16 real pixels, or Safari zooms the page in when the field gets the focus (main.js) */
-#search{flex:1;min-width:0;height:44px;margin:0;padding:0 12px;font:400 var(--box,16px)/1.2 Inter,-apple-system,system-ui,sans-serif;color:var(--text);background-color:var(--bg);border:1px solid var(--line);border-radius:var(--r);-webkit-appearance:none;appearance:none;outline-offset:0}
-#search::placeholder{color:var(--muted);opacity:1}
+:is(#search,#cFind){flex:1;min-width:0;height:44px;margin:0;padding:0 12px;font:400 var(--box,16px)/1.2 Inter,-apple-system,system-ui,sans-serif;color:var(--text);background-color:var(--bg);border:1px solid var(--line);border-radius:var(--r);-webkit-appearance:none;appearance:none;outline-offset:0}
+:is(#search,#cFind)::placeholder{color:var(--muted);opacity:1}
 #track{flex:none;min-height:48px;margin:6px 12px 0;padding:0 2px;border:0}
 #optBtn{flex:none;display:flex;align-items:center;gap:10px;min-height:48px;margin:8px 12px 0;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background-color:var(--bg);font-weight:600}
 #list{flex:1;min-height:0;margin-top:10px;border-top:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--sb) + 20px)}
@@ -349,6 +349,8 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 @keyframes slide{from{transform:translateX(100%)}}
 #comp .top{flex:none;display:flex;align-items:center;padding:0 6px 0 14px}
 #comp h2{flex:1;font-size:19px}
+#comp .find{flex:none;display:flex;padding:4px 14px 6px}
+#compBody.finding>:is(.line,#cNum,.sw,.warn){display:none}      /* the hits right below the box */
 #compBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 14px calc(var(--sb) + 24px)}
 #comp .line{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;min-height:46px;font-size:14px;font-weight:600}
 #comp .line>span{min-width:74px;font-weight:400;color:var(--muted)}
@@ -483,7 +485,7 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
 .days span{background-color:transparent}
 .seg button[aria-pressed=true],.days input:checked+span,#allBtn[aria-pressed=true],#roomBtn[aria-pressed=true],#roamBtn[aria-pressed=true]{background-image:var(--in)}
 .seg button[aria-pressed=true],.days input:checked+span{box-shadow:var(--sink)}
-#search,#optBody textarea,.wText,#oId{box-shadow:var(--sink)}
+#search,#cFind,#optBody textarea,.wText,#oId{box-shadow:var(--sink)}
 .ck input{box-shadow:var(--sink)}
 .ck input:checked{background-image:var(--up);box-shadow:var(--lift)}
 /* pressed */
