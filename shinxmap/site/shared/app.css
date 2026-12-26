@@ -480,13 +480,17 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
   #info{min-height:0;overflow-y:auto;overscroll-behavior:contain}
   .trs{columns:auto}
 }
-/* with a mouse the title bar of a map is one line, as low as the contents buttons (delta) */
+/* with a mouse the top bar and the title bar of a map are one line, as low as the contents buttons (delta) */
 @media (hover:hover) and (pointer:fine) and (min-width:800px){
+  :root{--bar:calc(42px + var(--st))}
+  #menuBtn,#compBtn{height:30px}
+  :is(#menuBtn,#compBtn) svg{width:18px;height:18px}
+  .seg button{height:28px;font-size:13px}
   #head{padding:7px 14px}
   #head .icon{width:30px;height:30px}
   #head .icon svg{width:18px;height:18px}
   #find,#png{height:30px}
-  #names{display:flex;flex-wrap:wrap;align-items:baseline}
+  #names{display:flex;flex-wrap:wrap;align-items:center}
   #title{font-size:18px}
   #where{font-size:14px;font-style:italic}
   #where:not(:empty)::before{content:'\2022';margin:0 8px;font-style:normal}
