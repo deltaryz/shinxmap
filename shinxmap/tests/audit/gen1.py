@@ -142,7 +142,8 @@ def items(g, d, gm):
         w = M['n']; a = sorted((o['x'], o['y'], fold(g.item(o['item'])) if o['item'] else 'noitem', f"o{tg.get((m, o['i']))}") for o in g.header[m]['objs'] if o['kind'] == 'item'); b = sorted((i[0], i[1], fold(i[2]), k) for i, k in zip(M['vi'], M['vk']))
         R.eq(gm, 'items', w, a, b, 4 * len(a))
         a = []
-        for x, y, arg, fn in hid.get(m, []):
+        for i, (x, y, arg, fn) in enumerate(hid.get(m, [])):
+            if x >= g.header[m]['w'] * 2 or y >= g.header[m]['h'] * 2 or any(q[:2] == (x, y) for q in hid[m][:i]): continue          # past the edge; or an earlier entry of the tile answers (tests/emu: nothing to pick up)
             if fn == S['HiddenItems']: a.append((x, y, fold(g.item(arg)), f"h{order['h'].index((m, y, x))}" if (m, y, x) in order['h'] else 'no index'))
             elif fn == S['HiddenCoins']: a.append((x, y, f'{ {10: 10, 20: 20, 40: 20}.get(arg - 59, 100)}coins', f"c{order['c'].index((m, y, x))}" if (m, y, x) in order['c'] else 'no index'))
         R.eq(gm, 'hidden items', w, sorted(a), sorted((i[0], i[1], fold(i[2]), k) for i, k in zip(M['hi'], M['hk'])), 4 * len(a))

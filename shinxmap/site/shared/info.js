@@ -96,7 +96,7 @@ const condLine = (m, k) => m.cd[k] ? `<p class="note">${told(m.cd[k])}</p>` : ''
 const dexRow = n => opts.on ? `<div class="mon"><b>${rich(species(n))}</b>${dexCheck(n)}</div>` : '';
 function shopList(m) {
   const cost = (q, n) => q.c ? `${n} ${q.c}` : `\u00a5${n}`;
-  return `<section data-s="shops"><h3>Shops</h3><div class="shops">${m.sh.map((q, i) => `<div class="shop" id="s${i}"><header><button type="button" data-at="${q.at}">${q.t}</button>${q.w ? `<span>${told(q.w)}</span>` : ''}</header>${missLine(q.mi)}<ul>${q.l.map(([n, p, l, note]) => `<li><b>${l ? `${rich(species(n))} L${l}` : nm(itemName(n))}${note ? `<small>${told(note)}</small>` : ''}</b><span>${cost(q, p)}</span>${l ? dexCheck(n) : ''}</li>`).join('')}</ul></div>`).join('')}</div></section>`;
+  return `<section data-s="shops"><h3>Shops</h3><div class="shops">${m.sh.map((q, i) => `<div class="shop" id="s${i}"><header><button type="button" data-at="${q.at}">${q.t}</button>${q.w && !(q.mi && q.mi[1] === q.w.replace(/^Until/, 'Gone after')) ? `<span>${told(q.w)}</span>` : ''}</header>${missLine(q.mi)}<ul>${q.l.map(([n, p, l, note]) => `<li><b>${l ? `${rich(species(n))} L${l}` : nm(itemName(n))}${note ? `<small>${told(note)}</small>` : ''}</b><span>${cost(q, p)}</span>${l ? dexCheck(n) : ''}</li>`).join('')}</ul></div>`).join('')}</div></section>`;
 }
 const STAT = GEN2 ? ['HP', 'Attack', 'Defense', 'Speed', 'Sp. Atk', 'Sp. Def'] : ['HP', 'Attack', 'Defense', 'Speed', 'Special'];
 const stats = n => `<p class="ty"><b>${rich(species(n))}</b> ${G.st[n][1].join(', ')}</p><dl class="st" aria-label="Base stats">${G.st[n][0].map((v, i) => `<div><dt>${STAT[i]}</dt><dd>${v}</dd></div>`).join('')}</dl>`;

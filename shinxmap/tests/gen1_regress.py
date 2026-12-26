@@ -18,6 +18,8 @@ for k in ('rb', 'y'):
             if A[f] == B[f]: continue
             if f == 'sgb': pals.add((A[f], B[f])); continue
             if f == 'hi' and A['n'] == 'Game Corner' and B[f][:len(A[f])] == A[f] and all(x[2].endswith(' Coins') for x in B[f][len(A[f]):]): continue
+            if f == 'hi' and A['n'] == 'Safari Zone Gate' and len(A[f]) == 1 and not B[f]: continue          # past the edge of the map, audit 2
+            if f == 'n': print(k, A['n'], 'is called', B['n']); continue          # 2.4.35 to 2.5
             if f == 'vi' and [[*x[:2], x[2].replace('-', ' ')] for x in B[f]] == A[f]: continue
             if f == 'm' and [{**x, 'n': 0} for x in A[f]] == [{**x, 'n': 0} for x in B[f]]: continue
             if f == 'm' and len(A[f]) == len(B[f]) and all(x == y or x['k'] == y['k'] == 'edge' and {**x, 'c': 0, 'd': x['d'][0][0]} == {**{q: v for q, v in y.items() if q != 'n'}, 'c': 0, 'd': y['d'][0][0]} for x, y in zip(A[f], B[f])):

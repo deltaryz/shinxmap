@@ -167,14 +167,16 @@ const FLYICON = '<svg class="fg" viewBox="0 0 16 16" aria-hidden="true"><path d=
 const DIRS = {208: [0, 1], 209: [0, -1], 210: [-1, 0], 211: [1, 0]};
 const WAY = {S: [0, 1], N: [0, -1], W: [-1, 0], E: [1, 0]};
 const facings = t => t.f ? [...t.f].map(c => WAY[c]) : DIRS[t.dr] ? [DIRS[t.dr]] : t.dr === 1 ? [DIRS[209], DIRS[208]] : t.dr === 2 ? [DIRS[210], DIRS[211]] : Object.values(DIRS);
-/* Tiles a trainer covers. Only trainers with a real trainer header have sight (t.s); everyone else gets none. */
+/* Tiles a trainer covers. Only trainers with a real trainer header have sight (t.s); everyone else gets none.
+   Gen 1 takes the distance without a sign: a trainer partly past the top or the left of the screen, 4 tiles up or 5 to the left, sees nobody (notes/audit-2.md). */
 function sightTiles(t) {
   const beam = [], patrol = [];
   if (t.s === null || !t.s) return {beam, patrol};
   const walk = t.mv === 254 && (t.dr === 1 || t.dr === 2) ? 3 : 0;
   for (const [dx, dy] of facings(t)) {
+    const s = GEN2 ? t.s : Math.min(t.s, dy > 0 ? 3 : dx > 0 ? 4 : t.s);
     for (let i = 1; i <= walk; i++) patrol.push([t.x + dx * i, t.y + dy * i]);
-    for (let i = 1; i <= t.s; i++) beam.push([t.x + dx * (walk + i), t.y + dy * (walk + i)]);
+    for (let i = 1; i <= s; i++) beam.push([t.x + dx * (walk + i), t.y + dy * (walk + i)]);
   }
   return {beam, patrol};
 }

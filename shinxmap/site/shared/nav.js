@@ -11,7 +11,7 @@ let stack = [], cur = null;
 const barH = () => $('bar').offsetHeight;
 const region = new View($('regionCanvas'), {
   region: true, max: 4, pressable: true, pad: () => [barH(), 0, 0, 0],
-  tap: h => roamOn ? roamPick(h) : h.mark ? follow(h.mark, true) : (openMap(h.area.id, null, true, h.spot), showThing(h)),
+  tap: h => roamOn ? roamPick(h) : h.mark ? follow(h.mark, true) : (openMap(h.area.id, h.x === undefined ? null : [h.area.id, h.x, h.y], true, h.spot), showThing(h)),
 });
 const local = new View($('mapCanvas'), {
   max: 5, wheelNeedsCtrl: () => !wide.matches, hidden: () => !cur,
@@ -143,10 +143,10 @@ function show(id, arrive, saved, spot) {
   freeze(); renderInfo(m); layoutPane();
   if (saved && saved.v) local.center(...saved.v);
   else {
-    const s = startScale();
-    const p = arrive && arrive[1] !== null ? [(arrive[1] + .5) * CELL, (arrive[2] + .5) * CELL] : spot || [m.pw / 2, m.ph / 2];
+    const at = arrive && arrive[1] !== null, s = at ? 1.5 : startScale();      // close to the exit or thing that was clicked, as from the text; all of the map after a click on the ground (delta)
+    const p = at ? [(arrive[1] + .5) * CELL, (arrive[2] + .5) * CELL] : spot || [m.pw / 2, m.ph / 2];
     local.center(p[0], p[1], s);
-    if (arrive && arrive[1] !== null) local.pulse = {x: p[0], y: p[1], t: performance.now()};
+    if (at) local.pulse = {x: p[0], y: p[1], t: performance.now()};
   }
   $('body').scrollTop = 0; scroller().scrollTop = saved && saved.top || 0;
   if (first || document.activeElement === document.body) $('title').focus({preventScroll: true});
