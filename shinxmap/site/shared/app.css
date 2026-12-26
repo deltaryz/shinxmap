@@ -457,7 +457,7 @@ body.land::after{background-position:5px 0;animation-name:drift2}
 .game a b{display:block;font:700 17px/1.2 Grotesk,Inter,sans-serif;color:var(--yellow)}
 .game a:focus-visible,.game .file:focus-within{outline-offset:-3px}
 .game .file{flex:none;padding:0 12px;border-left:1px solid var(--line);background-color:#211233;font-weight:600;font-size:14px;cursor:pointer}
-body.land{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+body.land{display:flex;flex-direction:column;background-image:linear-gradient(var(--bg),#120a1a);min-height:100vh;min-height:100dvh}
 .land main{flex:1 0 auto;width:100%}
 /* a frame of two thin lines, like the text boxes of the games, in the quiet colors */
 .tips{margin-top:56px;padding:12px 14px 14px;border:4px double var(--line);border-radius:var(--r);background:#21123380;opacity:.7}
