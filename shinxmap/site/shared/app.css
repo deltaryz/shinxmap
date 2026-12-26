@@ -113,6 +113,7 @@ body.open #roam{display:none}
 #where{color:var(--muted);font-size:13px;line-height:1.3}
 #find,#png{flex:none;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);font-size:13px;font-weight:600;color:var(--yellow);background-color:var(--bg)}
 #png svg{display:none}
+#hTrack{display:none}      /* on a computer only, on phones it is in the menu (delta) */
 #body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #pane{position:relative;background-color:#0a080d;border-bottom:1px solid var(--line)}
 #mapCanvas{width:100%;cursor:grab}
@@ -540,6 +541,7 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
   #head .icon{width:30px;height:30px}
   #head .icon svg{width:18px;height:18px}
   #find,#png{height:30px}
+  #hTrack{display:flex;flex:none;min-height:30px;margin-right:6px;border:0;font-size:13px}
   #names{display:flex;flex-wrap:wrap;align-items:center}
   #title{font-size:18px}
   #where{font-size:14px;font-style:italic}

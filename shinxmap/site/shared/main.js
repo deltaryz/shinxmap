@@ -48,16 +48,16 @@ addEventListener('storage', e => {
   if (JSON.stringify(opts) !== was) refresh(); else syncChecks();
 });
 const redraw = () => { const y = scroller().scrollTop; renderInfo(cur); scroller().scrollTop = y; };
+const trackers = [$('oTrack'), $('hTrack').querySelector('input')];      // the same switch in the menu and, on a computer, above an open map
 function refresh() {                                        // after an option changed: the same map, the same place
   allBtn(); compBtn();
   if (opts.on && !info) loadInfo().catch(() => {});
   if (cur) { freeze(); redraw(); }
   if (region.inside !== opts.inside) setInside();
   if (GEN2) { if (roamOn !== opts.roam) setRoam(opts.roam, true); hbBox(); }
-  $('oTrack').checked = opts.on; if (level === 1) fillMenu(); if (level === 2) renderOpts(); if (level === 3) opts.on ? renderPane() : closePane(); region.dirty(); local.dirty();
+  trackers.forEach(i => { i.checked = opts.on; }); if (level === 1) fillMenu(); if (level === 2) renderOpts(); if (level === 3) opts.on ? renderPane() : closePane(); region.dirty(); local.dirty();
 }
-$('oTrack').checked = opts.on;
-$('oTrack').onchange = e => { setOpt({on: e.target.checked}); refresh(); };
+trackers.forEach(i => { i.checked = opts.on; i.onchange = () => { setOpt({on: i.checked}); refresh(); }; });
 
 /* a thing that was clicked on a map: its entry in the text, a trainer before what else is on the tile. A finger never picks one on the overworld */
 function showThing({x, y}) { const el = x !== undefined && cur && entryAt(x, y); if (el) lightUp(el, el.id ? 16 : 60); }
