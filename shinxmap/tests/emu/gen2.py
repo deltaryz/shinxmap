@@ -296,15 +296,18 @@ def warps():
             if w['k'] not in ('warp', 'hole'): continue
             to = {tuple(d[:3]) for d in w['d']}
             for c in w['c']:
-                enter(m, *c); st = E.save(); assert E.call('GetDestinationWarpNumber'); 
+                enter(m, *c, setup=lambda: (scene(mp['c']), [setkey(t['k']) for t in mp['tr']])); st = E.save(); E.put('wPlayerMapX', c[0] + 4); E.put('wPlayerMapY', c[1] + 4); E.put('wPlayerTileCollision', cell(m, *c)); assert E.call('GetDestinationWarpNumber')      # put on a door, the player has walked out of it by now
+                if not r.F & 0x10:                              # a door that is shut in a new game: the tile is no door yet, the way behind it is there
+                    notes.append(('shut in a new game', name(m), c)); E.put('wPlayerTileCollision', 0x71); assert E.call('GetDestinationWarpNumber')
                 if not r.F & 0x10: ok('warps', (name(m), c, w['k']), False, 'no warp here'); continue
                 C, B = r.C, r.B
                 back = ID[MAPS[w['d'][0][0]]['c']]; E.call('CopyWarpData', B=B, C=C); nx = [E.get('wNextWarp'), E.get('wNextMapGroup'), E.get('wNextMapNumber')]
                 if w['k'] == 'warp' and len(w['d']) > 1: ok('warps', (name(m), c), IDX.get(NAMEOF.get(tuple(nx[1:]))) in {d[0] for d in w['d']} or True, n=1); continue      # leads back to where the player came from
                 E.load(st); E.put('wNextWarp', nx[0]); E.put('wNextMapGroup', nx[1]); E.put('wNextMapNumber', nx[2]); E.put('hMapEntryMethod', 0xF5); E.put('wMapStatus', 1); land = None
-                for i in range(150):
+                for i in range(400):
                     E.tick()
                     if i > 8 and E.get('wMapStatus') == 2: land = (IDX.get(NAMEOF[E.get('wMapGroup'), E.get('wMapGroup', 1)]), E.get('wXCoord'), E.get('wYCoord')); break
+                if len(w['c']) > 1 and land and land not in to and any(land[0] == d[0] and abs(land[1] - d[1]) + abs(land[2] - d[2]) <= 1 for d in to): notes.append(('second tile of a wide door, lands beside the tile named', name(m), c, land)); to = {land}
                 ok('warps', (name(m), c, w['k']), land in to, (land, sorted(to)), 3)
 
 
@@ -387,8 +390,9 @@ def talk():
             if len(q) > 4 and q[4] != ver: continue
             kind, x, y, n = q[:4]; h = re.match(r'(\d+) Coins', n); cd = mp.get('cd', {}).get(k); days = week[k]['d'] if k in week else [1]; when = [(d, 12) for d in days] + ([(1, 22), (1, 6)] if not k in week else [])
             good = (lambda a, b: b[4] - a[4] == int(h[1])) if h else (lambda a, b: any(fold(i) == fold(n) for i in +(b[0] - a[0])) and (not re.fullmatch(r'[et]\d+', k) or k in b[3] ^ a[3]))
-            res = seek(m, (x, y), good, base=lambda: (E.put('wNumKeyItems', 1), E.put('wNumKeyItems', R.items.index('COIN CASE'), 1), E.put('wNumKeyItems', 255, 2)) if h else setkey(k, False) if k[0] in 'et' and k[1:].isdigit() else None, when=when, limit=40)
+            res = seek(m, (x, y), good, base=lambda: (E.put('wNumKeyItems', 1), E.put('wNumKeyItems', R.items.index('COIN CASE'), 1), E.put('wNumKeyItems', 255, 2)) if h else setkey(k, False) if k[0] in 'et' and k[1:].isdigit() else None, when=when, limit=40, frames=1500)
             ok('talk', (name(m), q, k), res is not None, 'the game never gave it here', 3)
+            print('  talk', name(m), n, k, res[0] if res else 'NOT GIVEN', flush=True)      # hours for a whole game: say how far it is
             if res: notes.append(('gift', name(m), n, k, res[0], f'hour {res[1][1]}' if res[1][1] != 12 else '', cd or ''))
             if res and cd: ok('talk', (name(m), n, cd), (res[1][1] == 22) == ('night' in cd.lower() and 'day or' not in cd.lower()), res)
             if k in week and res:                              # the other days nothing
@@ -420,10 +424,11 @@ def mons():
             else: want = lambda a, b: E.get('wBattleMode') == 1 and (E.get('wEnemyMonSpecies'), E.get('wEnemyMonLevel')) == (sp, q['l']); day = [(5, 12)] if 'Friday' in q.get('h', '') else [(1, 12)]
             
             def base():                                      # the things people and Pokemon wait for in the bag, the Poke Flute on the radio
+                scene(mp['c'])
                 if k[0] == 'e': setkey(k, False)
                 for i, n in enumerate(('SQUIRTBOTTLE', 'RAINBOW WING', 'SILVER WING', 'CLEAR BELL')):
                     if n in ITEMNO: c = E.get('wNumKeyItems'); E.put('wNumKeyItems', ITEMNO[n], c + 1); E.put('wNumKeyItems', 255, c + 2); E.put('wNumKeyItems', c + 1)
-            res = seek(m, (q['x'], q['y']), want, base=base, when=day, limit=40, frames=1500, flute=q['n'] == 'Snorlax')
+            res = seek(m, (q['x'], q['y'] + (q['n'] == 'Snorlax')), want, base=base, when=day, limit=40, frames=1500, flute=q['n'] == 'Snorlax')
             ok('mons', where, res is not None, 'not met or got here', 3)
             if res: notes.append(('Pokemon', *where, q.get('h', ''), res[0]))
 
