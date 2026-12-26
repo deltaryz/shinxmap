@@ -33,7 +33,7 @@ const L = require('./lib'), {ok} = L;
     await go('OLIVINE_PORT'); const way = [await local('FAST_SHIP_1F'), await local('VERMILION_PORT')]; ok(way.join() === 'FAST_SHIP_1F,VERMILION_PORT', v + ': boat from Olivine to Vermilion', way);
     await tap('#back'); await wait(120); const b1 = await open(); await p.goBack(); await wait(250); ok(b1 === 'FAST_SHIP_1F' && await open() === 'OLIVINE_PORT', v + ': Back, then the browser back gesture');
     await go('GOLDENROD_MAGNET_TRAIN_STATION'); ok(await local('SAFFRON_MAGNET_TRAIN_STATION') === 'SAFFRON_MAGNET_TRAIN_STATION', v + ': Magnet Train to Saffron');
-    await tap('#find'); await wait(900); const sf = await p.evaluate(() => { const v = kanto.region, m = kanto.game.list.find(m => m.c === 'SAFFRON_CITY'); return [m.rx - v.x, m.ry - v.y].map((d, i) => d * v.s < (i ? v.h : v.w) && (d + (i ? m.ph : m.pw)) * v.s > 0).every(Boolean); }); ok(sf && await open() === null, v + ': Show on map lands on Saffron');
+    await tap('#find'); await wait(900); const sf = await p.evaluate(() => { const v = kanto.region, m = kanto.game.list.find(m => m.c === 'SAFFRON_MAGNET_TRAIN_STATION'); return [m.rx - v.x, m.ry - v.y].map((d, i) => d * v.s < (i ? v.h : v.w) && (d + (i ? m.ph : m.pw)) * v.s > 0).every(Boolean); }); ok(sf && await open() === null, v + ': Show on map lands on the station in Saffron');
     for (const [a, b] of [['ROUTE_26', 'VICTORY_ROAD_GATE'], ['VICTORY_ROAD_GATE', 'ROUTE_22']]) { await go(a); ok(await local(b) === b, `${v}: ${a} leads to ${b}`); } await tap('#close'); await wait(100);
     }
   }

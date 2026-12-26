@@ -134,7 +134,7 @@ function show(id, arrive, saved, spot) {
   const m = G.maps[id], first = !cur;
   cur = m; document.body.classList.add('open'); $('sheet').hidden = $('scrim').hidden = $('sheet').inert = false; $('region').inert = true; $('tip').hidden = true;
   $('title').textContent = m.n; $('png').classList.remove('failed');
-  const e = entrance(m); $('where').textContent = whereIs(id, e); $('find').hidden = !e && !outside(m);
+  const e = entrance(m); $('where').textContent = whereIs(id, e); $('find').hidden = !e && !region.maps.includes(m);
   backLabel();
   local.stop(); local.pts.clear(); local.hover = local.press = local.pulse = null;
   local.maps = [m]; local.marks = m.m.filter(k => k.c.length); local.W = m.pw; local.H = m.ph;
@@ -223,11 +223,14 @@ function hideSheet() {
   document.body.classList.remove('open'); region.dirty(!(opts.on && opts.hide)); if (byKey) $('regionCanvas').focus({preventScroll: true});
 }
 function findOnRegion() {
-  const m = cur, e = entrance(m); if (!e && !outside(m)) return; let [id, x, y] = e || [m.id];
+  const m = cur, e = region.maps.includes(m) ? null : entrance(m); if (!e && !region.maps.includes(m)) return; let [id, x, y] = e || [m.id];      // the map itself when it is on the overworld, otherwise its door (delta)
   closeSheet(); const o = G.maps[id];
   if (x === undefined) {
     region.fly(o.rx + o.pw / 2, o.ry + o.ph / 2, clamp(Math.min(region.w * .8 / o.pw, (region.h - barH()) * .8 / o.ph), .2, 1.2));
-    x = o.w - .5; y = o.h - .5;
-  } else region.fly(o.rx + (x + .5) * CELL, o.ry + (y + .5) * CELL, 1);
-  region.pulse = {x: o.rx + (x + .5) * CELL, y: o.ry + (y + .5) * CELL, t: performance.now()}; region.dirty();
+    region.pulse = {x: o.rx + o.pw / 2, y: o.ry + o.ph / 2, t: performance.now(), m: o};
+  } else {
+    region.fly(o.rx + (x + .5) * CELL, o.ry + (y + .5) * CELL, 1);
+    region.pulse = {x: o.rx + (x + .5) * CELL, y: o.ry + (y + .5) * CELL, t: performance.now()};
+  }
+  region.dirty();
 }

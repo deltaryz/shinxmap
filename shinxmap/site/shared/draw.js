@@ -42,12 +42,13 @@ function drawMarker(v, ctx, k) {
 
 // Shared arrival/lookup focus. Only active for 175 ms in, 1.5 s hold, 600 ms out;
 // the saved canvas state keeps the vignette/shadow out of subsequent frames.
-const focusRing = v => v.o.region ? [14, 26] : [CELL * v.s * .7, 18];      // its smallest radius, and how far it grows
+const focusRing = v => v.pulse && v.pulse.m ? [Math.hypot(v.pulse.m.pw, v.pulse.m.ph) / 2 * v.s, 0] : v.o.region ? [14, 26] : [CELL * v.s * .7, 18];      // its smallest radius, and how far it grows
 /* while the ring is at full strength only its surroundings change: [left, top, right, bottom] in canvas pixels, shadow included. Otherwise null */
 function focusBox(v, now) {
   const p = v.pulse, t = p ? now - p.t : 0; if (!p || t < 175 || t > 1600) return null;
   const x = (p.x - v.x) * v.s, y = (p.y - v.y) * v.s, r = focusRing(v)[0] + focusRing(v)[1] + 48;
-  return [Math.floor((x - r) * v.d), Math.floor((y - r) * v.d), Math.ceil((x + r) * v.d), Math.ceil((y + r) * v.d)];
+  const b = [Math.floor((x - r) * v.d), Math.floor((y - r) * v.d), Math.ceil((x + r) * v.d), Math.ceil((y + r) * v.d)]; if (!p.m) return b;
+  const c = [Math.max(b[0], 0), Math.max(b[1], 0), Math.min(b[2], v.c.width), Math.min(b[3], v.c.height)]; return c[2] > c[0] && c[3] > c[1] ? c : null;      // a map can be larger than the screen
 }
 /* keep: called when everything but the ring is drawn */
 function drawFocus(v, ctx, now, keep) {
@@ -70,6 +71,7 @@ function drawFocus(v, ctx, now, keep) {
   drawRing(v, ctx, now); ctx.restore();
 }
 function drawRing(v, ctx, now) {
+  const o = v.pulse.m; if (o) return outline(ctx, [[(o.rx - v.x) * v.s, (o.ry - v.y) * v.s, o.pw * v.s, o.ph * v.s]], '#ffd23f', 3, true);      // a map as a whole: a line around it instead of a ring
   const [r, grow] = focusRing(v), elapsed = now - v.pulse.t, x = (v.pulse.x - v.x) * v.s, y = (v.pulse.y - v.y) * v.s;
   ctx.save();
   // Same two shadow layers as --drop in app.css (canvas shadows use backing pixels).
@@ -84,10 +86,10 @@ function drawRing(v, ctx, now) {
 /* ---------- what is under the mouse or finger (delta): a line around it, on the overworld with a faint glow outside, nothing over the picture ---------- */
 /* one line around all the boxes together, t pixels wide */
 function outline(ctx, boxes, col, t, glow) {
-  const all = new Path2D(); ctx.save();
+  const all = new Path2D(), a = ctx.globalAlpha; ctx.save();
   for (const b of boxes) { all.rect(...b); const rest = new Path2D(); rest.rect(-1e5, -1e5, 2e5, 2e5); rest.rect(...b); ctx.clip(rest, 'evenodd'); }
-  ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.globalAlpha = .09; if (glow) for (let i = 6; i > 0; i--) { ctx.lineWidth = 2 * (t + i * 1.7); ctx.stroke(all); }
-  ctx.globalAlpha = 1; ctx.strokeStyle = '#1b1026'; ctx.lineWidth = 2 * t + 2; ctx.stroke(all); ctx.strokeStyle = col; ctx.lineWidth = 2 * t; ctx.stroke(all); ctx.restore();
+  ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.globalAlpha = .09 * a; if (glow) for (let i = 6; i > 0; i--) { ctx.lineWidth = 2 * (t + i * 1.7); ctx.stroke(all); }
+  ctx.globalAlpha = a; ctx.strokeStyle = '#1b1026'; ctx.lineWidth = 2 * t + 2; ctx.stroke(all); ctx.strokeStyle = col; ctx.lineWidth = 2 * t; ctx.stroke(all); ctx.restore();
 }
 /* the places of the overworld a click leads to: this one, or where an exit goes if that is on the overworld (delta). With the interiors shown also where an exit goes that is only a dot */
 const placesOf = (v, hot) => { const k = hot.mark || opts.inside && hot.exit, l = k && v.o.region ? v.maps.filter(m => k.d.some(d => d[0] === m.id)) : []; return hot.area ? [hot.area, ...l.filter(m => m !== hot.area)] : l; };

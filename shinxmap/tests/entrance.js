@@ -2,6 +2,7 @@
 const L = require('./lib.js'), {ok} = L, [eng = 'chromium', dev = 'phone', gen = 'gen2'] = process.argv.slice(2), G1 = gen === 'gen1';
 (async () => {
   const s = await L.start(eng, dev === 'phone', 1, gen + '/index.html'), p = s.page, wait = ms => p.waitForTimeout(ms); await p.emulateMedia({reducedMotion: 'reduce'});
+  await wait(400); await p.evaluate(() => { if (opts.inside) $('roomBtn').click(); });      // the doors: where Show on map goes while the interiors are off
   const now = () => p.evaluate(() => ({n: kanto.current && kanto.current.n, w: document.querySelector('#where').textContent, find: !document.querySelector('#find').hidden}));
   const enter = async (a, b) => { await p.evaluate(([a, b]) => { document.querySelector('#menuBtn').click(); const m = Object.values(kanto.game.maps).find(m => m.n === a); document.querySelector(`#list [data-map="${m.id}"]`).click(); }, [a, b]); await wait(250); await way(b); };
   const way = async b => { const f = await p.evaluate(b => { const q = cur.m.flatMap(k => k.d.map(d => [k, d])).find(([k, d]) => G.maps[d[0]].n === b); if (q) openMap(q[1][0], q[1], false, null, [cur.id, q[0]]); return !!q; }, b); await wait(250); if (!f) ok(false, 'no way to ' + b, await now()); };
@@ -21,7 +22,7 @@ const L = require('./lib.js'), {ok} = L, [eng = 'chromium', dev = 'phone', gen =
   if (G1) { for (const r of ['Route 5', 'Route 6']) { await enter(r, 'Underground Path ' + r); await way('Underground Path N-S'); await is('Off ' + r, true, 'Underground Path from ' + r); }
     for (const [r, d] of [['Route 2', "Diglett's Cave Route 2"], ['Route 11', "Diglett's Cave Route 11"]]) { await enter(r, d); await way("Diglett's Cave"); await is('Off ' + r, true, "Diglett's Cave from " + r); } }
   // every map from the list: the button is there exactly when there is a place, and lands on it
-  const all = await p.evaluate(async () => { const out = {n: 0, none: [], bad: []}; for (const m of Object.values(kanto.game.maps)) { kanto.open(m.id); out.n++; const f = !document.querySelector('#find').hidden, w = document.querySelector('#where').textContent; if (!f) { out.none.push(m.n + ': ' + w); continue; } document.querySelector('#find').click(); await new Promise(r => setTimeout(r, 0)); const q = kanto.region.pulse, t = m.out ? m : kanto.game.maps[m.up[0]]; if (!q || q.x < t.rx || q.y < t.ry || q.x > t.rx + t.pw || q.y > t.ry + t.ph) out.bad.push(m.n); } return out; });
-  ok(!all.bad.length, 'every map: Find lands on its place', all);
+  for (const on of [false, true]) { const all = await p.evaluate(async on => { if (opts.inside !== on) $('roomBtn').click(); const out = {n: 0, none: [], bad: []}; for (const m of Object.values(kanto.game.maps)) { kanto.open(m.id); out.n++; const f = !document.querySelector('#find').hidden, w = document.querySelector('#where').textContent; if (!f) { out.none.push(m.n + ': ' + w); continue; } document.querySelector('#find').click(); await new Promise(r => setTimeout(r, 0)); const q = kanto.region.pulse, t = m.out || on && m.rx !== undefined ? m : kanto.game.maps[m.up[0]]; if (!q || q.x < t.rx || q.y < t.ry || q.x > t.rx + t.pw || q.y > t.ry + t.ph || (q.m || null) !== (t === m ? m : null)) out.bad.push(m.n); } return out; }, on);
+  ok(!all.bad.length && all.n > 100, `every map, interiors ${on ? 'on: Find lands on the map itself' : 'off: Find lands on its door'}`, all); }
   ok(!s.errors.length, 'no console errors', s.errors.slice(0, 3)); await s.end(); L.done();
 })().catch(e => { console.error(e); process.exit(1); });

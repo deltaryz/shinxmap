@@ -154,7 +154,7 @@ function layRegion(inside) {
 }
 function setInside() {
   $('roomBtn').setAttribute('aria-pressed', opts.inside); if (!G || region.inside === opts.inside) return;
-  region.stop(); region.easing = null; $('tip').hidden = true; layRegion(opts.inside); if (region.fitted) region.center(region.X0 + region.W / 2, region.Y0 + region.H / 2, 0, true); else region.center(...region.mid(), region.s); region.dirty();
+  region.stop(); region.easing = region.pulse = null; $('tip').hidden = true; layRegion(opts.inside); if (region.fitted) region.center(region.X0 + region.W / 2, region.Y0 + region.H / 2, 0, true); else region.center(...region.mid(), region.s); region.dirty();
 }
 $('roomBtn').onclick = () => { setOpt({rooms: !opts.inside, inside: !opts.inside}); setInside(); }; setInside();
 function allBtn() { $('allBtn').setAttribute('aria-pressed', opts.all); }

@@ -73,7 +73,7 @@ const L = require('./lib.js'), eng = process.argv[2] || 'webkit', {ok} = L;
   await p.tap('#close'); await enter(248); await wait(200); ok((await view()).open === 'Summer Beach House', 'Yellow has the Summer Beach House');
   await s.shot(`${eng}_5_yellow`); await p.tap('#ver [data-v=red]'); await p.waitForFunction(() => kanto.game.game === 'red'); ok((await view()).open === null, 'switching to Red there returns to the region');
   await enter(134); await wait(150); await p.tap('#find'); await wait(900); b = await view(); await s.shot(`${eng}_6_find`);
-  ok(b.open === null && await p.evaluate(() => { const v = kanto.region, k = v.marks.find(k => k.d[0][0] === 134 && kanto.game.maps[k.from].out), q = v.markPos(k); return Math.abs(q[0] - v.w / 2) < 40 && Math.abs(q[1] - v.h / 2) < 60; }), 'Show on map centers the gym door');
+  ok(b.open === null && await p.evaluate(() => { const v = kanto.region, m = kanto.game.maps[134], q = [(m.rx + m.pw / 2 - v.x) * v.s, (m.ry + m.ph / 2 - v.y) * v.s]; return v.pulse && v.pulse.m === m && Math.abs(q[0] - v.w / 2) < 40 && Math.abs(q[1] - v.h / 2) < 60; }), 'Show on map centers the gym');
   ok(!s.errors.length, 'no console errors', s.errors.slice(0, 4)); ok(!s.external.length, 'no external requests');
   ok(await p.evaluate(() => [...document.querySelectorAll('*')].every(e => getComputedStyle(e).backgroundAttachment !== 'fixed')), 'no fixed backgrounds');
   await s.end(); L.done();
