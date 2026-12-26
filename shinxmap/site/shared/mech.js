@@ -46,7 +46,7 @@ function drawMech(ctx, m, t) {
     ctx.globalAlpha = o.from ? .5 : 1; const [x, y] = boxOf(o);
     if (o.t === 'barrier') { area(o.b, OBSTACLE); sign(...middle(o.b), 'barrier'); } else if (o.t === 'switch') sign(x, y, 'switch');
     else if (dots || tiny) { if (!off(x, y)) dotAt(x, y, OBSTACLE); }
-    else if (!off(x, y)) { ctx.imageSmoothingEnabled = false; ctx.drawImage(spriteOf(o.t, m), X(x), Y(y) - c / 4, c, c); }      // people and things stand 4 pixels higher than their tile
+    else if (!off(x, y)) { ctx.imageSmoothingEnabled = false; ctx.drawImage(spriteOf(o.t, m), X(x), Y(y), c, c); }      // on its tile, like every mark here. The games draw people and things 4 pixels higher
   }
   for (const l of m.lk) if (!hidden(l.k)) { faint(l.k); area(l.b, SIGN.lock[0]); sign(...middle(l.b), l.sw ? 'switch' : 'lock', back2(l.k) && LIME); }
   for (const e of m.ev) if (!hidden(e.k) && !someoneAt(m, ...e.at)) { faint(e.k); sign(...e.at, 'event', back2(e.k) && LIME); }
