@@ -115,9 +115,9 @@ const L = require('./lib.js'), {ok} = L, [eng = 'webkit', dev = 'phone', gen = '
   }
 
   // back from another app: the canvas is made anew, the picture and the place stay
-  if (phone) { const r = await p.evaluate(async () => { region.stop(); const raf = () => new Promise(f => requestAnimationFrame(f)), grab = () => { const {c, ctx} = region; return new Uint32Array(ctx.getImageData(0, 0, c.width, c.height).data.buffer).slice(); }, at = () => [region.x, region.y, region.s].join(); await raf(); region.draw(performance.now()); const a = grab(), was = at(); region.ctx.fillRect(0, 0, 99, 99);
-      document.dispatchEvent(new Event('visibilitychange')); const b = grab(), same = at() === was; for (let i = 0; i < 4; i++) await raf(); const c = grab(), n = q => q.reduce((s, v, i) => s + (v !== a[i]), 0); return {b: n(b), c: n(c), same, on: getComputedStyle(document.querySelector('#region')).display !== 'none', seen: new Set(a).size}; });
-    ok(!r.b && !r.c && r.same && r.on && r.seen > 20, 'back from another app: the same picture at once', r); }
+  if (phone) { const r = await p.evaluate(async () => { region.stop(); const raf = () => new Promise(f => requestAnimationFrame(f)), grab = () => { const {c, ctx} = region; return new Uint32Array(ctx.getImageData(0, 0, c.width, c.height).data.buffer).slice(); }, at = () => [region.x, region.y, region.s].join(); await raf(); region.draw(performance.now()); await new Promise(f => setTimeout(f, 1500)); region.draw(performance.now()); const a = grab(), was = at(); region.ctx.fillRect(0, 0, 99, 99);
+      document.dispatchEvent(new Event('visibilitychange')); const b = grab(), same = at() === was; region.ctx.fillRect(0, 0, 99, 99); await new Promise(f => setTimeout(f, 400)); const soon = grab(); await new Promise(f => setTimeout(f, 2400)); const c = grab(), n = q => q.reduce((s, v, i) => s + (v !== a[i]), 0); return {b: n(b), soon: n(soon), c: n(c), same, on: getComputedStyle(document.querySelector('#region')).display !== 'none', seen: new Set(a).size}; });
+    ok(!r.b && !r.soon && !r.c && r.same && r.on && r.seen > 20, 'back from another app: the same picture at once, and made anew a moment later', r); }
 
   // the grid paper
   for (const n of G1 ? ['Celadon Mart Elevator', 'Rock Tunnel 1F'] : ['Goldenrod Dept. Store Elevator', 'Mt Mortar 1F Inside']) {
