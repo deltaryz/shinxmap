@@ -8,7 +8,7 @@
   alt   {key: [[keys], ...]} all of one group ticked count as the key itself (altOn() in mech.js)
   or    {key: [flags]} one set bit proves the key too: an open door proves its Card Key
   no    {key: flag} proved by a bit that is off: on from the start of the game, cleared by the event. Both from mechanics.py
-  n     the lists behind the four numbers in the menu:  i, t  items and trainers a player can tick on the site
+  n     the lists behind the numbers in the menu:  i, t  items and trainers a player can tick on the site
         e     events, on the site and after an import alike
         I, T  after an import: everything the save can prove ("a|b": either one)   xi, xt  no dependable flag: counted only when ticked
 

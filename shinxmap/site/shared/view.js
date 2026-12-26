@@ -1,4 +1,4 @@
-/* shinxmap, 3 of 12: map pixels, zoom steps and the View class, one pannable canvas. There are two: the region and the open map. */
+/* shinxmap, 3 of 13: map pixels, zoom steps and the View class, one pannable canvas. There are two: the region and the open map. */
 'use strict';
 /* ---------- pixels: blocks -> chunks, at full size and shrunk by 2, 4, 8 and 16 ---------- */
 /* a Game Boy Color gives Red and Blue one palette each, picked by its boot ROM */

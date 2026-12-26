@@ -1,4 +1,4 @@
-/* shinxmap, 10 of 12: "Export PNG", an open map as one image, laid out like the tool this site grew out of (../area_overview.py): title bar in the
+/* shinxmap, 11 of 13: "Export PNG", an open map as one image, laid out like the tool this site grew out of (../area_overview.py): title bar in the
    game's font, the map with everything on it, then a grid of its data. It shows the map, never the player: no ticks, no Trainer ID, no saved position. */
 'use strict';
 const TINT = {red: '#821919', blue: '#19328c', yellow: '#6e5500', gold: '#7a5a12', silver: '#565d6e', crystal: '#17606f'};

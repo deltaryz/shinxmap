@@ -1,4 +1,4 @@
-/* shinxmap, 11 of 12: the completion pane (#comp), a list of everything in the game on screen, by category.
+/* shinxmap, 12 of 13: the completion pane (#comp), a list of everything in the game on screen, by category.
    Ticks go to the game on screen and to no other. Merged games are only read: they change the numbers, the Pokemon filter and the letters behind a name.
    A category is written when it is opened, see parts(). `mark0` is what was done at that moment, for the filter: a row does not vanish under the finger. */
 'use strict';

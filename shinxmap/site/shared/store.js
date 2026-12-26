@@ -1,4 +1,4 @@
-/* shinxmap, 1 of 12: what the browser remembers. Options, checked keys per game, and what a map counts.
+/* shinxmap, 1 of 13: what the browser remembers. Options, checked keys per game, and what a map counts.
    These files are plain scripts that share one global scope and load in this order: store, data, view, anim, draw, info, mech, nav, options, import, export, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';

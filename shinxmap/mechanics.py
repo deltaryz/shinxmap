@@ -235,7 +235,7 @@ def gen2(s):
         if m.get('dark'): s.add(m['c'], 'pr', ['Dark', 'Flash'])
     for at, who in {**CALLERS, **({} if cr else CALLERS_GS)}.items(): s.out.setdefault(s.by[at], {})['sw'] = who
     assert {i for i, m in s.d['maps'].items() if any(k in q for q in m['e'].values() for k in ('sg', 'ss', 'sr'))} == {i for i, q in s.out.items() if 'sw' in q}
-    healers(s, {'ROUTE_26_HEAL_HOUSE': ('Teacher', {}), 'ELMS_LAB': ('Healing machine', {}), 'FAST_SHIP_CABINS_SW_SSW_NW': ('Your bed', {})})
+    healers(s, {'ROUTE_26_HEAL_HOUSE': ('Teacher', {}), 'ELMS_LAB': ('Healing machine', {}), 'FAST_SHIP_CABINS_SW_SSW_NW': ('Bed', {})})
 
 
 def healers(s, names):
@@ -291,8 +291,33 @@ def write(check=False):
     return bad
 
 
+GAMES = {'rb': 'Red, Blue', 'y': 'Yellow', 'gs': 'Gold, Silver', 'c': 'Crystal'}
+def notes():
+    """notes/events.md: every event with the flag it is read from"""
+    rows = {}
+    for key, (gen, path, src, _) in FILES.items():
+        d = json.loads((SITE / path).read_text()); s = make(key, d)
+        if gen == 1:
+            import gen1_track
+            g = type('G', (), {'src': ROOT / src})(); names = gen1_track.consts(g, 'event_constants.asm')
+        else:
+            from save_build import consts
+            names = consts(ROOT / 'gsc' / src / 'constants/event_flags.asm')
+        names = {n: k for k, n in names.items()}; say = lambda k: f'`{names[int(k[1:])]}` ({int(k[1:])})'
+        for i, q in s.out.items():
+            for e in q.get('ev', []):
+                k = e['k']; flag = f'{say(s.cleared[k])}, on from the start, cleared by it' if k in s.cleared else ' and '.join(map(say, s.alt[k][0])) if k in s.alt else say(k)
+                rows.setdefault((gen, d['maps'][i]['n'], e['t'], e['n'], flag), []).append(GAMES[key])
+    out = ['# Events', '', 'Something that makes something else appear, change or become available. Written by `python3 mechanics.py events` from the lists in `mechanics.py`; `tests/mechanics_check.py` looks up each flag in the ROMs. The save import reads the flag named here (number in brackets).', '']
+    for gen, name in ((1, 'Red, Blue, Yellow'), (2, 'Gold, Silver, Crystal')):
+        l = [(*k[1:], ', '.join(v)) for k, v in rows.items() if k[0] == gen]
+        out += [f'## {name}', '', '| Map | Event | What it changes | Flag | Games |', '| --- | --- | --- | --- | --- |', *('| ' + ' | '.join(q) + ' |' for q in l), '']
+    (HERE / 'notes/events.md').write_text('\n'.join(out))
+
+
 if __name__ == '__main__':
-    if sys.argv[1:] == ['list']:
+    if sys.argv[1:] == ['events']: notes()
+    elif sys.argv[1:] == ['list']:
         for key, (_, path, _, _) in FILES.items():
             d = json.loads((SITE / path).read_text()); s = make(key, d)
             for i, q in s.out.items(): [print(key, d['maps'][i]['n'], f, json.dumps(r, ensure_ascii=False)) for f in FIELDS for r in (q.get(f, []) if f != 'sw' else [q.get(f)]) if r]

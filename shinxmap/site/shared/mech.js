@@ -1,4 +1,4 @@
-/* shinxmap: locks, events, obstacles, services and prerequisites (mechanics.py), on the map and in the text. Loaded after info.js.
+/* shinxmap, 7 of 13: locks, events, obstacles, services and prerequisites (mechanics.py), on the map and in the text. Loaded after info.js.
    Events count like items and trainers. Locks count nowhere: they are done on the way to everything else (delta) */
 'use strict';
 const OBSTACLE = '#a98f74';
@@ -26,7 +26,7 @@ function spriteOf(kind, m) {
   let ink;
   if (GEN2) ink = G.spr.c[m.nite ? 1 : 0];
   else if (scheme === 'gbc' && FILE[G.game] === 'rb') ink = G.game === 'red' ? ['#ffffff', '#7bff31', '#000000'] : ['#ffffff', '#ff8484', '#000000'];      // the Game Boy Color's own colors for people and things
-  else { const p = G.palettes[scheme][palKey(m)]; ink = [p[0], p[1], p[3]]; }
+  else { const p = G.palettes[scheme][palKey(m)]; ink = [p[0], p[1], p[3]].map(h => '#' + h); }
   const id = kind + ink.join(); let c = sprites.get(id); if (c) return c;
   c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'), d = bytes(G.spr[kind]);
   for (let i = 0; i < 256; i++) { const q = d[i >> 2] >> 6 - (i & 3) * 2 & 3; if (q) { g.fillStyle = ink[q - 1]; g.fillRect(i & 15, i >> 4, 1, 1); } }

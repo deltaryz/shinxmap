@@ -1,4 +1,4 @@
-/* shinxmap, 8 of 12: the options screen, backups and the four numbers above the list. */
+/* shinxmap, 9 of 13: the options screen, backups and the five numbers above the list. */
 'use strict';
 /* ---------- options ---------- */
 const sw = (id, on, text) => `<label class="sw"><span>${text}</span><input type="checkbox" role="switch" id="${id}"${on ? ' checked' : ''}><i></i></label>`;
@@ -89,7 +89,7 @@ $('optBody').addEventListener('click', e => {
   if (b.id === 'bGo') { const n = readBackup(pasted); if (typeof n === 'string') return; for (const g of Object.keys(SAVES)) { writeSave(g, new Set(n[g])); drop(AT + g); } drop(UNDO); lastUndo = null; ats = {}; pasted = null; said = broken ? '' : 'Restored.'; refresh(); }
   if (b.className === 'wGo' && !b.disabled) { const g = b.closest('.wipe').dataset.g; writeSave(g, new Set()); drop(AT + g); ats = {}; said = broken ? '' : `${SAVES[g]} erased.`; refresh(); }
 });
-/* ---------- the four numbers on top of the list ----------
+/* ---------- the five numbers on top of the list ----------
    shared/saves.json (save_build.py) names the items and trainers, shared/comp.json (comp_build.py) the species and what no map holds.
    Off: what can be ticked on the maps with one cartridge and one save, a choice once. Full Completion Mode: everything, 151 or 251 species */
 const ROAMERS = {243: 'Raikou', 244: 'Entei', 245: 'Suicune'};

@@ -1,4 +1,4 @@
-/* shinxmap, 7 of 12: opening and closing maps, the list of maps, and the browser's back button. */
+/* shinxmap, 8 of 13: opening and closing maps, the list of maps, and the browser's back button. */
 'use strict';
 /* ---------- the two views ---------- */
 /* big landscape windows: map left at full height, data right and scrolling on its own. Same query in app.css. */

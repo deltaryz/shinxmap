@@ -1,4 +1,4 @@
-/* shinxmap, 12 of 12: ticking, the tooltip, the roamer button, the buttons on top, resizing, and the start of the page. */
+/* shinxmap, 13 of 13: ticking, the tooltip, the roamer button, the buttons on top, resizing, and the start of the page. */
 'use strict';
 /* what is complete now is what the "hide" option leaves out until the map is opened again */
 function freeze() { reveal = false; gone = opts.on && opts.hide ? new Set([...checks(), ...fates().shut.keys()]) : null; }
