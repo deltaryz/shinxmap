@@ -8,7 +8,7 @@ const L = require('./lib'), {ok} = L;
   const back = async () => { await p.goBack(); await p.waitForLoadState(); if (p.url() !== HOME) await ready(); await wait(150); return now(); };
   const enter = async g => { await p.goto(HOME); await tap(`a[href="gen${g}/index.html"]`); await ready(); await wait(200); };
   const pick = async n => { if (await p.isHidden('#menu')) await tap('#menuBtn'); await p.fill('#search', n); await p.locator('#list button').filter({hasText: n}).first().click(); await wait(120); };
-  const way = async n => { await p.locator('.ways button').filter({hasText: n}).first().click(); await wait(120); };
+  const way = async n => { await p.evaluate(n => { const q = cur.m.flatMap(k => k.d.map(d => [k, d])).find(([k, d]) => G.maps[d[0]].n.includes(n)); openMap(q[1][0], q[1], false, null, [cur.id, q[0]]); }, n); await wait(120); };
   const until = async (max = 60) => { const l = []; while (l[l.length - 1] !== 'selector' && l.length < max) l.push(await back()); return l; };
   const same = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, a);
   for (const g of [1, 2]) {
@@ -37,7 +37,7 @@ const L = require('./lib'), {ok} = L;
     await enter(g); await p.evaluate(() => { const o = i => { document.getElementById('menuBtn').click(); document.querySelectorAll('#list button')[i].click(); }; o(3); o(4); document.getElementById('close').click(); o(5); }); await wait(300);
     const fast = await now(); await until().then(l => same(l, ['region', 'selector'], t + 'very fast close and open (' + fast + ')'));
     await enter(g); await pick(A); await way(one); await way(two); await p.evaluate(() => { const b = document.getElementById('back'); b.click(); b.click(); }); await wait(300); same(await now(), A, t + 'own Back twice at once'); same(await until(), ['region', 'selector'], t + 'and the history agrees');
-    await enter(g); await pick(A); await way(one); await way(two); await p.evaluate(() => { document.getElementById('back').click(); document.querySelector('.ways button').click(); document.getElementById('back').click(); document.getElementById('back').click(); }); await wait(300); same(await now(), A, t + 'Back, a door, Back, Back at once'); same(await until(), ['region', 'selector'], t + 'and the history agrees');
+    await enter(g); await pick(A); await way(one); await way(two); await p.evaluate(() => { document.getElementById('back').click(); { const k = cur.m[0]; openMap(k.d[0][0], k.d[0], false, null, [cur.id, k]); } document.getElementById('back').click(); document.getElementById('back').click(); }); await wait(300); same(await now(), A, t + 'Back, a door, Back, Back at once'); same(await until(), ['region', 'selector'], t + 'and the history agrees');
     // more maps than the browser keeps entries for
     await enter(g); for (let k = 0; k < 6; k++) { await p.evaluate(k => { for (let i = k * 10; i < k * 10 + 10; i++) { document.getElementById('menuBtn').click(); document.querySelectorAll('#list button')[i].click(); } }, k); await wait(300); }
     const many = await until(80); ok(many[many.length - 1] === 'selector' && many[many.length - 2] === 'region' && many.every((x, i) => !i || x !== many[i - 1]), t + '60 maps, back still reaches the selector without a repeat', many.length + ' steps');

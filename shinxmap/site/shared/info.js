@@ -153,8 +153,9 @@ function renderInfo(m) {
   if (m.xt.length) h.push(extras(m));
   if (m.wk) h.push(week(m));
 
+  // an exit shows its own tile on this map, the tile on the map goes through (delta); only an exit without a tile opens the other map from here
   h.push('<section data-s="ways"><h3>Exits</h3><div class="ways">' + m.m.map((k, i) =>
-    `<div>${k.n ? `<p>${told(k.n)}</p>` : k.k === 'lift' ? '<p>Elevator</p>' : ''}<div class="to">${k.d.map((d, j) => `<button type="button" class="${k.k}" data-way="${i},${j}"><i></i>${esc(G.maps[d[0]].n)}</button>`).join('')}</div></div>`).join('') + '</div></section>');
+    `<div>${k.n ? `<p>${told(k.n)}</p>` : k.k === 'lift' ? '<p>Elevator</p>' : ''}<div class="to">${k.d.map((d, j) => `<button type="button" class="${k.k}" ${k.c.length ? `data-at="${k.c[k.c.length >> 1]}"` : `data-way="${i},${j}"`}><i></i>${esc(G.maps[d[0]].n)}</button>`).join('')}</div></div>`).join('') + '</div></section>');
   writeParts(m, h.filter(Boolean));
   const toc = $('info').querySelector('.toc'); toc.textContent = '';
   for (const s of $('info').querySelectorAll('section[data-s]')) {   // from what was really rendered
