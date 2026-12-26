@@ -34,6 +34,7 @@ All lists are written by hand in `mechanics.py`, which works on the finished map
 - New keys: flags no other thing had, and `x:<MAP>:lock:<WHAT>`, `x:<MAP>:event:<WHAT>`. No older key changed.
 - Events count on the maps, in the menu and as a category of the completion pane; in both modes, all can be reached with one save. Locks count nowhere (delta).
 - Without a checkbox: the doors and switches of the Pokémon Mansion and of the Goldenrod Underground switch room (they open and shut again), and all obstacles (they are back after leaving the map).
+- An event that can be lost for good is removed, unless something else that counts is lost with it (delta): then it has the missable mark, `miss=` in `mechanics.py`. The only one is Kenya's mail on Route 31, see `notes/events.md`. Events that shut each other out would count once, like the starters (`ch`, `rules.py`); there are none.
 - An event on the tile of a trainer, Pokémon or gift has no sign of its own; the text leads there.
 
 ## Front page import

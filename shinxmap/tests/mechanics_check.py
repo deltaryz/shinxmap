@@ -95,8 +95,47 @@ def one(key, ver):
         elif at.startswith('Silph Co') and kind == 'lock': ok(byte in g.script(lab(at)), ver, at, t, f)
         elif at == 'Vermilion Dock': c = g.script('VermilionDock'); i = c.find(bytes([0x21]) + byte); ok(0 <= i < c.find(bytes([0xCB, 0xC6 + 8 * b])), ver, at, t, f)      # the address is loaded once and used again
         else: ok(f in trainer or (bytes([0xEA]) + byte in g.rom), ver, at, t, f)
-    n[f'{ver} doors'] = doors
+    n[f'{ver} doors'] = doors; stays1(key, ver, g, s)
     return s
+
+
+def stays1(key, ver, g, s):
+    """Gen 1: nothing puts out the flag of an event. In the ROM: the address loaded into hl, then res; in the scripts: every Reset macro, ranges too"""
+    import gen1_track
+    class G: pass
+    q = G(); q.src = ROOT / M.FILES[key][2]; names = gen1_track.consts(q, 'event_constants.asm'); names = {k: v for k, v in names.items() if isinstance(v, int)}; gone = set()
+    t = (q.src / 'constants/event_constants.asm').read_text()
+    for l in re.findall(r'^\s*(?:ResetEvent\w*|CheckAndResetEvent\w*)\s+(.*?)\s*(?:;.*)?$', '\n'.join(p.read_text() for p in q.src.glob('scripts/*.asm')), re.M):
+        w = re.findall(r'\b(?:EVENT|INDIGO)_\w+', l); assert w, l
+        if 'INDIGO_PLATEAU_EVENTS_START' in w: gone |= set(range(names['EVENT_BEAT_LORELEIS_ROOM_TRAINER_0'] - 8, names['EVENT_BEAT_CHAMPION_RIVAL'] + 8))      # the rooms of the Elite Four; the constants are labels beside them
+        else: gone |= {names[x] for x in w}
+    assert 'INDIGO_PLATEAU_EVENTS_START' in t and len(gone) > 30, len(gone)
+    for at, name, f, kind in s.flags:
+        if kind != 'event': continue
+        n['stays'] += 1; v = int(f[1:]); a, b = g.flag(f); i = g.rom.find(bytes([0x21, a & 255, a >> 8])); ok(v not in gone, ver, at, name, f, 'reset in a script')
+        while i >= 0: ok(bytes([0xCB, 0x86 + 8 * b]) not in g.rom[i + 3:i + 67], ver, at, name, f, 'res at', hex(i)); i = g.rom.find(bytes([0x21, a & 255, a >> 8]), i + 1)
+
+
+def stays2(key, ver, r, s, d, cmd):
+    """Gen 2: no script clears the flag of an event, or sets again one that counts when cleared; and no person or thing that comes and goes carries it, for appear clears and disappear sets"""
+    src = '\n'.join(p.read_text() for p in r.src.rglob('*.asm')); names = {f'e{v}': k for k, v in __import__('save_build').consts(r.src / 'constants/event_flags.asm').items()}
+    for f in [q for l in s.alt.values() for g in l for q in g if names.get(q, '').startswith('EVENT_BEAT_KIMONO')]: s.flags.append(('DANCE_THEATER', names[f], f, 'event'))
+    a = r.sym['InitializeEventsScript']; start = range(a, a + 0x600)
+    for at, name, f, kind in s.flags:
+        if kind not in ('event', 'cleared'): continue
+        n['stays'] += 1; v = int(f[1:]); back = 'clearevent' if kind == 'event' else 'setevent'; where = src.count(f'{back} {names[f]}\n'); ok(where == (kind == 'cleared'), ver, at, name, back, where)
+        ok(not re.search(rf'^\s*ld de, {names[f]}\b', src, re.M) or at.startswith('RUINS'), ver, at, name, 'touched by the engine')
+        for bank in {m['bank'] for m in r.maps.values()} | {a // 0x4000}:
+            for h in re.finditer(re.escape(bytes([cmd[back], v & 255, v >> 8])), r.rom[bank * 0x4000:bank * 0x4000 + 0x4000]): ok(kind == 'cleared' and bank * 0x4000 + h.start() in start, ver, at, name, back, 'in the ROM at', hex(bank * 0x4000 + h.start()))
+        for m in r.src.glob('maps/*.asm'):
+            t = m.read_text(); obj = re.findall(r'^\s*object_event .*?,\s*(\S+)\s*$', t, re.M); ids = re.findall(r'^\tconst (\w+)', t.split('_MapScripts:')[0], re.M)
+            for i, o in enumerate(obj):
+                if o == names[f]: ok(kind == 'cleared' and (i >= len(ids) or not re.search(rf'^\s*(?:dis)?appear {ids[i]}\b', t, re.M)), ver, at, name, 'carried by', m.stem, i)
+    # Kenya: the text the man on Route 31 compares has its line break where the player cannot put one
+    want = re.search(r'ReceivedSpearowMailText:\n\tdb\s+"(.*?)"\n\tnext "(.*?)@"', src); line = int(re.search(r'DEF MAIL_LINE_LENGTH\s+EQU \$(\w+)', src)[1], 16); char = lambda c: 0x7F if c == ' ' else 0x80 + ord(c) - 65 if c.isupper() else 0xA0 + ord(c) - 97; raw = lambda q: bytes(map(char, q))
+    at = s.by['ROUTE_31']; lost = [k for k, (i, _) in s.miss.items()]; ok(len(want[1]) == 15 and line == 16 and r.rom.count(raw(want[1]) + b'\x4e' + raw(want[2]) + b'\x50') == 2, ver, 'the mail of Kenya', want.groups(), line)
+    ok(lost == [s.e('GAVE_KENYA')] and all(d['maps'][at]['mi'].get(k, [''])[0] == 'gone' for k in lost), ver, 'the marks of events', lost)
+    items = set(json.loads((HERE / 'site/shared/saves.json').read_text())[key]['n']['i']); ok({s.e('GOT_TM50_NIGHTMARE'), s.e('GOT_HP_UP_FROM_RANDY')} <= items, ver, 'what is lost with it counts')
 
 
 def two(key, ver, s, d):
@@ -130,7 +169,7 @@ def two(key, ver, s, d):
         if kind == 'cleared': ok(bytes([cmd['setevent'], v & 255, v >> 8]) in rom[r.sym['InitializeEventsScript']:r.sym['InitializeEventsScript'] + 0x600], ver, t, 'on from the start')
     for at in r.maps:                                           # dark maps are what the site calls dark
         ok(at not in s.by or bool(s.out.get(s.by[at], {}).get('pr')) == (r.maps[at]['pal'] & 7 == 4), ver, at, 'dark', r.maps[at]['pal'])
-    n[f'{ver} doors'] = sum(1 for q in s.out.values() for l in q.get('lk', []) if l['b'][2] == 2 and l['b'][3] >= 2)
+    n[f'{ver} doors'] = sum(1 for q in s.out.values() for l in q.get('lk', []) if l['b'][2] == 2 and l['b'][3] >= 2); stays2(key, ver, r, s, d, cmd)
 
 
 NUM = {'rock': 0x59, 'boulder': 0x5A}                         # the sprite numbers in the ROMs

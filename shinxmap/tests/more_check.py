@@ -129,11 +129,12 @@ for v, repo, vers in (('gs', 'pokegold', ('gold', 'silver')), ('c', 'pokecrystal
 # ---------- evidence ----------
 rep = json.loads((H / 'build_report.json').read_text())
 for v, g, repo, r in (('rb', 1, 'pokered', rep['more']['rb']), ('y', 1, 'pokeyellow', rep['more']['y']), ('gs', 2, 'gsc/pokegold', rep['gen2']['gs']['more']), ('c', 2, 'gsc/pokecrystal', rep['gen2']['c']['more'])):
-    M = site(g, v)['maps'].values(); marks = sum(len(m.get('mi', {})) for m in M) + sum('mi' in q for m in M for q in m.get('sh', [])); rows = {(e[0], e[1], e[2] if e[1] == 'shop' else '') for e in r['missable']}; check(marks == len(rows), f'{v} every mark has its evidence', marks, len(rows))       # two trainers can share one flag; n[f'{v} missable marks, rows'] += marks
+    M = list(site(g, v)['maps'].values()); ev = {e['k'] for m in M for e in m.get('ev', [])} - {k for m in M for k in [*(m.get('vk') or []), *(m.get('hk') or []), *(m.get('xk') or []), *[t.get('k') for t in m['tr'] + m.get('pm', []) + m.get('td', [])]]}      # marks of events: mechanics_check.py
+    marks = sum(len(set(m.get('mi', {})) - ev) for m in M) + sum('mi' in q for m in M for q in m.get('sh', [])); rows = {(e[0], e[1], e[2] if e[1] == 'shop' else '') for e in r['missable']}; check(marks == len(rows), f'{v} every mark has its evidence', marks, len(rows))       # two trainers can share one flag; n[f'{v} missable marks, rows'] += marks
     names = ''.join(q.read_text() for q in (ROOT / repo / 'constants').glob('*.asm'))
     for e in r['missable']:
         fs = re.findall(r'(?:scripts|maps|engine|data|home)/[\w/]+\.asm', e[5]); check(e[3] in ('gone', 'one') and e[4] and fs and all((ROOT / repo / f).is_file() or f == 'home/trainers.asm' and sym('EndTrainerBattle', repo) for f in fs), f'{v} evidence names a script', e)
         for flag in re.findall(r'\b((?:EVENT|ENGINE|TOGGLE|BIT|SCRIPT|SCENE)_\w+)', e[5]): check(flag in names or any(flag in (ROOT / repo / f).read_text() for f in fs), f'{v} evidence names a real flag', flag, fs)
-    own = {k for m in M for k in [*(m.get('vk') or []), *(m.get('hk') or []), *(m.get('xk') or []), *[t.get('k') for t in m['tr'] + m.get('pm', []) + m.get('td', [])]]}; check(all(k in own for m in M for k in m.get('mi', {})), f'{v} marks belong to something on the map')
+    own = {k for m in M for k in [*(m.get('vk') or []), *(m.get('hk') or []), *(m.get('xk') or []), *[t.get('k') for t in m['tr'] + m.get('pm', []) + m.get('td', [])]]}; check(all(k in own | ev for m in M for k in m.get('mi', {})), f'{v} marks belong to something on the map')
 for k, c in n.items(): print(f'{c:6d} {k}')
 print('FAIL' if bad else 'PASS', len(bad), 'mismatches'); [print('  ', str(b)[:700]) for b in bad[:40]]; sys.exit(bool(bad))

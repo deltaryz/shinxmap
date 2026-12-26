@@ -92,7 +92,8 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/sameexport.js chromium OLD_SITE    # the exported images of two builds are the same files
     node tests/sav.js                     # every save format, good and damaged; 3 minutes
     node tests/mechanics.js               # locks, events, obstacles, services, prerequisites on every map of all six games, their ticks, totals and saves. No browser (tests/page.js)
-    python3 tests/mechanics_check.py      # their places and flags against the six ROMs
+    python3 tests/mechanics_check.py      # their places and flags against the six ROMs; no script clears the flag of an event again
+    node tests/complete.js                # Full Completion Mode off: 100% in every number with every way to choose, events included, by hand and from a save. No browser
     python3 tests/signs.py                # their signs on real maps into notes/mechanics_png/. No browser, needs matplotlib and fonttools
     python3 tests/audit/gen1.py           # every value of Red, Blue and Yellow against the three ROMs, exit 1 when one differs (add all: every line)
     python3 tests/audit/gen2.py           # the same for Gold, Silver and Crystal; about a minute

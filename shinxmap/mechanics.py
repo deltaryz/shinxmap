@@ -11,6 +11,7 @@ On a map, in tiles (b is a box: x, y, width, height):
   ob  obstacles     {t: 'boulder', 'rock', 'switch' or 'barrier', at or b, n: number of a pair, from: the floor it falls from}
   sv  services      {t: who, n: what, c: [tiles], h: 1 for a healer, w: until when, d: weekdays, h0: hours, x: a condition}
   pr  prerequisites [[what is wrong here, item]]          sw  who calls about the swarm
+  mi  the missable mark of an event is added to the one of the build
 On the file: alt {key: [[keys], ...]}, any group complete ticks it too; spr: the two pictures; nm: the names in sentences (tips.py), with those of these lists. Run tips.py last.
 For save_build.py (not in the map files): PROOF, flags that prove another key; CLEARED, keys proved by a flag that is off."""
 import base64
@@ -48,7 +49,7 @@ def tables(key):
 class Sheet:
     def __init__(s, key, d):
         s.key, s.d, s.e, (s.gen, _, s.src, _) = key, d, None, FILES[key]
-        s.e, s.o = tables(key); s.out, s.alt, s.proof, s.cleared, s.flags = {}, {}, {}, {}, []
+        s.e, s.o = tables(key); s.out, s.alt, s.proof, s.cleared, s.flags, s.miss = {}, {}, {}, {}, [], {}
         s.by = {(m['c'] if s.gen == 2 else m['n']): i for i, m in d['maps'].items()}
 
     def add(s, at, field, row): assert at in s.by, at; s.out.setdefault(s.by[at], {}).setdefault(field, []).append(row)
@@ -73,11 +74,12 @@ class Sheet:
         if alt: s.alt[k] = alt
         s.add(at, 'lk', {'t': t, 'b': [*b, 1, 1] if len(b) == 2 else list(b), **({'k': k} if k else {}), **({'sw': 1} if switch else {})})
 
-    def event(s, at, xy, t, n, flag=None, k=None, off=None, alt=None):
-        """off: the flag is on from the start of the game and cleared by the event"""
+    def event(s, at, xy, t, n, flag=None, k=None, off=None, alt=None, miss=None):
+        """off: the flag is on from the start of the game and cleared by the event. miss: the line of its missable mark, only for one that can be lost for good"""
         if off: k = f'x:{at}:event:{k}'; s.cleared[k] = s.e(off); s.flags.append((at, t, s.e(off), 'cleared'))
         elif flag: k = s.e(flag); s.flags.append((at, t, k, 'event'))
         if alt: s.alt[k] = alt
+        if miss: s.miss[k] = (s.by[at], miss)
         s.add(at, 'ev', {'t': t, 'n': n, 'k': k, 'at': list(xy)})
 
     def things(s, kind, at, l, **more):
@@ -199,7 +201,7 @@ def gen2(s):
     s.event('ILEX_FOREST', (5, 28), "Farfetch'd brought back", 'Charcoal maker gives HM01 Cut', 'HERDED_FARFETCHD')
     s.event('GOLDENROD_GYM', (8, 3), 'Whitney beaten', 'Flower Shop gives the Squirtbottle', 'BEAT_WHITNEY')
     s.event('ROUTE_36', (35, 9), 'Sudowoodo beaten or caught', 'TM08 Rock Smash from a man on this route', 'FOUGHT_SUDOWOODO')
-    s.event('ROUTE_31', next((q[1], q[2]) for q in s.raw('ROUTE_31')['xt'] if 'Nightmare' in q[3] or 'TM50' in q[3]), 'Mail delivered with Kenya', 'HP Up from the guard in the gate south of Route 35', 'GAVE_KENYA')
+    s.event('ROUTE_31', next((q[1], q[2]) for q in s.raw('ROUTE_31')['xt'] if 'Nightmare' in q[3] or 'TM50' in q[3]), 'Mail delivered with Kenya', 'HP Up from the guard in the gate south of Route 35', 'GAVE_KENYA', miss="Gone once Kenya's mail is lost")      # the man reads the text itself, and it cannot be typed again: its line break comes after 15 letters, a typed one after 16. TM50 and the HP Up go with it
     s.event('BURNED_TOWER_B1F', (10, 4) if cr else (8, 4), 'Beasts released', 'Raikou and Entei roam Johto' if cr else 'Raikou, Entei and Suicune roam Johto', 'RELEASED_THE_BEASTS')
     s.event('DANCE_THEATER', (6, 2), 'All five Kimono Girls beaten', 'HM03 Surf from the gentleman', k='x:DANCE_THEATER:event:KIMONO_GIRLS', alt=[[e(f'BEAT_KIMONO_GIRL_{n}') for n in ('NAOKO', 'SAYO', 'ZUKI', 'KUNI', 'MIKI')]])
     s.event('ECRUTEAK_POKECENTER_1F', (7, 6), 'Bill met', 'Bill gives Eevee in Goldenrod City', k='BILL', off='MET_BILL')
@@ -282,7 +284,9 @@ def write(check=False):
     for key, (gen, path, _, _) in FILES.items():
         p = SITE / path; was = p.read_text(); d = json.loads(was); s = make(key, d)
         for i, m in d['maps'].items():
+            old = {q['k'] for q in m.get('ev', [])} - {k for f in ('vk', 'hk', 'xk') for k in m.get(f) or []} - {t['k'] for f in ('tr', 'pm', 'td') for t in m.get(f) or []}; mine = {k: ['gone', t] for k, (at, t) in s.miss.items() if at == i}
             for f in FIELDS: m.pop(f, None)
+            if mine or old & set(m.get('mi') or {}): m['mi'] = {**{k: q for k, q in (m.get('mi') or {}).items() if k not in old}, **mine}
             m.update({f: s.out[i][f] for f in FIELDS if f in s.out.get(i, {})})
             if m.get('wk'):                                     # who is a service now is not listed under the weekdays as well
                 m['wk'] = [w for w in m['wk'] if not ('haircut brother' in w['t'] or w['t'].startswith('Move tutor: '))]
@@ -293,6 +297,9 @@ def write(check=False):
 
 
 GAMES = {'rb': 'Red, Blue', 'y': 'Yellow', 'gs': 'Gold, Silver', 'c': 'Crystal'}
+MISSED = ['All events of a game can be done in one save, together with everything that counts while Full Completion Mode is off, and none shuts out another. Some close other things (S.S. Anne leaves, Team Rocket leaves Silph Co): what is closed has the missable mark and has to be done before.',
+          '"Can it be missed": can its flag become impossible to set for good. No game clears one of these flags after the event, or sets one again that counts when cleared. `tests/mechanics_check.py` looks for that, `node tests/complete.js` ticks everything and expects 100%.', '',
+          "Kenya, Gold, Silver and Crystal: the man on Route 31 takes any Pokémon whose mail has the guard's text (`CheckPokeMail`). The guard gives it once. The text is lost when the mail is put into the Pack or deleted in the PC, or goes with a traded Pokémon. The player cannot write it again: its line break comes after 15 letters, that of a written mail after 16. TM50 Nightmare and the HP Up are lost with it, so the event stays, with the mark."]
 def notes():
     """notes/events.md: every event with the flag it is read from"""
     rows = {}
@@ -308,11 +315,11 @@ def notes():
         for i, q in s.out.items():
             for e in q.get('ev', []):
                 k = e['k']; flag = f'{say(s.cleared[k])}, on from the start, cleared by it' if k in s.cleared else ' and '.join(map(say, s.alt[k][0])) if k in s.alt else say(k)
-                rows.setdefault((gen, d['maps'][i]['n'], e['t'], e['n'], flag), []).append(GAMES[key])
-    out = ['# Events', '', 'Something that makes something else appear, change or become available. Written by `python3 mechanics.py events` from the lists in `mechanics.py`; `tests/mechanics_check.py` looks up each flag in the ROMs. The save import reads the flag named here (number in brackets).', '']
+                rows.setdefault((gen, d['maps'][i]['n'], e['t'], e['n'], flag, 'yes: ' + s.miss[k][1][0].lower() + s.miss[k][1][1:] if k in s.miss else 'no'), []).append(GAMES[key])
+    out = ['# Events', '', 'Something that makes something else appear, change or become available. Written by `python3 mechanics.py events` from the lists in `mechanics.py`; `tests/mechanics_check.py` looks up each flag in the ROMs. The save import reads the flag named here (number in brackets).', '', *MISSED, '']
     for gen, name in ((1, 'Red, Blue, Yellow'), (2, 'Gold, Silver, Crystal')):
         l = [(*k[1:], ', '.join(v)) for k, v in rows.items() if k[0] == gen]
-        out += [f'## {name}', '', '| Map | Event | What it changes | Flag | Games |', '| --- | --- | --- | --- | --- |', *('| ' + ' | '.join(q) + ' |' for q in l), '']
+        out += [f'## {name}', '', '| Map | Event | What it changes | Flag | Can it be missed | Games |', '| --- | --- | --- | --- | --- | --- |', *('| ' + ' | '.join(q) + ' |' for q in l), '']
     (HERE / 'notes/events.md').write_text('\n'.join(out))
 
 

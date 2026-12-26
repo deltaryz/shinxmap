@@ -7,6 +7,7 @@ const midCell = b => [b[0] + (b[2] - 1 >> 1), b[1] + (b[3] - 1 >> 1)];
 const boxOf = o => o.b || [...o.at, 1, 1];
 const obName = o => `${{boulder: 'Boulder', rock: 'Rock', switch: 'Switch', barrier: 'Barrier'}[o.t]}${o.n ? ' ' + o.n : ''}${o.from ? `, falls from ${o.from}` : ''}`;
 const mechKeys = m => [...m.lk, ...m.ev].map(q => q.k).filter(Boolean);
+const markedEvents = m => m.ev.filter(e => m.mi[e.k] && !placed(m).includes(e.k));      // events that can be lost for good. A mark of a battle or an item with the same flag is about that one, and stands there
 const events = m => m.ev.map(e => [e.k]);                   // for the totals, like things() and fights() in store.js
 /* what can be clicked, after the trainers and the rest of entries() in draw.js. Every tile of a door leads to the same line of the text */
 const mechEntries = m => [
@@ -61,7 +62,7 @@ const lockLabels = m => m.lk.filter(l => !l.sw && !hidden(l.k)).map(l => [[middl
 const chip = (id, k, name, at, html) => { const b = `<button type="button" id="${id}" data-at="${at}">${html}</button>`; return opts.on && k ? `<span${cls(k, 'it')}>${tick(k, name)}${b}</span>` : b; };
 const preList = m => m.pr.length ? `<section data-s="pre"><h3>Prerequisites</h3>${m.pr.map(([a, b]) => `<p class="note">${a}, needs ${nm(b)}</p>`).join('')}</section>` : '';
 const pairs = (l, c) => `<div class="items said ${c}">${l}</div>`, line2 = (a, b) => `<div>${a}<small>${b}</small></div>`;
-const eventList = m => m.ev.length ? `<section data-s="events"><h3>Events</h3>${listed(m.ev.map((e, i) => [e.k, line2(chip('q' + i, e.k, 'Event: ' + e.t, e.at, told(e.t)), told(e.n))]), h => pairs(h, 'ev'))}</section>` : '';
+const eventList = m => m.ev.length ? `<section data-s="events"><h3>Events</h3>${missNote(m, markedEvents(m).map(e => [e.k, e.t]))}${listed(m.ev.map((e, i) => [e.k, line2(chip('q' + i, e.k, 'Event: ' + e.t, e.at, told(e.t) + (markedEvents(m).includes(e) ? mark(m, e.k) : '')), told(e.n))]), h => pairs(h, 'ev'))}</section>` : '';
 const lockList = m => m.lk.length ? `<section data-s="locks"><h3>Locks</h3>${listed(m.lk.map((l, i) => [l.k, chip('l' + i, l.k, 'Lock: ' + l.t, midCell(l.b), (l.sw ? signIcon('switch') : '') + told(l.t))]), h => `<div class="items lk">${h}</div>`)}</section>` : '';
 const obList = m => m.ob.length ? `<section data-s="obstacles"><h3>Obstacles</h3><div class="items ob">${m.ob.map((o, i) => chip('o' + i, undefined, '', midCell(boxOf(o)), obName(o))).join('')}</div></section>` : '';
 const serveText = s => [s.n, s.d && s.d.map(d => DAYS[d]).join(', '), s.h0, s.w, s.x].filter(Boolean);
@@ -77,6 +78,6 @@ function mechLegend(m) {
 }
 /* the same for an exported image */
 const mechExport = m => ({
-  pre: m.pr.map(([a, b]) => [['text', `${a}, needs ${b}`]]), events: m.ev.map(e => [['dot', e.t], ['note', e.n]]), locks: m.lk.map(l => [['dot', l.t]]),
+  pre: m.pr.map(([a, b]) => [['text', `${a}, needs ${b}`]]), events: m.ev.map(e => [['dot', e.t], ...(markedEvents(m).includes(e) ? [['miss', ...m.mi[e.k]]] : []), ['note', e.n]]), locks: m.lk.map(l => [['dot', l.t]]),
   obstacles: m.ob.map(o => [['dot', obName(o)]]), service: m.sv.map(s => [['dot', s.t], ...serveText(s).map(t => ['note', t])]),
 });
