@@ -182,6 +182,16 @@ class More:
         t = (self.full / 'engine/events/hidden_items.asm').read_text(); assert re.search(r'cp 40\n\s*jr z, \.bcd20', t) and len(l) == 12, l
         return [[x, y, f'{20 if n == 40 else n} Coins'] for x, y, n in l]      # the one worth 40 pays 20: the game jumps to the wrong amount
 
+    def can_find(self, m, l):
+        """without the two nobody can pick up: the Nugget of the Safari Zone Gate lies past the edge of the map; on 12,15 of the Game Corner the slot machine, earlier in the list, answers instead"""
+        lost = {'SAFARI_ZONE_GATE': [10, 1, 'NUGGET'], 'GAME_CORNER': [12, 15, '10 Coins']}.get(self.g.const[m]); M = self.g.maps[m]
+        if lost:
+            assert lost in l, l; l = [i for i in l if i != lost]
+            if lost[2] == 'NUGGET': assert lost[0] >= M['w']
+            else: t = self.rd('data/events/hidden_events.asm'); a = [q.start() for q in re.finditer(r'hidden_event\s+12,\s*15, (?:StartSlotMachine|HiddenCoins)', t)]; assert len(a) == 2 and 'StartSlot' in t[a[0]:a[0] + 60]
+        assert all(x < M['w'] and y < M['h'] for x, y, n in l), l
+        return l
+
     # ---- items people hand over
     def give(self, m, at, name, k): self.data[m]['xt'].append(['item', *at, name]); self.data[m]['xk'].append(k)
     def gifts(self):

@@ -235,7 +235,7 @@ def export(key, g, versions):
         out['maps'][m] = dict(n=g.name(m), w=h['width_blocks'], h=h['height_blocks'], t=M['tsid'], b=b64(flat), sgb=sgb,
                               gbc=overworld_pal(g, m, last) if key == 'y' else 'BLUE', up=par.get(m), m=mk[m],
                               e={v: wild(v, m, crates[v]) for v in versions}, water=g.has_water(m),
-                              vi=items(A.get_visible_items_for_map, g, m), hi=items(A.get_hidden_items_for_map, g, m) + X.coins(m),
+                              vi=items(A.get_visible_items_for_map, g, m), hi=X.can_find(m, items(A.get_hidden_items_for_map, g, m) + X.coins(m)),
                               tr=X.rivals(m, X.statics(m, trainers(g, m, K)), party, cls))
         o = out['maps'][m]; o['vk'] = [K.visible(m, *i[:2]) for i in o['vi']]; o['hk'] = [K.buried(m, *i[:2]) for i in o['hi']]; X.finish(m, o)
     for t, bl in sorted(used.items()):

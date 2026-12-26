@@ -68,7 +68,7 @@ On top of the list and in the completion pane, only with the tracker on. The lis
 `tests/audit/` reads all six ROMs with code of its own (`rom1.py`, `rom2.py`: tables, script bytecode, a small Z80 tracer) and compares every value of the site's JSON. Decompilations give only names and addresses. `labels.js` compares what the page says with the JSON. All three exit 1 on a difference; what differs for a reason stands beside its reason in `KEEP`, `NOT_GIFT` and the comments.
 - Gen 1 trainer moves follow `WriteMonMoves`: a move the Pokemon knows is not taught again. LoneMoves counts the Pokemon from 0.
 - `Rate` on the page is a percentage in both generations. The Gen 1 JSON keeps the game's number out of 256.
-- Hidden coins of the Game Corner stand with the hidden items, keys `c0` to `c11`. The spot worth 40 pays 20, a jump to the wrong line in the game.
+- Hidden coins of the Game Corner stand with the hidden items, keys `c0` to `c10`. `c11` (12,15, where the slot machine answers) and the Nugget past the edge of the Safari Zone Gate (`h16`, Yellow `h53`) cannot be picked up and are left out since audit 2; their keys are not used again. The spot worth 40 pays 20, a jump to the wrong line in the game.
 - Yellow: Jessie & James are one battle per place, class ROCKET, numbers 42 to 45, drawn at Jessie. Their squares ask only for their own flag, so they are never missable.
 - Red and Blue's Super Game Boy colors indoors are those of the last town, as in Yellow.
 

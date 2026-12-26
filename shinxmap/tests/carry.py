@@ -9,6 +9,8 @@ from pathlib import Path
 NOW = Path(__file__).resolve().parents[1] / 'site'; OLD = Path(sys.argv[1]); bad = 0
 NEW = {'gs': {'18 Coins'}, 'c': {'18 Coins'}}                 # things the site did not have in 2.4.34; a later OLD_SITE has them already
 
+GONE = {'rb': {'c11', 'h16'}, 'y': {'c11', 'h53'}}               # nobody can pick these up, so they left the lists (audit 2); a tick stored under them does no harm
+
 
 def ok(c, what, more=''):
     global bad; bad += not c; print('PASS' if c else 'FAIL', what, more)
@@ -26,6 +28,8 @@ def read(site, f):
 
 for f in ('rb', 'y', 'gs', 'c'):
     (a, an, af, say), (b, bn, bf, _) = read(OLD, f), read(NOW, f); flat = lambda l: [k for q in l for k in q.split('|')]
+    for l in (an['n']['i'], an['k']): l[:] = [k for k in l if k not in GONE.get(f, ())]
+    a = {k: v for k, v in a.items() if k not in GONE.get(f, ())}
     full = lambda n, f: list(dict.fromkeys(n['n']['i'] + f['key'] + f['hm'] + f['out'])); old, new = set(flat(full(an, af))), set(flat(full(bn, bf)))
     more = {b[k][0][0] for k in new - old}; ok(not old - new and more <= NEW.get(f, set()), f'{f}: Full Completion Mode counts what it counted', f'{len(full(an, af))} -> {len(full(bn, bf))} {sorted(more)}')
     ok(set(an['n']['t']) == set(bn['n']['t']), f'{f}: the same trainers', len(bn['n']['t']))
