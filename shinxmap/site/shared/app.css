@@ -164,13 +164,15 @@ body.open #roam{display:none}
 svg.ti{display:inline-block;width:18px;height:18px;margin-right:6px;padding:1px;border-radius:4px;vertical-align:-4px;background-color:var(--bg);stroke-width:3}
 canvas.glow{position:absolute;pointer-events:none;animation:throb 1.6s ease-in-out infinite alternate}
 canvas.glow[hidden]{display:none}
+#halo{position:absolute;left:0;top:0;border-radius:4px;pointer-events:none;box-shadow:0 0 18px 5px rgba(255,210,63,.95);animation:halo 1.5s ease-in-out infinite alternate}      /* around the tile clicked last (delta) */
+@keyframes halo{from{opacity:.25}to{opacity:.9}}
 @keyframes throb{from{opacity:.1}to{opacity:.5}}
 .mw{position:relative;display:inline-block;flex:none;width:16px;height:16px;margin-left:6px;vertical-align:-3px}
 .mw.gone::before{content:'';position:absolute;inset:-4px;border-radius:50%;background:radial-gradient(circle closest-side,rgba(255,20,40,1) 25%,rgba(255,20,40,.75) 55%,rgba(255,20,40,0));animation:throb 1.6s ease-in-out infinite alternate}
 .mw.gone svg.mi{fill:var(--yellow)}
 .mw.shut svg.mi{fill:var(--muted)}
 .mw.lost svg.mi{fill:#dd2e44} .mw.lost svg.mi .in{stroke:#fff}
-@media (prefers-reduced-motion:reduce){canvas.glow,.mw.gone::before{animation:none;opacity:.35}}
+@media (prefers-reduced-motion:reduce){canvas.glow,.mw.gone::before{animation:none;opacity:.35} #halo{animation:none;opacity:.6}}
 svg.mi{position:relative;display:block;width:16px;height:16px;fill:#fff;stroke:#1b1026;stroke-width:2}
 svg.mi .in{fill:none;stroke-width:3}
 svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}

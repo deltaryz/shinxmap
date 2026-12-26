@@ -60,13 +60,25 @@ function refresh() {                                        // after an option c
 trackers.forEach(i => { i.checked = opts.on; i.onchange = () => { setOpt({on: i.checked}); refresh(); }; });
 
 /* a thing that was clicked on a map: its entry in the text, a trainer before what else is on the tile. A finger never picks one on the overworld */
-function showThing({x, y}) { const el = x !== undefined && cur && entryAt(x, y); if (el) lightUp(el, el.id ? 16 : 60); }
+function showThing({x, y}) { const el = x !== undefined && cur && entryAt(x, y); if (el) { lightUp(el, el.id ? 16 : 60); pick(x, y); } }
 const entryAt = (x, y) => { const q = entries(cur).find(q => q.x === x && q.y === y && $(q.el)); return q ? $(q.el) : $('info').querySelector(`.items button[data-at="${x},${y}"]`) || $('info').querySelector(`button[data-at="${x},${y}"]`); };
 const showEntry = id => { if ($(id)) lightUp($(id), 16); };
 function lightUp(el, above) { light(el); jump(offsetIn(el) - above); }
 function light(el) {
   for (const o of $('info').querySelectorAll('.on')) o.classList.remove('on');
   if (el) { void el.offsetWidth; el.classList.add('on'); }      // stays lit until another one is picked; reflow restarts the pulse
+}
+/* the tile that was clicked last, on the map or in the text, stays marked until another one is or a click hits nothing (delta). An exit is marked with all its tiles */
+function pick(x, y) {
+  const m = cur, on = !!m && x !== undefined, k = on && !entries(m).some(q => q.x === x && q.y === y) && m.m.find(k => k.k !== 'edge' && k.c.some(c => c[0] === x && c[1] === y)), l = k ? k.c : [[x, y]], of = (f, i) => Math.min(...l.map(c => f * c[i])) * f;
+  local.picked = on ? {m, x0: of(1, 0), y0: of(1, 1), x1: of(-1, 0), y1: of(-1, 1)} : null; local.dirty();
+}
+/* its glow: an element of its own, the browser fades it in and out without drawing the map again */
+const halo = document.createElement('div'); halo.id = 'halo'; halo.hidden = true; $('mapCanvas').after(halo);
+function throb(v) {
+  const b = pickedBox(v); if (halo.hidden === !!b) halo.hidden = !b; if (!b) return;
+  const w = Math.round(b[2] + 12) + 'px', h = Math.round(b[3] + 12) + 'px', t = `translate(${b[0] - 6}px,${b[1] - 6}px)`;
+  if (halo.style.width !== w) halo.style.width = w; if (halo.style.height !== h) halo.style.height = h; if (halo.style.transform !== t) halo.style.transform = t;
 }
 $('info').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -77,7 +89,7 @@ $('info').addEventListener('click', e => {
   if (b.dataset.at) {
     const [x, y] = b.dataset.at.split(',').map(v => (+v + .5) * CELL);
     if (!wide.matches) jump(0);
-    local.fly(x, y, Math.max(local.s, 1.5)); local.pulse = {x, y, t: performance.now()}; local.dirty();
+    local.fly(x, y, Math.max(local.s, 1.5)); local.pulse = {x, y, t: performance.now()}; pick(...b.dataset.at.split(',').map(Number));
     light(b.closest('.to') ? null : b.closest('.items') ? b : entryAt(...b.dataset.at.split(',').map(Number)));      // as a click on its tile does, but it is on screen already (delta). An exit has no entry of its own
     // a rematch in the day list: its teams are further down, both fit on screen only in the wide layout
     const t = wide.matches && b.closest('[data-s="week"]') && /rematch/i.test(b.textContent) && cur.tr.find(q => `${q.x},${q.y}` === b.dataset.at); if (t) showEntry('t' + t.id);

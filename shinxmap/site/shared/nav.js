@@ -16,7 +16,8 @@ const region = new View($('regionCanvas'), {
 const local = new View($('mapCanvas'), {
   max: 5, wheelNeedsCtrl: () => !wide.matches, hidden: () => !cur,
   moved: v => { v.c.style.touchAction = !wide.matches && v.H * v.s <= v.h + 1 ? 'pan-y' : 'none'; const no = v.locked(); if ($('mapZoom').hidden !== no) $('mapZoom').hidden = no; },   // short maps let the page scroll
-  tap: h => h.mark ? follow(h.mark, false) : h.entry ? showEntry(h.entry) : showThing(h),
+  tap: h => h.mark ? follow(h.mark, false) : h.entry ? (showEntry(h.entry), pick(h.x, h.y)) : showThing(h),
+  miss: () => { light(null); pick(); }, over: v => throb(v),
 });
 
 /* ---------- modal ---------- */
@@ -138,7 +139,7 @@ function show(id, arrive, saved, spot) {
   backLabel();
   local.stop(); local.pts.clear(); local.hover = local.press = local.pulse = null;
   local.t0 = performance.now(); local.f = 0;                 // its tiles begin to move from the still picture, as on entering it in the game
-  local.maps = [m]; local.marks = m.m.filter(k => k.c.length); local.W = m.pw; local.H = m.ph;
+  local.picked = null; local.maps = [m]; local.marks = m.m.filter(k => k.c.length); local.W = m.pw; local.H = m.ph;
   freeze(); renderInfo(m); layoutPane();
   if (saved && saved.v) local.center(...saved.v);
   else {

@@ -1,4 +1,4 @@
-# shinxmap 2.5.47
+# shinxmap 2.5.48
 
 Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 

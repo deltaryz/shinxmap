@@ -294,7 +294,7 @@ class View {
     if (this.pts.size) return;
     const {tap, t, touch} = this.g; this.press = null; this.c.style.cursor = ''; this.dirty(true);
     if (type !== 'pointerup') return;
-    if (tap) { if (e.timeStamp - t < 700) { const hit = this.pick(p.x, p.y, touch); if (hit) { tapped = performance.now(); this.o.tap(hit); } } return; }
+    if (tap) { if (e.timeStamp - t < 700) { const hit = this.pick(p.x, p.y, touch); if (hit) { tapped = performance.now(); this.o.tap(hit); } else if (this.o.miss) this.o.miss(); } return; }
     // speed over the last 90 ms, not between two events: on a slow frame those can be 1 ms and many pixels apart
     if (!this.v || calm.matches) return; const l = this.v.trail, a = l[0], z = l[l.length - 1], dt = Math.max(16, z[2] - a[2]), cap = Math.min(1, 5 / (Math.hypot(z[0] - a[0], z[1] - a[1]) / dt || 1));
     const seen = this.drawn && this.drawn.x === this.x && this.drawn.y === this.y;      // a frame has shown the finger's last position
@@ -396,7 +396,7 @@ class View {
     if (hot) drawHot(this, ctx, hot);
     if (this.o.region) drawNames(this, ctx);
     drawFocus(this, ctx, now, ring && (() => { this.still = {c: this.copy(...box), at: [this.x, this.y]}; }));
-    this.drawGlow();
+    this.drawGlow(); if (this.o.over) this.o.over(this);
     this.x = x; this.y = y;                                 // onTiles() may have moved them by less than a pixel
     trimChunks();
     if (!step) this.ahead(level, k); if (mv) this.beat();

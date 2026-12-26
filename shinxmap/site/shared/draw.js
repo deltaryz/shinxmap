@@ -91,6 +91,19 @@ function outline(ctx, boxes, col, t, glow) {
   ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.globalAlpha = .09 * a; if (glow) for (let i = 6; i > 0; i--) { ctx.lineWidth = 2 * (t + i * 1.7); ctx.stroke(all); }
   ctx.globalAlpha = a; ctx.strokeStyle = '#1b1026'; ctx.lineWidth = 2 * t + 2; ctx.stroke(all); ctx.strokeStyle = col; ctx.lineWidth = 2 * t; ctx.stroke(all); ctx.restore();
 }
+/* what was clicked last on an open map or in its text stays marked: a thick yellow line here, the glow is an element over the map (delta). v.picked: {m, x0, y0, x1, y1} in tiles, the last ones included */
+function pickedBox(v) {                                     // x, y, width, height in the window; null when it is gone from this map
+  const p = v.picked, m = v.maps[0]; if (!p || p.m !== m) return null;
+  const on = [...entries(m), ...m.vi.map((i, n) => ({x: i[0], y: i[1], k: m.vk[n]})), ...m.hi.map((i, n) => ({x: i[0], y: i[1], k: m.hk[n]})), ...m.xt.map((i, n) => ({x: i[1], y: i[2], k: m.xk[n]}))].filter(q => q.x === p.x0 && q.y === p.y0);
+  if (on.length && on.every(q => hidden(q.k))) return null;
+  const c = CELL * v.s, w = Math.max(8, (p.x1 - p.x0 + 1) * c), h = Math.max(8, (p.y1 - p.y0 + 1) * c); return [((p.x0 + p.x1 + 1) / 2 * CELL - v.x) * v.s - w / 2, ((p.y0 + p.y1 + 1) / 2 * CELL - v.y) * v.s - h / 2, w, h];
+}
+function drawPicked(v, ctx) {
+  const b = pickedBox(v); if (!b) return; ctx.save(); ctx.lineJoin = 'round';
+  const side = (a, n, size) => [a > -1 ? Math.max(a - 3, 3) : a - 3, a + n < size + 1 ? Math.min(a + n + 3, size - 3) : a + n + 3], [x0, x1] = side(b[0], b[2], v.w), [y0, y1] = side(b[1], b[3], v.h);      // a tile at the very edge of the window has the line inside it
+  for (const [w, col] of [[6, '#1b1026'], [4, '#ffd23f']]) { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); }
+  ctx.restore();
+}
 /* the places of the overworld a click leads to: this one, or where an exit goes if that is on the overworld (delta). With the interiors shown also where an exit goes that is only a dot */
 const placesOf = (v, hot) => { const k = hot.mark || opts.inside && hot.exit, l = k && v.o.region ? v.maps.filter(m => k.d.some(d => d[0] === m.id)) : []; return hot.area ? [hot.area, ...l.filter(m => m !== hot.area)] : l; };
 function drawHot(v, ctx, hot) {
@@ -320,6 +333,7 @@ function drawMapOverlay(v, ctx) {
       faint(k); ctx.fillStyle = back2(k) ? LIME : bg; ctx.fillRect(lx - w / 2, ly - h / 2, w, h); ctx.fillStyle = back2(k) ? '#1b1026' : '#fff'; ctx.fillText(text, lx, ly + .5); ctx.globalAlpha = 1;
     }
   }
+  if (v.picked) drawPicked(v, ctx, m);
   signs();
 }
 

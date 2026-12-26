@@ -58,7 +58,7 @@ const pickSpot = ({m, x, y, el}) => {
   const same = cur === m, at = x === undefined ? null : [m.id, x, y];
   if (same || depth > DEEP) closePane(); else hidePane();
   if (!same) openMap(m.id, at, false);
-  else if (at) { const X = (x + .5) * CELL, Y = (y + .5) * CELL; if (!wide.matches) jump(0); local.fly(X, Y, Math.max(local.s, 1.5)); local.pulse = {x: X, y: Y, t: performance.now()}; local.dirty(); }
+  else if (at) { const X = (x + .5) * CELL, Y = (y + .5) * CELL; if (!wide.matches) jump(0); local.fly(X, Y, Math.max(local.s, 1.5)); local.pulse = {x: X, y: Y, t: performance.now()}; pick(x, y); }
   if (el && wide.matches) showEntry(el);
 };
 
