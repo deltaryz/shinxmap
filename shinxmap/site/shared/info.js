@@ -80,9 +80,9 @@ function week(m) {
 /* ---------- shops, trades, gifts, overworld Pokemon, what can be missed ---------- */
 const mark = (m, k) => { const q = markOf(m, k); return q ? missIcon(...q) : ''; };
 const missLine = (q, of = '') => q ? `<p class="miss">${missIcon(q[0])}<span>${of}${told(q[1])}</span></p>` : '';      // of: whom it is about, as HTML
-/* rows: [key, name]. One line per reason; names only when a list has more than one. Missed or not is said by each box: here all share the one line (delta) */
+/* rows: [key, name]. One line per reason; names only when a list has more than one. */
 function missNote(m, rows) {
-  const by = new Map(); for (const [k, n] of rows) { let q = !hidden(k) && markOf(m, k); if (!q) continue; if (q[0] === 'lost') q = m.mi[k]; const t = q.join('|'); by.set(t, [...(by.get(t) || []), n]); }
+  const by = new Map(); for (const [k, n] of rows) { const q = !hidden(k) && markOf(m, k); if (!q) continue; const t = q.join('|'); by.set(t, [...(by.get(t) || []), n]); }
   return [...by].map(([t, l]) => { const [kind, text] = t.split('|'); return by.size > 1 || kind === 'shut' ? missLine([kind, text[0].toLowerCase() + text.slice(1)], [...new Set(l)].map(n => n[0] === '#' ? n : nm(n)).join(', ') + ': ') : missLine([kind, text]); }).join('');
 }
 /* what has to come first, or the only time of day: the name in front when the list has more than one row */
@@ -101,7 +101,7 @@ function pmList(m, gift) {
   const l = m.pm.map((p, i) => [p, i]).filter(([p]) => (p.t === 'gift') === gift), traps = l.filter(([p]) => p.h === TRAP);
   const row = ([p, i]) => { const n = species(p.n); return hidden(p.k) ? null : entry(p.k, 'p' + i, gift ? 'mon1 gift' : 'mon1', `<header><button type="button" data-at="${p.x},${p.y}">${rich(n)} L${p.l}</button>${p.h ? `<span>${told(p.h)}</span>` : ''}${tick(p.k, plain(n))}</header>${missLine(markOf(m, p.k))}${p.sp ? opts.on ? p.sp.map(dexRow).join('') : `<p class="note">${p.sp.map(rich).join(', ')}</p>` : p.t === 'battle' ? '' : dexCheck(p.n)}`); };
   const rows = l.filter(q => !traps.includes(q)).map(row), left = rows.filter(q => q !== null), h = [left.length || !rows.length ? left.join('') : allDone(rows.length)];
-  if (traps.length) h.push(`<h4>Floor traps</h4>${missLine(m.mi[traps[0][0].k])}${listed(traps.map(([p, i]) => [p.k, `<span class="trap" id="p${i}">${item(p.k, `${p.n}, floor trap ${p.x},${p.y}`, `${p.x},${p.y}`, `${rich(species(p.n))} L${p.l}`)}</span>`]), q => `<div class="items ow">${q}</div>`)}${[...new Set(traps.map(([p]) => p.n))].map(dexRow).join('')}`);
+  if (traps.length) h.push(`<h4>Floor traps</h4>${missLine(traps.map(([p]) => markOf(m, p.k)).find(Boolean))}${listed(traps.map(([p, i]) => [p.k, `<span class="trap" id="p${i}">${item(p.k, `${p.n}, floor trap ${p.x},${p.y}`, `${p.x},${p.y}`, `${rich(species(p.n))} L${p.l}`)}</span>`]), q => `<div class="items ow">${q}</div>`)}${[...new Set(traps.map(([p]) => p.n))].map(dexRow).join('')}`);
   return `<section data-s="${gift ? 'gifts' : 'overworld'}"><h3>${gift ? 'Gift Pok\u00e9mon' : 'Overworld Pok\u00e9mon'}</h3><div class="trs">${h.join('')}</div></section>`;
 }
 function extras(m) {
@@ -168,7 +168,7 @@ function writeParts(m, h) {
   const old = [...$('info').children], same = written.m === m && old.length === h.length;
   if (same) h.forEach((t, i) => { if (t !== written.h[i]) old[i].outerHTML = t; }); else $('info').innerHTML = h.join('');
   for (const e of $('info').querySelectorAll('.on')) e.classList.remove('on');
-  written = {m, h, sig: fates().sig};
+  written = {m, h, sig: markSig(m)};
 }
 function progress(m) {
   if (!opts.on || !$('prog')) return;

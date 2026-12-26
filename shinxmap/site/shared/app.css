@@ -142,7 +142,7 @@ canvas.glow[hidden]{display:none}
 .mw.gone::before{content:'';position:absolute;inset:-4px;border-radius:50%;background:radial-gradient(circle closest-side,rgba(255,20,40,1) 25%,rgba(255,20,40,.75) 55%,rgba(255,20,40,0));animation:throb 1.6s ease-in-out infinite alternate}
 .mw.gone svg.mi{fill:var(--yellow)}
 .mw.shut svg.mi{fill:var(--muted)}
-.mw.lost svg.mi{fill:#ff5a5f}
+.mw.lost svg.mi{fill:#dd2e44} .mw.lost svg.mi .in{stroke:#fff}
 @media (prefers-reduced-motion:reduce){canvas.glow,.mw.gone::before{animation:none;opacity:.35}}
 svg.mi{position:relative;display:block;width:16px;height:16px;fill:#fff;stroke:#1b1026;stroke-width:2}
 svg.mi .in{fill:none;stroke-width:3}

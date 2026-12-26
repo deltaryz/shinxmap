@@ -2,7 +2,7 @@
    These files are plain scripts that share one global scope and load in this order: store, data, view, draw, info, nav, options, import, export, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
-const VERSION = '2.4.48', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.4.49', GEN2 = document.body.dataset.gen === '2';
 const DESKTOP = !matchMedia('(pointer:coarse)').matches;   // everything on the map: on by default here, off on phones and tablets (delta)
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? 14e6 : 64e6;   // 56 MB of canvases for iPhone Safari, 256 MB on a computer: rebuilding them while panning is slow
@@ -74,12 +74,13 @@ function fates() {
 }
 const shutBy = k => k ? fates().shut.get(k.split('|')[0]) : undefined, isLost = k => !!k && fates().lost.has(k.split('|')[0]);
 const fateOf = k => shutBy(k) ? 'shut' : isLost(k) ? 'lost' : '';
-/* the mark of an entry as it stands: [gone, one, shut or lost, line], or undefined. A choice that has been made needs no mark */
+/* the mark of an entry as it stands: [gone, one, shut or lost, line], or undefined. A choice that has been made needs no mark, nor does what was taken or beaten in time (delta) */
 function markOf(m, k) {
   const q = m.mi[k], by = shutBy(k); if (by) return ['shut', 'Blocked by ' + by]; if (!q) return undefined;
   if (isLost(k)) return ['lost', q[1]];
-  return fates().made.has(k) ? undefined : q;
+  return fates().made.has(k) || q[0] === 'gone' && has(k) ? undefined : q;
 }
+const markSig = m => fates().sig + '|' + Object.keys(m.mi).filter(has).join();      // what the marks on the page of a map were worked out from
 const back2 = k => opts.on && opts.hide && reveal && isGone(k) && has(k);   // brought back by "Show completed items"
 const LIME = '#b6f23c', FLY = '#00e5ff';
 const placed = m => m.keys || (m.keys = [...new Set([...(m.vk || []), ...(m.hk || []), ...m.xk, ...[...m.tr, ...m.pm, ...m.td].map(t => t.k)].filter(Boolean))]);

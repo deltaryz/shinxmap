@@ -13,7 +13,7 @@ function rewrite() {
   renderInfo(cur); scroller().scrollTop = top; const n = at < 0 ? null : find()[at]; if (n) { n.focus({preventScroll: true}); scroller().scrollTop += n.getBoundingClientRect().top - y; }
 }
 function syncChecks() {
-  if (cur && written.m === cur && written.sig !== fates().sig) rewrite();
+  if (cur && written.m === cur && written.sig !== markSig(cur)) rewrite();
   for (const i of $('info').querySelectorAll('input[data-k]')) i.checked = has(i.dataset.k);
   for (const r of $('info').querySelectorAll('[data-row]')) { r.classList.toggle('done', has(r.dataset.row)); r.classList.toggle('was', back2(r.dataset.row)); }
   if (cur) progress(cur); if (level === 1) quick(); if (level === 3) syncPane(); local.dirty();
