@@ -68,6 +68,13 @@ const L = require('./lib.js'), {ok} = L, [eng = 'webkit', dev = 'phone', gen = '
 
   // the button: off is the overworld without them, on again, remembered, nothing jumps
   await p.evaluate(n => { const m = G.list.find(m => m.n === n); region.center(m.rx + m.pw / 2, m.ry + m.ph / 2, 1 / 2 / region.d); }, town); await wait(200); const before = await p.evaluate(() => [...region.mid(), region.s]);
+  { // Options > Show connections: the faint lines only, the lit ones stay (delta)
+    const count = () => p.evaluate(() => { const v = region, c = v.ctx, real = c.stroke, n = {faint: 0, lit: 0}, col = q => { c.save(); c.strokeStyle = q; const r = c.strokeStyle; c.restore(); return r; }, F = col(LINK.faint), Y = col(LINK.lit), k = v.marks.find(k => !G.maps[k.from].out && linesOf().some(l => l[4] === k || l[5] === k)), was = v.hover;
+      v.stop(); v.pulse = null; v.hover = {mark: k, key: 'test'}; v.dropTiles(); const P = CanvasRenderingContext2D.prototype, s0 = P.stroke; P.stroke = function (...a) { if (this.strokeStyle === F) n.faint++; if (this.strokeStyle === Y) n.lit++; return s0.apply(this, a); }; v.paint(v.ctx); drawHot(v, v.ctx, v.hover); P.stroke = s0; v.hover = was; v.dirty(); return n; });
+    const flip = () => p.evaluate(() => { $('menuBtn').click(); $('optBtn').click(); const i = $('oLines'), was = i.checked; i.click(); $('optClose').click(); return [was, JSON.parse(localStorage.getItem(OPTS)).lines]; });
+    const a = await count(), f = await flip(), b = await count(), g = await flip(), c = await count();
+    ok(f.join() === 'true,false' && g.join() === 'false,true' && a.faint > 20 && a.lit > 0 && b.faint === 0 && b.lit === a.lit && c.faint === a.faint, 'Show connections takes the faint lines away, not the lit ones', {a, b, c, f, g}); await wait(200);
+  }
   await press('#roomBtn'); await wait(300); const off = await p.evaluate(() => ({on: opts.inside, n: region.maps.filter(m => !m.out).length, size: [region.X0, region.Y0, region.W, region.H], want: [0, 0, G.size[0] * 32, G.size[1] * 32], at: [...region.mid(), region.s], p: $('roomBtn').getAttribute('aria-pressed')}));
   ok(!off.on && !off.n && off.p === 'false' && off.size.join() === off.want.join() && off.at.every((q, i) => Math.abs(q - before[i]) < 1), 'off: the outdoor maps only, at the same spot', off); if (shots) await s.shot(`interiors_${gen}_${dev}_off`);
   await p.reload(); await p.waitForFunction(() => window.kanto && kanto.game); await wait(400); const again = await p.evaluate(() => [opts.inside, region.s * region.d, ...region.mid()]); ok(!again[0] && again[1] === first.k, 'off after a reload; the first view has the same scale with and without', [again, first]);

@@ -407,6 +407,7 @@ function drawEdges(ctx, maps, k, x0, y0, W, H, d) {
 function drawInside(v, ctx) {
   const {s, d} = v, X = v.x + v.w / s, Y = v.y + v.h / s;
   if (levelOf(s * d) < 3) { ctx.save(); ctx.scale(1 / d, 1 / d); drawEdges(ctx, v.maps, s * d, v.x, v.y, v.w * d, v.h * d, d); ctx.restore(); }      // further out they are part of world() in view.js
+  if (!opts.lines) return;                                 // only these: the yellow ones under the mouse are always there (delta)
   ctx.lineWidth = clamp(3 * s, .6, 1.5); ctx.strokeStyle = LINK.faint; for (const l of linesOf()) if (crosses(l, v.x, v.y, X, Y)) { ctx.beginPath(); ctx.moveTo((l[0] - v.x) * s, (l[1] - v.y) * s); ctx.lineTo((l[2] - v.x) * s, (l[3] - v.y) * s); ctx.stroke(); }
 }
 /* the lines of the one warp under the mouse, never those of a whole place (delta) */
@@ -425,7 +426,7 @@ function drawPaper(v, ctx) {
 function drawInsets(v, ctx, box) {
   ctx.save(); ctx.setLineDash([5, 4]); ctx.lineWidth = 2; ctx.strokeStyle = '#b9a3d6';
   for (const [a, b] of Object.entries(G.inset)) {
-    const p = box(G.maps[a]), q = box(G.maps[b]); ctx.beginPath(); ctx.moveTo(p[0] + p[2] / 2, p[1] + p[3] / 2); ctx.lineTo(clamp(p[0] + p[2] / 2, q[0], q[0] + q[2]), clamp(p[1] + p[3] / 2, q[1], q[1] + q[3])); ctx.stroke();
+    const p = box(G.maps[a]), q = box(G.maps[b]); if (opts.lines) { ctx.beginPath(); ctx.moveTo(p[0] + p[2] / 2, p[1] + p[3] / 2); ctx.lineTo(clamp(p[0] + p[2] / 2, q[0], q[0] + q[2]), clamp(p[1] + p[3] / 2, q[1], q[1] + q[3])); ctx.stroke(); }
     ctx.strokeRect(p[0] - 3, p[1] - 3, p[2] + 6, p[3] + 6);
   }
   ctx.restore();

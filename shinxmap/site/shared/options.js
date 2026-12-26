@@ -21,6 +21,7 @@ function renderOpts() {
     h.push(sw('oTree', opts.hb, 'Headbutt scores'));
     if (opts.hb) h.push(`<div class="sub"><label class="id">Trainer ID<input id="oId" type="text" inputmode="numeric" maxlength="5" placeholder="0 to 65535" value="${myId() === null ? '' : myId()}"></label><p id="idBad" class="warn" role="status"></p></div>`);
   }
+  h.push(sw('oLines', opts.lines, 'Show connections'));
   h.push(sw('oVig', opts.vig, 'Selection vignette'));
   if (dense()) h.push(sw('oHd', opts.hd, 'Use retina resolution'));
   h.push('<section id="trackOpts"><h3>Progress tracker</h3>');                          // also while tracking is off (delta)
@@ -55,6 +56,7 @@ $('optBody').addEventListener('change', e => {
   const i = e.target, id = i.id;
   if (id === 'oHd') { setOpt({hd: i.checked}); relayout(); }
   else if (id === 'oVig') setOpt({vig: i.checked});
+  else if (id === 'oLines') { setOpt({lines: i.checked}); refresh(); }
   else if (id === 'oHide') { setOpt({hide: i.checked}); refresh(); }
   else if (id === 'oTree') { setOpt({hb: i.checked}); refresh(); if (i.checked && myId() === null) $('oId').focus(); return; }
   else if (id === 'oSpot') { setOpt({spot: i.checked}); refresh(); }
