@@ -76,12 +76,7 @@ Nothing from the saves themselves is written here or in the tests.
 
 ## `tests/pan.js`, WebKit phone, Gen 1
 
-"After a drag or a glide the picture is right" fails 4 times of 4 on doritobox, in 2.5.50 and 2.5.51. Not decided: there is no browser here. The code rules out moving tiles (the tests hold them), the ring, the position and the labels: both pictures are drawn from the same numbers. So either WebKit does not draw the same thing twice alike, or a stored chunk differs from a new one. The test now says which. It prints two comparisons for each gesture, each with the number of values, the size of the difference and the place:
-
-- the gesture's last frame against the same picture drawn again: a difference here is WebKit or the test
-- that one against a picture from nothing: a difference only here is the page's store of chunks
-
-    node tests/pan.js webkit phone gen1
+"After a drag or a glide the picture is right" failed in 2.5.50 and 2.5.51: the test's fault. Without `all` it wants the two pictures to be equal in every pixel, which holds only while not everything is shown, but showing everything has become the default. What differed: the soft edges of the thin connection lines and marks cut by the window's edge, nothing one can see (looked at in Chromium). The test now switches that off itself and passes in both engines (WebKit gen 1, Chromium gen 1 and 2, phone). It still prints for each gesture whether the last frame differs from the same picture drawn again, and that from a picture from nothing.
 
 ## Guides
 

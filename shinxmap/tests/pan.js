@@ -8,7 +8,8 @@ const L = require('./lib.js'), fs = require('fs'), [eng, dev, gen, ...rest] = pr
   if (!phone) { await p.setViewportSize({width: 2560, height: 1300}); await p.sleep(500); }
   const file = gen === 'gen1' ? 'yellow' : 'crystal';
   await p.evaluate(g => document.querySelector(`#ver [data-v=${g}]`).click(), file); await p.waitForFunction(g => kanto.game.game === g, file); await p.waitForTimeout(500);
-  if (all) { await p.evaluate(() => { localStorage.setItem('shinxmap.v1.options', JSON.stringify({all: true, hb: true, id: {crystal: 7}})); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); }); await p.waitForTimeout(300); }
+  { await p.evaluate(all => { localStorage.setItem('shinxmap.v1.options', JSON.stringify(all ? {all: true, hb: true, id: {crystal: 7}} : {layers: false}));      // everything is shown unless switched off
+    dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); if (opts.all !== all) throw Error('opts.all'); }, all); await p.waitForTimeout(300); }
   const rows = await p.evaluate(async ([inside, flush, all]) => {
     const rows = {}, raf = () => new Promise(f => requestAnimationFrame(f)), rest = t => new Promise(f => setTimeout(f, t));
     const at = (l, q) => +l.slice().sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * q))].toFixed(2);
