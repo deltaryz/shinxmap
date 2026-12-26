@@ -52,6 +52,7 @@ function refresh() {                                        // after an option c
   allBtn(); compBtn();
   if (opts.on && !info) loadInfo().catch(() => {});
   if (cur) { freeze(); redraw(); }
+  if (region.inside !== opts.inside) setInside();
   if (GEN2) { if (roamOn !== opts.roam) setRoam(opts.roam, true); hbBox(); }
   $('oTrack').checked = opts.on; if (level === 1) fillMenu(); if (level === 2) renderOpts(); if (level === 3) opts.on ? renderPane() : closePane(); region.dirty(); local.dirty();
 }
@@ -59,15 +60,13 @@ $('oTrack').checked = opts.on;
 $('oTrack').onchange = e => { setOpt({on: e.target.checked}); refresh(); };
 
 /* a thing that was clicked on a map: its entry in the text, a trainer before what else is on the tile. A finger never picks one on the overworld */
-function showThing({x, y}) {
-  if (x === undefined || !cur) return; const q = entries(cur).find(q => q.x === x && q.y === y && $(q.el)); if (q) return showEntry(q.el);
-  const b = $('info').querySelector(`.items button[data-at="${x},${y}"]`) || $('info').querySelector(`button[data-at="${x},${y}"]`); if (b) lightUp(b, 60);
-}
+function showThing({x, y}) { const el = x !== undefined && cur && entryAt(x, y); if (el) lightUp(el, el.id ? 16 : 60); }
+const entryAt = (x, y) => { const q = entries(cur).find(q => q.x === x && q.y === y && $(q.el)); return q ? $(q.el) : $('info').querySelector(`.items button[data-at="${x},${y}"]`) || $('info').querySelector(`button[data-at="${x},${y}"]`); };
 const showEntry = id => { if ($(id)) lightUp($(id), 16); };
-function lightUp(el, above) {
+function lightUp(el, above) { light(el); jump(offsetIn(el) - above); }
+function light(el) {
   for (const o of $('info').querySelectorAll('.on')) o.classList.remove('on');
-  void el.offsetWidth; el.classList.add('on');             // stays lit until another one is picked; reflow restarts the pulse
-  jump(offsetIn(el) - above);
+  if (el) { void el.offsetWidth; el.classList.add('on'); }      // stays lit until another one is picked; reflow restarts the pulse
 }
 $('info').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -79,6 +78,7 @@ $('info').addEventListener('click', e => {
     const [x, y] = b.dataset.at.split(',').map(v => (+v + .5) * CELL);
     if (!wide.matches) jump(0);
     local.fly(x, y, Math.max(local.s, 1.5)); local.pulse = {x, y, t: performance.now()}; local.dirty();
+    light(b.closest('.to') ? null : b.closest('.items') ? b : entryAt(...b.dataset.at.split(',').map(Number)));      // as a click on its tile does, but it is on screen already (delta). An exit has no entry of its own
     // a rematch in the day list: its teams are further down, both fit on screen only in the wide layout
     const t = wide.matches && b.closest('[data-s="week"]') && /rematch/i.test(b.textContent) && cur.tr.find(q => `${q.x},${q.y}` === b.dataset.at); if (t) showEntry('t' + t.id);
   }
@@ -146,6 +146,17 @@ function setRoam(on, quiet) {
   region.hover = region.press = null; region.dirty();
 }
 $('allBtn').onclick = () => { setOpt({all: !opts.all, layers: !opts.all}); allBtn(); region.dirty(); };
+/* what stands on the overworld, and how far it reaches: the interiors go around the outdoor maps, whose places never change */
+function layRegion(inside) {
+  region.inside = inside; region.core = inside && [G.size[0] * 32, G.size[1] * 32]; region.maps = G.list.filter(m => inside ? m.rx !== undefined : m.out); region.marks = region.maps.flatMap(m => m.m.filter(k => k.c.length)); region.hover = region.press = null;
+  const edge = inside ? 32 : 0, l = [{rx: 0, ry: 0, pw: G.size[0] * 32, ph: G.size[1] * 32}, ...region.maps], least = k => Math.min(...l.map(m => m[k])) - edge;
+  region.X0 = least('rx'); region.Y0 = least('ry'); region.W = Math.max(...l.map(m => m.rx + m.pw)) + edge - region.X0; region.H = Math.max(...l.map(m => m.ry + m.ph)) + edge - region.Y0;
+}
+function setInside() {
+  $('roomBtn').setAttribute('aria-pressed', opts.inside); if (!G || region.inside === opts.inside) return;
+  region.stop(); region.easing = null; $('tip').hidden = true; layRegion(opts.inside); if (region.fitted) region.center(region.X0 + region.W / 2, region.Y0 + region.H / 2, 0, true); else region.center(...region.mid(), region.s); region.dirty();
+}
+$('roomBtn').onclick = () => { setOpt({rooms: !opts.inside, inside: !opts.inside}); setInside(); }; setInside();
 function allBtn() { $('allBtn').setAttribute('aria-pressed', opts.all); }
 allBtn(); compBtn();
 if (GEN2) $('roamBtn').onclick = () => setRoam(!roamOn);
@@ -177,9 +188,8 @@ async function setVersion(key) {
   if (opts.on) loadInfo().then(() => { if (level === 1) quick(); region.dirty(); local.dirty(); }, () => {});
   if (first) { readSave(G.game); if (GEN2 && opts.roam) setRoam(true, true); }
   hbBox(); if (level === 2) renderOpts(); if (level === 3) renderPane(); limitSchemes();
-  region.maps = d.list.filter(m => m.rx !== undefined); region.marks = region.maps.flatMap(m => m.m.filter(k => k.c.length));
-  region.W = d.size[0] * 32; region.H = d.size[1] * 32; region.hover = region.press = null;
-  if (first) { region.resize(innerWidth, $('region').clientHeight); GEN2 ? region.center(120 * 32, 80 * 32, region.w / (246 * 32)) : region.center(region.W / 2, region.H / 2, 0); }   // gen 2 opens on Johto
+  layRegion(!first && opts.inside);
+  if (first) { region.resize(innerWidth, $('region').clientHeight); GEN2 ? region.center(120 * 32, 80 * 32, region.w / (246 * 32)) : region.center(region.W / 2, region.H / 2, 0); layRegion(opts.inside); }   // gen 2 opens on Johto. The outdoor world decides how large the first view is, with the interiors or without
   region.clamp(); region.dirty(); closeChooser();
   if (cur) {
     stack = stack.map(p => ({...p, id: (byName(p.c) || {}).id}));
@@ -234,7 +244,7 @@ const relayout = () => {
   wasWide = wide.matches;
   region.resize($('region').clientWidth, $('region').clientHeight); if (cur) { const p = local.view(); layoutPane(); local.center(...p); } };
 new ResizeObserver(relayout).observe($('region')); addEventListener('orientationchange', relayout);
-if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 12px Grotesk'), document.fonts.load('400 12px Inter')]).then(() => { region.dirty(); local.dirty(); }, () => {});
+if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 12px Grotesk'), document.fonts.load('400 12px Inter')]).then(() => { widths.clear(); region.dirty(); local.dirty(); }, () => {});
 
 liked = ['gray', 'green', 'sgb', 'gbc'].includes(store.get('pal')) ? store.get('pal') : GEN2 ? 'gbc' : 'sgb';
 setScheme(liked, true);

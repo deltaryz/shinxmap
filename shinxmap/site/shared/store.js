@@ -2,13 +2,14 @@
    These files are plain scripts that share one global scope and load in this order: store, data, view, draw, info, nav, options, import, export, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
-const VERSION = '2.4.70', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.5.0', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? 14e6 : 64e6;   // 56 MB of canvases for iPhone Safari, 256 MB on a computer: rebuilding them while panning is slow
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KIND = {warp: '#ffd23f', lift: '#ffd23f', script: '#ffd23f', edge: '#ff5fa2', hole: '#ff5fa2'};
 /* the last game and colors, per page. Losing these does not matter, so a refusal is ignored; progress goes through put() below, which reports it */
+const INSIDE = true;                                       // the interiors stand around the overworld until the button is used
 const store = {
   key: (k, gen2 = GEN2) => (gen2 ? 'gen2.' : 'kanto.') + k,
   get(k) { try { return localStorage.getItem(store.key(k)); } catch (e) { return null; } },
@@ -16,7 +17,7 @@ const store = {
 };
 
 /* ---------- options and progress, shared by both pages ----------
-   shinxmap.v1.options       {on, hide, hb, roam, spot, id: {game: trainer ID}}; full: Full Completion Mode, only the switch sets it; merge: [games]; f: filter of the pane; until 2.3.0 also pick: {file: game}, and id by file
+   shinxmap.v1.options       {on, hide, hb, roam, spot, rooms: the button for the interiors, null until it is used, id: {game: trainer ID}}; full: Full Completion Mode, only the switch sets it; merge: [games]; f: filter of the pane; until 2.3.0 also pick: {file: game}, and id by file
    shinxmap.v1.save.<game>   {"k": [keys]}; keys name bits of the game's own save (README), seen25 and own25 are dex numbers; sav: a save file was imported
    shinxmap.v1.at.<game>     {p: [map, x, y], r: [[species, map]]} from that file.   shinxmap.v1.undo: what the last import changed */
 const SAVES = {red: 'Red', blue: 'Blue', yellow: 'Yellow', gold: 'Gold', silver: 'Silver', crystal: 'Crystal'};
@@ -36,7 +37,7 @@ function readOpts() {
   const o = parse(OPTS, v => v && typeof v === 'object') || {};
   /* layers: everything on the map, on until it is switched off by hand (delta). Until 2.4.43 only `all`, whose false was also written when nobody had touched the button */
   const layers = typeof o.layers === 'boolean' ? o.layers : o.all === true ? true : null;
-  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, vig: o.vig !== false, hd: !!o.hd, layers, all: layers !== false, full: o.full === true, merge: Array.isArray(o.merge) ? o.merge.filter(g => SAVES[g]) : [], f: ['all', 'miss', 'have'].includes(o.f) ? o.f : null, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
+  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, vig: o.vig !== false, hd: !!o.hd, layers, all: layers !== false, rooms: typeof o.rooms === 'boolean' ? o.rooms : null, inside: typeof o.rooms === 'boolean' ? o.rooms : INSIDE, full: o.full === true, merge: Array.isArray(o.merge) ? o.merge.filter(g => SAVES[g]) : [], f: ['all', 'miss', 'have'].includes(o.f) ? o.f : null, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
 }
 const done = {};                                            // game -> Set of keys
 let opts = readOpts();

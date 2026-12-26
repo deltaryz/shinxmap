@@ -32,7 +32,9 @@ function prepare(d) {
     for (const k of m.m) k.from = m.id;
     d.list.push(m);
   }
-  for (const [id, p] of Object.entries(d.region)) { d.maps[id].rx = p[0] * 32; d.maps[id].ry = p[1] * 32; }
+  for (const [id, p] of Object.entries(d.region)) Object.assign(d.maps[id], {out: true, rx: p[0] * 32, ry: p[1] * 32});
+  d.frames = d.frames.map(l => l.map(n => n * CELL));
+  for (const [id, p] of Object.entries(d.inn)) Object.assign(d.maps[id], {rx: p[0] * CELL, ry: p[1] * CELL});      // the interiors around them (interiors.py)
   return d;
 }
 

@@ -18,7 +18,7 @@ const L = require('./lib.js'), eng = process.argv[2] || 'webkit', {ok} = L;
   };
   const view = (n = 'region') => p.evaluate(n => ({x: kanto[n].x, y: kanto[n].y, s: kanto[n].s, zoom: visualViewport.scale, open: kanto.current && kanto.current.n, depth: kanto.depth, sx: scrollX, sy: scrollY, body: document.getElementById('body').scrollTop}), n);
   const areaAt = id => p.evaluate(id => { const v = kanto.region, m = kanto.game.maps[id]; return [(m.rx + m.pw / 2 - v.x) * v.s, (m.ry + m.ph / 2 - v.y) * v.s]; }, id);
-  const markAt = (n, dest) => p.evaluate(([n, dest]) => { const v = kanto[n], k = v.marks.find(k => k.d[0][0] === dest && (n === 'region' || k.from === kanto.current.id)); v.stop(); let x = k.c[0][0] + .5, y = k.c[0][1] + .5; const m = kanto.game.maps[k.from], o = n === 'region' ? [m.rx, m.ry] : [0, 0]; v.center(o[0] + x * 16, o[1] + y * 16, n === 'region' ? .7 : v.s); const b = v.c.getBoundingClientRect(), q = v.markPos(k); return [b.left + q[0], b.top + q[1]]; }, [n, dest]);
+  const markAt = (n, dest) => p.evaluate(([n, dest]) => { const v = kanto[n], k = v.marks.find(k => k.d[0][0] === dest && (n === 'region' ? kanto.game.maps[k.from].out : k.from === kanto.current.id)); v.stop(); let x = k.c[0][0] + .5, y = k.c[0][1] + .5; const m = kanto.game.maps[k.from], o = n === 'region' ? [m.rx, m.ry] : [0, 0]; v.center(o[0] + x * 16, o[1] + y * 16, n === 'region' ? .7 : v.s); const b = v.c.getBoundingClientRect(), q = v.markPos(k); return [b.left + q[0], b.top + q[1]]; }, [n, dest]);
   const tap = q => p.touchscreen.tap(...q);
   const enter = async d => { await tap(await markAt('region', d)); await wait(700); const place = (await view()).open; await tap(await markAt('local', d)); return place; };     // a finger on an overworld door opens the place
 
@@ -32,7 +32,9 @@ const L = require('./lib.js'), eng = process.argv[2] || 'webkit', {ok} = L;
   let a = await view(); await drag([[200, 420, 110, 300]], 12, 90); await wait(150); let b = await view();
   ok(b.open === null && Math.abs((b.x - a.x) * a.s - 90) < 3 && Math.abs((b.y - a.y) * a.s - 120) < 3, 'pan follows the finger and opens nothing', [((b.x - a.x) * a.s).toFixed(1), ((b.y - a.y) * a.s).toFixed(1)]);
   await drag([[200, 300, 188, 300]], 3, 90); ok((await view()).open === null, 'a short 12 px drag is not a tap');
-  await drag([[250, 420, 120, 300]], 5); await wait(40); await tap([180, 300]); await wait(100); ok((await view()).open === null, 'tapping to stop a glide opens nothing');
+  // a finger lifted more than 60 ms after its last move starts no glide, and a slow machine can take that long: then once more, the other way
+  let glides = false; for (let i = 0; i < 8 && !glides; i++) { await drag([i % 2 ? [120, 300, 250, 420] : [250, 420, 120, 300]], 5); glides = await p.evaluate(() => !!kanto.region.anim); }
+  await tap([180, 300]); await wait(100); ok(glides && (await view()).open === null && !await p.evaluate(() => kanto.region.anim), 'tapping to stop a glide opens nothing', glides);
   // pinch
   a = await view(); const mid = v => [v.x + 180 / v.s, v.y + 320 / v.s]; const m0 = mid(a);
   await drag([[150, 320, 80, 320], [210, 320, 280, 320]], 14, 60); b = await view(); const m1 = mid(b);
@@ -71,7 +73,7 @@ const L = require('./lib.js'), eng = process.argv[2] || 'webkit', {ok} = L;
   await p.tap('#close'); await enter(248); await wait(200); ok((await view()).open === 'Summer Beach House', 'Yellow has the Summer Beach House');
   await s.shot(`${eng}_5_yellow`); await p.tap('#ver [data-v=red]'); await p.waitForFunction(() => kanto.game.game === 'red'); ok((await view()).open === null, 'switching to Red there returns to the region');
   await enter(134); await wait(150); await p.tap('#find'); await wait(900); b = await view(); await s.shot(`${eng}_6_find`);
-  ok(b.open === null && await p.evaluate(() => { const v = kanto.region, k = v.marks.find(k => k.d[0][0] === 134), q = v.markPos(k); return Math.abs(q[0] - v.w / 2) < 40 && Math.abs(q[1] - v.h / 2) < 60; }), 'Show on map centers the gym door');
+  ok(b.open === null && await p.evaluate(() => { const v = kanto.region, k = v.marks.find(k => k.d[0][0] === 134 && kanto.game.maps[k.from].out), q = v.markPos(k); return Math.abs(q[0] - v.w / 2) < 40 && Math.abs(q[1] - v.h / 2) < 60; }), 'Show on map centers the gym door');
   ok(!s.errors.length, 'no console errors', s.errors.slice(0, 4)); ok(!s.external.length, 'no external requests');
   ok(await p.evaluate(() => [...document.querySelectorAll('*')].every(e => getComputedStyle(e).backgroundAttachment !== 'fixed')), 'no fixed backgrounds');
   await s.end(); L.done();

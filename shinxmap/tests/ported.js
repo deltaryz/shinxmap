@@ -5,7 +5,7 @@ const {start, ok, done} = require('./lib');
   const tap = q => phone ? p.tap(q) : p.click(q);
   // the target focus: its strength over time, and nothing left afterwards
   const f = await p.evaluate(async () => {
-    const a = []; const m = Object.values(kanto.game.maps).find(m => m.tr.length > 2 && m.rx !== undefined); kanto.open(m.id); await new Promise(f => setTimeout(f, 700));
+    const a = []; const m = Object.values(kanto.game.maps).find(m => m.tr.length > 2 && m.out); kanto.open(m.id); await new Promise(f => setTimeout(f, 700));
     const v = kanto.local, proto = CanvasRenderingContext2D.prototype, real = proto.createRadialGradient; let now = 0; proto.createRadialGradient = function (...q) { a.push([now, this.globalAlpha]); return real.apply(this, q); };
     document.querySelector('[data-s=trainers] .tr header button').click(); const set = !!v.pulse && Math.abs(performance.now() - v.pulse.t) < 200; v.stop();
     for (now of [0, 87.5, 175, 900, 1600, 1900, 2199, 2200, 2300]) { if (now < 2200) v.pulse = {x: 100, y: 100, t: 0}; v.ring = null; v.draw(now); }      // ring = null: painted whole, not from the stored picture (tests/changecost.js compares the two)

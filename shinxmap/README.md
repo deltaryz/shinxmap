@@ -1,4 +1,4 @@
-# shinxmap 2.4.70
+# shinxmap 2.5.0
 
 Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -56,6 +56,7 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
 
     python3 build.py --no-fonts     # data only
     python3 build.py                # also subsets the fonts (needs fonttools, brotli)
+    python3 interiors.py            # only the places of the interiors on the overworld, after a change in its tables: seconds, no ROM needed. `check` only compares
     python3 save_build.py           # after build.py
     python3 comp_build.py           # after save_build.py
     python3 tips.py                 # last: the tooltips and notes/tooltips.md; exit 1 when a name has no line. `check` only compares

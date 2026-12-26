@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build shinxmap/site/ data and fonts. Usage: python3 build.py   (Gen 1 and Gen 2; needs pillow, numpy, fonttools, brotli)
 
-Writes site/gen1/data/*.json, site/gen2/data/*.json, their .gz copies (pack.py), site/shared/fonts/*.woff2 and build_report.json.
+Writes site/gen1/data/*.json, site/gen2/data/*.json with the places of the interiors (interiors.py), their .gz copies (pack.py), site/shared/fonts/*.woff2 and build_report.json.
 The html, css and js files in site/ are hand-written and left alone.
 """
 import base64, json, re, sys
@@ -15,7 +15,7 @@ from rules import add as add_rules
 from tips import mentioned
 
 SITE = HERE / 'site/gen1'
-VERSION = '2.4.70'
+VERSION = '2.5.0'
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 hexc = lambda c: '%02x%02x%02x' % tuple(c)
 c5 = lambda v: hexc(A._c(v & 31, v >> 5 & 31, v >> 10 & 31))
@@ -296,6 +296,7 @@ if __name__ == '__main__':
     from gsc_export import export as export2
     report['gen2'] = {}
     for k, v in (('gs', ['gold', 'silver']), ('c', ['crystal'])): export2(k, v, HERE / f'site/gen2/data/{k}.json', report['gen2'])
+    import interiors; interiors.write()                      # where they stand around the outdoor maps; two on one spot stop the build
     from pack import pack
     pack(*(HERE / 'site').glob('gen*/data/*.json'))
     if '--no-fonts' not in sys.argv: fonts()

@@ -25,6 +25,11 @@ const {start, ok, done} = require('./lib');
       if (r.lit !== 't' + t || !r.head || !r.near || r.open !== name) bad.push([t, q, r]);
     }
     ok(ids.length && !bad.length, `${name}: ${ids.length - bad.length}/${ids.length} trainers scroll to their team and light it`, bad);
+    // the button in the panel lights its entry as the tile does, the one before goes dark, and the panel stays where it is (on a phone it goes to the map, as before)
+    const click = q => p.evaluate(async q => { const b = document.querySelector('#info ' + q); b.scrollIntoView({block: 'center'}); const el = kanto.scroller(), y = el.scrollTop; b.click(); await new Promise(f => setTimeout(f, 1500)); return {lit: [...document.querySelectorAll('#info .on')].map(x => x.id || x.dataset.at), moved: el.scrollTop - y, top: el.scrollTop}; }, q);
+    const [a, b] = [await click(`#t${ids[0]} header button`), await click(`#t${ids[1]} header button`)], still = r => phone ? r.top === 0 : Math.abs(r.moved) < 1;
+    ok(a.lit.join() === 't' + ids[0] && b.lit.join() === 't' + ids[1] && still(a) && still(b), `${name}: a trainer picked in the panel is lit, alone, without scrolling to it`, [a, b]);
+    const item = await p.evaluate(() => { const b = document.querySelector('#info .items button[data-at]'); return b && b.dataset.at; }); if (item) { const c = await click(`.items button[data-at="${item}"]`); ok(c.lit.join() === item && still(c), `${name}: an item too`, c); }
     await s.shot(`${eng}_${phone ? 'phone' : 'desktop'}_trainer_${id}`);
     if (phone) await p.tap('#close'); else await p.click('#close'); await wait(150);
   }

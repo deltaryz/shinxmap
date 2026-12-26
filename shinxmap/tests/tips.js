@@ -75,7 +75,7 @@ const [eng = 'chromium', dev = 'desktop', shots] = process.argv.slice(2);
     // items on the maps: all of them have a line, shown behind the name
     const miss = await p.evaluate(() => { const bad = []; let n = 0; for (const m of kanto.game.list) for (const i of [...m.vi.map(i => i[2]), ...m.hi.map(i => i[2]), ...m.xt.map(i => i[3])]) { n++; if (!lineOf(itemName(i))) bad.push(m.n + ': ' + itemName(i)); } return {n, bad: [...new Set(bad)]}; }); ok(!miss.bad.length, `${gen}: every item on a map has a line`, miss.bad.length ? miss.bad : miss.n);
     for (const inside of [false, true]) {
-      const q = await p.evaluate(async inside => { const m = kanto.game.list.find(m => m.rx !== undefined && m.hi.length && m.vi.length), i = m.hi[0], v = inside ? local : region; if (inside) { openMap(m.id, null, false); await new Promise(r => setTimeout(r, 500)); }
+      const q = await p.evaluate(async inside => { const m = kanto.game.list.find(m => m.out && m.hi.length && m.vi.length), i = m.hi[0], v = inside ? local : region; if (inside) { openMap(m.id, null, false); await new Promise(r => setTimeout(r, 500)); }
         v.center((inside ? 0 : m.rx) + i[0] * 16 + 8, (inside ? 0 : m.ry) + i[1] * 16 + 8, 1); const r = v.c.getBoundingClientRect(); return {x: (((inside ? 0 : m.rx) + i[0] * 16 + 8) - v.x) * v.s + r.left, y: (((inside ? 0 : m.ry) + i[1] * 16 + 8) - v.y) * v.s + r.top, name: itemName(i[2]), line: lineOf(itemName(i[2]))}; }, inside);
       await p.mouse.move(q.x - 2, q.y); await p.mouse.move(q.x, q.y); await p.sleep(100); const t = await tip(); ok(t && t.text === `${q.name} (hidden)${q.line}` && t.r <= 1280, `${gen}: ${inside ? 'open map: the name and what it does' : 'overworld: the name and what it does'}`, t && t.text);
     }

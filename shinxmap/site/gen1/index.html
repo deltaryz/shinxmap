@@ -11,17 +11,17 @@
 <meta property="og:title" content="shinxmap">
 <meta property="og:description" content="Interactive map browser and progress tracker for Pokémon Red, Blue, and Yellow with save data import and visually-driven navigation">
 <meta property="og:url" content="https://wendy.monster/shinxmap/gen1/index.html">
-<meta property="og:image" content="https://wendy.monster/shinxmap/shared/embed-256.png?v=2.4.70">
+<meta property="og:image" content="https://wendy.monster/shinxmap/shared/embed-256.png?v=2.5.0">
 <meta property="og:image:width" content="256">
 <meta property="og:image:height" content="256">
 <meta name="twitter:card" content="summary">
-<link rel="icon" type="image/png" sizes="32x32" href="../shared/favicon-32.png?v=2.4.70">
-<link rel="icon" type="image/png" sizes="16x16" href="../shared/favicon-16.png?v=2.4.70">
+<link rel="icon" type="image/png" sizes="32x32" href="../shared/favicon-32.png?v=2.5.0">
+<link rel="icon" type="image/png" sizes="16x16" href="../shared/favicon-16.png?v=2.5.0">
 <link rel="apple-touch-icon" href="../shared/icon-180d.png?v=9">
 <link rel="preload" href="../shared/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/app.css?v=2.4.70">
+<link rel="stylesheet" href="../shared/app.css?v=2.5.0">
 <script>/* ask for the map data of the last game now, next to the scripts, as readJson() in data.js would; load() takes it from here */
-{ let v = ''; try { v = localStorage.getItem('kanto.ver'); } catch (e) { /* private mode */ } const f = /^y/.test(v) ? 'y' : 'rb'; window.early = {[f]: fetch(`data/${f}.json${window.DecompressionStream ? '.gz' : ''}?v=2.4.70`)}; early[f].catch(() => {}); }</script>
+{ let v = ''; try { v = localStorage.getItem('kanto.ver'); } catch (e) { /* private mode */ } const f = /^y/.test(v) ? 'y' : 'rb'; window.early = {[f]: fetch(`data/${f}.json${window.DecompressionStream ? '.gz' : ''}?v=2.5.0`)}; early[f].catch(() => {}); }</script>
 </head>
 <body data-gen="1">
 <header id="bar">
@@ -37,17 +37,20 @@
     <button type="button" data-v="sgb" aria-pressed="true">SGB</button>
     <button type="button" data-v="gbc" aria-pressed="false">GBC</button>
   </div>
-  <button type="button" id="compBtn" aria-label="Completion" title="Completion" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24"><path d="M3 6l2 2 3-4M3 13l2 2 3-4M3 20l2 2 3-4M12 6h9M12 13h9M12 20h9"/></svg></button>
+  <button type="button" id="compBtn" aria-label="Completion" title="Completion" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24"><path d="M3 5l2 2 3-4M3 12l2 2 3-4M3 19l2 2 3-4M12 5h9M12 12h9M12 19h9"/></svg></button>
 </header>
 
 <main id="region">
   <h1 class="sr">Kanto region map</h1>
   <canvas id="regionCanvas" tabindex="0" role="application" aria-label="Kanto region map. Arrow keys pan, plus and minus zoom, Enter opens the map in the middle."></canvas>
-  <button type="button" id="allBtn" aria-pressed="false" aria-label="Show everything on the map" title="Show everything on the map"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></button>
   <div class="zoom" id="regionZoom">
     <button type="button" data-z="in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <button type="button" data-z="out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
     <button type="button" data-z="fit" aria-label="Show whole region"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+  <div class="zoom pair">
+    <button type="button" id="roomBtn" aria-pressed="false" aria-label="Show interiors" title="Show interiors"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 12h7M14 12h7M12 3v5M12 16v5"/></svg></button>
+    <button type="button" id="allBtn" aria-pressed="false" aria-label="Show everything on the map" title="Show everything on the map"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></button>
   </div>
 </main>
 
@@ -109,17 +112,17 @@
 <div id="tip" aria-hidden="true" hidden></div>
 <div id="status" role="status">Loading the map</div>
 <noscript><p style="padding:80px 20px">This map is drawn with JavaScript. Turn it on to explore.</p></noscript>
-<script src="../shared/pass.js?v=2.4.70"></script>
-<script src="../shared/store.js?v=2.4.70"></script>
-<script src="../shared/data.js?v=2.4.70"></script>
-<script src="../shared/view.js?v=2.4.70"></script>
-<script src="../shared/draw.js?v=2.4.70"></script>
-<script src="../shared/info.js?v=2.4.70"></script>
-<script src="../shared/nav.js?v=2.4.70"></script>
-<script src="../shared/options.js?v=2.4.70"></script>
-<script src="../shared/import.js?v=2.4.70"></script>
-<script src="../shared/export.js?v=2.4.70"></script>
-<script src="../shared/comp.js?v=2.4.70"></script>
-<script src="../shared/main.js?v=2.4.70"></script>
+<script src="../shared/pass.js?v=2.5.0"></script>
+<script src="../shared/store.js?v=2.5.0"></script>
+<script src="../shared/data.js?v=2.5.0"></script>
+<script src="../shared/view.js?v=2.5.0"></script>
+<script src="../shared/draw.js?v=2.5.0"></script>
+<script src="../shared/info.js?v=2.5.0"></script>
+<script src="../shared/nav.js?v=2.5.0"></script>
+<script src="../shared/options.js?v=2.5.0"></script>
+<script src="../shared/import.js?v=2.5.0"></script>
+<script src="../shared/export.js?v=2.5.0"></script>
+<script src="../shared/comp.js?v=2.5.0"></script>
+<script src="../shared/main.js?v=2.5.0"></script>
 </body>
 </html>

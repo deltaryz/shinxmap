@@ -68,8 +68,10 @@ body.open #bar{background-color:var(--bg);overflow:hidden}
 .zoom.small{flex-direction:row;right:8px;bottom:8px}
 .zoom.small button{width:44px;height:44px}
 .zoom.small button+button{border-top:0;border-left:1px solid var(--line)}
-#allBtn{position:absolute;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 166px);width:48px;height:48px;padding:0;display:grid;place-items:center;background-color:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--drop)}
-#allBtn[aria-pressed=true]{background-color:var(--yellow);color:var(--bg)}
+#regionZoom{bottom:calc(var(--sb) + 74px)}
+.zoom.pair{flex-direction:row}
+.zoom.pair button+button{border-top:0;border-left:1px solid var(--line)}
+:is(#allBtn,#roomBtn)[aria-pressed=true]{background-color:var(--yellow);color:var(--bg)}
 #tip{position:fixed;z-index:50;pointer-events:none;padding:5px 10px;border-radius:var(--r);background-color:var(--bg);border:1px solid var(--line);box-shadow:var(--drop);font-size:14px;font-weight:600;max-width:280px}
 #tip:is(.line,:has(i)){max-width:calc(100vw - 12px)}
 #tip i{font-weight:400}
@@ -109,7 +111,7 @@ body.open #roam{display:none}
 #find,#png{flex:none;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);font-size:13px;font-weight:600;color:var(--yellow);background-color:var(--bg)}
 #png svg{display:none}
 #body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-#pane{position:relative;background-color:var(--bg);border-bottom:1px solid var(--line)}
+#pane{position:relative;background-color:#0a080d;border-bottom:1px solid var(--line)}
 #mapCanvas{width:100%;cursor:grab}
 #hbBox{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);pointer-events:none;justify-content:center;display:flex;flex-wrap:wrap;gap:4px 14px;padding:6px 10px;border:1px solid var(--edge);border-radius:var(--r);background-color:var(--toast);box-shadow:var(--drop);font-size:13px}
 
@@ -452,20 +454,20 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 }
 
 /* ---- raised controls ---- */
-.seg,.zoom,#menuBtn,#compBtn,#allBtn,#roamBtn{border-color:#5a3a80;background-image:var(--up)}
+.seg,.zoom,#menuBtn,#compBtn,#roamBtn{border-color:#5a3a80;background-image:var(--up)}
 #find,#png,#optBtn,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,.items button,.shop header button,.tr header button,.fly button,.game{background-image:var(--up);box-shadow:var(--lift)}
 #find,#png,#optBtn,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo{background-color:#3b2358;border-color:transparent}
 .items button{border-color:transparent}
 .fly button{padding:0 12px;border-radius:var(--r);background-color:#3b2358}
 .days{border-color:transparent;background-color:#3b2358;background-image:var(--up);box-shadow:var(--lift)}
 .days span{background-color:transparent}
-.seg button[aria-pressed=true],.days input:checked+span,#allBtn[aria-pressed=true],#roamBtn[aria-pressed=true]{background-image:var(--in)}
+.seg button[aria-pressed=true],.days input:checked+span,#allBtn[aria-pressed=true],#roomBtn[aria-pressed=true],#roamBtn[aria-pressed=true]{background-image:var(--in)}
 .seg button[aria-pressed=true],.days input:checked+span{box-shadow:var(--sink)}
 #search,#optBody textarea,.wText,#oId{box-shadow:var(--sink)}
 .ck input{box-shadow:var(--sink)}
 .ck input:checked{background-image:var(--up);box-shadow:var(--lift)}
 /* pressed */
-:is(#menuBtn,#allBtn,.zoom button,.seg button):active{background-image:var(--in)}
+:is(#menuBtn,.zoom button,.seg button):active{background-image:var(--in)}
 :is(#find,#png,#optBtn,.toc button,.ways button,#chooserList button,.acts button,.saves button,#prog button,.row button,#bGo,.items button,.shop header button,.tr header button,.fly button):active:enabled{background-image:var(--in);box-shadow:var(--sink)}
 
 /* ---- mouse ---- */

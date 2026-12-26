@@ -10,32 +10,47 @@ const inks = pal => Uint32Array.from(G.palettes[scheme][pal], h => 0xff000000 | 
 function blockPixels(ts, pal, level) {
   const t = G.tilesets[ts], key = scheme + pal + level;
   if (t.lv[key]) return t.lv[key];
-  const ink = inks(pal), mask = ink.length - 1, px = tilePixels(t), size = 32 >> level, f = 1 << level, half = f * f / 2, out = new Uint32Array(t.n * size * size);
+  const [n, hue] = shades(t, Math.min(level, 3)), ink = inks(pal), mask = ink.length - 1, size = 32 >> level, half = 1 << 2 * level - 1, out = new Uint32Array(t.n * size * size);
+  const four = level > 3 ? [0, 1, size * 2, size * 2 + 1] : [0], wide = size * four.length ** .5;      // at 1/16 a pixel stands for four tiles
   for (let b = 0, o = 0; b < t.n; b++) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    let r = 0, g = 0, l = 0;
-    for (let j = 0, q = b * 1024 + y * f * 32 + x * f; j < f; j++, q += 32) for (let i = 0; i < f; i++) {
-      const c = ink[px[q + i] & mask]; r += c & 255; g += c >> 8 & 255; l += c >> 16 & 255;
-    }
+    let r = 0, g = 0, l = 0; const at = level > 3 ? b * wide * wide + y * 2 * wide + x * 2 : o;
+    for (const q of four) { const i = at + q, h = hue[i]; for (let c = 0; c < 4; c++) { const m = n[i * 4 + c], p = ink[(h | c) & mask]; r += m * (p & 255); g += m * (p >> 8 & 255); l += m * (p >> 16 & 255); } }
     out[o++] = 0xff000000 | (l + half) >> 2 * level << 16 | (g + half) >> 2 * level << 8 | (r + half) >> 2 * level;
   }
   return t.lv[key] = out;
+}
+/* how often each of the four shades comes in the pixels that shrink to one, and their palette: the same for all colors, so it is counted once per tileset */
+function shades(t, level) {
+  t.sh = t.sh || []; if (t.sh[level]) return t.sh[level];
+  if (level === 3) {                                        // a whole tile to a pixel: from the bits of the tiles, without unpacking them first
+    const blocks = bytes(t.b), gfx = bytes(t.g), pal = t.p ? bytes(t.p) : null, of = new Uint8Array(gfx.length >> 2), n = new Uint8Array(blocks.length * 4), hue = new Uint8Array(blocks.length); t.n = blocks.length / 16;
+    const ones = q => { q -= q >> 1 & 0x55; q = (q & 0x33) + (q >> 2 & 0x33); return q + (q >> 4) & 15; };
+    for (let i = 0; i < gfx.length; i += 2) { const lo = gfx[i], hi = gfx[i + 1], both = ones(lo & hi), a = ones(lo), b = ones(hi), at = (i >> 4) * 4; of[at] += 8 - a - b + both; of[at + 1] += a - both; of[at + 2] += b - both; of[at + 3] += both; }
+    for (let i = 0; i < blocks.length; i++) { for (let c = 0; c < 4; c++) n[i * 4 + c] = of[blocks[i] * 4 + c]; if (pal) hue[i] = pal[i] << 2; }
+    return t.sh[level] = [n, hue];
+  }
+  const px = tilePixels(t), size = 32 >> level, n = new Uint8Array(t.n * size * size * 4), hue = new Uint8Array(t.n * size * size);
+  for (let i = 0; i < px.length; i++) { const at = ((i >> 10) * size + ((i >> 5 & 31) >> level)) * size + ((i & 31) >> level); n[at * 4 + (px[i] & 3)]++; hue[at] = px[i] & 252; }
+  return t.sh[level] = [n, hue];
 }
 
 /* Berry and Apricorn trees (gen 2) are sprites in the game, all with this one picture: gfx/sprites/fruit_tree, 4 pixels to a byte, index 0 lets the ground through.
    Colors: PAL_OW_TREE by day, where all of them stand; without color the game shows the indexes 1, 2, 3 as the shades 0, 1, 3 (OBP0) */
 const FRUIT = GEN2 ? bytes('wN/3A/BxHA8cv/40bMfHOXCWlg1sRVU5m1Wl4VtBpuVrQVXprFaVOvCqqg8Avr8AAOAPAEDlXwFQvX8FQOVbAQ==') : null, FRUIT_GBC = [0, 0xff08ce63, 0xff007329, 0xff393939];
-function plant(m, level, x0, y0, w, h) {                       // x0, y0, w, h: the part of the map in this chunk, in map pixels
+function plant(m, level, x0, y0, w, h, dst = sketch.px, row = CHUNK, from = 0, on = null) {      // x0, y0, w, h: the part of the map in this chunk, in map pixels; from: its first pixel in dst; on: [x, y] of the map on a tile instead
   if (!m.xt.some(q => q[0] === 'tree')) return;
   const t = G.tilesets[m.t], px = tilePixels(t), ink = inks(palKey(m)), mask = ink.length - 1, leaf = scheme === 'gbc' ? FRUIT_GBC : [0, ink[0], ink[1], ink[3]], f = 1 << level, half = f * f / 2;
   for (const [k, tx, ty] of m.xt) {
     const X = tx * CELL, Y = ty * CELL; if (k !== 'tree' || X < x0 || Y < y0 || X >= x0 + w || Y >= y0 + h) continue;
+    if (on && (on[0] + (X + CELL >> level) <= 0 || on[1] + (Y + CELL >> level) <= 0 || on[0] + (X >> level) >= TILE || on[1] + (Y >> level) >= TILE)) continue;
     const under = m.blk[(Y >> 5) * m.w + (X >> 5)] * 1024 + (Y & 31) * 32 + (X & 31);
     for (let y = 0; y < CELL; y += f) for (let x = 0; x < CELL; x += f) {
+      const u = on && on[0] + (X + x >> level), v = on && on[1] + (Y + y >> level); if (on && (u < 0 || v < 0 || u >= TILE || v >= TILE)) continue;
       let r = 0, g = 0, l = 0;
       for (let j = y; j < y + f; j++) for (let i = x; i < x + f; i++) {
         const q = j * CELL + i, s = FRUIT[q >> 2] >> 2 * (q & 3) & 3, c = s ? leaf[s] : ink[px[under + j * 32 + i] & mask]; r += c & 255; g += c >> 8 & 255; l += c >> 16 & 255;
       }
-      sketch.px[((Y - y0 + y) >> level) * CHUNK + ((X - x0 + x) >> level)] = 0xff000000 | (l + half) >> 2 * level << 16 | (g + half) >> 2 * level << 8 | (r + half) >> 2 * level;
+      dst[on ? v * TILE + u : from + ((Y - y0 + y) >> level) * row + ((X - x0 + x) >> level)] = 0xff000000 | (l + half) >> 2 * level << 16 | (g + half) >> 2 * level << 8 | (r + half) >> 2 * level;
     }
   }
 }
@@ -68,6 +83,34 @@ function chunk(m, level, cx, cy) {
   chunks.set(key, c); chunkPx += W * h * size;
   return c;
 }
+/* the two smallest steps of the overworld: all outdoor maps on one canvas and all interiors on another, hundreds of small ones would each need their own.
+   Every map stands on a multiple of 16 map pixels, so on whole pixels here */
+const worldKey = (level, inn) => `world|${G.key}|${scheme}|${scheme === 'gbc' && G.game === 'red'}|${inn && region.d}|${level}`;
+function world(level, inn) {
+  const key = worldKey(level, inn); let c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); return c; }
+  c = document.createElement('canvas'); c.width = (inn ? region.W : G.size[0] * 32) >> level; c.height = (inn ? region.H : G.size[1] * 32) >> level;
+  const ctx = c.getContext('2d', {alpha: false}), img = ctx.createImageData(c.width, c.height), dst = new Uint32Array(img.data.buffer), size = 32 >> level, x0 = inn ? region.X0 : 0, y0 = inn ? region.Y0 : 0; dst.fill(0xff26101b);
+  for (const m of region.maps) if (inn !== !!m.out) {
+    const src = blockPixels(m.t, palKey(m), level), from = (m.ry - y0 >> level) * c.width + (m.rx - x0 >> level);
+    for (let y = 0, i = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { let s = m.blk[i++] * size * size, d = from + y * size * c.width + x * size; for (let j = 0; j < size; j++, d += c.width) for (let q = 0; q < size; q++) dst[d + q] = src[s++]; }
+    if (GEN2) plant(m, level, 0, 0, m.pw, m.ph, dst, c.width, from);
+  }
+  ctx.putImageData(img, 0, 0); if (inn) drawEdges(ctx, region.maps, 1 / (1 << level), x0, y0, c.width, c.height, region.d);
+  chunks.set(key, c); chunkPx += c.width * c.height; return c;
+}
+/* the part of a map that lies on a tile, with the map's corner at ox, oy: straight into the tile's pixels. Copying each map's canvas onto the tile took ten times as long in WebKit */
+const slab = {img: new ImageData(TILE, TILE)}; slab.px = new Uint32Array(slab.img.data.buffer);
+/* one canvas that stays in main memory: writing pixels to any other makes WebKit wait until all drawing before it is done, 10 ms and more for each tile */
+{ const c = document.createElement('canvas'); c.width = c.height = TILE; slab.ctx = c.getContext('2d', {alpha: false, willReadFrequently: true}); }
+function lay(m, level, ox, oy) {
+  const size = 32 >> level, dst = slab.px, left = Math.max(0, ox), right = Math.min(TILE, ox + m.w * size), top = Math.max(0, oy), bottom = Math.min(TILE, oy + m.h * size); if (left >= right || top >= bottom) return;
+  const src = level ? blockPixels(m.t, palKey(m), level) : tilePixels(G.tilesets[m.t]), ink = level ? null : inks(palKey(m)), mask = level ? 0 : ink.length - 1;
+  for (let y = top; y < bottom; y++) for (let x = left, by = Math.floor((y - oy) / size), sy = (y - oy) % size; x < right;) {
+    const bx = Math.floor((x - ox) / size), sx = (x - ox) % size, n = Math.min(size - sx, right - x); let q = (m.blk[by * m.w + bx] * size + sy) * size + sx, d = y * TILE + x; x += n;
+    if (level) for (let i = 0; i < n; i++) dst[d++] = src[q++]; else for (let i = 0; i < n; i++) dst[d++] = ink[src[q++] & mask];
+  }
+  if (GEN2) plant(m, level, 0, 0, m.pw, m.ph, dst, 0, 0, [ox, oy]);
+}
 function trimChunks() {                                     // after a frame, drop least recently used canvases
   for (const [k, c] of chunks) {
     if (chunkPx <= CACHE_PX) break;
@@ -99,6 +142,7 @@ const stepDown = k => { const a = floorStep(k); return a < k - 1e-6 ? a : a <= 1
 
 /* ---------- a pannable, zoomable canvas; used by the region and by the modal ---------- */
 let glowImg = null;
+const mids = new WeakMap();                                 // exit: its middle on the map. Never on the map data itself
 function glowDot() {
   if (glowImg) return glowImg;
   const c = glowImg = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 120;
@@ -112,7 +156,7 @@ class View {
     this.c = canvas; this.ctx = canvas.getContext('2d', {alpha: false}); this.o = opt;
     this.x = this.y = 0; this.s = 1; this.w = this.h = 0; this.maps = []; this.marks = [];
     this.fitted = false;                                    // after the Fit button: the exact scale at which everything fits, the one rest between two steps
-    this.W = this.H = 1; this.pts = new Map(); this.hover = null; this.press = null; this.v = null; this.time = 0; this.drawn = null; this.hold = null; this.stale = false;
+    this.X0 = this.Y0 = 0; this.W = this.H = 1; this.pts = new Map(); this.hover = null; this.press = null; this.v = null; this.time = 0; this.drawn = null; this.hold = null; this.stale = false;
     canvas.addEventListener('pointerdown', e => this.down(e));
     canvas.addEventListener('pointermove', e => this.move(e));
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, e => this.up(e, t));
@@ -136,7 +180,7 @@ class View {
       this.c.width = Math.ceil(w * d - .01); this.c.height = Math.ceil(h * d - .01);
       this.c.style.width = this.c.width / d + 'px'; this.c.style.height = this.c.height / d + 'px';   // exact, or some pixels come out wider than others
     }
-    if (!this.anim && !this.pts.size && !this.easing) { if (this.fitted) return this.center(this.W / 2, this.H / 2, 0, true); this.s = this.snapped(this.s); }
+    if (!this.anim && !this.pts.size && !this.easing) { if (this.fitted) return this.center(this.X0 + this.W / 2, this.Y0 + this.H / 2, 0, true); this.s = this.snapped(this.s); }
     this.clamp(); this.dirty();
   }
   pad() { return this.o.pad ? this.o.pad() : [0, 0, 0, 0]; }
@@ -151,12 +195,13 @@ class View {
   clamp() {
     const [lo, hi] = this.limits(), [t, r, b, l] = this.pad();
     this.s = clamp(this.s, lo, hi);
-    const ax = (size, view, a, z, p) => {
-      const vis = view - a - z;
-      if (size * this.s <= vis + .5) return -(a + (vis - size * this.s) / 2) / this.s;
-      return clamp(p, -a / this.s, size - (view - z) / this.s);
+    const ax = (from, size, core, view, a, z, p) => {
+      const vis = view - a - z, mid = (f, n) => f - (a + (vis - n * this.s) / 2) / this.s;
+      let least = size * this.s <= vis + .5 ? mid(from, size) : from - a / this.s, most = size * this.s <= vis + .5 ? least : from + size - (view - z) / this.s;
+      if (core && core * this.s <= vis + .5) { const c = mid(0, core); least = Math.min(least, c); most = Math.max(most, c); }      // the outdoor world in the middle stays a place to be, as in the first view
+      return clamp(p, least, most);
     };
-    this.x = ax(this.W, this.w, l, r, this.x); this.y = ax(this.H, this.h, t, b, this.y);
+    const [W, H] = this.core || []; this.x = ax(this.X0, this.W, W, this.w, l, r, this.x); this.y = ax(this.Y0, this.H, H, this.h, t, b, this.y);
     this.o.moved && this.o.moved(this);
   }
   center(x, y, s, fit = false) { this.easing = null; this.dropTiles(); this.fitted = fit; this.place(x, y, fit ? this.fitScale() : this.snapped(s)); }
@@ -203,7 +248,7 @@ class View {
   }
   button(z) {
     this.stop();
-    if (z === 'fit') return this.fly(this.W / 2, this.H / 2, 0, true);
+    if (z === 'fit') return this.fly(this.X0 + this.W / 2, this.Y0 + this.H / 2, 0, true);
     if (z === 'out' && this.least()) return;
     const [x, y] = this.mid(); this.fly(x, y, (z === 'in' ? stepUp : stepDown)(this.s * this.d) / this.d);
   }
@@ -275,9 +320,10 @@ class View {
   near(k) { return !this.o.region || this.s * CELL >= (k.k === 'edge' ? 10 : 6); }
   markPos(k) {
     const m = G.maps[k.from], ox = this.o.region ? m.rx : 0, oy = this.o.region ? m.ry : 0;
-    let x = 0, y = 0; for (const c of k.c) { x += c[0] + .5; y += c[1] + .5; }
-    return [(ox + x / k.c.length * CELL - this.x) * this.s, (oy + y / k.c.length * CELL - this.y) * this.s];
+    let c = mids.get(k); if (!c) { let x = 0, y = 0; for (const c of k.c) { x += c[0] + .5; y += c[1] + .5; } mids.set(k, c = [x / k.c.length * CELL, y / k.c.length * CELL]); }
+    return [(ox + c[0] - this.x) * this.s, (oy + c[1] - this.y) * this.s];
   }
+  away(m, px, py) { const x = this.x + px / this.s, y = this.y + py / this.s, q = CELL + 20 / this.s; return x < m.rx - q || y < m.ry - q || x > m.rx + m.pw + q || y > m.ry + m.ph + q; }
   pick(px, py, touch) {
     const h = this.hit(px, py, touch); if (!h || this.o.region || touch) return h;
     const parts = partsAt(this.maps[0], h.mark ? h.mark.c : [[h.x, h.y]]); h.parts = h.mark ? [[h.label], ...parts] : parts; h.label = h.parts.map(q => q[0]).join(', '); return h;
@@ -285,9 +331,9 @@ class View {
   hit(px, py, touch) {
     let best = null, bd = 1e9;
     const cell = CELL * this.s, r = clamp(cell * .45, 7, 13), reach = touch ? 20 : 3;
-    if (!(touch && this.o.region)) for (const k of this.marks) {      // a finger on the overworld always means the place, never a door in it
-      if (!this.near(k)) continue;
-      const m = G.maps[k.from], ox = this.o.region ? m.rx : 0, oy = this.o.region ? m.ry : 0;
+    if (!(touch && this.o.region)) for (const m of this.maps) for (const k of m.m) {      // a finger on the overworld always means the place, never a door in it
+      if (!k.c.length || !this.near(k) || this.o.region && this.away(m, px, py)) continue;
+      const ox = this.o.region ? m.rx : 0, oy = this.o.region ? m.ry : 0;
       const [cx, cy] = this.markPos(k);
       let d = Math.hypot(px - cx, py - cy) - r;
       for (const c of k.c) {
@@ -320,7 +366,7 @@ class View {
 
   /* ask for a frame. moved: the picture is the same, only seen from another place; anything else also throws away the finished tiles */
   dirty(moved = false) {
-    if (!moved) this.stale = true;
+    if (!moved) { this.stale = true; this.turnOf = (this.turnOf || 0) + 1; }
     if (!this.q) { this.q = true; requestAnimationFrame(now => this.frame(now)); }
   }
   /* a glide, flight or zoom takes its next position inside the frame that shows it. `q` is still set then, so moving asks for no second frame */
@@ -357,22 +403,33 @@ class View {
   paint(ctx, ox = 0, oy = 0) {
     const k = this.s * this.d;
     ctx.setTransform(1, 0, 0, 1, ox, oy);
-    ctx.fillStyle = '#1b1026'; ctx.fillRect(-ox, -oy, ctx.canvas.width, ctx.canvas.height);
-    this.ground(ctx, k, levelOf(k));
+    if (ox && this.exact(k)) this.slab(ctx, k, -ox); else { if (this.o.region) { ctx.fillStyle = '#1b1026'; ctx.fillRect(-ox, -oy, ctx.canvas.width, ctx.canvas.height); } else drawPaper(this, ctx);
+    this.ground(ctx, k, levelOf(k)); }
     ctx.setTransform(this.d, 0, 0, this.d, ox, oy);
     this.o.region ? drawRegionThings(this, ctx) : drawMapOverlay(this, ctx);
+  }
+  /* one canvas pixel is one pixel of the shrunk map */
+  exact(k) { return k <= 1 && whole(k); }
+  slab(ctx, k, edge) {                                      // background and maps of a tile: this view is the tile with an edge around it. Same places as in ground()
+    const level = levelOf(k); slab.px.fill(0xff26101b); ctx.imageSmoothingEnabled = false;
+    for (const m of this.maps) lay(m, level, Math.round((m.rx - this.x) * k) - edge, Math.round((m.ry - this.y) * k) - edge);
+    slab.ctx.putImageData(slab.img, 0, 0); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(slab.ctx.canvas, 0, 0); ctx.setTransform(1, 0, 0, 1, -edge, -edge);
+    if (level > 2 && this.inside) { const x = Math.round((this.X0 - this.x) * k) - edge, y = Math.round((this.Y0 - this.y) * k) - edge; ctx.setTransform(1, 0, 0, 1, x, y); drawEdges(ctx, this.maps, k, this.X0, this.Y0, Infinity, Infinity, this.d); ctx.setTransform(1, 0, 0, 1, -edge, -edge); }
   }
   ground(ctx, k, level) {
     const {s} = this, span = CHUNK << level;
     ctx.imageSmoothingEnabled = !whole(k);                  // only on the way from one step to the next
+    const all = this.o.region && level > 2 && world(level, false);
+    if (all && this.inside) { const c = world(level, true), x = Math.round((this.X0 - this.x) * k), y = Math.round((this.Y0 - this.y) * k); ctx.drawImage(c, x, y, Math.round((this.X0 + this.W - this.x) * k) - x, Math.round((this.Y0 + this.H - this.y) * k) - y); }
     for (const m of this.maps) {
-      const ox = (this.o.region ? m.rx : 0) - this.x, oy = (this.o.region ? m.ry : 0) - this.y;
+      if (all && !m.out) continue; const X = this.o.region ? m.rx : 0, Y = this.o.region ? m.ry : 0, ox = X - this.x, oy = Y - this.y;
       if (ox * s > this.w || oy * s > this.h || (ox + m.pw) * s < 0 || (oy + m.ph) * s < 0) continue;
       for (let cy = Math.max(0, Math.floor(-oy / span)); cy * span < m.ph && (oy + cy * span) * s < this.h; cy++)
         for (let cx = Math.max(0, Math.floor(-ox / span)); cx * span < m.pw && (ox + cx * span) * s < this.w; cx++) {
-          const x0 = Math.round((ox + cx * span) * k), y0 = Math.round((oy + cy * span) * k);
-          const x1 = Math.round((ox + Math.min(m.pw, (cx + 1) * span)) * k), y1 = Math.round((oy + Math.min(m.ph, (cy + 1) * span)) * k);
-          ctx.drawImage(chunk(m, level, cx, cy), x0, y0, x1 - x0, y1 - y0);
+          // worked out from the place on the overworld, a whole number: two maps side by side get the very same edge, with no gap and no line between them
+          const x0 = Math.round((X + cx * span - this.x) * k), y0 = Math.round((Y + cy * span - this.y) * k);
+          const x1 = Math.round((X + Math.min(m.pw, (cx + 1) * span) - this.x) * k), y1 = Math.round((Y + Math.min(m.ph, (cy + 1) * span) - this.y) * k);
+          if (all) ctx.drawImage(all, X >> level, Y >> level, m.pw >> level, m.ph >> level, x0, y0, x1 - x0, y1 - y0); else ctx.drawImage(chunk(m, level, cx, cy), x0, y0, x1 - x0, y1 - y0);
         }
     }
   }
@@ -411,13 +468,13 @@ class View {
     for (let j = Math.floor((Y - top) / TILE); j * TILE < Y + this.c.height + bottom; j++) for (let i = Math.floor((X - left) / TILE); i * TILE < X + this.c.width + right; i++) if (this.inUse(i, j)) l.push([i, j]);
     return l;
   }
-  /* is there a map near this tile, or the line from a dashed box to its place? */
+  /* is there a map near this tile, a frame, or a line? */
   inUse(i, j) {
     const {used} = this.hold, key = i + '|' + j; if (used.has(key)) return used.get(key);
     const {v} = this.part(i * TILE, j * TILE, TILE, TILE), X = v.x + v.w / v.s, Y = v.y + v.h / v.s, meets = (x0, y0, x1, y1) => x0 < X && y0 < Y && x1 > v.x && y1 > v.y;
-    const yes = this.maps.some(m => meets(m.rx, m.ry, m.rx + m.pw, m.ry + m.ph)) || Object.entries(G.inset || {}).some(([a, b]) => {
+    const yes = this.maps.some(m => meets(m.rx, m.ry, m.rx + m.pw, m.ry + m.ph)) || (opts.inside ? G.frames.some(([x, y, w, h]) => meets(x, y, x + w, y + h)) || linesOf().some(l => crosses(l, v.x, v.y, X, Y)) : Object.entries(G.inset || {}).some(([a, b]) => {
       const p = G.maps[a], q = G.maps[b]; return meets(Math.min(p.rx, q.rx), Math.min(p.ry, q.ry), Math.max(p.rx + p.pw, q.rx + q.pw), Math.max(p.ry + p.ph, q.ry + q.ph));
-    });
+    }));
     used.set(key, yes); return yes;
   }
   tile(i, j) {
@@ -449,7 +506,7 @@ class View {
       };
       build();
     }, wait); };
-    const rest = () => after(150, () => [...near(0, 0), ...this.nextStep(k, true), ...this.nextStep(k, false)]);
+    const rest = () => after(150, () => [...near(0, 0), ...(hold ? this.missing(level, CHUNK / 2 / k, 0, 0) : []), ...this.nextStep(k, true), ...this.nextStep(k, false)]);
     moves ? after(0, () => near(x - was.x, y - was.y), rest) : zooms ? after(0, () => this.nextStep(k, k > was.k), rest) : rest();
   }
   /* the chunks a zoom from here needs next. Zooming in, they are first drawn at 1.41 times this scale (see levelOf), out, at the next step seen whole */
@@ -459,6 +516,7 @@ class View {
   }
   /* chunks not built yet within `room` map pixels of the window, leaving out the side that dx, dy move away from */
   missing(level, room, dx, dy) {
+    if (this.o.region && level > 2) return (this.inside ? [false, true] : [false]).filter(q => !chunks.has(worldKey(level, q))).map(q => () => world(level, q));
     const span = CHUNK << level, x0 = this.x, y0 = this.y, x1 = x0 + this.w / this.s, y1 = y0 + this.h / this.s, l = [];
     const left = x0 - (dx > 0 ? 0 : room), right = x1 + (dx < 0 ? 0 : room), top = y0 - (dy > 0 ? 0 : room), bottom = y1 + (dy < 0 ? 0 : room);
     for (const m of this.maps) {
@@ -484,12 +542,15 @@ class View {
     let g = this.g2; const {c, d, glow} = this;
     if (!glow.length) { if (g) g.canvas.hidden = true; return; }
     if (!g) { const e = document.createElement('canvas'); e.className = 'glow'; e.setAttribute('aria-hidden', 'true'); c.after(e); g = this.g2 = e.getContext('2d'); }
-    const e = g.canvas, n = c.width / d % 1 || c.height / d % 1 ? 0 : evenly(d), step = n && Math.ceil(128 / n) * n, fit = (size, i) => {      // where it starts and how long it is, in canvas pixels
-      if (!n) return [0, size];
-      const from = Math.max(0, Math.floor(Math.min(...glow.map(q => q[i] - 2.3 * q[2])) * d / n) * n), to = Math.min(size, Math.max(...glow.map(q => q[i] + 2.3 * q[2])) * d);
+    const e = g.canvas, some = evenly(d), free = !!some && !!(this.pts.size || this.anim), n = !free && (c.width / d % 1 || c.height / d % 1) ? 0 : some, step = n && Math.ceil(128 / n) * n, fit = (size, i) => {      // where it starts and how long it is, in canvas pixels
+      if (!n) return [0, size]; if (free) size = Infinity;
+      const from = Math.max(free ? -Infinity : 0, Math.floor(Math.min(...glow.map(q => q[i] - 2.3 * q[2])) * d / n) * n), to = Math.min(size, Math.max(...glow.map(q => q[i] + 2.3 * q[2])) * d);
       return [from, Math.max(1, Math.ceil((to - from) / step)) * step];
     };
-    const [x0, w] = fit(c.width, 0), [y0, h] = fit(c.height, 1); e.hidden = false;
+    // while the map only moves, the finished layer moves with it, by whole canvas pixels: drawing it again took longer than the rest of the frame. At rest it is made for the window
+    const X = this.x * this.s * d, Y = this.y * this.s * d, key = q => Math.round(q[0] * d + X) + ',' + Math.round(q[1] * d + Y), was = this.glowAt;
+    if (free && was && was.s === this.s && was.d === d && !e.hidden && glow.every(q => was.has.has(key(q)))) { e.style.transform = `translate(${Math.round(was.x - X) / d}px,${Math.round(was.y - Y) / d}px)`; return; }
+    const [x0, w] = fit(c.width, 0), [y0, h] = fit(c.height, 1); e.hidden = false; this.glowAt = free ? {s: this.s, d, x: x0 + X, y: y0 + Y, has: new Set(glow.map(key))} : null;
     if (e.width !== w || e.height !== h) { e.width = w; e.height = h; }
     e.style.width = w / d + 'px'; e.style.height = h / d + 'px'; e.style.left = c.offsetLeft + 'px'; e.style.top = c.offsetTop + 'px'; e.style.transform = `translate(${Math.round(x0 / d)}px,${Math.round(y0 / d)}px)`;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);

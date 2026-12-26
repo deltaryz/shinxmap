@@ -132,6 +132,16 @@ A tile counts when a trainer sees it although he was off screen one step earlier
 - In the page every name is an `<x-name>` (`nm()` in `info.js`), moves of teams are the `.pk li`. Names inside sentences are listed in `nm` of the map file (`mentioned()`) and marked by `told()`. A new text with a name in it: use one of the two; `tests/tips.js` finds the ones that do not.
 - One tooltip, `#tip`, one function, `showTip()`, also for the labels on the map.
 
+## The interiors around the overworld (2.5.0)
+- `interiors.py` gives every interior a place, from the finished map files: buildings near their door, the floors of one building in a framed block. `python3 interiors.py` writes `inn` (id: tile x, y) and `frames` into the four map files, `build.py` calls it too, `interiors.py check` only compares. Two maps on one spot, or a name that does not exist, stop the build. Move something by hand in `MOVE`: nothing else moves.
+- Not placed: Pokemon Center 2F, Trade Center, Colosseum, Time Capsule. They belong to every Center.
+- The button (`#roomBtn`, `opts.inside`): `opts.rooms` is null until it is used, `INSIDE` in store.js is what counts until then. Off is the overworld without interiors and lines, with the dashed lines of the insets.
+- `linesOf()` makes one line per pair of warps, `drawLit()` the yellow ones: only those of the warp under the mouse.
+- The first view is worked out from the outdoor world alone, and `clamp()` keeps that place reachable (`region.core`).
+- At 1/16 and 1/8 all outdoor maps are one canvas and all interiors another (`world()`). Shrunk blocks come from counted shades (`shades()`), dots from a list per map (`drawDots()`).
+- Neighboring outdoor maps round the same whole number, so they share an edge at every scale: no gap and no outline (delta). Interiors have a thin outline.
+- Behind an open map is grid paper that does not move (`drawPaper()`), not in the PNG export.
+
 ## Zoom
 Both maps rest only on whole steps, counted in canvas pixels per map pixel: 1/16, 1/8, 1/4, 1/2, 1, 2, 3 ... Anything between is a gesture or an animation, with one exception: the Fit button shows the map at exactly the scale where it fits (`View.fitted`), kept while panning and resizing; the next zoom goes back to whole steps. It may go below 1/16, the smallest step, when the overworld needs that (Gen 2 on a phone): minus then does nothing, plus goes to 1/16. On screens with a pixel ratio of 2 or more one canvas pixel is 2x2 screen pixels (`density()`), or 1x1 with "Use retina resolution" (`opts.hd`). `realRatio()` and `pageZoom()` allow for Safari's page zoom on iPhones. `tests/zoom.js` checks it.
 

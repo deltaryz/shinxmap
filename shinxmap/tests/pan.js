@@ -47,7 +47,7 @@ const L = require('./lib.js'), fs = require('fs'), [eng, dev, gen, ...rest] = pr
     for (const k of [1 / 2, 1]) for (let i = 0; i < 40; i++) { v.center(v.W * (.1 + i % 8 * .1), v.H * (.1 + (i >> 3) * .18), k / v.d); await rest(i % 8 ? 20 : 260); most = Math.max(most, chunkPx); }
     rows['memory: MB of chunks, limit'] = [Math.round(most * 4e-6), CACHE_PX * 4e-6];
     // against the edge: nothing can move
-    v.center(0, 0, 1 / v.d); await raf(); await raf(); drawn = 0; await drag(v, 30, 12, 12); rows['edge: frames drawn of 30'] = [drawn];
+    v.center(v.X0 || 0, v.Y0 || 0, 1 / v.d); await raf(); await raf(); drawn = 0; await drag(v, 30, 12, 12); rows['edge: frames drawn of 30'] = [drawn];
     for (const n of inside) {
       const m = kanto.game.list.find(m => m.n === n); kanto.open(m.id); await rest(500); const w = local; w.pulse = null; const l = [];
       const k = w.snapped(2 / w.d); w.stop(); w.center(w.W / 2, w.H * .3, k); await rest(200); l.push(...await drag(w, 40, 0, -8)); l.push(...await drag(w, 40, 0, 8)); row(`${n}, step ${k * w.d}`, l);
