@@ -10,18 +10,18 @@
 <meta property="og:title" content="shinxmap">
 <meta property="og:description" content="Interactive map browser and progress tracker for Pokémon Red, Blue, Yellow, Gold, Silver, and Crystal with save data import and visually-driven navigation">
 <meta property="og:url" content="https://wendy.monster/shinxmap/">
-<meta property="og:image" content="https://wendy.monster/shinxmap/shared/embed-256.png?v=2.5.10">
+<meta property="og:image" content="https://wendy.monster/shinxmap/shared/embed-256.png?v=2.5.11">
 <meta property="og:image:width" content="256">
 <meta property="og:image:height" content="256">
 <meta name="twitter:card" content="summary">
-<link rel="icon" type="image/png" sizes="32x32" href="shared/favicon-32.png?v=2.5.10">
-<link rel="icon" type="image/png" sizes="16x16" href="shared/favicon-16.png?v=2.5.10">
+<link rel="icon" type="image/png" sizes="32x32" href="shared/favicon-32.png?v=2.5.11">
+<link rel="icon" type="image/png" sizes="16x16" href="shared/favicon-16.png?v=2.5.11">
 <link rel="apple-touch-icon" href="shared/icon-180d.png?v=9">
-<link rel="stylesheet" href="shared/app.css?v=2.5.10">
+<link rel="stylesheet" href="shared/app.css?v=2.5.11">
 </head>
 <body class="land">
 <main>
-  <h1><img src="shared/mascot-4x.png?v=2.5.10" alt=""><img class="word" src="shared/title-20x.png" alt="shinxmap"></h1>
+  <h1><img src="shared/mascot-4x.png?v=2.5.11" alt=""><img class="word" src="shared/title-20x.png" alt="shinxmap"></h1>
   <div class="game"><a href="gen1/index.html"><b>Red, Blue, and Yellow</b></a><label class="file">Import save<input type="file" data-to="gen1/index.html" aria-label="Import a save from Red, Blue, and Yellow"></label></div>
   <div class="game"><a href="gen2/index.html"><b>Gold, Silver, and Crystal</b></a><label class="file">Import save<input type="file" data-to="gen2/index.html" aria-label="Import a save from Gold, Silver, and Crystal"></label></div>
   <p id="say" role="alert"></p>
@@ -38,10 +38,19 @@
     <p hidden>In Red, Blue, and Yellow, Ghost moves do nothing to Psychic types, even though a trainer in the game says otherwise.</p>
     <p hidden>In Gold, Silver, and Crystal, Dragon Fang does nothing. Dragon Scale is the one that boosts Dragon moves. This is a bug.</p>
     <p hidden>You just lost the game.</p>
+    <p hidden>The completion checklist works like a multi-game Pokédex that also tracks items and trainers, including hotlinks to all relevant locations on the map.</p>
+    <p hidden>Player location is displayed on imported saves.</p>
+    <p hidden>Too cluttered? Use the buttons in the bottom right corner to disable interiors or detailed icons on the overview.</p>
+    <p hidden>In Red, Blue, and Yellow, a move with 100% accuracy can still miss 1 time in 256. This is a bug.</p>
+    <p hidden>In Red, Blue, and Yellow, sleep moves never miss a Pokémon that is recharging from Hyper Beam.</p>
+    <p hidden>In Gold, Silver, and Crystal, Moon Balls are no better than regular Poké Balls. This is a bug.</p>
+    <p hidden>In Gold, Silver, and Crystal, Love Balls work on Pokémon of the same gender as yours instead of the opposite one. This is deeply appreciated.</p>
+    <p hidden>In Gold, Silver, and Crystal, only sleep and freeze make a Pokémon easier to catch. Burn, poison, and paralysis do nothing. This is a bug.</p>
+    <p hidden>In Gold, Silver, and Crystal, Magikarp from the Lake of Rage can be smaller than ones from anywhere else. They were meant to be bigger. This is a bug.</p>
   </section>
 </main>
 <footer><a href="https://github.com/deltaryz/shinxmap">source</a> • Made with &lt;3 by <a href="https://deltaryz.com"><b>deltaryz</b></a></footer>
-<script src="shared/pass.js?v=2.5.10"></script>
+<script src="shared/pass.js?v=2.5.11"></script>
 <script>
 { /* one trainer tip a visit, at random, none again before all have been shown. Kept by number: add new ones at the end */
   const KEY = 'shinxmap.tips', all = [...document.querySelectorAll('.tips p')].map((e, i) => i); let seen = [];
