@@ -107,6 +107,9 @@ body.open #roam{display:none}
 #sheet{position:fixed;z-index:20;top:var(--bar);left:0;right:0;bottom:0;display:flex;flex-direction:column;background-color:var(--panel);border-top:1px solid var(--line);box-shadow:var(--drop)}
 #head{flex:none;display:flex;align-items:center;gap:8px;padding:8px calc(var(--sr) + 6px) 8px calc(var(--sl) + 6px);border-bottom:1px solid var(--line);background-image:linear-gradient(rgba(255,255,255,.055),rgba(255,255,255,.01) 55%,rgba(0,0,0,.07))}
 .icon{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:var(--r)}
+/* its shadow stays there while the map and the data scroll under it (delta). The line above it is part of it, so nothing shows between them */
+#head{position:relative;z-index:2;border-bottom-color:transparent}
+#head::after{content:'';position:absolute;left:0;right:0;top:100%;height:29px;box-sizing:border-box;border-top:1px solid var(--line);pointer-events:none;background:linear-gradient(rgba(8,3,14,.62),rgba(8,3,14,.3) 35%,rgba(8,3,14,.09) 70%,rgba(8,3,14,0)) padding-box}
 #close{border-top:1px solid transparent;color:#fff;background-color:#a82a35;background-image:var(--up);box-shadow:var(--lift);background-clip:padding-box}      /* red (delta). The top row of the buttons beside it is as dark as the bar, so this one leaves it out */
 #close:active{background-image:var(--in);box-shadow:var(--sink)}
 #back[disabled]{opacity:.28;cursor:default}
@@ -119,9 +122,8 @@ body.open #roam{display:none}
 #body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #pane{position:relative;background-color:#0a080d;border-bottom:1px solid var(--line)}
 #mapCanvas{width:100%;cursor:grab}
-/* the map lies underneath the title bar and the data below it (delta) */
-#pane::before,#pane::after{content:'';position:absolute;left:0;right:0;top:0;height:28px;pointer-events:none;background-image:linear-gradient(rgba(8,3,14,.62),rgba(8,3,14,.3) 35%,rgba(8,3,14,.09) 70%,rgba(8,3,14,0))}
-#pane::after{top:auto;bottom:0;transform:scaleY(-1)}
+/* the data below an open map lies over it (delta). 2 px longer than what shows, the pane cuts it off: no gap at any page zoom */
+#pane::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:30px;pointer-events:none;background-image:linear-gradient(to top,rgba(8,3,14,.31),rgba(8,3,14,.15) 35%,rgba(8,3,14,.045) 70%,rgba(8,3,14,0))}
 #pane .zoom{z-index:1}
 
 /* ---- the data of an open map ---- */
@@ -553,6 +555,22 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
   #where{font-size:14px;font-style:italic}
   #where:not(:empty)::before{content:'\2022';margin:0 8px;font-style:normal}
 }
+/* "Small buttons" in the options of a phone (delta): every button as low as with a mouse, the rest as it is. class low: sizes() in store.js */
+.low{--bar:calc(42px + var(--st))}
+.low #menuBtn{height:30px}
+.low #menuBtn svg{width:18px;height:18px}
+.low .seg button{height:28px;font-size:13px}
+.low .icon{width:30px;height:30px}
+.low .icon svg{width:18px;height:18px}
+.low :is(#find,#png){height:30px}
+.low #find{width:auto;padding:0 10px;white-space:nowrap}
+@media (max-width:559px){.low #png{width:30px} .low #png svg{width:18px;height:18px}}
+@media (min-width:700px){.low #compBtn{height:30px} .low #compBtn svg{width:18px;height:18px}}
+.low .days span{height:30px;font-size:13px}
+.low :is(.items button,.shop header button,.ways button,.fly button,#chooserList button,#chooserCancel,.acts button,.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,#optBtn,#comp .on button,#cAgain,#status button){height:auto;min-height:30px;padding:3px 10px;font-size:13px}
+.low :is(.wText,#oId){min-height:30px;padding:3px 10px}
+.low :is(.it .ck,.tr header .ck,.tr .again .ck){min-height:30px}
+.low .items{gap:6px 8px}
 /* ---- tabs with their content, one box ---- */
 .tabs{border:1px solid var(--line);border-radius:var(--r);background-color:rgba(12,6,18,.28);box-shadow:var(--lift);overflow:hidden}
 .note+.tabs,.tr header+.tabs{margin-top:8px}

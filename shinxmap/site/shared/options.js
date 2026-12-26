@@ -20,6 +20,7 @@ function renderOpts() {
   h.push(sw('oWorld', opts.world, 'Animate world map'));
   h.push(sw('oDetails', opts.details, 'Animate map details screen'));
   if (dense()) h.push(sw('oHd', opts.hd, 'Use retina resolution'));
+  if (!mouse.matches) h.push(sw('oSmall', opts.small, 'Small buttons'));
   h.push('<section id="trackOpts"><h3>Progress tracker</h3>');                          // also while tracking is off (delta)
   h.push(sw('oHide', opts.hide, 'Hide completed items')); if (spotOf(g)) h.push(sw('oSpot', opts.spot, 'Save position'));
   h.push(`<h4>Save file</h4><div class="row"><label class="file">Import save<input type="file" id="iFile"></label>${undoOf() ? '<button type="button" id="iUndo">Undo import</button>' : ''}</div>`);
@@ -51,6 +52,7 @@ const say = t => { said = t; if ($('bSaid')) $('bSaid').textContent = t; };
 $('optBody').addEventListener('change', e => {
   const i = e.target, id = i.id;
   if (id === 'oHd') { setOpt({hd: i.checked}); relayout(); }
+  else if (id === 'oSmall') { setOpt({small: i.checked}); relayout(); }
   else if (id === 'oVig') setOpt({vig: i.checked});
   else if (id === 'oWorld') { setOpt({world: i.checked}); region.dirty(); }
   else if (id === 'oDetails') { setOpt({details: i.checked}); local.dirty(); }

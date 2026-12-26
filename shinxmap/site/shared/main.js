@@ -44,8 +44,8 @@ function tickBox(i) {
 /* another tab changed something */
 addEventListener('storage', e => {
   if (!G || (e.key !== null && !e.key.startsWith('shinxmap.v1.'))) return;
-  const was = JSON.stringify(opts); opts = readOpts(); setMode(); ats = {}; for (const g of Object.keys(done)) readSave(g);
-  if (JSON.stringify(opts) !== was) refresh(); else syncChecks();
+  const was = JSON.stringify(opts); opts = readOpts(); setMode(); sizes(); ats = {}; for (const g of Object.keys(done)) readSave(g);
+  if (JSON.stringify(opts) !== was) { refresh(); relayout(); } else syncChecks();
 });
 const redraw = () => { const y = scroller().scrollTop; renderInfo(cur); scroller().scrollTop = y; };
 const trackers = [$('oTrack'), $('hTrack').querySelector('input')];      // the same switch in the menu and, on a computer, above an open map

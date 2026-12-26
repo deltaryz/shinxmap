@@ -2,7 +2,7 @@
    These files are plain scripts that share one global scope and load in this order: store, data, view, anim, draw, info, nav, options, import, export, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
-const VERSION = '2.5.35', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.5.36', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? 14e6 : 64e6;   // 56 MB of canvases for iPhone Safari, 256 MB on a computer: rebuilding them while panning is slow
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -17,7 +17,7 @@ const store = {
 };
 
 /* ---------- options and progress, shared by both pages ----------
-   shinxmap.v1.options       {on, hide, hb, roam, spot, world, details: moving tiles on the overworld and on an open map, rooms: the button for the interiors, null until it is used, id: {game: trainer ID}}; full: Full Completion Mode, only the switch sets it; merge: [games]; f: filter of the pane; until 2.3.0 also pick: {file: game}, and id by file
+   shinxmap.v1.options       {on, hide, hb, roam, spot, world, small: low buttons on a phone, details: moving tiles on the overworld and on an open map, rooms: the button for the interiors, null until it is used, id: {game: trainer ID}}; full: Full Completion Mode, only the switch sets it; merge: [games]; f: filter of the pane; until 2.3.0 also pick: {file: game}, and id by file
    shinxmap.v1.save.<game>   {"k": [keys]}; keys name bits of the game's own save (README), seen25 and own25 are dex numbers; sav: a save file was imported
    shinxmap.v1.at.<game>     {p: [map, x, y], r: [[species, map]]} from that file.   shinxmap.v1.undo: what the last import changed */
 const SAVES = {red: 'Red', blue: 'Blue', yellow: 'Yellow', gold: 'Gold', silver: 'Silver', crystal: 'Crystal'};
@@ -37,13 +37,15 @@ function readOpts() {
   const o = parse(OPTS, v => v && typeof v === 'object') || {};
   /* layers: everything on the map, on until it is switched off by hand (delta). Until 2.4.43 only `all`, whose false was also written when nobody had touched the button */
   const layers = typeof o.layers === 'boolean' ? o.layers : o.all === true ? true : null;
-  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, vig: o.vig !== false, lines: o.lines !== false, world: o.world !== false, details: o.details !== false, hd: !!o.hd, layers, all: layers !== false, rooms: typeof o.rooms === 'boolean' ? o.rooms : null, inside: typeof o.rooms === 'boolean' ? o.rooms : INSIDE, full: o.full === true, merge: Array.isArray(o.merge) ? o.merge.filter(g => SAVES[g]) : [], f: ['all', 'miss', 'have'].includes(o.f) ? o.f : null, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
+  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, vig: o.vig !== false, lines: o.lines !== false, world: o.world !== false, details: o.details !== false, hd: !!o.hd, small: !!o.small, layers, all: layers !== false, rooms: typeof o.rooms === 'boolean' ? o.rooms : null, inside: typeof o.rooms === 'boolean' ? o.rooms : INSIDE, full: o.full === true, merge: Array.isArray(o.merge) ? o.merge.filter(g => SAVES[g]) : [], f: ['all', 'miss', 'have'].includes(o.f) ? o.f : null, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
 }
 const done = {};                                            // game -> Set of keys
 let opts = readOpts();
+const mouse = matchMedia('(hover:hover) and (pointer:fine)');      // the buttons are low already
+const sizes = () => document.documentElement.classList.toggle('low', opts.small && !mouse.matches); sizes();
 function readSave(g) { fate = null; const v = parse(SAVE + g, v => v && Array.isArray(v.k)); return done[g] = v ? new Set(v.k.filter(k => typeof k === 'string' && KEY.test(k))) : broken && done[g] || new Set(); }
 const writeSave = (g, set) => { fate = null; done[g] = set; return put(SAVE + g, JSON.stringify({k: [...set].sort()})); };
-const setOpt = o => { opts = {...(broken ? opts : readOpts()), ...o}; put(OPTS, JSON.stringify(opts)); setMode(); };
+const setOpt = o => { opts = {...(broken ? opts : readOpts()), ...o}; put(OPTS, JSON.stringify(opts)); setMode(); sizes(); };
 /* Full Completion Mode. Off: what one cartridge and one save can reach, a choice counts once. On: everything in the game */
 const fullOn = () => opts.full;
 const checks = () => done[G.game] || readSave(G.game);      // the game on screen is the tracked game
