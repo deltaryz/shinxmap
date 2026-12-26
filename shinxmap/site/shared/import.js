@@ -29,10 +29,12 @@ const clock = s => `${s.time[0]}:${String(s.time[1]).padStart(2, '0')}`, titled 
 const pickSave = () => card('Which save?', `<div class="saves">${imp.saves.map((s, i) => `<button type="button" data-save="${i}"><b>${titled(s)}</b><span>${esc([s.name, `${s.badges} badge${s.badges === 1 ? '' : 's'}`, clock(s)].filter(Boolean).join(', '))}</span></button>`).join('')}</div>`, [['no', 'Cancel']]);
 function choose(i) { const s = imp.s = imp.saves[i]; imp.g = s.games.length === 1 ? s.games[0] : s.hint; summary(); }
 const found = g => new Set([...shinxSave.keys(imp.s, info[FILE[g]]), 'sav']), kept = g => broken && done[g] || readSave(g);
+/* who the save belongs to: [name, badges, play time], kept with the position until the game is reset */
+const facts = l => Array.isArray(l) ? `<dl>${['Trainer', 'Badges', 'Play time'].map((n, i) => [n, l[i]]).filter(q => q[1] !== '' && q[1] != null).map(q => `<div><dt>${q[0]}</dt><dd>${esc(String(q[1]))}</dd></div>`).join('')}</dl>` : '';
 function summary() {
   const {s, g} = imp, v = g || s.games[0], gen2 = !['rb', 'y'].includes(FILE[v]), h = [];
   if (s.games.length > 1) h.push(radios('', 'Which game?', 'name="impGame"', s.games.map(q => ({v: q, on: q === g, text: SAVES[q]}))));
-  h.push(`<dl>${[['Trainer', s.name], ['Badges', s.badges], ['Play time', clock(s)]].filter(q => q[1] !== '').map(q => `<div><dt>${q[0]}</dt><dd>${esc(String(q[1]))}</dd></div>`).join('')}</dl><div class="quick">${fourHtml(four(v, found(v)))}</div>`);
+  h.push(`${facts([s.name, s.badges, clock(s)])}<div class="quick">${fourHtml(four(v, found(v)))}</div>`);
   if (s.from === 'backup') h.push('<p class="warn">Main copy damaged, using backup copy</p>');
   if (gen2 !== GEN2) h.push(`<p>Goes to the Gen ${gen2 ? 2 : 1} map.</p>`);
   const full = g && kept(g).size, off = !g;
@@ -51,7 +53,7 @@ async function applyImport(merge) {
   const {s, g} = imp, v = FILE[g], old = kept(g), next = found(g); const told = info[v].is || {};
   for (const k of old) if (merge || /^r\d:/.test(k) && !told[k]) next.add(k);        // Replace keeps the rematches a save cannot tell
   lastUndo = {g, k: [...old], at: spotOf(g), id: myId(g), on: opts.on}; put(UNDO, JSON.stringify(lastUndo));
-  writeSave(g, next); ats[g] = {p: s.pos, r: s.roam}; put(AT + g, JSON.stringify(ats[g]));
+  writeSave(g, next); ats[g] = {p: s.pos, r: s.roam, of: [s.name, s.badges, clock(s)]}; put(AT + g, JSON.stringify(ats[g]));
   setOpt({on: true, ...(v === 'gs' || v === 'c' ? {id: {...opts.id, [g]: s.id}} : {})});
   said = ''; imp = null; card(`${SAVES[g]} imported`, broken ? `<p class="warn">${NOSAVE}</p>` : '', [['undo', 'Undo'], ['no', 'Done']]);
   if (!GAMES.includes(g)) store.set('ver', g, !GEN2);            // opens there next time

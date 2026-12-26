@@ -8,6 +8,11 @@ function hbBox() {
 
 /* ---------- options ---------- */
 const sw = (id, on, text) => `<label class="sw"><span>${text}</span><input type="checkbox" role="switch" id="${id}"${on ? ' checked' : ''}><i></i></label>`;
+/* one line for every game with progress, imported or ticked by hand. Inside: what the import window shows, then the name to type (delta) */
+const wipeOf = g => `<details class="wipe" data-g="${g}"><summary>Reset ${SAVES[g]}</summary>${facts((spotOf(g) || {}).of)}<div class="quick"></div><p class="note">Type ${SAVES[g]} to erase</p><div class="row"><input class="wText" type="text" aria-label="Type ${SAVES[g]} to erase" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button type="button" class="wGo" disabled>Erase ${SAVES[g]}</button></div></details>`;
+const wipeNumbers = () => { for (const d of $('optBody').querySelectorAll('.wipe')) d.querySelector('.quick').innerHTML = fourHtml(four(d.dataset.g, kept(d.dataset.g))); };
+/* Safari itself, not the browsers that name it too, and not from the Home Screen */
+const SAFARI = /safari/i.test(navigator.userAgent) && !/chrom|android|crios|fxios|edg|opr|opt\/|duckduckgo|gsa\//i.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode:standalone)').matches;
 let pasted = null, said = '';
 function renderOpts() {
   const g = G.game, h = [];
@@ -21,11 +26,11 @@ function renderOpts() {
   h.push('<section id="trackOpts"><h3>Progress tracker</h3>');                          // also while tracking is off (delta)
   h.push(sw('oHide', opts.hide, 'Hide completed items')); if (spotOf(g)) h.push(sw('oSpot', opts.spot, 'Save position'));
   h.push(`<h4>Save file</h4><div class="row"><label class="file">Import save<input type="file" id="iFile"></label>${undoOf() ? '<button type="button" id="iUndo">Undo import</button>' : ''}</div>`);
-  h.push(`<h4>Backup</h4><p class="note">Safari can clear progress after 7 days of use without a visit here. Home Screen apps exempt.</p><div class="row"><button type="button" id="bCopy">Copy</button><button type="button" id="bSave">Download</button><button type="button" id="bLoad" aria-expanded="${pasted !== null}">Restore</button></div>`);
+  h.push(`<h4>Backup</h4>${SAFARI ? '<p class="note">Safari can clear progress after 7 days of use without a visit here. Home Screen apps exempt.</p>' : ''}<div class="row"><button type="button" id="bCopy">Copy</button><button type="button" id="bSave">Download</button><button type="button" id="bLoad" aria-expanded="${pasted !== null}">Restore</button></div>`);
   if (pasted !== null) h.push(`<div id="paste"><textarea id="bText" aria-label="Backup text" placeholder="Paste a backup" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(pasted)}</textarea><label class="file">Choose a file<input type="file" id="bFile" accept=".json,.txt,application/json,text/plain"></label><div id="bInfo"></div></div>`);
   h.push(`<p id="bSaid" role="status">${esc(said)}</p>`);
-  h.push(`<details id="wipe"><summary>Reset ${SAVES[g]}</summary><p class="note">Erases all ${SAVES[g]} progress. Type ${SAVES[g]} to confirm.</p><div class="row"><input id="wText" type="text" aria-label="Type ${SAVES[g]} to confirm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button type="button" id="wGo" disabled>Erase ${SAVES[g]}</button></div></details></section>`);
-  $('optBody').innerHTML = h.join('');
+  h.push(`${Object.keys(SAVES).filter(q => kept(q).size).map(wipeOf).join('')}</section>`);
+  $('optBody').innerHTML = h.join(''); if (!info && $('optBody').querySelector('.wipe')) loadInfo().then(wipeNumbers, () => {}); else wipeNumbers();
   if (pasted) checkPaste();
 }
 const counts = l => Object.keys(SAVES).map(g => [g, l[g].filter(k => k !== 'sav').length]).filter(q => q[1]).map(q => `${SAVES[q[0]]} ${q[1]}`).join(', ');
@@ -64,7 +69,7 @@ $('optBody').addEventListener('input', e => {
     const t = i.value.trim(), ok = /^\d{1,5}$/.test(t) && +t <= 65535; $('idBad').textContent = t && !ok ? '0 to 65535' : '';
     if (ok || !t) { setOpt({id: {...opts.id, [G.game]: ok ? +t : null}}); hbBox(); region.dirty(); local.dirty(); if (cur) redraw(); }
   }
-  if (i.id === 'wText') $('wGo').disabled = i.value.trim().toLowerCase() !== SAVES[G.game].toLowerCase();
+  if (i.className === 'wText') { const w = i.closest('.wipe'); w.querySelector('.wGo').disabled = i.value.trim().toLowerCase() !== SAVES[w.dataset.g].toLowerCase(); }
   if (i.id === 'bText') { pasted = i.value; checkPaste(); }
 });
 $('optBody').addEventListener('click', e => {
@@ -80,7 +85,7 @@ $('optBody').addEventListener('click', e => {
   if (b.id === 'iUndo') undoImport();
   if (b.id === 'bLoad') { pasted = pasted === null ? '' : null; said = ''; renderOpts(); (pasted === null ? $('bLoad') : $('bText')).focus(); }
   if (b.id === 'bGo') { const n = readBackup(pasted); if (typeof n === 'string') return; for (const g of Object.keys(SAVES)) { writeSave(g, new Set(n[g])); drop(AT + g); } drop(UNDO); lastUndo = null; ats = {}; pasted = null; said = broken ? '' : 'Restored.'; refresh(); }
-  if (b.id === 'wGo' && !b.disabled) { const g = G.game; writeSave(g, new Set()); drop(AT + g); ats = {}; said = broken ? '' : `${SAVES[g]} erased.`; refresh(); }
+  if (b.className === 'wGo' && !b.disabled) { const g = b.closest('.wipe').dataset.g; writeSave(g, new Set()); drop(AT + g); ats = {}; said = broken ? '' : `${SAVES[g]} erased.`; refresh(); }
 });
 /* ---------- the four numbers on top of the list ----------
    shared/saves.json (save_build.py) names the items and trainers, shared/comp.json (comp_build.py) the species and what no map holds.

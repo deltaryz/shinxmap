@@ -288,8 +288,8 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 #imp h3:focus{outline:none}
 #imp p{margin-top:12px;font-size:14px}
 #imp p:not(.warn){color:var(--muted)}
-#imp dl{margin:12px 0}
-#imp dl div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+:is(#imp,.wipe) dl{margin:12px 0}
+:is(#imp,.wipe) dl div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
 #imp dt{color:var(--muted)}
 #imp dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
@@ -403,16 +403,20 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 .file{position:relative;display:inline-flex;align-items:center;overflow:hidden}
 .file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .file:focus-within{outline:2px solid var(--yellow)}
-#optBody textarea,#wText,#oId{font:400 var(--box,16px)/1.3 Inter,-apple-system,system-ui,sans-serif;color:var(--text);background-color:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;min-width:0}
+#optBody textarea,.wText,#oId{font:400 var(--box,16px)/1.3 Inter,-apple-system,system-ui,sans-serif;color:var(--text);background-color:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;min-width:0}
 #optBody textarea{width:100%;height:96px;margin-top:10px;resize:vertical}
-#wText{flex:1;min-height:44px;margin-top:8px;width:120px}
+.wText{flex:1;min-height:44px;margin-top:8px;width:120px}
 #oId{width:calc(var(--box,16px)*8.2);min-height:44px}
 .id{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #bInfo{margin-top:10px}
 #bSaid{min-height:20px;margin-top:8px;font-size:14px}
-#wipe{margin-top:6px;border-top:1px solid var(--line)}
-#wipe summary{display:flex;align-items:center;min-height:44px;color:var(--muted);font-size:14px;cursor:pointer}
-#wGo{color:#ff8a8a}
+.wipe{border-top:1px solid var(--line)}
+#bSaid+.wipe{margin-top:6px}
+.wipe[open]{padding-bottom:16px}
+#optBody .wipe dl{margin-top:0}
+.wipe .note{margin-top:12px}
+.wipe summary{display:flex;align-items:center;min-height:44px;color:var(--muted);font-size:14px;cursor:pointer}
+.wGo{color:#ff8a8a}
 
 /* ---- front page. The Shinx is one more letter, as tall as h and p together; --s: size of one pixel of the title art, 1/64 of the width of the buttons, so the logo has the same proportions on every screen ---- */
 .land{position:static;height:auto;min-height:100%;overflow:auto}
@@ -443,7 +447,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 .days span{background-color:transparent}
 .seg button[aria-pressed=true],.days input:checked+span,#allBtn[aria-pressed=true],#roamBtn[aria-pressed=true]{background-image:var(--in)}
 .seg button[aria-pressed=true],.days input:checked+span{box-shadow:var(--sink)}
-#search,#optBody textarea,#wText,#oId{box-shadow:var(--sink)}
+#search,#optBody textarea,.wText,#oId{box-shadow:var(--sink)}
 .ck input{box-shadow:var(--sink)}
 .ck input:checked{background-image:var(--up);box-shadow:var(--lift)}
 /* pressed */

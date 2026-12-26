@@ -15,7 +15,7 @@ from rules import add as add_rules
 from tips import mentioned
 
 SITE = HERE / 'site/gen1'
-VERSION = '2.4.62'
+VERSION = '2.4.63'
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 hexc = lambda c: '%02x%02x%02x' % tuple(c)
 c5 = lambda v: hexc(A._c(v & 31, v >> 5 & 31, v >> 10 & 31))
