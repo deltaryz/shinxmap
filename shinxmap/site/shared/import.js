@@ -52,9 +52,9 @@ function closeImport() {
 async function applyImport(merge) {
   const {s, g} = imp, v = FILE[g], old = kept(g), next = found(g); const told = info[v].is || {};
   for (const k of old) if (merge || /^r\d:/.test(k) && !told[k]) next.add(k);        // Replace keeps the rematches a save cannot tell
-  lastUndo = {g, k: [...old], at: spotOf(g), id: myId(g), on: opts.on}; put(UNDO, JSON.stringify(lastUndo));
+  lastUndo = {g, k: [...old], at: spotOf(g), id: myId(g), on: opts.on, hb: opts.hb}; put(UNDO, JSON.stringify(lastUndo));
   writeSave(g, next); ats[g] = {p: s.pos, r: s.roam, of: [s.name, s.badges, clock(s)]}; put(AT + g, JSON.stringify(ats[g]));
-  setOpt({on: true, ...(v === 'gs' || v === 'c' ? {id: {...opts.id, [g]: s.id}} : {})});
+  setOpt({on: true, ...(v === 'gs' || v === 'c' ? {id: {...opts.id, [g]: s.id}, hb: opts.hb || lastUndo.id !== s.id} : {})});      // a new trainer: the scores of the headbutt trees go on (delta). The same one again: as it was left
   said = ''; imp = null; card(`${SAVES[g]} imported`, broken ? `<p class="warn">${NOSAVE}</p>` : '', [['undo', 'Undo'], ['no', 'Done']]);
   if (!GAMES.includes(g)) store.set('ver', g, !GEN2);            // opens there next time
   else if (g !== G.game) await setVersion(g);
@@ -64,7 +64,7 @@ function undoImport() {
   const u = undoOf(); if (!u) return; const v = FILE[u.g];
   writeSave(u.g, new Set(u.k.filter(k => typeof k === 'string' && KEY.test(k)))); ats = {}; if (u.at) put(AT + u.g, JSON.stringify(u.at)); else drop(AT + u.g);
   const id = v === 'gs' || v === 'c' ? {...opts.id, [u.g]: u.id ?? null} : opts.id;
-  lastUndo = null; drop(UNDO); setOpt({id, on: !!u.on}); said = 'Import undone.'; refresh();
+  lastUndo = null; drop(UNDO); setOpt({id, on: !!u.on, ...(typeof u.hb === 'boolean' ? {hb: u.hb} : {})}); said = 'Import undone.'; refresh();
 }
 $('imp').addEventListener('change', e => { if (e.target.name === 'impGame') { imp.g = e.target.value; summary(); const r = $('imp').querySelector('input:checked'); if (r) r.focus({preventScroll: true}); } });
 $('imp').addEventListener('click', e => {
