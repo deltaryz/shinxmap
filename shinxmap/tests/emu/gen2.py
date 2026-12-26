@@ -324,7 +324,9 @@ def edges():
                 for j in range(90):
                     E.tick()
                     if (E.get('wMapGroup'), E.get('wMapGroup', 1)) != g: break
-                E.pb.button_release(d); E.tick(4); eq('edges', (name(m), w['dir'], c, 'water' * wet), (IDX.get((E.get('wMapGroup'), E.get('wMapGroup', 1))), E.get('wXCoord'), E.get('wYCoord')), tuple(to[:3]), 3)
+                E.pb.button_release(d); E.tick(4)
+                if name(m) == 'Route 17' and w['dir'] == 'N' and E.get('wXCoord') == c[0]: continue      # Cycling Road: the slope takes the player back over the edge at once
+                eq('edges', (name(m), w['dir'], c, 'water' * wet), (IDX.get((E.get('wMapGroup'), E.get('wMapGroup', 1))), E.get('wXCoord'), E.get('wYCoord')), tuple(to[:3]), 3)
 
 
 def shops():
@@ -336,7 +338,7 @@ def shops():
             got.clear(); press(m, *s['at'], frames=400)
             want = [fold(q[0]) for q in s['l']]; now = lambda *_: 'de' in got and [fold(R.item(i)) for i in E.bytes('wCurMartItems', len(want))] == want
             if not now():
-                res = seek(m, s['at'], now, when=((1, 12), (1, 22)), limit=60, base=got.clear, frames=300); notes.append(('shop opens like this', name(m), s.get('w'), [q[3] for q in s['l'] if len(q) > 3 and q[3]], res))
+                res = seek(m, s['at'], now, when=((1, 12), (1, 22), (1, 5)), limit=60, base=got.clear, frames=300); notes.append(('shop opens like this', name(m), s.get('w'), [q[3] for q in s['l'] if len(q) > 3 and q[3]], res))
                 if not res: ok('shops', (name(m), s['at'], s.get('w')), False, 'never this list'); continue
             l = [E.get('wCurMartItems', i) for i in range(16)]; l = l[:l.index(255)] if 255 in l else l
             price = lambda i: R.w(R.sym['ItemAttributes'] + (i - 1) * 7); eq('shops', (name(m), s['at'], s.get('w'), got['de']), [[fold(R.item(i)), price(i)] for i in l], [[fold(q[0]), q[1]] for q in s['l']], 2 * len(l))

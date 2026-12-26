@@ -1,4 +1,4 @@
-# Second audit (base 2.5.45 to 2.7.0)
+# Second audit (base 2.5.45 to 2.8.0)
 
 The first audit (`audit-2.4.34.md`) read the ROMs with code of its own. This one lets the games run (PyBoy 2.9.0, `tests/emu/`), reads saves other people made and compares guides. Sources and their faults: `sources.md`. The six ROMs have the checksums in pret's `roms.sha1` (Crystal is 1.0).
 
@@ -28,12 +28,12 @@ The two removed tick keys are listed in `tests/carry.py` (GONE); no other key ch
 | sight | all 2,180 | all 2,180 | all 2,143 | not run | not run | all 1,354 |
 | items on the ground | all 416 | all 416 | all 432 | all 414 | all 414 | all 534 |
 | hidden items | all 189 | all 189 | all 192 | all 261 | all 261 | all 255 |
-| shops | all 188 | all 188 | all 192 | all 390 | all 390 | all 390 |
+| shops | all 188 | all 188 | all 192 | all 424 | all 424 | all 424 |
 | gifts, coins, vending machines | all 94 | all 94 | all 94 | 24 of 133 gifts | not run | 6 gifts |
 | trades | all 27 | all 27 | all 21 | all 49 | all 49 | all 57 |
 | Pokemon that stand there or are given | all 75 | all 75 | all 75 | all 117 | all 117 | 120 of 129 |
 | doors, holes: tile of arrival | all 2,361 | all 2,361 | all 2,373 | all 3,517 | not run | all 3,645 |
-| map edges | all 228 | all 228 | all 228 | all 354 | all 354 | all 354 |
+| map edges | all 228 | all 228 | all 228 | all 351 | all 351 | all 351 |
 
 No value of the page is wrong in any of these, apart from the table above. What did not come up is listed next, never counted as agreeing.
 
@@ -44,7 +44,7 @@ Not reached by the test, or differences that are the test's:
 - Crystal Pokemon: Celebi (its event does not exist on the English cartridge), Suicune (starts by script) and Lapras (swims about, missed; met in Gold and Silver).
 - Gen 2 gifts: the check needs hours for a whole game, so only a part ran, with every one agreeing but one not reached: the Pink Bow on Route 29 needs a badge and a second flag at once.
 - Gold and Crystal doors: Route 31 to Dark Cave, because a phone call comes in on that spot in a new game. The doors of the Elite Four and the stairs of Mahogany Mart are shut in a new game; where they lead agrees.
-- Four shop lists per Gen 2 game hang on a story flag.
+- Four shop lists per Gen 2 game hang on a story flag or the time of day; the check finds the state for each.
 - Blue's House in Gen 1 holds an item that is empty in the ROM (the page hides it). The second tile of a wide door lands beside the tile named.
 - Cycling Road (Gen 1 Route 18 to 17, Gen 2 Route 17 north): the slope moves the player back at once, so that one edge is read a moment too late.
 
