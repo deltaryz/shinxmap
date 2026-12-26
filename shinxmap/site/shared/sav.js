@@ -214,7 +214,8 @@ function findSram(d) {                                      // the image may sta
     }
   }
   const all = hits.filter(h => h.ok), good = all.filter(h => { if (h.L.lang !== 'jp' || h.L.o === G1) return true; h.spare = h.b >= 0x5200 && d[h.b - 0x5200 + 0x2008] === 99; return !h.spare || !all.some(q => q.L === h.L && q.b === h.b - 0x5200); });                      // as the game does: the backup only when the main copy fails
-  return {out: good.filter(h => !h.L.backup || !good.some(q => !q.L.backup && q.L.o === h.L.o && q.b === h.b)), broken: odd || hits.some(h => !h.ok && (h.L.mark || sane(h.A, h.L, true)))};
+  const inside = h => h.L.o === G1 && good.some(q => q.L.mark && h.b + 0x2598 >= q.b && h.b + 0x3524 <= q.b + 0x8000);      // Gen 1's checksum is one byte: now and then a stretch of a Gen 2 save passes for a Gen 1 save (notes/audit-2.md)
+  return {out: good.filter(h => !inside(h)).filter(h => !h.L.backup || !good.some(q => !q.L.backup && q.L.o === h.L.o && q.b === h.b)), broken: odd || hits.some(h => !h.ok && (h.L.mark || sane(h.A, h.L, true)))};
 }
 /* where $D000 is in a savestate. Gen 2 keeps its data in the same order in memory and in the save, so a damaged save would pass for memory: only known places count */
 function liveBases(d) {
