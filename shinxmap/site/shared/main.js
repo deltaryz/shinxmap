@@ -58,11 +58,16 @@ function refresh() {                                        // after an option c
 $('oTrack').checked = opts.on;
 $('oTrack').onchange = e => { setOpt({on: e.target.checked}); refresh(); };
 
-function showEntry(id) {
-  const el = $(id); if (!el) return;
+/* a thing that was clicked on a map: its entry in the text, a trainer before what else is on the tile. A finger never picks one on the overworld */
+function showThing({x, y}) {
+  if (x === undefined || !cur) return; const q = entries(cur).find(q => q.x === x && q.y === y && $(q.el)); if (q) return showEntry(q.el);
+  const b = $('info').querySelector(`.items button[data-at="${x},${y}"]`) || $('info').querySelector(`button[data-at="${x},${y}"]`); if (b) lightUp(b, 60);
+}
+const showEntry = id => { if ($(id)) lightUp($(id), 16); };
+function lightUp(el, above) {
   for (const o of $('info').querySelectorAll('.on')) o.classList.remove('on');
   void el.offsetWidth; el.classList.add('on');             // stays lit until another one is picked; reflow restarts the pulse
-  jump(offsetIn(el) - 16);
+  jump(offsetIn(el) - above);
 }
 $('info').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -90,8 +95,8 @@ function showTip(text, x, y, over) {
 const lineOf = n => lines && n && lines[n.replace(/^([TH]M\d\d|\d+) /, '')];      // a TM has the line of its move
 /* of a hit on a map: its label, and behind the name of an item what it does (delta) */
 function tipOf(h) {
-  if (h.names) return lines ? h.names.map(n => lineOf(n) || n).join(' ') : '';
-  if (!lines || !h.parts || !h.parts.some(q => lineOf(q[1]))) return h.label || '';
+  if (h.still && h.parts.length === 1) return lines ? lineOf(h.parts[0][1]) || h.label : '';      // an open map has its name beside the square
+  if (!h.parts || h.parts.length === 1 && !lineOf(h.parts[0][1])) return h.label || '';
   const f = document.createDocumentFragment(); for (const [label, n] of h.parts) { const p = document.createElement('div'); p.textContent = label; if (lineOf(n)) p.append(Object.assign(document.createElement('i'), {textContent: lineOf(n)})); f.append(p); } return f;
 }
 let lines = null, asking = null, upFor = null;             // upFor: the name whose line is up or on its way

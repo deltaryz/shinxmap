@@ -11,7 +11,7 @@ const entries = m => m.spots || (m.spots = [
 const font = (px, w = 700) => `${w} ${px}px Grotesk, Inter, sans-serif`;
 
 const dot = (ctx, x, y, col) => { ctx.fillStyle = '#1b1026'; ctx.fillRect(x - 3, y - 3, 6, 6); ctx.fillStyle = col; ctx.fillRect(x - 2, y - 2, 4, 4); };   // for anything too small for a frame
-function drawMarker(v, ctx, k, hot) {
+function drawMarker(v, ctx, k) {
   const m = G.maps[k.from], cell = CELL * v.s, col = KIND[k.k];
   const ox = v.o.region ? m.rx : 0, oy = v.o.region ? m.ry : 0;
   const [x, y] = v.markPos(k);
@@ -19,11 +19,11 @@ function drawMarker(v, ctx, k, hot) {
   if (!v.near(k)) return dot(ctx, x, y, col);
   if (cell >= 11) for (const c of k.c) {
     const cx = (ox + c[0] * CELL - v.x) * v.s, cy = (oy + c[1] * CELL - v.y) * v.s;
-    ctx.globalAlpha = hot ? .6 : .3; ctx.fillStyle = col; ctx.fillRect(cx, cy, cell, cell); ctx.globalAlpha = 1;
+    ctx.globalAlpha = .3; ctx.fillStyle = col; ctx.fillRect(cx, cy, cell, cell); ctx.globalAlpha = 1;
     ctx.lineWidth = 2; ctx.strokeStyle = '#1b1026'; ctx.strokeRect(cx, cy, cell, cell);
     ctx.strokeStyle = col; ctx.strokeRect(cx + 1.5, cy + 1.5, cell - 3, cell - 3);
   }
-  const r = clamp(cell * .45, 5, 13) * (hot ? 1.2 : 1);
+  const r = clamp(cell * .45, 5, 13);
   ctx.beginPath();
   if (k.k === 'edge' || k.k === 'hole') ctx.arc(x, y, r, 0, 7); else ctx.rect(x - r, y - r, r * 2, r * 2);
   ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = r < 7 ? 1.5 : 2; ctx.strokeStyle = '#1b1026'; ctx.stroke();
@@ -81,21 +81,31 @@ function drawRing(v, ctx, now) {
   ctx.restore();
 }
 
-const drawRegionOverlay = (v, ctx) => { drawRegionThings(v, ctx, v.hover || v.press); drawNames(v, ctx); };
-/* what stands on the overworld. hot: what is under the mouse or finger */
-function drawRegionThings(v, ctx, hot) {
+/* ---------- what is under the mouse or finger (delta): a line around it with a faint glow outside, nothing over the picture ---------- */
+/* one line around all the boxes together, t pixels wide */
+function outline(ctx, boxes, col, t) {
+  const all = new Path2D(); ctx.save();
+  for (const b of boxes) { all.rect(...b); const rest = new Path2D(); rest.rect(-1e5, -1e5, 2e5, 2e5); rest.rect(...b); ctx.clip(rest, 'evenodd'); }
+  ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.globalAlpha = .09; for (let i = 6; i > 0; i--) { ctx.lineWidth = 2 * (t + i * 1.7); ctx.stroke(all); }
+  ctx.globalAlpha = 1; ctx.strokeStyle = '#1b1026'; ctx.lineWidth = 2 * t + 2; ctx.stroke(all); ctx.strokeStyle = col; ctx.lineWidth = 2 * t; ctx.stroke(all); ctx.restore();
+}
+function drawHot(v, ctx, hot) {
+  const c = CELL * v.s, m = hot.area || (hot.mark ? G.maps[hot.mark.from] : v.maps[0]), ox = v.o.region ? m.rx : 0, oy = v.o.region ? m.ry : 0;
+  const at = (x, y) => [(ox + (x + .5) * CELL - v.x) * v.s, (oy + (y + .5) * CELL - v.y) * v.s], box = (x, y, r) => [x - r, y - r, 2 * r, 2 * r];
+  if (hot.area) outline(ctx, [[(m.rx - v.x) * v.s, (m.ry - v.y) * v.s, m.pw * v.s, m.ph * v.s]], '#ffd23f', 2);
+  if (hot.mark) { const k = hot.mark; outline(ctx, [box(...v.markPos(k), v.near(k) ? clamp(c * .45, 5, 13) + 1 : 3), ...(c >= 11 && v.near(k) ? k.c.map(q => box(...at(...q), c / 2 + 1)) : [])], '#fff', 2); }
+  else if (hot.x !== undefined) outline(ctx, [box(...at(hot.x, hot.y), Math.max(c / 2, 3))], '#fff', 2);
+}
+
+/* what stands on the overworld */
+function drawRegionThings(v, ctx) {
   const s = v.s, box = m => [(m.rx - v.x) * s, (m.ry - v.y) * s, m.pw * s, m.ph * s];
   if (G.inset) drawInsets(v, ctx, box);
   ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,.55)';
   for (const m of v.maps) { const b = box(m); if (b[0] < v.w + 1 && b[1] < v.h + 1 && b[0] + b[2] > -1 && b[1] + b[3] > -1) ctx.strokeRect(...b); }
   if (roamOn) drawRoam(ctx, box);
   opts.all ? drawAll(v, ctx) : v.maps.forEach(m => drawTrees(v, ctx, m, m.rx, m.ry));
-  if (hot && hot.area) {
-    const b = box(hot.area);
-    ctx.fillStyle = 'rgba(255,210,63,.28)'; ctx.fillRect(...b);
-    ctx.lineWidth = 3; ctx.strokeStyle = '#ffd23f'; ctx.strokeRect(...b);
-  }
-  if (!roamOn || opts.all) for (const k of v.marks) if (v.shows(k)) drawMarker(v, ctx, k, hot && hot.mark === k);
+  if (!roamOn || opts.all) for (const k of v.marks) if (v.shows(k)) drawMarker(v, ctx, k);
 }
 /* place names, towns first, skipping any that would collide; then where the save was made */
 function drawNames(v, ctx) {
@@ -180,14 +190,23 @@ function thingAt(v, px, py, reach) {
   return hit;
 }
 
-/* the item square of an open map under the mouse. Its name is on the map already, so the tooltip is only what it does */
+/* everything on these tiles of an open map: [label, name of the item] */
+function partsAt(m, cells) {
+  const on = (x, y) => cells.some(c => c[0] === x && c[1] === y), out = [], add = (x, y, k, label, name) => { if (on(x, y) && !hidden(k)) out.push([label, name]); };
+  for (const q of entries(m)) add(q.x, q.y, q.k, q.label);
+  for (const [x, y] of m.hl) add(x, y, undefined, 'Healer');
+  m.vi.forEach((i, n) => add(i[0], i[1], m.vk[n], itemName(i[2]), itemName(i[2]))); m.hi.forEach((i, n) => add(i[0], i[1], m.hk[n], itemName(i[2]) + ' (hidden)', itemName(i[2])));
+  m.xt.forEach((i, n) => add(i[1], i[2], m.xk[n], itemName(i[3]), itemName(i[3])));
+  return out;
+}
+/* the item square of an open map under the mouse */
 function itemAt(v, px, py, reach) {
   const m = v.maps[0], c = CELL * v.s; let d = reach + 1e-6, hit = null;
-  const at = (x, y, k, n) => {
+  const at = (x, y, k) => {
     if (hidden(k)) return; const q = Math.max(0, Math.abs((x + .5) * CELL * v.s - v.x * v.s - px) - c / 2) + Math.max(0, Math.abs((y + .5) * CELL * v.s - v.y * v.s - py) - c / 2);
-    if (hit && hit.x === x && hit.y === y) hit.names.push(n); else if (q < d) { d = q; hit = {key: 'i' + k, still: true, names: [n], x, y, d}; }
+    if (q < d) { d = q; hit = {key: 'i' + k, still: true, x, y, d}; }
   };
-  m.vi.forEach((i, n) => at(i[0], i[1], m.vk[n], itemName(i[2]))); m.hi.forEach((i, n) => at(i[0], i[1], m.hk[n], itemName(i[2]))); m.xt.forEach((i, n) => at(i[1], i[2], m.xk[n], itemName(i[3])));
+  m.vi.forEach((i, n) => at(i[0], i[1], m.vk[n])); m.hi.forEach((i, n) => at(i[0], i[1], m.hk[n])); m.xt.forEach((i, n) => at(i[1], i[2], m.xk[n]));
   return hit;
 }
 
@@ -218,8 +237,7 @@ function drawMapOverlay(v, ctx) {
     ctx.lineWidth = Math.max(3.5, c * .28); ctx.strokeStyle = '#1b1026'; ctx.stroke(); ctx.lineWidth = Math.max(1.5, c * .13); ctx.strokeStyle = FLY; ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  const hot = v.hover;
-  for (const k of v.marks) drawMarker(v, ctx, k, hot && hot.mark === k);
+  for (const k of v.marks) drawMarker(v, ctx, k);
   const box = (x, y, col) => { if (off(x, y)) return; if (tiny) return dotAt(x, y, col); ctx.lineWidth = lw + 1; ctx.strokeStyle = '#1b1026'; ctx.strokeRect(X(x), Y(y), c, c); ctx.lineWidth = lw + .5; ctx.strokeStyle = col; ctx.strokeRect(X(x) + lw, Y(y) + lw, c - lw * 2, c - lw * 2); };
   const put1 = (x, y, col, k) => { faint(k); box(x, y, back2(k) ? LIME : col); };
   for (const [x, y] of m.hl) sign(x, y, 'heal');

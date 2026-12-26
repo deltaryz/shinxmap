@@ -1,0 +1,19 @@
+// Hover and click with a mouse: hands, the tooltip of a full tile, and a click on a thing of the overworld leads to its entry. node hover.js [engine] [gen1|gen2]
+const L = require('./lib'), {ok} = L;
+(async () => {
+  const [eng = 'webkit', gen = 'gen2'] = process.argv.slice(2), s = await L.start(eng, false, 1, gen + '/index.html'), p = s.page; if (gen === 'gen2') await p.click('#ver [data-v=crystal]'); await p.waitForTimeout(400); await p.mouse.move(640, 700); await p.waitForTimeout(300);
+  const to = async (id, x, y, z, inside = false) => { const q = await p.evaluate(([id, x, y, z, inside]) => { const m = G.maps[id], v = inside ? local : region, X = (inside ? 0 : m.rx) + x * 16 + 8, Y = (inside ? 0 : m.ry) + y * 16 + 8; v.center(X, Y, z); const r = v.c.getBoundingClientRect(); return [(X - v.x) * v.s + r.left, (Y - v.y) * v.s + r.top]; }, [id, x, y, z, inside]); await p.waitForTimeout(250); await p.mouse.move(q[0] - 1, q[1]); await p.mouse.move(...q); await p.waitForTimeout(120); return q; };
+  const st = c => p.evaluate(c => ({hand: $(c).style.cursor, tip: $('tip').hidden ? '' : $('tip').textContent, open: cur && cur.n, lit: (document.querySelector('#info .on') || {}).id || (document.querySelector('#info button.on') || {}).textContent}), c);
+  const pick = await p.evaluate(() => { const l = G.list.filter(m => m.rx !== undefined && !m.up), n = {}, lone = (m, x, y) => partsAt(m, [[x, y]]).length === 1 && !m.m.some(k => k.c.some(c => Math.abs(c[0] - x) + Math.abs(c[1] - y) < 3));
+    for (const m of l) { const t = m.tr.find(t => lone(m, t.x, t.y)), i = m.vi.find(i => lone(m, i[0], i[1])); if (t && i && !n.t) n.t = [m.id, t.x, t.y, 't' + t.id, m.n, i[0], i[1], itemName(i[2])]; }
+    for (const m of l) for (const q of entries(m)) { const a = partsAt(m, [[q.x, q.y]]); if (a.length > 1 && !n.many) n.many = [m.id, q.x, q.y, a.map(x => x[0])]; } return n; });
+  const [id, x, y, el, name, ix, iy, item] = pick.t; let a;
+  for (const z of [.5, 1]) {
+    await to(id, x, y, z); a = await st('regionCanvas'); ok(a.hand === 'pointer' && a.tip.startsWith('#'), `a hand over a trainer at ${z}`, a.tip); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(900); a = await st('regionCanvas'); ok(a.open === name && a.lit === el, 'a click opens the map at this trainer', a);
+    ok(await p.evaluate(el => { const r = $(el).getBoundingClientRect(), i = $('info').getBoundingClientRect(); return r.top >= i.top && r.top < i.bottom - 40; }, el), 'and the team is in view'); await p.evaluate(() => closeSheet()); await p.waitForTimeout(200);
+  }
+  await to(id, ix, iy, 1); a = await st('regionCanvas'); ok(a.hand === 'pointer' && a.tip.startsWith(item), 'a hand over an item, with its name', a.tip); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(900); a = await st('mapCanvas'); ok(a.open === name && a.lit && a.lit.includes(item), 'a click leads to the item', a);
+  await to(id, ix, iy, 2, true); a = await st('mapCanvas'); ok(a.hand === 'pointer' && a.tip && !a.tip.startsWith(item), 'open map: a hand, and what the item does', a.tip); await p.evaluate(() => closeSheet()); await p.waitForTimeout(200);
+  if (pick.many) for (const inside of [false, true]) { const [id, x, y, names] = pick.many; if (inside) { await p.evaluate(id => openMap(id, null, true), id); await p.waitForTimeout(400); } await to(id, x, y, 1.5, inside); a = await st(inside ? 'mapCanvas' : 'regionCanvas'); const rows = await p.locator('#tip div').count(); ok(rows === names.length && names.every(n => a.tip.includes(n)), `${inside ? 'open map' : 'overworld'}: a tile with ${names.length} things lists them all`, a.tip.slice(0, 160)); if (process.env.SHOT) await p.screenshot({path: `${process.env.SHOT}-${inside}.png`}); }
+  ok(!s.errors.length, 'no script errors', s.errors.slice(0, 3)); await s.end(); L.done();
+})().catch(e => { console.error('FAIL', e); process.exit(1); });

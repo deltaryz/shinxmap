@@ -36,6 +36,14 @@ body.open #bar{background-color:var(--bg);overflow:hidden}
 .seg{pointer-events:auto;display:flex;background-color:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--drop)}
 .seg button{height:44px;min-width:44px;padding:0 9px;font-weight:600;font-size:14px;color:var(--muted)}
 .seg button[aria-pressed=true]{background-color:var(--yellow);color:var(--bg)}
+/* the game that is on has the color of its cartridge (delta) */
+#ver [data-v=red]{--cart:#f27a70}
+#ver [data-v=blue]{--cart:#7ba6f7}
+#ver [data-v=yellow]{--cart:#ffd23f}
+#ver [data-v=gold]{--cart:#d9ae4e}
+#ver [data-v=silver]{--cart:#c2c8d6}
+#ver [data-v=crystal]{--cart:#74d0de}
+#ver button[aria-pressed=true]{background-color:var(--cart)}
 .seg button:disabled{color:var(--line);cursor:not-allowed;text-decoration:line-through}
 .seg b{font-weight:inherit}
 #pal{margin-left:auto}
@@ -183,6 +191,7 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 /* items and gifts */
 .items{display:flex;flex-wrap:wrap;gap:8px}
 .items button{min-height:44px;padding:6px 12px;border-radius:var(--r);border:1px solid #5688e0;background-color:#1d3a78;font-size:14px;text-align:left}
+.items button.on{outline:2px solid var(--yellow);outline-offset:2px}
 .items.hid button{border-color:#ff6b6b;background-color:#7a1622}
 .items.xt button{border-color:#5fd08a}
 .items.ow button{border-color:#b98cff;background-color:#5b2f94}

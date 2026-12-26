@@ -266,8 +266,8 @@ class View {
   }
   setHover(h, e) {
     if ((h && h.key) !== (this.hover && this.hover.key)) { this.hover = h; this.dirty(true); }
-    if (!this.pts.size) this.c.style.cursor = h && !h.still ? 'pointer' : '';
-    const t = h && e && tipOf(h); $('tip').classList.toggle('wide', !!t && !!h.names); if (!t) $('tip').hidden = true; else showTip(t, e.clientX + 14, e.clientY + 18);
+    if (!this.pts.size) this.c.style.cursor = !h ? '' : h.area && h.x === undefined ? 'default' : 'pointer';      // a hand only over things, a place opens all the same (delta)
+    const t = h && e && tipOf(h); $('tip').classList.toggle('wide', !!t && !!h.still); if (!t) $('tip').hidden = true; else showTip(t, e.clientX + 14, e.clientY + 18);
   }
 
   /* what is under this point: nearest marker within reach, then trainer, then area */
@@ -279,6 +279,10 @@ class View {
     return [(ox + x / k.c.length * CELL - this.x) * this.s, (oy + y / k.c.length * CELL - this.y) * this.s];
   }
   pick(px, py, touch) {
+    const h = this.hit(px, py, touch); if (!h || this.o.region || touch) return h;
+    const parts = partsAt(this.maps[0], h.mark ? h.mark.c : [[h.x, h.y]]); h.parts = h.mark ? [[h.label], ...parts] : parts; h.label = h.parts.map(q => q[0]).join(', '); return h;
+  }
+  hit(px, py, touch) {
     let best = null, bd = 1e9;
     const cell = CELL * this.s, r = clamp(cell * .45, 7, 13), reach = touch ? 20 : 3;
     if (!(touch && this.o.region)) for (const k of this.marks) {      // a finger on the overworld always means the place, never a door in it
@@ -302,7 +306,7 @@ class View {
         const d = Math.hypot(Math.max(x - px, 0, px - x - cell), Math.max(y - py, 0, py - y - cell)) + Math.hypot(px - x - cell / 2, py - y - cell / 2) * 1e-3;
         if (d < nd) { nd = d; near = q; }
       }
-      if (near && nd <= reach && nd < bd) return {key: near.el, entry: near.el, label: near.label};
+      if (near && nd <= reach && nd < bd) return {key: near.el + near.x + ',' + near.y, entry: near.el, label: near.label, x: near.x, y: near.y};
       const t = !touch && itemAt(this, px, py, reach); if (t && t.d < bd) return t;
     }
     if (this.o.region && opts.all && !touch) {              // everything is shown: name what is under the mouse, a click still opens the place
@@ -334,9 +338,10 @@ class View {
       [this.x, this.y] = at; drawRing(this, ctx, now); this.x = x; this.y = y; this.dirty(true); return this.ahead(level, k);      // the ring first: building waits until it is over
     }
     this.ring = at; this.still = null; this.glow = [];
-    if (this.tiling()) this.onTiles(k, hot);
-    else { this.dropTiles(); this.paint(ctx, hot); }
+    if (this.tiling()) this.onTiles(k);
+    else { this.dropTiles(); this.paint(ctx); }
     ctx.setTransform(d, 0, 0, d, 0, 0);
+    if (hot) drawHot(this, ctx, hot);
     if (this.o.region) drawNames(this, ctx);
     drawFocus(this, ctx, now, ring && (() => { this.still = {c: this.copy(...box), at: [this.x, this.y]}; }));
     this.drawGlow();
@@ -349,13 +354,13 @@ class View {
     c.getContext('2d', {alpha: false}).drawImage(this.c, -x0, -y0); return c;
   }
   /* the map and what stands on it, without names. ox, oy: where the view's corner is on this canvas */
-  paint(ctx, hot, ox = 0, oy = 0) {
+  paint(ctx, ox = 0, oy = 0) {
     const k = this.s * this.d;
     ctx.setTransform(1, 0, 0, 1, ox, oy);
     ctx.fillStyle = '#1b1026'; ctx.fillRect(-ox, -oy, ctx.canvas.width, ctx.canvas.height);
     this.ground(ctx, k, levelOf(k));
     ctx.setTransform(this.d, 0, 0, this.d, ox, oy);
-    this.o.region ? drawRegionThings(this, ctx, hot) : drawMapOverlay(this, ctx);
+    this.o.region ? drawRegionThings(this, ctx) : drawMapOverlay(this, ctx);
   }
   ground(ctx, k, level) {
     const {s} = this, span = CHUNK << level;
@@ -384,7 +389,7 @@ class View {
     for (const [key, c] of chunks) if (key.startsWith('tile|')) { chunkPx -= c.width * c.height; c.width = c.height = 0; chunks.delete(key); }
     this.hold = null;
   }
-  onTiles(k, hot) {
+  onTiles(k) {
     const {ctx, c, stale} = this, px = this.x * k, py = this.y * k; let h = this.hold;
     if (!h || h.k !== k || stale) {
       const at = h && h.k === k ? [h.x, h.y] : [px - Math.floor(px), py - Math.floor(py)];
@@ -393,13 +398,12 @@ class View {
     // whole pixels from the overworld's corner to the window's, so that the map lies exactly where it would without tiles
     const X = h.X = Math.round(-h.x) - Math.round(-px), Y = h.Y = Math.round(-h.y) - Math.round(-py); this.x = (X + h.x) / k; this.y = (Y + h.y) / k;
     const l = this.tilesIn(0, 0, 0, 0), fresh = h.fresh; h.fresh = false;
-    if (fresh || l.filter(q => !chunks.has(tileKey(...q))).length > 3) return this.paint(ctx, hot);      // while zooming, and until ahead() has made them
+    if (fresh || l.filter(q => !chunks.has(tileKey(...q))).length > 3) return this.paint(ctx);      // while zooming, and until ahead() has made them
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#1b1026'; ctx.fillRect(0, 0, c.width, c.height);
     for (const [i, j] of l) {
       const t = this.tile(i, j), x = i * TILE - X, y = j * TILE - Y; ctx.drawImage(t, x, y);
       for (const [a, b, r] of t.glow) if (a + x > -CELL * k && b + y > -CELL * k && a + x < c.width + CELL * k && b + y < c.height + CELL * k) this.glow.push([(a + x) / this.d, (b + y) / this.d, r]);
     }
-    if (hot) this.patch(hot);
   }
   /* the tiles under the window, and under so many canvas pixels more on each side, without empty ones */
   tilesIn(left, top, right, bottom) {
@@ -421,7 +425,7 @@ class View {
     if (c) { chunks.delete(key); chunks.set(key, c); return c; }
     c = document.createElement('canvas'); c.width = c.height = TILE; chunks.set(key, c); chunkPx += TILE * TILE;
     const ctx = c.getContext('2d', {alpha: false}), {v, edge} = this.part(i * TILE, j * TILE, TILE, TILE); ctx.lineJoin = this.ctx.lineJoin; ctx.lineCap = this.ctx.lineCap;
-    v.paint(ctx, null, -edge, -edge);
+    v.paint(ctx, -edge, -edge);
     c.glow = v.glow.map(([x, y, r]) => [x * this.d - edge, y * this.d - edge, r]).filter(([x, y]) => x >= 0 && y >= 0 && x < TILE && y < TILE);
     return c;
   }
@@ -430,15 +434,6 @@ class View {
     const {d, hold} = this, edge = Math.ceil(48 * d);
     return {edge, v: Object.assign(Object.create(this), {x: (x - edge + hold.x) / hold.k, y: (y - edge + hold.y) / hold.k, w: (w + 2 * edge) / d, h: (h + 2 * edge) / d, glow: []})};
   }
-  /* what is under the mouse or finger looks different: only its surroundings are painted anew */
-  patch(hot) {
-    const {ctx, c, d, s, hold} = this, m = hot.area, at = m ? [(m.rx - this.x) * s, (m.ry - this.y) * s, m.pw * s, m.ph * s] : [...this.markPos(hot.mark), 0, 0], more = m ? 4 : 60;
-    const x0 = clamp(Math.floor((at[0] - more) * d), 0, c.width), y0 = clamp(Math.floor((at[1] - more) * d), 0, c.height), x1 = clamp(Math.ceil((at[0] + at[2] + more) * d), 0, c.width), y1 = clamp(Math.ceil((at[1] + at[3] + more) * d), 0, c.height);
-    if (x1 <= x0 || y1 <= y0) return;
-    const {v, edge} = this.part(hold.X + x0, hold.Y + y0, x1 - x0, y1 - y0);
-    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip(); v.paint(ctx, hot, x0 - edge, y0 - edge); ctx.restore();
-  }
-
   /* Build what the next frames will need between frames, nearest first, so that it does not hold them up: outside the window on the side a moving map
      is heading for; during a zoom the chunks of the step it is heading for; at rest all round, then the steps above and below.
      Each list is made once per frame, so a full cache cannot keep this going. */

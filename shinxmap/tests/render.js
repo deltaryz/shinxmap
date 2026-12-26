@@ -23,7 +23,7 @@ const L = require('./lib.js'), fs = require('fs'), [eng, dev, gen, out] = proces
       time(`step ${n}: chunks cold`, 7, empty, draw); await rest();
       mem[n] = [chunks.size, +(chunkPx * 4 / 1e6).toFixed(1)];
       time(`step ${n}: repeated`, 25, null, draw); await rest();
-      time(`step ${n}: overlay only`, 25, null, () => { v.ctx.setTransform(v.d, 0, 0, v.d, 0, 0); v.glow = []; drawRegionOverlay(v, v.ctx, now); flush(); }); await rest();
+      time(`step ${n}: overlay only`, 25, null, () => { v.ctx.setTransform(v.d, 0, 0, v.d, 0, 0); v.glow = []; drawRegionThings(v, v.ctx); drawNames(v, v.ctx); flush(); }); await rest();
     }
     forget(); const big = G.list.filter(m => m.rx === undefined).sort((a, b) => b.pw * b.ph - a.pw * a.ph)[0]; kanto.open(big.id); await new Promise(f => setTimeout(f, 400));
     const w = local; w.pulse = null; time('largest inside map: all cold', 7, forget, () => { w.draw(performance.now()); w.ctx.getImageData(0, 0, 1, 1); });
