@@ -72,6 +72,13 @@ const [eng = 'chromium', dev = 'desktop', shots] = process.argv.slice(2);
     await p.evaluate(() => closePane()); await p.evaluate(() => { if (kanto.current) closeSheet(); }); await p.waitForTimeout(500);
     const at = await p.evaluate(() => { const v = kanto.region, m = v.maps.find(m => (m.rx - v.x) * v.s > 200 && (m.ry - v.y) * v.s > 200 && (m.rx - v.x) * v.s < 900 && (m.ry - v.y) * v.s < 600); return [(m.rx + m.pw / 2 - v.x) * v.s, (m.ry + m.ph / 2 - v.y) * v.s + document.getElementById('region').getBoundingClientRect().top]; });
     await p.mouse.move(...at); await p.sleep(100); { const t = await tip(); ok(t && !await p.evaluate(() => document.getElementById('tip').classList.contains('line')), `${gen}: map labels as before`, t && t.text); }
+    // items on the maps: all of them have a line; what they do on an open map, the name in front of it on the overworld
+    const miss = await p.evaluate(() => { const bad = []; let n = 0; for (const m of kanto.game.list) for (const i of [...m.vi.map(i => i[2]), ...m.hi.map(i => i[2]), ...m.xt.map(i => i[3])]) { n++; if (!lineOf(itemName(i))) bad.push(m.n + ': ' + itemName(i)); } return {n, bad: [...new Set(bad)]}; }); ok(!miss.bad.length, `${gen}: every item on a map has a line`, miss.bad.length ? miss.bad : miss.n);
+    for (const inside of [false, true]) {
+      const q = await p.evaluate(async inside => { const m = kanto.game.list.find(m => m.rx !== undefined && m.hi.length && m.vi.length), i = m.hi[0], v = inside ? local : region; if (inside) { openMap(m.id, null, false); await new Promise(r => setTimeout(r, 500)); }
+        v.center((inside ? 0 : m.rx) + i[0] * 16 + 8, (inside ? 0 : m.ry) + i[1] * 16 + 8, 1); const r = v.c.getBoundingClientRect(); return {x: (((inside ? 0 : m.rx) + i[0] * 16 + 8) - v.x) * v.s + r.left, y: (((inside ? 0 : m.ry) + i[1] * 16 + 8) - v.y) * v.s + r.top, name: itemName(i[2]), line: lineOf(itemName(i[2]))}; }, inside);
+      await p.mouse.move(q.x - 2, q.y); await p.mouse.move(q.x, q.y); await p.sleep(100); const t = await tip(); ok(t && t.text === (inside ? q.line : `${q.name} (hidden)${q.line}`) && t.r <= 1280, `${gen}: ${inside ? 'open map: what the item does' : 'overworld: the name and what it does'}`, t && t.text);
+    }
     ok(count() === 1, `${gen}: the lines are asked for once`); ok(!s.errors.length, `${gen}: no script errors`, s.errors.slice(0, 3)); await s.end();
   }
   L.done();

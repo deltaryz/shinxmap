@@ -266,8 +266,8 @@ class View {
   }
   setHover(h, e) {
     if ((h && h.key) !== (this.hover && this.hover.key)) { this.hover = h; this.dirty(true); }
-    if (!this.pts.size) this.c.style.cursor = h ? 'pointer' : '';
-    if (!h || !e || !h.label) $('tip').hidden = true; else showTip(h.label, e.clientX + 14, e.clientY + 18);
+    if (!this.pts.size) this.c.style.cursor = h && !h.still ? 'pointer' : '';
+    const t = h && e && tipOf(h); $('tip').classList.toggle('wide', !!t && !!h.names); if (!t) $('tip').hidden = true; else showTip(t, e.clientX + 14, e.clientY + 18);
   }
 
   /* what is under this point: nearest marker within reach, then trainer, then area */
@@ -303,6 +303,7 @@ class View {
         if (d < nd) { nd = d; near = q; }
       }
       if (near && nd <= reach && nd < bd) return {key: near.el, entry: near.el, label: near.label};
+      const t = !touch && itemAt(this, px, py, reach); if (t && t.d < bd) return t;
     }
     if (this.o.region && opts.all && !touch) {              // everything is shown: name what is under the mouse, a click still opens the place
       const t = thingAt(this, px, py, reach); if (t && t.d < bd) return t;

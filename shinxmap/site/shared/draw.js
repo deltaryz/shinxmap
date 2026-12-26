@@ -163,20 +163,31 @@ function thingAt(v, px, py, reach) {
   let d = reach + 1e-6, hit = null;
   for (const m of v.maps) {
     if (wx < m.rx - slack || wy < m.ry - slack || wx > m.rx + m.pw + slack || wy > m.ry + m.ph + slack) continue;
-    const at = (x, y, k, label) => {
+    const at = (x, y, k, label, name) => {                  // name: of an item, for the line that says what it does
       if (hidden(k)) return;
       const dx = Math.abs((m.rx + (x + .5) * CELL - v.x) * v.s - px), dy = Math.abs((m.ry + (y + .5) * CELL - v.y) * v.s - py);
       const q = Math.hypot(Math.max(0, dx - half), Math.max(0, dy - half)) + Math.hypot(dx, dy) * 1e-3;
-      if (hit && hit.area === m && hit.x === x && hit.y === y) { hit.label += ', ' + label; hit.key += k; }
-      else if (q < d) { d = q; hit = {key: 'i' + m.id + k, area: m, label, spot: [(x + .5) * CELL, (y + .5) * CELL], x, y, d}; }
+      if (hit && hit.area === m && hit.x === x && hit.y === y) { hit.label += ', ' + label; hit.key += k; hit.parts.push([label, name]); }
+      else if (q < d) { d = q; hit = {key: 'i' + m.id + k, area: m, label, parts: [[label, name]], spot: [(x + .5) * CELL, (y + .5) * CELL], x, y, d}; }
     };
     for (const q of entries(m)) at(q.x, q.y, q.k || q.el, q.label);
     for (const [x, y] of m.hl) at(x, y, 'heal', 'Healer');
     for (const k of m.m) if (k.c.length && !v.near(k)) for (const c of k.c) at(c[0], c[1], 'exit' + m.m.indexOf(k), markLabel(k));
-    m.vi.forEach((i, n) => at(i[0], i[1], m.vk[n], itemName(i[2])));
-    m.hi.forEach((i, n) => at(i[0], i[1], m.hk[n], itemName(i[2]) + ' (hidden)'));
-    m.xt.forEach((i, n) => at(i[1], i[2], m.xk[n], itemName(i[3])));
+    m.vi.forEach((i, n) => at(i[0], i[1], m.vk[n], itemName(i[2]), itemName(i[2])));
+    m.hi.forEach((i, n) => at(i[0], i[1], m.hk[n], itemName(i[2]) + ' (hidden)', itemName(i[2])));
+    m.xt.forEach((i, n) => at(i[1], i[2], m.xk[n], itemName(i[3]), itemName(i[3])));
   }
+  return hit;
+}
+
+/* the item square of an open map under the mouse. Its name is on the map already, so the tooltip is only what it does */
+function itemAt(v, px, py, reach) {
+  const m = v.maps[0], c = CELL * v.s; let d = reach + 1e-6, hit = null;
+  const at = (x, y, k, n) => {
+    if (hidden(k)) return; const q = Math.max(0, Math.abs((x + .5) * CELL * v.s - v.x * v.s - px) - c / 2) + Math.max(0, Math.abs((y + .5) * CELL * v.s - v.y * v.s - py) - c / 2);
+    if (hit && hit.x === x && hit.y === y) hit.names.push(n); else if (q < d) { d = q; hit = {key: 'i' + k, still: true, names: [n], x, y, d}; }
+  };
+  m.vi.forEach((i, n) => at(i[0], i[1], m.vk[n], itemName(i[2]))); m.hi.forEach((i, n) => at(i[0], i[1], m.hk[n], itemName(i[2]))); m.xt.forEach((i, n) => at(i[1], i[2], m.xk[n], itemName(i[3])));
   return hit;
 }
 

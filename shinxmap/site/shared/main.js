@@ -82,11 +82,18 @@ $('info').addEventListener('click', e => {
 /* ---------- the tooltip: labels on the map (setHover() in view.js), and below what an item or a move does ---------- */
 /* over: where its lower edge goes when there is no room below y */
 function showTip(text, x, y, over) {
-  const tip = $('tip'); tip.classList.toggle('line', over !== undefined); tip.textContent = text; tip.hidden = false; tip.style.left = tip.style.top = 0;
+  const tip = $('tip'); tip.classList.toggle('line', over !== undefined); tip.replaceChildren(text); tip.hidden = false; tip.style.left = tip.style.top = 0;
   const w = tip.offsetWidth, h = tip.offsetHeight; if (over !== undefined && y + h > innerHeight - 6) y = over - h;
   tip.style.left = clamp(x, 6, innerWidth - w - 6) + 'px'; tip.style.top = clamp(y, 6, innerHeight - h - 6) + 'px';
 }
 /* The lines are data/tips.json (tips.py), {name: line}, asked for when a mouse or the Tab key is first used. A finger never gets here */
+const lineOf = n => lines && n && lines[n.replace(/^([TH]M\d\d|\d+) /, '')];      // a TM has the line of its move
+/* of a hit on a map: its label, and behind the name of an item what it does (delta) */
+function tipOf(h) {
+  if (h.names) return lines ? h.names.map(n => lineOf(n) || n).join(' ') : '';
+  if (!lines || !h.parts || !h.parts.some(q => lineOf(q[1]))) return h.label || '';
+  const f = document.createDocumentFragment(); for (const [label, n] of h.parts) { const p = document.createElement('div'); p.textContent = label; if (lineOf(n)) p.append(Object.assign(document.createElement('i'), {textContent: lineOf(n)})); f.append(p); } return f;
+}
 let lines = null, asking = null, upFor = null;             // upFor: the name whose line is up or on its way
 const askLines = () => asking || (asking = readJson('data/tips.json').then(d => { lines = d; }, () => { asking = null; }));
 /* the name under the mouse; anywhere on a button or row that holds just one, that one */
@@ -96,7 +103,7 @@ function nameAt(t) {
   const l = b.querySelectorAll('x-name'); return l.length === 1 ? l[0] : null;
 }
 function placeLine() {
-  const n = upFor, text = lines && n && n.isConnected && lines[n.textContent.replace(/^([TH]M\d\d|\d+) /, '')]; if (!text) return tell(null);
+  const n = upFor, text = n && n.isConnected && lineOf(n.textContent); if (!text) return tell(null);
   const b = n.closest('button'), r = (b && b.querySelectorAll('x-name').length === 1 ? b : n).getBoundingClientRect(); showTip(text, r.left, r.bottom + 6, r.top - 6);
 }
 function tell(n) {

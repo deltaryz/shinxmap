@@ -63,7 +63,9 @@ body.open #bar{background-color:var(--bg);overflow:hidden}
 #allBtn{position:absolute;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 166px);width:48px;height:48px;padding:0;display:grid;place-items:center;background-color:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--drop)}
 #allBtn[aria-pressed=true]{background-color:var(--yellow);color:var(--bg)}
 #tip{position:fixed;z-index:50;pointer-events:none;padding:5px 10px;border-radius:var(--r);background-color:var(--bg);border:1px solid var(--line);box-shadow:var(--drop);font-size:14px;font-weight:600;max-width:280px}
-#tip.line{max-width:calc(100vw - 12px)}
+#tip:is(.line,.wide,:has(i)){max-width:calc(100vw - 12px)}
+#tip i{font-weight:400}
+#tip i::before{content:'\2022';margin:0 6px;font-style:normal;color:var(--muted)}
 #status{position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:4px;background-color:var(--toast);border:1px solid var(--edge);box-shadow:var(--drop);text-align:center}
 #status:empty{display:none}
 #status button{display:block;margin:10px auto 0;color:var(--yellow);font-weight:600;min-height:44px;padding:0 14px}
@@ -358,6 +360,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #comp ul{list-style:none;margin:0;padding:0}
 #comp li{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-height:44px;padding-right:8px;font-size:14px}
 #comp li:nth-child(odd){background-color:rgba(255,255,255,.045)}
+:is(.mon,.shop li,#comp li){transition:background-color .3s}
 #comp li>.ck:first-child{width:38px;justify-content:center;margin-right:-10px}
 #comp li>.ck:not(:first-child){font-size:13px;color:var(--muted)}
 #comp li>:is(button,p){flex:1;min-width:0;min-height:44px;padding:4px 0;display:flex;flex-direction:column;justify-content:center;text-align:left;font-weight:600}
@@ -459,6 +462,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 @media (hover:hover) and (pointer:fine){.days span{height:30px;font-size:13px}}
 @media (hover:hover){
   .seg button:hover:not([aria-pressed=true]),.icon:hover:not([disabled]),.zoom button:hover{background-color:var(--line);color:var(--text)}
+  :is(.mon,.shop li,#comp li:not(.one)):hover{background-color:rgba(255,255,255,.11);transition-duration:0s}      /* lit at once, fades out (delta) */
   #menuBtn:hover,#list button:hover,.game a:hover,.game .file:hover{background-color:var(--line)}
   #find:hover,#png:hover,.ways button:hover,#chooserList button:hover,.toc button:hover,#optBtn:hover,#prog button:hover,#optBody .row button:hover:enabled,.acts button:hover:enabled,.saves button:hover{border-color:var(--yellow)}
   .tr header:has(button:hover) b{text-decoration:underline;text-underline-offset:3px}
