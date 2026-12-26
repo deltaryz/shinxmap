@@ -107,7 +107,7 @@ body.open #roam{display:none}
 #sheet{position:fixed;z-index:20;top:var(--bar);left:0;right:0;bottom:0;display:flex;flex-direction:column;background-color:var(--panel);border-top:1px solid var(--line);box-shadow:var(--drop)}
 #head{flex:none;display:flex;align-items:center;gap:8px;padding:8px calc(var(--sr) + 6px) 8px calc(var(--sl) + 6px);border-bottom:1px solid var(--line);background-image:linear-gradient(rgba(255,255,255,.055),rgba(255,255,255,.01) 55%,rgba(0,0,0,.07))}
 .icon{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:var(--r)}
-#close{color:#fff;background-color:#a82a35;background-image:var(--up);box-shadow:var(--lift)}      /* red (delta) */
+#close{border-top:1px solid transparent;color:#fff;background-color:#a82a35;background-image:var(--up);box-shadow:var(--lift);background-clip:padding-box}      /* red (delta). The top row of the buttons beside it is as dark as the bar, so this one leaves it out */
 #close:active{background-image:var(--in);box-shadow:var(--sink)}
 #back[disabled]{opacity:.28;cursor:default}
 #names{flex:1;min-width:0}
