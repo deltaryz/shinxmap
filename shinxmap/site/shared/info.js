@@ -14,10 +14,10 @@ const allDone = n => `<p class="note all">All done (${n})</p>`;
 /* a list without its hidden rows: rows is [key, html] */
 const listed = (rows, wrap = h => h) => { const left = rows.filter(q => !hidden(q[0])); return left.length || !rows.length ? wrap(left.map(q => q[1]).join('')) : allDone(rows.length); };
 const mons = l => listed(l.map(e => ['own' + dexOf(e[0]), mon(e)]));
-/* one wild table: [encounter rate, rows]. The rate belongs under the section title, above any tabs, so table() only notes it and rateLine() writes it. */
-let shownRate = 0;
-const table = ([rate, l] = [0, []]) => { shownRate = rate; return `<div class="cols"><div>${l.length ? mons(l) : ''}</div></div>`; };
-const rateLine = html => (shownRate ? `<p class="note">Rate ${ratePct(shownRate)}</p>` : '') + html;
+/* one wild table: [encounter rate, rows]. The rate belongs behind the section title (delta), so table() only notes it and ratedTitle() writes it. */
+let shownRate = '';
+const table = ([rate, l] = [0, []]) => { shownRate = rate ? ratePct(rate) : ''; return `<div class="cols"><div>${l.length ? mons(l) : ''}</div></div>`; };
+const ratedTitle = (name, html, note, rate = shownRate) => `<h3>${name}</h3>${rate ? `<i class="rate">Rate ${rate}</i>` : ''}${note ? `<p class="note">${note}</p>` : ''}${html}`;
 const team = p => p.map(p => `<div class="pk"><b>${rich(p[0])}</b> L${p[1]}${p[3] ? ` <em>holds ${nm(p[3])}</em>` : ''}<ul>${p[2].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
 /* rematches: r2:<key>, r3:<key> ... beside the key of the first battle. They have checkboxes but no part in any total. */
 const again = t => t.k ? (t.re || []).filter(q => q.t === 'Phone rematch').map((q, i) => `r${i + 2}:${t.k}`) : [];
@@ -56,18 +56,18 @@ function variants(id, kind, data, show) {
 }
 const byTime = (e, id, key) => variants(id, 'time', HOURS.map((n, i) => e[key] && e[key][i]), i => table(e[key][i]));
 function gen2Wild(m, h) {
-  const e = m.e, sec = (id, name, html, note) => h.push(`<section data-s="${id}"><h3>${name}</h3>${note ? `<p class="note">${note}</p>` : ''}${html}</section>`);
+  const e = m.e, sec = (id, name, html, note, rate) => h.push(`<section data-s="${id}">${ratedTitle(name, html, note, rate)}</section>`);
   if (m.dark) h.push('<section><p class="note">Dark, needs ' + nm('Flash') + '</p></section>');
   if (e.bug) sec('bug', 'Bug-Catching Contest', table([0, e.bug]), 'Tuesday, Thursday, Saturday');
   const SWARM = '<p class="note">After a phone call, rest of the day</p>';
   const swarm = (id, normal, key, show) => variants(id, 'swarm', [e[normal], e[key]], i => (i ? SWARM : '') + show(i ? key : normal));
-  if (e.g || e.sg) sec('grass', m.cave ? 'Wild Pok\u00e9mon' : 'Grass', rateLine(swarm('grass', 'g', 'sg', k => byTime(e, 'grass', k))));
-  if (e.s || e.ss) sec('surf', 'Surfing', rateLine(swarm('surf', 's', 'ss', k => table(e[k]))));
+  if (e.g || e.sg) sec('grass', m.cave ? 'Wild Pok\u00e9mon' : 'Grass', swarm('grass', 'g', 'sg', k => byTime(e, 'grass', k)));
+  if (e.s || e.ss) sec('surf', 'Surfing', swarm('surf', 's', 'ss', k => table(e[k])));
   const rod = (k, i) => { const at = [0, 0, 1].map(t => e[k][i] && [0, e[k][i][t]]); return variants('fish', 'time', at, t => table(at[t])); };      // fish know only day and night
-  if (e.r || e.sr) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => e[k][i]), i => rod(k, i))), 'Rate 50%');
-  if (e.tree) sec('tree', nm('Headbutt') + ' trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, e.tree[j]]), i => `<p class="note">Rate ${['80%', '50%', '10%'][i]}</p>${table([0, e.tree[i ? 0 : 1]])}`), 'Rare trees depend on Trainer ID');
-  if (e.rock) sec('rock', nm('Rock Smash'), table([0, e.rock[0]]), 'Rate 40%');
-  if (e.roam) sec('roam', 'Roaming', `<p class="note">${e.roam.join(', ')} L40, after Burned Tower</p>${opts.on ? listed(e.roam.map(n => ['own' + dexOf(n), `<div${cls('own' + dexOf(n), 'mon')}><b>${n}</b>${dexCheck(n)}</div>`]), h => `<div class="cols">${h}</div>`) : ''}`);
+  if (e.r || e.sr) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => e[k][i]), i => rod(k, i))), '', '50%');
+  if (e.tree) sec('tree', nm('Headbutt') + ' trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, e.tree[j]]), i => { const t = table([0, e.tree[i ? 0 : 1]]); shownRate = ['80%', '50%', '10%'][i]; return t; }), 'Rare trees depend on Trainer ID');
+  if (e.rock) sec('rock', nm('Rock Smash'), table([0, e.rock[0]]), '', '40%');
+  shownRate = ''; if (e.roam) sec('roam', 'Roaming', `<p class="note">${e.roam.join(', ')} L40, after Burned Tower</p>${opts.on ? listed(e.roam.map(n => ['own' + dexOf(n), `<div${cls('own' + dexOf(n), 'mon')}><b>${n}</b>${dexCheck(n)}</div>`]), h => `<div class="cols">${h}</div>`) : ''}`);
 }
 const item = (k, name, at, html, to) => { const b = `<button type="button" ${to ? `data-go="${to}"` : `data-at="${at}"`}>${html}</button>`; return opts.on && k ? `<span${cls(k, 'it')}>${tick(k, name)}${b}</span>` : b; };
 /* what depends on the day of the week; maps with a lot of it get one radio button per day */
@@ -135,8 +135,8 @@ function renderInfo(m) {
   h.push(`<p class="key">${key.map(k => `<span>${k[2] || `<i style="border-color:${k[0]}"></i>`}${k[1]}</span>`).join('')}</p>`, opts.on ? '<div id="prog"></div>' : '', '<nav class="toc" aria-label="On this map"></nav>');
 
   if (GEN2) gen2Wild(m, h); else {
-  if (e.g[1].length) h.push(`<section data-s="grass"><h3>${m.t === 0 || m.t === 3 || m.t === 23 ? 'Grass' : 'Wild Pok\u00e9mon'}</h3>${rateLine(table(e.g))}</section>`);
-  if (e.s[1].length) h.push(`<section data-s="surf"><h3>Surfing</h3>${rateLine(table(e.s))}</section>`);
+  if (e.g[1].length) h.push(`<section data-s="grass">${ratedTitle(m.t === 0 || m.t === 3 || m.t === 23 ? 'Grass' : 'Wild Pok\u00e9mon', table(e.g))}</section>`);
+  if (e.s[1].length) h.push(`<section data-s="surf">${ratedTitle('Surfing', table(e.s))}</section>`);
   if (m.water || e.r.length) {
     const rods = [m.water ? G.rods.old : null, m.water ? G.rods.good : null, e.r.length ? e.r : null];
     h.push(`<section data-s="fish"><h3>Fishing</h3>${variants('fish', 'rod', rods, i => table([0, rods[i]]))}</section>`);

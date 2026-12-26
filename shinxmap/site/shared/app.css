@@ -107,6 +107,9 @@ body.open #roam{display:none}
 #info{padding:16px calc(var(--sr) + 14px) calc(var(--sb) + 28px) calc(var(--sl) + 14px)}
 #info section+section{margin-top:26px}
 #info h3{font-size:18px;margin-bottom:10px}
+#info h3:has(+.rate){display:inline-block}
+.rate{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rate::before{content:'\2022';margin:0 8px;font-style:normal}
 #info h3:focus{outline:none}
 #info h3:focus-visible{outline:2px solid var(--yellow);outline-offset:4px}
 #info h4{font-size:15px;margin:16px 0 4px}
