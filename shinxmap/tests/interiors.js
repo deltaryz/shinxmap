@@ -6,7 +6,7 @@ const L = require('./lib.js'), {ok} = L, [eng = 'webkit', dev = 'phone', gen = '
   const s = await L.start(eng, phone, 3, gen + '/index.html'), p = s.page, wait = t => p.waitForTimeout(t), press = q => phone ? p.tap(q) : p.click(q); await p.emulateMedia({reducedMotion: 'reduce'}); await wait(400);
   const first = await p.evaluate(() => ({k: region.s * region.d, on: opts.inside, pressed: $('roomBtn').getAttribute('aria-pressed'), at: region.mid()}));
   const b = await p.evaluate(() => [$('roomBtn'), $('allBtn'), $('regionZoom'), document.querySelector('.pair')].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })), [rm, al, zo, pr] = b;
-  ok(rm[2] - rm[0] >= 44 && rm[3] - rm[1] >= 44 && al[2] - al[0] === rm[2] - rm[0] && rm[1] === al[1] && al[0] - rm[2] <= 1.01 && al[0] >= rm[2] && pr[1] >= zo[3] && Math.abs(pr[2] - zo[2]) < .1 && pr[0] >= 0 && pr[3] <= p.viewportSize().height, 'interiors and layers are one pair below the zoom strip, right edges in line', b);
+  ok(rm[2] - rm[0] >= 44 && rm[3] - rm[1] >= 44 && al[2] - al[0] === rm[2] - rm[0] && rm[0] === al[0] && al[1] - rm[3] <= 1.01 && al[1] >= rm[3] && Math.abs(pr[0] - zo[0]) < .1 && pr[1] >= zo[3] && Math.abs(pr[2] - zo[2]) < .1 && pr[0] >= 0 && pr[3] <= p.viewportSize().height, 'interiors and layers are one column below the zoom strip, both edges in line', b);
   ok(first.on && first.pressed === 'true', 'the interiors are shown at first', first);
 
   for (const game of G1 ? ['red', 'yellow'] : ['gold', 'crystal']) {

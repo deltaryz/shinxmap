@@ -68,9 +68,12 @@ body.open #bar{background-color:var(--bg);overflow:hidden}
 .zoom.small{flex-direction:row;right:8px;bottom:8px}
 .zoom.small button{width:44px;height:44px}
 .zoom.small button+button{border-top:0;border-left:1px solid var(--line)}
-#regionZoom{bottom:calc(var(--sb) + 74px)}
-.zoom.pair{flex-direction:row}
-.zoom.pair button+button{border-top:0;border-left:1px solid var(--line)}
+#regionZoom{bottom:calc(var(--sb) + 121px)}
+@media (max-height:380px){      /* a phone on its side: no room for all of them in a column */
+  #regionZoom{bottom:calc(var(--sb) + 74px)}
+  .zoom.pair{flex-direction:row}
+  .zoom.pair button+button{border-top:0;border-left:1px solid var(--line)}
+}
 :is(#allBtn,#roomBtn)[aria-pressed=true]{background-color:var(--yellow);color:var(--bg)}
 #tip{position:fixed;z-index:50;pointer-events:none;padding:5px 10px;border-radius:var(--r);background-color:var(--bg);border:1px solid var(--line);box-shadow:var(--drop);font-size:14px;font-weight:600;max-width:280px}
 #tip:is(.line,:has(i)){max-width:calc(100vw - 12px)}
@@ -390,7 +393,8 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #comp .on{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 10px 8px}
 #comp .on button,#cAgain{min-height:40px;padding:4px 10px;border-radius:var(--r);background-color:#3b2358;background-image:var(--up);box-shadow:var(--lift);font-size:13px;font-weight:600}
 @media (max-width:699px){
-  #compBtn{position:fixed;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 222px);width:48px;height:48px}
+  #compBtn{position:fixed;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 269px);width:48px;height:48px}
+  @media (max-height:380px){ #compBtn{bottom:calc(var(--sb) + 222px)} }
   body.open #compBtn{display:none}
   #comp .drawer{border-left:0}
 }
