@@ -2,33 +2,33 @@ all.js webkit phone gen1 | exit 0 | 12s | pass 42 | fail 0
 all.js webkit phone gen2 | exit 0 | 12s | pass 42 | fail 0
 changecost.js webkit phone gen1 all | exit 0 | 4s | pass 6 | fail 0
 changecost.js webkit phone gen2 all | exit 0 | 4s | pass 6 | fail 0
-comp.js webkit phone gen1 | exit 0 | 25s | pass 93 | fail 0
+comp.js webkit phone gen1 | exit 0 | 24s | pass 93 | fail 0
 comp.js webkit phone gen2 | exit 0 | 31s | pass 93 | fail 0
 desktop.js chromium | exit 0 | 3s | pass 9 | fail 0
-entrance.js webkit phone gen1 | exit 0 | 16s | pass 17 | fail 0
+entrance.js webkit phone gen1 | exit 0 | 15s | pass 17 | fail 0
 entrance.js webkit phone gen2 | exit 0 | 22s | pass 18 | fail 0
-export.js webkit phone gen1 quick | exit 0 | 15s | pass 13 | fail 0
+export.js webkit phone gen1 quick | exit 0 | 14s | pass 13 | fail 0
 export.js webkit phone gen2 quick | exit 0 | 22s | pass 13 | fail 0
 fate.js webkit phone gen1 | exit 0 | 10s | pass 41 | fail 0
-fate.js webkit phone gen2 | exit 0 | 6s | pass 22 | fail 0
+fate.js webkit phone gen2 | exit 0 | 5s | pass 22 | fail 0
 first.js webkit | exit 0 | 2s | pass 4 | fail 0
-fit.js webkit | exit 0 | 4s | pass 9 | fail 0
+fit.js webkit | exit 0 | 5s | pass 9 | fail 0
 front.js webkit phone | exit 0 | 13s | pass 20 | fail 0
-gen2.js webkit phone crystal a | exit 0 | 20s | pass 11 | fail 0
-gen2.js webkit phone crystal b | exit 0 | 11s | pass 20 | fail 0
-gen2.js webkit phone gold a | exit 0 | 21s | pass 11 | fail 0
-gen2.js webkit phone gold b | exit 0 | 11s | pass 20 | fail 0
+gen2.js webkit phone crystal a | exit 0 | 24s | pass 11 | fail 0
+gen2.js webkit phone crystal b | exit 0 | 15s | pass 20 | fail 0
+gen2.js webkit phone gold a | exit 0 | 22s | pass 11 | fail 0
+gen2.js webkit phone gold b | exit 0 | 13s | pass 20 | fail 0
 headbutt.js webkit phone | exit 0 | 5s | pass 19 | fail 0
-history.js webkit phone | exit 0 | 44s | pass 58 | fail 0
+history.js webkit phone | exit 0 | 46s | pass 58 | fail 0
 import.js webkit phone gen1 | exit 0 | 9s | pass 32 | fail 0
 import.js webkit phone gen2 | exit 0 | 10s | pass 36 | fail 0
-interiors.js webkit phone gen1 | exit 0 | 8s | pass 22 | fail 0
-interiors.js webkit phone gen2 | exit 0 | 9s | pass 24 | fail 0
-menu.js webkit phone | exit 0 | 11s | pass 16 | fail 0
+interiors.js webkit phone gen1 | exit 0 | 9s | pass 23 | fail 0
+interiors.js webkit phone gen2 | exit 0 | 10s | pass 25 | fail 0
+menu.js webkit phone | exit 0 | 10s | pass 16 | fail 0
 menucost.js webkit phone gen1 | exit 0 | 5s | pass 8 | fail 0
 menucost.js webkit phone gen2 | exit 0 | 7s | pass 8 | fail 0
-more.js webkit phone gen1 | exit 0 | 9s | pass 15 | fail 0
-more.js webkit phone gen2 | exit 0 | 14s | pass 32 | fail 0
+more.js webkit phone gen1 | exit 0 | 8s | pass 15 | fail 0
+more.js webkit phone gen2 | exit 0 | 13s | pass 32 | fail 0
 packed.js webkit phone gen1 | exit 0 | 5s | pass 12 | fail 0
 packed.js webkit phone gen2 | exit 0 | 6s | pass 12 | fail 0
 phone.js webkit | exit 0 | 21s | pass 26 | fail 0
@@ -44,7 +44,7 @@ size.js gen1/index.html | exit 0 | 1s | pass 4 | fail 0
 size.js gen2/index.html | exit 0 | 1s | pass 4 | fail 0
 spot.js webkit | exit 0 | 6s | pass 8 | fail 0
 status.js webkit gen1 | exit 0 | 8s | pass 23 | fail 0
-status.js webkit gen2 | exit 0 | 14s | pass 23 | fail 0
+status.js webkit gen2 | exit 0 | 13s | pass 23 | fail 0
 tips.js chromium desktop | exit 0 | 10s | pass 56 | fail 0
 tips.js webkit phone | exit 0 | 6s | pass 6 | fail 0
 toc.js webkit phone gen1 | exit 0 | 6s | pass 5 | fail 0
@@ -52,8 +52,8 @@ toc.js webkit phone gen2 | exit 0 | 9s | pass 5 | fail 0
 tracker.js webkit phone gen1 | exit 0 | 10s | pass 42 | fail 0
 tracker.js webkit phone gen2 | exit 0 | 11s | pass 45 | fail 0
 trainer.js webkit phone | exit 0 | 24s | pass 10 | fail 0
-versions.js webkit phone | exit 0 | 20s | pass 40 | fail 0
-zoom.js webkit phone gen1 3 | exit 0 | 106s | pass 57 | fail 0
+versions.js webkit phone | exit 0 | 19s | pass 40 | fail 0
+zoom.js webkit phone gen1 3 | exit 0 | 107s | pass 57 | fail 0
 zoom.js webkit phone gen2 3 | exit 0 | 107s | pass 57 | fail 0
 zoomcost.js webkit phone gen1 all | exit 0 | 35s | pass 18 | fail 0
 zoomcost.js webkit phone gen2 all | exit 0 | 34s | pass 18 | fail 0

@@ -243,6 +243,12 @@ const relayout = () => {
   }
   wasWide = wide.matches;
   region.resize($('region').clientWidth, $('region').clientHeight); if (cur) { const p = local.view(); layoutPane(); local.center(...p); } };
+/* Coming back to Safari on an iPhone from another app left a black line across the overworld that no drawing removed (delta). So its layers and its canvas are made anew then, all before the next frame */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !G || !matchMedia('(hover:none)').matches) return; const e = $('region'), {c, o} = region;
+  e.style.display = 'none'; void e.offsetHeight; e.style.display = ''; if (o.hidden && o.hidden()) return;
+  c.width = c.width; region.ring = region.still = null; region.draw(performance.now());      // setting the size clears a canvas and gives it new memory
+});
 new ResizeObserver(relayout).observe($('region')); addEventListener('orientationchange', relayout);
 if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 12px Grotesk'), document.fonts.load('400 12px Inter')]).then(() => { widths.clear(); region.dirty(); local.dirty(); }, () => {});
 
