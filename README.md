@@ -17,7 +17,7 @@ Each game has its own data. You only see what is in the version you picked.
 - **Map data.** Wild encounters with exact rates, trainers with teams and moves, items, hidden items, shops, gifts, trades and exits. Anything you can permanently miss is marked.
 - **Progress tracker.** Tick off items, trainers, and Pokémon seen and caught, separately per game. A completion pane lists what is left.
 - **Save import.** Fills in the tracker from a cartridge save (`.sav`, `.srm`), 3DS Virtual Console save, or an emulator savestate. The file never leaves your browser.
-- **Gen 1:** trainer line of sight and Trainer Fly glitch tiles.
+- **Gen 1:** trainer line of sight and Trainer-Fly tiles.
 - **Gen 2:** roaming Pokémon routes, headbutt tree odds for your trainer ID, and events by weekday and time of day.
 - **Palettes.** Game Boy gray and green, Super Game Boy, Game Boy Color.
 - **PNG export** of any map with its data.

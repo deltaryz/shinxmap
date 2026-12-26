@@ -131,7 +131,7 @@ function renderInfo(m) {
   if (m.hi.length) key.push(['#ff3b3b', 'hidden item']);
   for (const k of new Set(m.xt.map(i => XT[i[0]].join('|')))) key.push(k.split('|'));
   for (const t of ['gift', 'wild']) if (m.pm.some(p => (p.t === 'gift') === (t === 'gift'))) key.push([PM[t][0], PM[t][2]]);
-  if (m.tr.some(t => t.fl)) key.push([, 'Fly glitch tile', FLYICON]);
+  if (m.tr.some(t => t.fl)) key.push([, 'Trainer-Fly tile', FLYICON]);
   if (opts.hb && m.hb && myId() !== null) for (const t of TIERS) key.push([, t[0].toLowerCase() + ' tree', tierIcon(t[2])]);
   const marks = [...new Set([...Object.keys(m.mi), ...placed(m)])].map(k => markOf(m, k)).concat(m.sh.map(q => q.mi)); for (const k of ['gone', 'one', 'shut', 'lost']) if (marks.some(q => q && q[0] === k)) key.push([, MISS[k][2], missIcon(k)]);
   h.push(`<p class="key">${key.map(k => `<span>${k[2] || `<i style="border-color:${k[0]}"></i>`}${k[1]}</span>`).join('')}</p>`, opts.on ? '<div id="prog"></div>' : '', '<nav class="toc" aria-label="On this map"></nav>');
@@ -150,7 +150,7 @@ function renderInfo(m) {
   if (m.hi.length) h.push(`<section data-s="hidden"><h3>Hidden items</h3>${notes(m.hi, m.hk)}${items(m.hi, m.hk, 'hid')}</section>`);
   if (m.tr.length) {
     h.push(`<section data-s="trainers"><h3>Trainers</h3>${missNote(m, m.tr.map(t => [t.k, '#' + t.id]))}` + listed(m.tr.map(t => [rowKey(t),
-      entry(rowKey(t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${mark(m, t.k)}${battles(t)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Fly glitch tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}${condLine(m, t.k)}` +
+      entry(rowKey(t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${mark(m, t.k)}${battles(t)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Trainer-Fly tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}${condLine(m, t.k)}` +
       teams(m, t))]), h => `<div class="trs">${h}</div>`) + '</section>');
   }
   if (m.sh.length) h.push(shopList(m));
