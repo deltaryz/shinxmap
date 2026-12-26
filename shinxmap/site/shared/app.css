@@ -451,6 +451,8 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 :is(#find,#png,#optBtn,.toc button,.ways button,#chooserList button,.acts button,.saves button,#prog button,.row button,#bGo,.items button,.shop header button,.tr header button,.fly button):active:enabled{background-image:var(--in);box-shadow:var(--sink)}
 
 /* ---- mouse ---- */
+/* rows of choices as low as the contents buttons where there is a mouse, 44 px for fingers (delta) */
+@media (hover:hover) and (pointer:fine){.days span{height:30px;font-size:13px}}
 @media (hover:hover){
   .seg button:hover:not([aria-pressed=true]),.icon:hover:not([disabled]),.zoom button:hover{background-color:var(--line);color:var(--text)}
   #menuBtn:hover,#list button:hover,.game a:hover,.game .file:hover{background-color:var(--line)}
