@@ -24,6 +24,11 @@ const again = t => t.k ? (t.re || []).filter(q => q.t === 'Phone rematch').map((
 const rowKey = t => t.k ? [t.k, ...again(t)].join('|') : t.k;
 // Rival starter -> the player's original choice, not the rival's evolution.
 const playerStarter = q => ({Totodile: 'Chikorita', Croconaw: 'Chikorita', Feraligatr: 'Chikorita', Chikorita: 'Cyndaquil', Bayleef: 'Cyndaquil', Meganium: 'Cyndaquil', Cyndaquil: 'Totodile', Quilava: 'Totodile', Typhlosion: 'Totodile'})[plain(q.p[q.p.length - 1][0])];
+/* the box of a trainer, or one for each battle: behind the name when there is room, else below it, always at the right edge (delta) */
+function battles(t) {
+  const who = `#${t.id} ${plain(trainerName(t))}`, more = again(t); if (!more.length) return tick(t.k, who);
+  return opts.on ? `<div class="again">${[t.k, ...more].map((k, i) => tick(k, `${who}, ${i ? 'rematch ' + i : 'first battle'}`, i + 1)).join('')}</div>` : '';
+}
 const teamAt = {};                                          // which team of a trainer is open
 function teams(m, t) {                                      // one team at a time, with a switch when there are more
   const l = [{p: t.p || [], n: t.n, t: t.th}, ...(t.re || [])]; if (l.length === 1) return team(l[0].p);
@@ -31,8 +36,7 @@ function teams(m, t) {                                      // one team at a tim
   const phone = kind === 'Phone rematch', name = (q, i) => kind === 'Depends on your starter' ? playerStarter(q) : kind === 'The second grunt' ? `Grunt ${i + 1}` : phone ? i ? `Rematch ${i}` : 'First' : t.th ? q.t : `Team ${i + 1}`;
   const next = opts.on && phone && t.k ? Math.max(0, keys.findIndex(k => !has(k))) : 0, at = Math.min(teamAt[id] === undefined ? next : teamAt[id], l.length - 1);   // tracking: the first battle left
   const short = phone && l.length > 3;
-  const boxes = opts.on && phone && t.k ? `<div class="again">${keys.map((k, i) => tick(k, `#${t.id} ${plain(trainerName(t))}, ${i ? 'rematch ' + i : 'first battle'}`, i + 1)).join('')}</div>` : '';
-  return `${boxes}${kind === 'Depends on your starter' ? '<p class="note">Player’s starter</p>' : ''}${tabs(radios(' teams', kind === 'Depends on your starter' ? 'Player’s starter' : 'Team', `name="team-${id}" data-team="${id}"`, l.map((q, i) => ({v: i, on: i === at, say: name(q, i), text: short ? i + 1 : t.th ? q.t.split(' ').pop() : name(q, i)}))), l.map((q, i) => `<div data-party="${i}"${i === at ? '' : ' hidden'}>${t.th ? `<h5>${esc(q.t)}</h5>` : ''}${q.n && q.n !== t.n ? `<h5>${esc(q.n)}</h5>` : ''}${team(q.p)}</div>`).join(''))}`;
+  return `${kind === 'Depends on your starter' ? '<p class="note">Player’s starter</p>' : ''}${tabs(radios(' teams', kind === 'Depends on your starter' ? 'Player’s starter' : 'Team', `name="team-${id}" data-team="${id}"`, l.map((q, i) => ({v: i, on: i === at, say: name(q, i), text: short ? i + 1 : t.th ? q.t.split(' ').pop() : name(q, i)}))), l.map((q, i) => `<div data-party="${i}"${i === at ? '' : ' hidden'}>${t.th ? `<h5>${esc(q.t)}</h5>` : ''}${q.n && q.n !== t.n ? `<h5>${esc(q.n)}</h5>` : ''}${team(q.p)}</div>`).join(''))}`;
 }
 /* a row of choices: options are {v: value, text, on: chosen, say: spoken name when the text is only a letter or a number} */
 const radios = (cls, label, attrs, options) => `<div class="days${cls}" role="radiogroup" aria-label="${label}">${options.map(o => `<label><input type="radio" ${attrs} value="${o.v}"${o.say ? ` aria-label="${o.say}"` : ''}${o.on ? ' checked' : ''}><span${o.say ? ' aria-hidden="true"' : ''}>${o.text}</span></label>`).join('')}</div>`;
@@ -144,7 +148,7 @@ function renderInfo(m) {
   if (m.hi.length) h.push(`<section data-s="hidden"><h3>Hidden items</h3>${notes(m.hi, m.hk)}${items(m.hi, m.hk, 'hid')}</section>`);
   if (m.tr.length) {
     h.push(`<section data-s="trainers"><h3>Trainers</h3>${missNote(m, m.tr.map(t => [t.k, '#' + t.id]))}` + listed(m.tr.map(t => [rowKey(t),
-      entry(rowKey(t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${mark(m, t.k)}${again(t).length ? '' : tick(t.k, `#${t.id} ${plain(trainerName(t))}`)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Fly glitch tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}${condLine(m, t.k)}` +
+      entry(rowKey(t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${mark(m, t.k)}${battles(t)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Fly glitch tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}${condLine(m, t.k)}` +
       teams(m, t))]), h => `<div class="trs">${h}</div>`) + '</section>');
   }
   if (m.sh.length) h.push(shopList(m));

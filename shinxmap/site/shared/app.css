@@ -172,7 +172,6 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .pick span{display:flex;justify-content:center;align-items:center;gap:4px;white-space:nowrap}
 .teams{margin:6px 0 8px}
 .teams span{height:36px}
-.again+.teams{margin-top:2px}
 
 /* items and gifts */
 .items{display:flex;flex-wrap:wrap;gap:8px}
@@ -262,10 +261,10 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .tr .ck{margin-left:auto;width:44px;justify-content:center}
 .tr .ck span{font-size:14px;font-weight:600;color:var(--text)}
 .tr .dex .ck{margin-left:0;width:auto;justify-content:flex-start}
-.again{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:2px}
+.again{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 10px;margin-left:auto}
 .tr .again .ck{margin-left:0;width:auto;min-width:44px;justify-content:flex-start}
 .mon:is(.done,.shut,.lost) :is(b,i,small),.it:is(.done,.shut,.lost)>button{opacity:.5}
-.tr:is(.done,.shut,.lost):not(.on) :is(.pk,h5,header b,header span,header button,.st,.ty,.facts,.miss){opacity:.5}
+.tr:is(.done,.shut,.lost):not(.on) :is(.pk,h5,header b,header>span,header button,.st,.ty,.facts,.miss){opacity:.5}
 .tr:is(.shut,.lost):not(.on) .miss{opacity:1}
 .mon.was b{color:var(--lime);opacity:1}
 .it.was>button,.tr.was header>button{border-color:var(--lime);background-color:var(--lime);color:#1b1026;opacity:1!important}
@@ -476,7 +475,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 /* ---- tabs with their content, one box ---- */
 .tabs{max-width:440px;border:1px solid var(--line);border-radius:var(--r);background-color:rgba(12,6,18,.28);box-shadow:var(--lift);overflow:hidden}
 .tr .tabs{max-width:none}
-.note+.tabs,.tr header+.tabs,.again+.tabs{margin-top:8px}
+.note+.tabs,.tr header+.tabs{margin-top:8px}
 .tabs .days{max-width:none;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
 .tabs .tabs{max-width:none;margin:0;border:0;border-radius:0;background:none;box-shadow:none}
 .tabs .cols{max-width:none;margin:0}
