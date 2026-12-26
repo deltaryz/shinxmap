@@ -487,6 +487,7 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
 .seg,.zoom,#menuBtn,#compBtn,#roamBtn{border-color:#5a3a80;background-image:var(--up)}
 #find,#png,#optBtn,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,.items button,.shop header button,.tr header button,.fly button,.game{background-image:var(--up);box-shadow:var(--lift)}
 #find,#png,#optBtn,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo{background-color:#3b2358;border-color:transparent}
+.toc button{background-color:#8a2c63;color:#fff0f8}      /* a color of its own (delta) */
 .items button{border-color:transparent}
 .fly button{padding:0 12px;border-radius:var(--r);background-color:#3b2358}
 .days{border-color:transparent;background-color:#3b2358;background-image:var(--up);box-shadow:var(--lift)}
