@@ -104,7 +104,7 @@ function drawRegionThings(v, ctx) {
   ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,.55)';
   for (const m of v.maps) { const b = box(m); if (b[0] < v.w + 1 && b[1] < v.h + 1 && b[0] + b[2] > -1 && b[1] + b[3] > -1) ctx.strokeRect(...b); }
   if (roamOn) drawRoam(ctx, box);
-  opts.all ? drawAll(v, ctx) : v.maps.forEach(m => drawTrees(v, ctx, m, m.rx, m.ry));
+  if (opts.all) drawAll(v, ctx);
   if (!roamOn || opts.all) for (const k of v.marks) if (v.shows(k)) drawMarker(v, ctx, k);
 }
 /* place names, towns first, skipping any that would collide; then where the save was made */
