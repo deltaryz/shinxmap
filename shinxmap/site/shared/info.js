@@ -24,7 +24,7 @@ const again = t => t.k ? (t.re || []).filter(q => q.t === 'Phone rematch').map((
 const rowKey = t => t.k ? [t.k, ...again(t)].join('|') : t.k;
 /* in the text a trainer is done when what the battle brings is taken as well */
 const cardKey = (m, t) => t.k ? [...new Set([rowKey(t), ...wonFrom(m, t).map(q => q.k)])].join('|') : t.k;
-const wonList = (m, t) => { const l = wonFrom(m, t); return l.length ? `<div class="items won">${l.map(q => { const n = q.mon ? species(q.n) : itemName(q.n), h = item(q.k === t.k ? undefined : q.k, plain(n), `${q.x},${q.y}`, (q.mon ? `${rich(n)} L${q.l}` : nm(n)) + mark(m, q.k)); return q.mon ? `<span id="p${q.i}">${h}</span>${dexCheck(q.n)}` : h; }).join('')}</div>` : ''; };
+const wonList = (m, t) => { const l = wonFrom(m, t); return l.length ? `<div class="items won"><span class="prize">Reward:</span>${l.map(q => { const n = q.mon ? species(q.n) : itemName(q.n), h = item(q.k === t.k ? undefined : q.k, plain(n), `${q.x},${q.y}`, (q.mon ? `${rich(n)} L${q.l}` : nm(n)) + mark(m, q.k)); return q.mon ? `<span id="p${q.i}">${h}</span>${dexCheck(q.n)}` : h; }).join('')}</div>` : ''; };
 // Rival starter -> the player's original choice, not the rival's evolution. The rival takes the one that beats the player's.
 const playerStarter = q => ({Totodile: 'Cyndaquil', Croconaw: 'Cyndaquil', Feraligatr: 'Cyndaquil', Chikorita: 'Totodile', Bayleef: 'Totodile', Meganium: 'Totodile', Cyndaquil: 'Chikorita', Quilava: 'Chikorita', Typhlosion: 'Chikorita'})[plain(q.p[q.p.length - 1][0])];
 /* the box of a trainer, or one for each battle: behind the name when there is room, else below it, always at the right edge (delta) */

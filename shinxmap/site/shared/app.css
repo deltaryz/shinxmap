@@ -210,6 +210,7 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .items button.on{outline:2px solid var(--yellow);outline-offset:2px}
 .items.hid button{border-color:#ff6b6b;background-color:#7a1622}
 .items.won{align-items:center;margin:8px 0}
+.prize{font-weight:600;color:#ff9a4d}
 .items.won button{border-color:#ff9a4d;background-color:#c25400}
 .items.xt button{border-color:#5fd08a}
 .items.ow button{border-color:#b98cff;background-color:#5b2f94}
@@ -308,7 +309,7 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .again{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 10px;margin-left:auto}
 .tr .again .ck{margin-left:0;width:auto;min-width:44px;justify-content:flex-start}
 .mon:is(.done,.shut,.lost) :is(b,i,small),.it:is(.done,.shut,.lost)>button{opacity:.5}
-.tr:is(.done,.shut,.lost):not(.on) :is(.pk,h5,header b,header>span,header button,.st,.ty,.facts,.miss){opacity:.5}
+.tr:is(.done,.shut,.lost):not(.on) :is(.pk,h5,header b,header>span,header button,.st,.ty,.facts,.miss,.prize){opacity:.5}
 .tr:is(.shut,.lost):not(.on) .miss{opacity:1}
 .mon.was b{color:var(--lime);opacity:1}
 .it.was>button,.tr.was header>button{border-color:var(--lime);background-color:var(--lime);color:#1b1026;opacity:1!important}
