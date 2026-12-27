@@ -17,6 +17,7 @@ exports.start = async (engine = 'webkit', phone = true, dpr = 3, at = 'gen1/inde
   await new Promise(r => srv.listen(0, r));
   const base = `http://127.0.0.1:${srv.address().port}`, url = base + '/shinxmap/' + at;
   const br = process.env.BROWSER_WS ? await pw[engine].connect(process.env.BROWSER_WS) : await pw[engine].launch();
+  { const make = br.newContext.bind(br); br.newContext = o => make({serviceWorkers: 'block', ...o}); }      // the files as they are on disk, every time: the store of sw.js is for tests/pwa.js
   const ctx = await br.newContext(phone ? {screen: {width: 375, height: 629}, viewport: {width: 375, height: 629}, deviceScaleFactor: dpr, hasTouch: true, isMobile: true,
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1', ...phone} : {viewport: {width: 1280, height: 800}, deviceScaleFactor: desk});
   const page = await ctx.newPage(), sleep = page.waitForTimeout.bind(page), errors = [], external = [];
@@ -24,7 +25,7 @@ exports.start = async (engine = 'webkit', phone = true, dpr = 3, at = 'gen1/inde
   page.sleep = sleep;
   page.waitForTimeout = t => t < 100 ? sleep(t) : page.evaluate(t => new Promise(done => { const t0 = performance.now(); let calm = 0; const look = () => { calm = window.kanto && kanto.idle ? calm + 1 : 0; calm > 2 || performance.now() - t0 >= t ? done() : setTimeout(look, 16); }; look(); }), t).catch(() => sleep(t));
   const media = page.emulateMedia.bind(page); page.emulateMedia = async o => { await media(o); if (o.reducedMotion) await page.waitForFunction(q => matchMedia(`(prefers-reduced-motion: ${q})`).matches, o.reducedMotion); };      // in force before the test goes on
-  page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/willReadFrequently/.test(m.text()))  // that one is caused by the test reading pixels
+  page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/willReadFrequently|Service Worker registration blocked/.test(m.text()))  // caused by the test: reading pixels, and Playwright's own line for a blocked service worker
       errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e)));
   page.on('request', q => { if (!q.url().startsWith(base) && !/^(data|blob):/.test(q.url())) external.push(q.url()); });

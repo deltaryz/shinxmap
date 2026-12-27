@@ -218,8 +218,9 @@ async function setVersion(key) {
   if (opts.on) loadInfo().then(() => { if (level === 1) quick(); region.dirty(); local.dirty(); }, () => {});
   if (first) { readSave(G.game); if (GEN2 && opts.roam) setRoam(true, true); }
   if (level === 2) renderOpts(); if (level === 3) renderPane(); limitSchemes();
-  layRegion(!first && opts.inside);
+  layRegion(!first && opts.inside); const back = first && shinxApp.back();
   if (first) { region.resize(innerWidth, $('region').clientHeight); layRegion(opts.inside); region.farthest(); }   // the first view: as far out as it goes (delta)
+  if (back && back.g === G.game) { region.center(...back.r); stack = back.maps.filter(p => byName(p.c)).length === back.maps.length ? back.maps.map(p => ({...p, id: byName(p.c).id})) : []; Object.assign(teamAt, back.team); Object.assign(byTick, back.tick); today = back.day; }      // a new version has taken over: land() finds each map as it was
   region.clamp(); region.dirty(); closeChooser();
   if (cur) {
     stack = stack.map(p => ({...p, id: (byName(p.c) || {}).id}));
@@ -227,7 +228,8 @@ async function setVersion(key) {
     if (same) { show(same.id, null, snapshot()); toSection(at); if (!leaving) write('replaceState', level); } else closeSheet();
   } else if (first) {                                       // a link to a map, a reload, or the way back from another page
     let q = here(); if (q && q.c !== null && !byName(q.c)) q = {...q, c: null};
-    depth = q ? q.d : 0; over = q ? q.over : 0; land(q); if (!q) write('replaceState');
+    depth = q ? q.d : 0; over = q ? q.over : 0; land(q); if (!cur) stack = []; if (!q) write('replaceState');
+    const m = cur, s = back && m && back.maps[back.maps.length - 1]; if (s) Promise.allSettled([opts.on && loadInfo(), ...[...document.fonts].map(f => f.load())]).then(() => afterFrame(() => { if (cur === m && !shinxApp.touched()) scroller().scrollTop = s.top; }));      // the totals above the text get a line more when the data and the fonts are there
   }
 }
 /* Crystal is a Game Boy Color only cartridge, so the other three modes do not exist for it */
@@ -305,6 +307,7 @@ function lastGame() {
   const of = f => GAMES.filter(g => FILE[g] === f), l = [v, ...GAMES.map(g => FILE[g])].find(f => of(f).length && (f === v || of(f).includes(opts.pick[f]))), mine = of(l);
   return mine.includes(opts.pick[l]) ? opts.pick[l] : mine[0] || GAMES[0];
 }
+shinxApp.state = () => G && {g: G.game, r: region.view(), maps: cur ? [...stack, snapshot()] : [], team: teamAt, tick: byTick, day: today};      // for the reload into a new version (pwa.js)
 const ready = setVersion(lastGame());
 if (shinxPass.waiting()) ready.then(() => shinxPass.take()).then(l => { if (l.length) takeFiles(l); });      // chosen on the front page
 /* for the tests: the moving tiles stop at frame n, 0 is the still picture; null: they go on. They are no part of `idle` below, since they never end and no drawing waits for them */

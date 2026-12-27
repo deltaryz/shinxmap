@@ -11,8 +11,9 @@ window.shinxPass = {
     const l = []; for (const f of files.slice(0, 20)) l.push({name: f.name, d: f.size > 16 << 20 ? new ArrayBuffer(0) : await f.arrayBuffer(), size: f.size});
     const db = await open(); await run(db, s => s.put({at: Date.now(), l}, 'files')); db.close(); if (!flag('1')) throw new Error('storage');
   },
+  busy: false,                                              // taken, but not on the screen yet: no reload now (pwa.js)
   async take() {
-    flag(null);
+    flag(null); this.busy = true; setTimeout(() => { this.busy = false; }, 1e4);
     try {
       const db = await open(), v = await run(db, s => { const q = s.get('files'); s.delete('files'); return q; }); db.close();
       if (!v || Date.now() - v.at > KEEP) return [];

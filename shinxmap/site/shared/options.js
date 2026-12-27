@@ -81,8 +81,14 @@ $('optBody').addEventListener('click', e => {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => say('Copied.'), old); else old();
   }
   if (b.id === 'bSave') {
-    const a = document.createElement('a'), u = URL.createObjectURL(new Blob([backup()], {type: 'application/json'}));
-    a.href = u; a.download = `shinxmap-${new Date().toISOString().slice(0, 10)}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+    const t = backup(), name = `shinxmap-${new Date().toISOString().slice(0, 10)}`;
+    if (shinxApp.noLinks) {                                 // Restore reads both kinds
+      const no = () => say('Download was blocked. Use Copy.'), f = [['.json', 'application/json'], ['.txt', 'text/plain']].map(([end, type]) => new File([t], name + end, {type})).find(f => navigator.canShare && navigator.canShare({files: [f]}));
+      if (f) { shinxApp.hush(); navigator.share({files: [f]}).catch(e => { if (e.name !== 'AbortError') no(); }); } else no();
+      return;
+    }
+    const a = document.createElement('a'), u = URL.createObjectURL(new Blob([t], {type: 'application/json'})); shinxApp.hush();
+    a.href = u; a.download = name + '.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
   }
   if (b.id === 'iUndo') undoImport();
   if (b.id === 'bLoad') { pasted = pasted === null ? '' : null; said = ''; renderOpts(); (pasted === null ? $('bLoad') : $('bText')).focus(); }

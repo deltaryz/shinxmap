@@ -1,4 +1,4 @@
-# shinxmap 2.8.28
+# shinxmap 2.9.0
 
 Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -18,6 +18,8 @@ Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crysta
 | `site/gen1/data/tips.json`, `site/gen2/data/tips.json` | one line on every item and move, for the tooltip. Loaded when a mouse or the Tab key is first used, never on touch |
 | `site/shared/app.css` | the style of all three pages, one section per part of the page |
 | `site/shared/*.js` | the page script, see below |
+| `site/sw.js` | the service worker: offline use and updates. Written by `pwa.py` from `sw.template.js` |
+| `site/manifest.json`, `site/screenshots/` | what an installed app looks like |
 | `*.py` | read the ROMs and decompilations, write the JSON |
 | `build_report.json`, `saves_report.json` | what the build found, left out and why |
 | `SHA256SUMS` | checksums of `site/` |
@@ -41,7 +43,7 @@ The page script is thirteen plain files that share one global scope and load in 
 | `comp.js` | the completion pane |
 | `main.js` | ticking, the tooltip, buttons on top, resizing, start |
 
-`sav.js` and `fzstd.js` load with the first save file, `pass.js` hands a file from the front page to a game page.
+`sav.js` and `fzstd.js` load with the first save file, `pass.js` hands a file from the front page to a game page, `pwa.js` registers `sw.js` and picks the moment a new version takes over (all three pages).
 
 ## From the ROM to the page
 `build.py` (Gen 1) and `gsc_export.py` (Gen 2) write one JSON per pair of games: `rb`, `y`, `gs`, `c`. `only(file, game)` in `data.js` makes the data of one game from it, and nothing after that asks for a version. `save_build.py` writes `shared/saves.json`, the table between save bytes and checked keys. `comp_build.py` writes `shared/comp.json`: species per game, on its maps, within reach of one save and only to be seen, how those on no map are had, what each version lacks, HMs, key items and story items. `rules.py`, used by all of them, holds the choices (also which stones a save gets only once), what shows that something was missed, and what needs an event or a second cartridge.
@@ -112,6 +114,9 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     python3 -I tests/emu/saves.py FOLDER  # saves: what the importer reads equals the box under CONTINUE in the game, and the ticks agree with each other
     python3 -I tests/ref/veekun.py FOLDER # wild tables against PokeAPI's CSV files; bulba.py: Bulbapedia, serebii.py: Serebii. Differences are questions, not errors
     python3 tests/edges_check.py          # also parity2, more_check, gen1_regress, fly_reach, unreachable, unreachable2
+    node tests/pwa_sim.js                 # sw.js and pwa.js with a made-up browser around them; no browser, 15 seconds
+    node tests/pwa.js webkit phone        # the site with its server off, hanging, half changed and on a new version; also desktop, chromium
+    python3 tests/host_check.py URL       # after publishing: every file arrives as it is. One that does not keeps browsers from storing the version
     python3 -I tests/release_check.py     # last: checksums, version, links, leftovers, nothing private
 
 `tests/emu/` needs `pyboy` 2.9 (`pip install --target ../.tools/pylib pyboy==2.9.0`, or on `PYTHONPATH`) and the inputs of a data build; the first state of each game goes to `../.tools/emu/`. No network.
@@ -120,5 +125,5 @@ Each test says at its top what it checks and which arguments it takes. `suite.js
 
 ## Release
 1. Set the version in `build.py`, `store.js`, this file and `?v=` in the three `index.html`.
-2. Run the tests, then write `SHA256SUMS`.
+2. `python3 pwa.py site VERSION`, again after any later change to a file in `site/`. Run the tests, then write `SHA256SUMS`.
 3. Commit on `main`. Wendy publishes and commits `live`.

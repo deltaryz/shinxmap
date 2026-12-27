@@ -42,6 +42,16 @@ All lists are written by hand in `mechanics.py`, which works on the finished map
 - An event that can be lost for good is removed, unless something else that counts is lost with it (delta): then it has the missable mark, `miss=` in `mechanics.py`. The only one is Kenya's mail on Route 31, see `notes/events.md`; TM50 and the HP Up go with it and have the same mark (`lost()`). Events that shut each other out would count once, like the starters (`ch`, `rules.py`); there are none.
 - An event on the tile of a trainer, Pokémon or gift has no sign of its own; the text leads there.
 
+## App: offline and updates
+`site/sw.js` is written by `pwa.py SITE_DIR VERSION` from `sw.template.js`: the version and the SHA-256 of every file. `shared/pwa.js` registers it and decides when a new version takes over.
+- Store: one cache per version, `shinxmap <root> <version> <build>`; build = checksum of the list, so a change under the same number is a new version too. It is filled past the HTTP cache and used only when every file has the right checksum. Files that did not change are copied from the version before; a download that broke off goes on where it was. Of each JSON only the copy this browser asks for (`.gz` or plain). Not stored: screenshots, link preview.
+- Answers: pages from the network, the stored one on an error or after 3 s. Files whose `?v=` is the stored version, or that have none, from the store; other versions from their own cache while that exists, else from the network.
+- Looks for a new version at the start, on coming back, going online, on focus, every 15 minutes, and a minute after one did not arrive whole. It takes over at once while the page is untouched since it opened or came back, else when it is hidden or comes back. Not while a dialog, list or pane is open, a file is being chosen, an export runs or a download is starting. A page that came from the network as the new version already does not reload.
+- Before the reload, `shinxApp.state()` in `main.js` puts both views, the maps below, the scroll position, open teams and the weekday into sessionStorage `shinxmap.v1.back` (read once); the open map itself is in the history entry. `shinxmap.v1.took` stops a second reload for the same version within a minute.
+- The old cache goes when every open page says that it is the new version.
+- iPhone and iPad from the Home Screen (`navigator.standalone`): files leave through the share sheet, since a download link opens a preview without a way back. "Start page" in the menu shows only in an installed app (`.app`). Safari and the Home Screen app do not share storage: progress moves with a backup.
+- `manifest.json` has no `.gz`. Icons: `../mascot/homeicon/pwa_icons.py`.
+
 ## Front page import
 `shared/pass.js` hands the files chosen on the front page to `gen1/` or `gen2/`: IndexedDB `shinxmap`, store `pass`, plus a sessionStorage flag. Both are deleted when read; a hand-over older than 2 minutes is ignored.
 

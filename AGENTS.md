@@ -34,6 +34,7 @@ In git: `shinxmap/`, `mascot/`, `old-renderer/`, `agents/`. The others exist onl
 - Read `git log` before you start: another worker or delta may have changed the same file.
 - The host does not serve index.html for subfolders: link to `gen1/index.html`, not `gen1/`.
 - Every change to a js, css or image file needs a new `?v=` in all three html files.
+- After any change in `site/`, run `python3 pwa.py site VERSION`: with a wrong checksum in `sw.js` no browser stores that version, so nothing works offline and no update takes over.
 
 ## Traps in the code
 - The scripts in `site/shared/` share one global scope and load in a fixed order (README). A new file needs a script tag in both `gen1/index.html` and `gen2/index.html`.

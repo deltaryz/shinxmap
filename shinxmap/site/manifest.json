@@ -1,0 +1,22 @@
+{
+  "id": "shinxmap",
+  "name": "shinxmap",
+  "short_name": "shinxmap",
+  "description": "Interactive map browser and progress tracker for Pokémon Red, Blue, Yellow, Gold, Silver, and Crystal with save data import",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b1026",
+  "theme_color": "#1b1026",
+  "icons": [
+    {"src": "shared/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "shared/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "shared/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "screenshots": [
+    {"src": "screenshots/phone-region.png", "sizes": "1125x1881", "type": "image/png", "form_factor": "narrow", "label": "The whole region with every interior"},
+    {"src": "screenshots/phone-map.png", "sizes": "1125x1881", "type": "image/png", "form_factor": "narrow", "label": "An open map with its encounters"},
+    {"src": "screenshots/wide.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "The map on a computer"}
+  ]
+}

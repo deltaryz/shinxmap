@@ -226,14 +226,14 @@ async function exportFile(m) {
 async function exportMap(b) {
   if (b.getAttribute('aria-busy') === 'true') return; b.setAttribute('aria-busy', true); b.classList.remove('failed');
   try {
-    const {blob, name} = await exportFile(cur), file = new File([blob], name, {type: 'image/png'}), touch = matchMedia('(pointer:coarse)').matches;
+    const {blob, name} = await exportFile(cur), file = new File([blob], name, {type: 'image/png'}), touch = matchMedia('(pointer:coarse)').matches || shinxApp.noLinks;      // an iPad with a mouse, from the Home Screen: no link there either
     if (touch && navigator.canShare && navigator.canShare({files: [file]})) try { await navigator.share({files: [file]}); return; } catch (e) { if (e.name === 'AbortError') return; }
-    if (touch) showImage(blob, name); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
+    if (touch) showImage(blob, name); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; shinxApp.hush(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
   } catch (e) { b.classList.add('failed'); } finally { b.removeAttribute('aria-busy'); }
 }
-/* phones without a share sheet: the image itself, to press and hold. A tap beside it, or Escape, closes it */
+/* phones without a share sheet: the image itself, to press and hold. A tap, or Escape, closes it: a long image leaves nothing beside it */
 function showImage(blob, name) {
   const box = $('shot'), i = new Image(); i.src = URL.createObjectURL(blob); i.alt = name; box.replaceChildren(i); box.hidden = false;
 }
 function closeShot() { const i = $('shot').firstChild; if (i) { URL.revokeObjectURL(i.src); i.remove(); } $('shot').hidden = true; }
-$('shot').onclick = e => { if (e.target === $('shot')) closeShot(); };
+$('shot').onclick = closeShot;

@@ -9,13 +9,15 @@ SITE = Path(__file__).resolve().parent / 'site'
 
 
 def pack(*paths):
-    for p in paths: p.with_name(p.name + '.gz').write_bytes(gzip.compress(p.read_bytes(), 9, mtime=0))      # no time in it: the same JSON gives the same file
+    for p in paths:
+        if p != SITE / 'manifest.json': p.with_name(p.name + '.gz').write_bytes(gzip.compress(p.read_bytes(), 9, mtime=0))      # no time in it: the same JSON gives the same file
 
 
 def check(site=SITE):
     """What is wrong, as a list of lines"""
     bad = []
     for p in sorted(site.rglob('*.json')):
+        if p == site / 'manifest.json': continue      # the browser reads that one itself
         z = p.with_name(p.name + '.gz'); name = z.relative_to(site)
         if not z.is_file(): bad.append(f'{name} is missing'); continue
         try: same = gzip.decompress(z.read_bytes()) == p.read_bytes()

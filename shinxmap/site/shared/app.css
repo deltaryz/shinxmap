@@ -6,6 +6,7 @@
   --bg:#1b1026;--panel:#2a1640;--line:#4a2e6b;--toast:#403252;--edge:#68557f;--text:#f3eaff;--muted:#b9a3d6;--yellow:#ffd23f;--pink:#ff5fa2;--lime:#b6f23c;--warn:#ffb38a;--veil:rgba(12,6,18,.72);
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
   --bar:calc(56px + var(--st));
+  --off:max(20px,calc(var(--st) + 8px)) max(20px,calc(var(--sr) + 8px)) max(20px,calc(var(--sb) + 8px)) max(20px,calc(var(--sl) + 8px));   /* around a dialog */
   /* controls: raised, lit from above. --up lies over the button's own background-color, so every color keeps its button look */
   --r:3px;--up:linear-gradient(rgba(255,255,255,.13),rgba(255,255,255,.03) 55%,rgba(0,0,0,.12));--in:linear-gradient(rgba(0,0,0,.22),rgba(0,0,0,.04));
   --lift:0 1px 3px rgba(0,0,0,.5),0 1px 1px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1);--sink:inset 0 1px 3px rgba(0,0,0,.55);
@@ -157,7 +158,7 @@ body.open #roam{display:none}
 #png[aria-busy=true]{opacity:.5;cursor:progress}
 #png.failed{color:var(--warn);text-decoration:line-through}
 /* the exported image on a phone without a share sheet: pressing and holding it has to work, unlike everywhere else */
-#shot{position:fixed;inset:0;z-index:55;overflow:auto;padding:calc(var(--st) + 16px) 16px calc(var(--sb) + 16px);background-color:var(--veil)}
+#shot{position:fixed;inset:0;z-index:55;overflow:auto;padding:calc(var(--st) + 16px) calc(var(--sr) + 16px) calc(var(--sb) + 16px) calc(var(--sl) + 16px);background-color:var(--veil)}
 #shot img{display:block;max-width:100%;margin:0 auto;box-shadow:var(--drop);-webkit-touch-callout:default !important;-webkit-user-select:auto !important;user-select:auto !important}
 
 /* small signs: headbutt tier, missable, shop and trade. The same paths are drawn on the map */
@@ -317,8 +318,8 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .it.was>button,.tr.was header>button{border-color:var(--lime);background-color:var(--lime);color:#1b1026;opacity:1!important}
 
 /* ---- dialogs: several destinations, save import ---- */
-#chooser{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background-color:var(--veil)}
-#imp{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background-color:var(--veil)}
+#chooser{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:var(--off);background-color:var(--veil)}
+#imp{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:var(--off);background-color:var(--veil)}
 .card{width:min(360px,100%);max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:18px;border-radius:4px;background-color:var(--panel);border:1px solid var(--line);box-shadow:var(--drop)}
 #chooser p{color:var(--muted);font-size:14px;margin-top:4px}
 #chooserList{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;margin:14px 0}
@@ -355,7 +356,9 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 :is(#search,#cFind){flex:1;min-width:0;height:44px;margin:0;padding:0 12px;font:400 var(--box,16px)/1.2 Inter,-apple-system,system-ui,sans-serif;color:var(--text);background-color:var(--bg);border:1px solid var(--line);border-radius:var(--r);-webkit-appearance:none;appearance:none;outline-offset:0}
 :is(#search,#cFind)::placeholder{color:var(--muted);opacity:1}
 #track{flex:none;min-height:48px;margin:6px 12px 0;padding:0 2px;border:0}
-#optBtn{flex:none;display:flex;align-items:center;gap:10px;min-height:48px;margin:8px 12px 0;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background-color:var(--bg);font-weight:600}
+#optBtn,#home{flex:none;display:flex;align-items:center;gap:10px;min-height:48px;margin:8px 12px 0;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background-color:var(--bg);font-weight:600}
+#home{color:inherit;text-decoration:none}
+html:not(.app) #home{display:none}      /* an app from the Home Screen has no back button (pwa.js) */
 #list{flex:1;min-height:0;margin-top:10px;border-top:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--sb) + 20px)}
 #list button{position:relative;display:block;width:100%;min-height:48px;padding:6px 14px;text-align:left;font-weight:600;border-bottom:1px solid var(--line);outline-offset:-2px}
 #list button[aria-current]{color:var(--yellow)}
@@ -503,8 +506,8 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
 
 /* ---- raised controls ---- */
 .seg,.zoom,#menuBtn,#compBtn,#roamBtn{border-color:#5a3a80;background-image:var(--up)}
-#find,#png,#optBtn,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,.items button,.shop header button,.tr header button,.fly button,.game{background-image:var(--up);box-shadow:var(--lift)}
-#find,#png,#optBtn,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo{background-color:#3b2358;border-color:transparent}
+#find,#png,#optBtn,#home,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,.items button,.shop header button,.tr header button,.fly button,.game{background-image:var(--up);box-shadow:var(--lift)}
+#find,#png,#optBtn,#home,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo{background-color:#3b2358;border-color:transparent}
 .toc button{background-color:#682d62;color:#fbeffa}      /* a color of its own (delta) */
 .items button{border-color:transparent}
 .fly button{padding:0 12px;border-radius:var(--r);background-color:#3b2358}
@@ -517,14 +520,14 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
 .ck input:checked{background-image:var(--up);box-shadow:var(--lift)}
 /* pressed */
 :is(#menuBtn,.zoom button,.seg button):active{background-image:var(--in)}
-:is(#find,#png,#optBtn,.toc button,.ways button,#chooserList button,.acts button,.saves button,#prog button,.row button,#bGo,.items button,.shop header button,.tr header button,.fly button):active:enabled{background-image:var(--in);box-shadow:var(--sink)}
+:is(#find,#png,#optBtn,#home,.toc button,.ways button,#chooserList button,.acts button,.saves button,#prog button,.row button,#bGo,.items button,.shop header button,.tr header button,.fly button):active:enabled{background-image:var(--in);box-shadow:var(--sink)}
 
 /* ---- mouse ---- */
 /* rows of choices as low as the contents buttons where there is a mouse, 44 px for fingers (delta) */
 @media (hover:hover) and (pointer:fine){
   .days span{height:30px;font-size:13px}
   /* and every other button of the texts and windows. Not those over the maps: zoom, layers, roamers */
-  .items button,.shop header button,.ways button,.fly button,#chooserList button,#chooserCancel,.acts button,.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,#optBtn,#comp .on button,#cAgain,#status button{height:auto;min-height:30px;padding:3px 10px;font-size:13px}
+  .items button,.shop header button,.ways button,.fly button,#chooserList button,#chooserCancel,.acts button,.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,#optBtn,#home,#comp .on button,#cAgain,#status button{height:auto;min-height:30px;padding:3px 10px;font-size:13px}
   .wText,#oId{min-height:30px;padding:3px 10px}
   .it .ck,.tr header .ck,.tr .again .ck{min-height:30px}
   .items{gap:6px 8px}
@@ -533,7 +536,7 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
   .seg button:hover:not([aria-pressed=true]),.icon:hover:not([disabled]),.zoom button:hover{background-color:var(--line);color:var(--text)}
   :is(.mon,.shop li,#comp li:not(.one)):hover{background-color:rgba(255,255,255,.11);transition-duration:0s}      /* lit at once, fades out (delta) */
   #menuBtn:hover,#list button:hover,.game a:hover,.game .file:hover{background-color:var(--line)}
-  #find:hover,#png:hover,.ways button:hover,#chooserList button:hover,.toc button:hover,#optBtn:hover,#prog button:hover,#optBody .row button:hover:enabled,.acts button:hover:enabled,.saves button:hover{border-color:var(--yellow)}
+  #find:hover,#png:hover,.ways button:hover,#chooserList button:hover,.toc button:hover,#optBtn:hover,#home:hover,#prog button:hover,#optBody .row button:hover:enabled,.acts button:hover:enabled,.saves button:hover{border-color:var(--yellow)}
   .tr header:has(button:hover) b{text-decoration:underline;text-underline-offset:3px}
 }
 
@@ -586,7 +589,7 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
 @media (max-width:559px){.low #png{width:30px} .low #png svg{width:18px;height:18px}}
 @media (min-width:700px){.low #compBtn{height:30px} .low #compBtn svg{width:18px;height:18px}}
 .low .days span{height:30px;font-size:13px}
-.low :is(.items button,.shop header button,.ways button,.fly button,#chooserList button,#chooserCancel,.acts button,.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,#optBtn,#comp .on button,#cAgain,#status button){height:auto;min-height:30px;padding:3px 10px;font-size:13px}
+.low :is(.items button,.shop header button,.ways button,.fly button,#chooserList button,#chooserCancel,.acts button,.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,#optBtn,#home,#comp .on button,#cAgain,#status button){height:auto;min-height:30px;padding:3px 10px;font-size:13px}
 .low :is(.wText,#oId){min-height:30px;padding:3px 10px}
 .low :is(.it .ck,.tr header .ck,.tr .again .ck){min-height:30px}
 .low .items{gap:6px 8px}

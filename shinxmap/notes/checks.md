@@ -224,6 +224,7 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | `interiors.js`, `anim.js`, `pixels2.js` with `pixels2.py` | interiors and their lines, moving tiles, map pixels |
 | `same.js` | a build that looks or reads different from an older one |
 | `first.js`, `size.js`, `packed.js` | slow or empty first picture, size, compressed data |
+| `pwa.js` | the installed app: server off, hanging, half changed, a new version; nothing lost in the reload, no loop. `pwa_sim.js` does the same without a browser |
 | `pan.js`, `zoomcost.js`, `changecost.js`, `menucost.js` | wrong pictures and wasted work |
 | `render.js`, `perf.js`, `animperf.js`, `insidecost.js` | measure only |
 | `look.js`, `shoot.js`, `crop.js`, `edges.js` | screenshots only |
@@ -267,6 +268,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | 2.8.26 | In a narrow window the wheel zooms over the map, no longer only with Ctrl: `desktop.js` WebKit and Chromium with five new checks, `zoom.js` WebKit desktop and phone Gen 1, `phone.js` WebKit. Not the full suite |
 | 2.8.27 | Ticking a trainer marks the team as seen: new `teams_seen.js` (every trainer with one team in Red, Yellow, Gold and Crystal; rivals, a rematch, unticking), `fate.js`, `complete.js`, `more.js`, `comp.js`, `tracker.js`, `status.js`, `won.js`, `fled.js`, `versions.js`, WebKit phone. `more.js` and `tracker.js` now expect the seen keys. Not the full suite |
 | 2.8.28 | Number buttons of trainers in two columns: old and new measured in Firefox 160 on doritobox at zoom 80, 87 and 110 percent (same width in both columns, no shift after the column break); `more.js` Gen 1 phone and Gen 2 desktop, `desktop.js`, WebKit. Not the full suite |
+| App (`sw.js`, `pwa.js`), 2.9.0 | `pwa.js` 29 each in WebKit and Chromium, phone and desktop; `pwa_sim.js` 39; more, export (quick), front, history, tracker, menu, phone, desktop, import. Not the full suite. Never seen on a real iPhone: launch from the Home Screen, status bar, the share sheet for a backup and an image, switching versions after the phone slept |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |
