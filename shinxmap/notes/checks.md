@@ -262,6 +262,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | 2.8.21 | Tooltips of six HMs in Gen 2 with type and power, from `moves.asm`: `tips.js` WebKit desktop (the 6 old failures and no other). Kurt as a service: `mechanics.js`, `more.js` phone, `export.js` quick, WebKit; place and conditions read in `KurtsHouse.asm`. Not the full suite |
 | 2.8.22 | Nine more services: `mechanics.js`, `more.js` phone, `export.js` quick, `tips.js` desktop, all WebKit (the 6 old failures of `tips.js` and no other); places, days and conditions read in the disassemblies. Not the full suite |
 | 2.8.23 | The missable line stands under each trainer it is about, no longer once above the list: `fate.js` phone, `more.js` phone and Gen 1 desktop, `export.js` quick, all WebKit. Not the full suite |
+| 2.8.24 | The palette button Green is called GB: `phone.js` WebKit, a screenshot of the bar. Not the full suite |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |
