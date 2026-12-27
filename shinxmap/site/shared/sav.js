@@ -177,19 +177,20 @@ const reader = (d, base, L) => o => { for (const s of L.seg) if (o >= s[0] && o 
 const kana = c => c >= 5 && c <= 0x48 || c >= 0x70 && c !== 0x7E, latin = c => c >= 0x7F && c < 0xD7 || c >= 0xE0;
 
 /* does this look like a real save? Checksums are short, so the content has to agree. live: no checksum at all, so be strict.
-   loose: the file starts where a save starts; then an edited clock is let through */
+   loose: the file starts where a save starts. Then, and where Gen 2's marks and two-byte checksum hold, what glitches and cheats leave in it is let through:
+   an edited clock, money that is no number, Pokemon numbered 0 or 255, a Pokedex filled with 255 (tests/kid.js) */
 function sane(A, L, live, loose) {
-  const o = L.o, g = i => A(o.party + i), n = g(0), big = o.dex > 200;
+  const o = L.o, g = i => A(o.party + i), n = g(0), big = o.dex > 200, any = loose || !live && !!L.mark;
   if (n > 6 || g(1 + n) !== 255 || (live && !n)) return false;
-  for (let i = 0; i < n; i++) { const s = g(1 + i); if (!s || s === 255) return false; }
-  if (!loose && (A(o.min) > 59 || A(o.sec) > 59)) return false;
-  const last = big ? 31 : 18, spare = big ? 0xf8 : 0x80; if ((A(o.own + last) | A(o.seen + last)) & spare) return false;
+  if (!any && !live) for (let i = 0; i < n; i++) { const s = g(1 + i); if (!s || s === 255) return false; }
+  if (!any && (A(o.min) > 59 || A(o.sec) > 59)) return false;
+  const last = big ? 31 : 18, spare = big ? 0xf8 : 0x80; if (!any && !live && (A(o.own + last) | A(o.seen + last)) & spare) return false;
   const top = L.lang === 'jp' ? 6 : 11; let e = 0; while (e < top && A(o.name + e) !== 0x50) e++;
   if (!e || e === top || !A(o.name)) return false;
-  if (!big) for (let i = 0; i < 3; i++) { const b = A(o.money + i); if ((b & 15) > 9 || b >> 4 > 9) return false; }
+  if (!big && !any && !live) for (let i = 0; i < 3; i++) { const b = A(o.money + i); if ((b & 15) > 9 || b >> 4 > 9) return false; }
   if (!live) return true;
   if (e > 7) return false; for (let i = 0; i < e; i++) if (!latin(A(o.name + i)) && !(!big && kana(A(o.name + i)))) return false;
-  for (let i = 0; i < n; i++) { const s = g(1 + i), v = g(8 + i * o.mon + (big ? 31 : 33)); if (s !== 253 && g(8 + i * o.mon) !== s || !v || v > 100) return false; }   // 253 is an egg
+  for (let i = 0; i < n; i++) { const s = g(1 + i), v = g(8 + i * o.mon + (big ? 31 : 33)); if (s !== 253 && g(8 + i * o.mon) !== s || !v) return false; }   // 253 is an egg
   let own = 0; for (let i = 0; i <= last; i++) { const b = A(o.own + i); if (b & ~A(o.seen + i)) return false; own |= b; }
   return !!own;
 }

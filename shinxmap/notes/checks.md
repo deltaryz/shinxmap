@@ -197,6 +197,7 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | `full_reach.py`, `complete.js` | totals one save cannot reach |
 | `carry.py` | lost, doubled or reused tick keys |
 | `sav.js`, `sav_check.py`, `gqs_check.py` (`save_fixtures.js`, `sav_dump.js`) | save formats read wrong, damaged files accepted |
+| `kid.js` | glitched, cheated or merely lived-in saves refused or ticked differently |
 | `gb.js` | moving tiles that differ from the ROMs' code |
 | `interiors_check.py`, `interiors_report.py` | interiors on top of each other; the report only measures |
 | `evidence.py`, `signs.py`, `signs.js` | write evidence and pictures, no pass or fail |
@@ -254,6 +255,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | 2.8.13 in a browser | The first view as far out as it goes: `interiors.js`, `zoom.js`, `first.js`, `anim.js`, `phone.js`, `desktop.js`, `wide.js`, `size.js`, `spot.js`, `picked.js`, `entrance.js`; `interiors.js`, `zoom.js` and `desktop.js` were changed for it. Not the full suite, not `roam.js` |
 | 2.8.14 in a browser | Colors of the export only: `export.js` quick, both generations in WebKit, Gen 2 in Chromium, and two images equal to the ones delta picked. Not the full suite |
 | 2.8.16 in a browser | A cross for one-time Pokemon fought and not caught: `fled.js` (new, every such Pokemon in all six games), `fate.js`, `tracker.js`, `import.js`, `more.js`, `comp.js`, WebKit. Not the full suite |
+| 2.8.17, Node and WebKit | Saves after everyday play, glitches and cheat devices: `kid.js` (new, made-up saves). Anything in party, boxes, bag, PC and daycare gives the same ticks. Refused until now, or the older backup copy taken: Pokemon numbered 0 or 255 in the party, a Pokedex or money filled with 255; in savestates also levels over 100. 231 real files with the old and the new reader: 2 more read, the rest equal. `sav.js` all parts, `import.js` WebKit phone. Not the full suite |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |
