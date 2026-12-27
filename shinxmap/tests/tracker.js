@@ -21,7 +21,8 @@ const [A, B, V1, V2, MAP] = G1 ? ['red', 'blue', 'red', 'yellow', 'Route 25'] : 
   const kinds = await p.evaluate(() => { const m = kanto.current, one = m.tr.filter(t => !(t.re || []).some(q => q.t === 'Phone rematch')), l = [one[0].k, one[1].k, m.vk && m.vk[0], m.hk && m.hk[0], m.xk && m.xk[0]].filter(Boolean); return l; });
   for (const k of kinds) await tap(`#info input[data-k="${k}"]`);
   const mon = await p.evaluate(() => [...document.querySelectorAll('#info input[data-k^=own]')][0].dataset.k); await tap(`#info input[data-k=${mon}]`);
-  let want = [...kinds, mon, mon.replace('own', 'seen')].sort(); ok(JSON.stringify((await saved(A)).sort()) === JSON.stringify(want), 'saved under stable keys; caught also ticks seen', want);
+  const teams = await p.evaluate(k => kanto.current.tr.filter(t => k.includes(t.k)).flatMap(t => t.p.map(q => 'seen' + (kanto.master.dex.indexOf(q[0]) + 1))), kinds);      // a beaten team was seen (delta)
+  let want = [...new Set([...kinds, ...teams, mon, mon.replace('own', 'seen')])].sort(); ok(JSON.stringify((await saved(A)).sort()) === JSON.stringify(want), 'saved under stable keys; caught also ticks seen', want);
   ok(await p.evaluate(k => [...document.querySelectorAll(`[data-row="${k}"]`)].every(r => r.classList.contains('done')), kinds[0]), 'row dimmed');
   ok(/^\d+ of \d+ items?\s+\d+ of \d+ trainers?\s+\d+ of \d+ Pok/.test(await text('#prog')) && await p.evaluate(() => document.querySelector('#prog').previousElementSibling.className === 'key' && [...document.querySelectorAll('#prog li')].every(l => { const [a, b] = l.textContent.match(/\d+/g); return (a === b) === (l.className === 'full'); })), 'progress: one line per count, below the legend, full ones marked', await text('#prog'));
   // uncheck seen clears caught
@@ -34,7 +35,7 @@ const [A, B, V1, V2, MAP] = G1 ? ['red', 'blue', 'red', 'yellow', 'Route 25'] : 
   ok(await p.locator('#info input[data-k]').count() > 5 && !await p.locator('#info input[data-k]:checked, #info .done').count(), `${B} starts empty`); await tap(`#info input[data-k="${kinds[1]}"]`);
   await game(V2); if (!await p.evaluate(() => kanto.current)) await open(MAP); ok(await p.locator('#info input[data-k]:checked').count() === 0, `${T3} starts empty`);
   await p.locator('#info input[data-k]').first().check({force: true}); const third = await saved(T3); ok(third.length > 0, `${T3} keeps its own`, third);
-  await game(V1); ok((await saved(B)).join() === kinds[1] && (await saved(A)).length === want.length, 'the three saves stay apart');
+  await game(V1); ok((await saved(B)).filter(k => !k.startsWith('seen')).join() === kinds[1] && (await saved(A)).length === want.length, 'the three saves stay apart');
   await p.evaluate(() => document.querySelector('#close').click()); await p.waitForTimeout(300); await options(); ok(!await p.locator('[name=save]').count(), 'no second choice of game in the options');
   // hide completed
   await away(); await open(MAP); const rows = () => p.locator('#info [data-row], #info article.tr').count(), r0 = await rows();

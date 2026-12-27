@@ -39,7 +39,22 @@ function tickBox(i) {
   const k = i.dataset.k, on = i.checked, c = {[k]: on};
   if (on && k.startsWith('own')) c['seen' + k.slice(3)] = true;           // caught means seen
   if (!on && k.startsWith('seen')) c['own' + k.slice(4)] = false;
+  /* a beaten team was seen (delta). Taken back, the tick takes along what it alone had added */
+  const team = teamSeen(k), set = checks(); if (on && team.length) for (const s of byTick[G.game + k] = team.filter(s => !set.has(s))) c[s] = true;
+  if (!on && byTick[G.game + k]) { const else1 = new Set(G.list.flatMap(m => m.tr).flatMap(t => [t.k, ...again(t)]).filter(q => q && q !== k && set.has(q)).flatMap(teamSeen)); for (const s of byTick[G.game + k]) if (!else1.has(s) && !set.has('own' + s.slice(4))) c[s] = false; delete byTick[G.game + k]; }
   setKeys(c);
+}
+const byTick = {};                                          // game and key of a battle -> what its tick marked as seen, until the page is closed
+/* the seen keys of a battle. A rival has one of several teams: the one for the starter that is ticked, else what all of them have */
+function teamSeen(k) {
+  if (!master) return []; const [, n, key] = /^(?:r(\d):)?(.*)$/.exec(k), out = new Set(), dex = q => [...new Set((q.p || []).map(p => teamDex(p[0])).filter(Boolean))];
+  for (const t of G.list.flatMap(m => m.tr)) {
+    if (t.k !== key) continue; const re = t.re || [], kind = re.length ? re[0].t : ''; if (n) { if (re[n - 2]) dex(re[n - 2]).forEach(i => out.add(i)); continue; }
+    if (!re.length || kind === 'Phone rematch') { dex(t).forEach(i => out.add(i)); continue; } if (EVERY.includes(kind)) { [t, ...re].flatMap(dex).forEach(i => out.add(i)); continue; }
+    const chose = q => { const s = (/^Player chose (\w+)/.exec(q === t ? t.th : q.t) || [])[1] || kind === 'Depends on your starter' && playerStarter(q); return !!s && G.list.some(m => m.pm.some(p => p.t === 'gift' && plain(species(p.n)) === s && has(p.k))); };
+    const l = [t, ...re], mine = l.filter(chose), teams = (mine.length ? mine : l).map(dex); for (const i of teams[0]) if (teams.every(d => d.includes(i))) out.add(i);
+  }
+  return [...out].map(i => 'seen' + i);
 }
 /* another tab changed something */
 addEventListener('storage', e => {
