@@ -44,7 +44,7 @@ const {start, ok, done} = require('./lib');
   ok(await p.evaluate(() => { const i = document.querySelector('#oTrack'), b = document.querySelector('#optBody .ck, #optBody input[type=file]'); return i.checked && !!b; }), 'tracker is on'); await p.evaluate(() => document.querySelector('#optClose').click()); await wait(300);
   const four = await p.evaluate(async () => { for (let i = 0; i < 40 && !kanto.info; i++) await new Promise(f => setTimeout(f, 100)); return kanto.four(); }); ok(four && four[2][1] > 80 && four[3][1] > 80, 'Seen and Caught have totals', four);
   if (gen === 'gen2') {
-    const star = await p.evaluate(() => { const L = {Chikorita: /Totodile|Croconaw|Feraligatr/, Cyndaquil: /Chikorita|Bayleef|Meganium/, Totodile: /Cyndaquil|Quilava|Typhlosion/}; let n = 0; const bad = [];
+    const star = await p.evaluate(() => { const L = {Cyndaquil: /Totodile|Croconaw|Feraligatr/, Totodile: /Chikorita|Bayleef|Meganium/, Chikorita: /Cyndaquil|Quilava|Typhlosion/}; let n = 0; const bad = [];
       for (const m of Object.values(kanto.game.maps)) for (const t of m.tr) if ((t.re || []).some(q => q.t === 'Depends on your starter')) { kanto.open(m.id); const a = document.querySelector('#t' + t.id); n++; const names = [...a.querySelectorAll('[data-team]')].map(i => i.getAttribute('aria-label')), parts = [...a.querySelectorAll('[data-party]')];
         if (names.length !== 3 || !/Player’s starter/.test(a.textContent) || names.some((v, i) => !L[v] || !L[v].test(parts[i].textContent))) bad.push([m.n, names]); } return {n, bad}; });
     ok(star.n > 3 && !star.bad.length, 'rival teams go by the player\'s starter', star);

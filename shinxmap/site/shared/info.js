@@ -22,8 +22,8 @@ const team = p => p.map(p => `<div class="pk"><b>${rich(p[0])}</b> L${p[1]}${p[3
 /* rematches: r2:<key>, r3:<key> ... beside the key of the first battle. They have checkboxes but no part in any total. */
 const again = t => t.k ? (t.re || []).filter(q => q.t === 'Phone rematch').map((q, i) => `r${i + 2}:${t.k}`) : [];
 const rowKey = t => t.k ? [t.k, ...again(t)].join('|') : t.k;
-// Rival starter -> the player's original choice, not the rival's evolution.
-const playerStarter = q => ({Totodile: 'Chikorita', Croconaw: 'Chikorita', Feraligatr: 'Chikorita', Chikorita: 'Cyndaquil', Bayleef: 'Cyndaquil', Meganium: 'Cyndaquil', Cyndaquil: 'Totodile', Quilava: 'Totodile', Typhlosion: 'Totodile'})[plain(q.p[q.p.length - 1][0])];
+// Rival starter -> the player's original choice, not the rival's evolution. The rival takes the one that beats the player's.
+const playerStarter = q => ({Totodile: 'Cyndaquil', Croconaw: 'Cyndaquil', Feraligatr: 'Cyndaquil', Chikorita: 'Totodile', Bayleef: 'Totodile', Meganium: 'Totodile', Cyndaquil: 'Chikorita', Quilava: 'Chikorita', Typhlosion: 'Chikorita'})[plain(q.p[q.p.length - 1][0])];
 /* the box of a trainer, or one for each battle: behind the name when there is room, else below it, always at the right edge (delta) */
 function battles(t) {
   const who = `#${t.id} ${plain(trainerName(t))}`, more = again(t); if (!more.length) return tick(t.k, who);

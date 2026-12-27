@@ -14,8 +14,7 @@ How to read it:
 
 | What | Where | Evidence |
 |---|---|---|
-| **Rival teams carry the wrong starter, still on the page.** All three labels are rotated: the Totodile team says the player chose Chikorita, in the game it was Cyndaquil. Chikorita team: says Cyndaquil, is Totodile. Cyndaquil team: says Totodile, is Chikorita | Gold, Silver, Crystal: 12 rival entries with 36 teams per game, on 7 maps; also in the exported image. `playerStarter` in `site/shared/info.js` | `CherrygroveRivalSceneNorth` in `maps/CherrygroveCity.asm`, pokegold and pokecrystal. Came in with 2.2.39 (`a4e8c4f`, live). 2.8.0 corrected the same rule in `rules.py` only (D41). `tests/ported.js` expects the wrong labels, so it passes. Found by C32 |
-| Does a badge in a save prove that its Gym Leader is beaten? | Save import | Only edited saves differ (C24). Not decided |
+| Does a badge in a save prove that its Gym Leader is beaten? | Save import | Only edited saves differ (C24). Leaders are not ticked from badges |
 | Thin black line across the overworld on an iPhone after it slept | iOS Safari | Never reproduced here, cause unknown. 2.5.22 and 2.5.23 are guesses; no confirmation is on record (B20) |
 
 ## Checks
@@ -91,7 +90,7 @@ None of these has run in a browser yet.
 |---|---|---|---|---|---|
 | C30 | 12-27 | **Can it be reached:** every fishing, Surf, grass, Rock Smash and Headbutt table against the tiles in reach, then the games' own check for a rod and for a tree | Tiles: 4,660 checks. Rod: 8,765 looks each in Red and Blue, 7,662 Yellow, 18,066 each in Gold and Silver, 4,686 Crystal. Tree: 6,048 looks in each Gen 2 game (looks: this machine) | D42 to D44. After that 0 differ. S.S. Anne bow stays: the rod works there | `2834f95`, `25b70f4`, `tests/water_reach.py`, `emu/rods.py`, `emu/treetiles.py` |
 | C31 | 12-27 | **Lost battles:** every standing Pokemon won, lost and run from in the game, then looked for again | 14 each in Red, Blue and Yellow, 30 each in Gold and Silver, 32 in Crystal: 134 (this machine) | One wrong line (D45); all others hold | `2834f95`, `tests/emu/ends.py` |
-| C32 | 12-27 | All checks without a browser on the final data, and reading the history for this file | C14 again: 104,064 Red, 104,070 Blue, 107,264 Yellow, 177,444 Gold, 177,496 Silver, 209,339 Crystal, 879,677 values (this machine). Also `parity2` (14,393), `more_check`, `gen1_regress`, `edges_check`, `full_reach`, `mechanics_check`, `interiors_check`, `mechanics.js`, `complete.js`, `carry` | 0 differ. Reading the history found the rival labels, see "Open" | `25b70f4` |
+| C32 | 12-27 | All checks without a browser on the final data, and reading the history for this file | C14 again: 104,064 Red, 104,070 Blue, 107,264 Yellow, 177,444 Gold, 177,496 Silver, 209,339 Crystal, 879,677 values (this machine). Also `parity2` (14,393), `more_check`, `gen1_regress`, `edges_check`, `full_reach`, `mechanics_check`, `interiors_check`, `mechanics.js`, `complete.js`, `carry` | 0 differ. Reading the history found the rival labels (D46) | `25b70f4` |
 
 ## Data errors
 
@@ -137,11 +136,12 @@ None of these has run in a browser yet.
 | D38 | Red, Blue, Yellow | Hidden Nugget past the edge of the Safari Zone Gate, counted in the totals | C23 | 2.6.0, `34d9304` |
 | D39 | Red, Blue, Yellow | Hidden coins under a slot machine (Game Corner 12,15), counted in the totals | C23 | 2.6.0, `34d9304` |
 | D40 | Crystal | Importer found a Red or Blue save inside a Crystal cartridge dump that is not there | C24 | 2.6.0, `bbeab34` |
-| D41 | Gold, Silver, Crystal | Seen: rival's starter matched to the wrong starter of the player, so wrong species were blocked. The labels have the same error and still do, see "Open" | C28 | 2.8.0, `3ff6317` |
+| D41 | Gold, Silver, Crystal | Seen: rival's starter matched to the wrong starter of the player, so wrong species were blocked. The labels had the same error, see D46 | C28 | 2.8.0, `3ff6317` |
 | D42 | all | Fishing where nobody can cast a rod. Red, Blue: Routes 4, 14, 16, Cerulean Cave 2F, Silph Co. 1F. Yellow: the same without the cave. Gold, Silver: Cerulean City, Goldenrod City, National Park (also in the contest), Routes 4, 14, 16, 18, Whirl Island SE. Crystal: Goldenrod City, Routes 14, 16, 18, Whirl Island SE | C25, C30 | 2.8.1, `2834f95` |
 | D43 | Gold, Silver, Crystal | Rock Smash in Slowpoke Well B1F, where there is no rock | review of ideas for new features, C30 | 2.8.1, `2834f95` |
 | D44 | Gold, Silver, Crystal | Headbutt on Routes 45 and 46, where there is no tree | C30 | 2.8.1, `25b70f4` |
 | D45 | Red, Blue, Yellow | "Disappears after" for Zapdos, Articuno, Moltres, Mewtwo, Voltorb and Electrode: they stay after a lost battle | C22, C31 | 2.8.1, `2834f95` |
+| D46 | Gold, Silver, Crystal | Rival teams labelled with the wrong starter of the player, all three rotated: 12 rival entries with 36 teams per game, on 7 maps, also in the exported image. The Totodile team is for a player who chose Cyndaquil, the Chikorita team for Totodile, the Cyndaquil team for Chikorita (`CherrygroveRivalSceneNorth` in `maps/CherrygroveCity.asm`). Came in with 2.2.39, `a4e8c4f`; `tests/ported.js` expected the same wrong labels, so it passed | C32 | 2.8.1 |
 
 D42 to D44 took no species' last place away and changed no total of the menu. The tick keys of D38 (`h16`, in Yellow `h53`) and D39 (`c11`) are not used again.
 
@@ -229,7 +229,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 
 | Test | What |
 |---|---|
-| `ported.js` | Expects the wrong rival labels, see "Open". Its vignette check fails in Chromium on phone size since 2.4.46 or earlier. In WebKit it failed now and then: 2.5.6 (4 reruns passed) and 2.5.29 |
+| `ported.js` | Expected the wrong rival labels until 2.8.1 (D46). Its vignette check fails in Chromium on phone size since 2.4.46 or earlier. In WebKit it failed now and then: 2.5.6 (4 reruns passed) and 2.5.29 |
 | `gen2.js` gold b | "Show on map lands on Saffron" fails when the flight is still running after 0.9 s |
 | `phone.js` | "Pan follows the finger" can fail once on a busy machine |
 | `pan.js` | Failed in 2.5.50 and 2.5.51 by the test's own fault. Corrected in `f7d7055` |
