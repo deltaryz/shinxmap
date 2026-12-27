@@ -13,8 +13,10 @@ const region = new View($('regionCanvas'), {
   region: true, max: 4, pressable: true, pad: () => [barH(), 0, 0, 0],
   tap: h => roamOn ? roamPick(h) : h.mark ? follow(h.mark, true) : (openMap(h.area.id, h.x === undefined ? null : [h.area.id, h.x, h.y], true, h.spot), showThing(h)),
 });
+let paged = 0;                                              // when the wheel last moved the text: a map that slides under the pointer meanwhile does not zoom
+$('sheet').addEventListener('wheel', e => { if (e.target !== $('mapCanvas')) paged = performance.now(); }, {passive: true, capture: true});
 const local = new View($('mapCanvas'), {
-  max: 5, wheelNeedsCtrl: () => !wide.matches, hidden: () => !cur,
+  max: 5, pageWheel: () => { if (wide.matches) return false; const t = performance.now(), on = t - paged < 250; if (on) paged = t; return on || local.locked(); }, hidden: () => !cur,
   moved: v => { v.c.style.touchAction = !wide.matches && v.H * v.s <= v.h + 1 ? 'pan-y' : 'none'; const no = v.locked(); if ($('mapZoom').hidden !== no) $('mapZoom').hidden = no; },   // short maps let the page scroll
   tap: h => h.mark ? follow(h.mark, false) : h.entry ? (showEntry(h.entry), pick(h.x, h.y)) : showThing(h),
   miss: () => { light(null); pick(); }, over: v => throb(v),

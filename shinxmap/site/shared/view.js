@@ -167,7 +167,7 @@ class View {
     // Safari sends a click after the finger lifts; by then a sheet may be under it. Stop it here, and see ghost guard below.
     canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, {passive: false});
     canvas.addEventListener('wheel', e => {
-      if (opt.wheelNeedsCtrl && opt.wheelNeedsCtrl() && !e.ctrlKey && !e.metaKey) return;
+      if (!e.ctrlKey && !e.metaKey && opt.pageWheel && opt.pageWheel()) return;
       e.preventDefault(); this.stop();
       const t = performance.now(), turn = -clamp(e.deltaY * (e.deltaMode ? 40 : 1), -120, 120) * (e.ctrlKey ? .01 : .0022), w = this.turn || {};
       const sum = t - w.t < 250 && w.sum * turn > 0 ? w.sum + turn : turn; this.turn = {t, sum, last: w.last || 0};

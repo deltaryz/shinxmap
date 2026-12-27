@@ -264,6 +264,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | 2.8.23 | The missable line stands under each trainer it is about, no longer once above the list: `fate.js` phone, `more.js` phone and Gen 1 desktop, `export.js` quick, all WebKit. Not the full suite |
 | 2.8.24 | The palette button Green is called GB: `phone.js` WebKit, a screenshot of the bar. Not the full suite |
 | 2.8.25 | Wording of six Gen 2 tooltips ("Sells for a high price."): `tips.js` WebKit desktop, the 6 old failures and no other. Not the full suite |
+| 2.8.26 | In a narrow window the wheel zooms over the map, no longer only with Ctrl: `desktop.js` WebKit and Chromium with five new checks, `zoom.js` WebKit desktop and phone Gen 1, `phone.js` WebKit. Not the full suite |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |
