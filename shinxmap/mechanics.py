@@ -158,6 +158,8 @@ def gen1(s):
     b('Seafoam Islands B3F', [(5, 14), (3, 15), (8, 14), (9, 14)]); b('Seafoam Islands B3F', [(18, 6), (19, 6)], **{'from': 'B2F'}); b('Seafoam Islands B4F', [(4, 15), (5, 15)], **{'from': 'B3F'})
     s.pair('Victory Road 1F', None, (17, 13), (8, 12)); s.pair('Victory Road 2F', 1, (1, 16), (6, 8)); s.pair('Victory Road 2F', 2, (9, 16), (22, 14)); s.pair('Victory Road 3F', None, (3, 5), (6, 10))
     # ---- services, prerequisites
+    s.serve("Oak's Lab", 'Prof. Oak', 'Rates the Pokédex', (5, 2))
+    s.serve('Celadon Mansion 3F', 'Game Designer', 'Diploma for 150 owned Pokémon, Mew not needed', (2, 3))
     s.serve('Daycare', 'Day Care Man', 'Raises one Pokémon', (2, 3)); s.serve("Name Rater's House", 'Name Rater', 'Changes nicknames', (5, 3))
     for q in ('1F', 'B1F'): s.add(f'Rock Tunnel {q}', 'pr', ['Dark', 'Flash'])
     for q in range(3, 8): s.add(f'Pokémon Tower {q}F', 'pr', ['Ghosts', 'Silph Scope'])
@@ -244,8 +246,18 @@ def gen2(s):
     s.serve('MOVE_DELETERS_HOUSE', 'Move Deleter', 'Makes a Pokémon forget a move, HMs too', (2, 3)); s.serve('GOLDENROD_HAPPINESS_RATER', 'Happiness Rater', 'First Pokémon in the party', (2, 4))
     s.serve('BLUES_HOUSE', 'Daisy', 'Grooming, raises happiness', (2, 3), h0='15:00 to 15:59'); s.serve('CIANWOOD_PHOTO_STUDIO', 'Photo Studio', 'Prints a Pokémon with the Game Boy Printer', (2, 3))
     s.serve('KURTS_HOUSE', 'Kurt', 'Makes Poké Balls from Apricorns, ready the next day', (3, 2), x='After Team Rocket is driven out of Slowpoke Well')
+    s.serve('PLAYERS_HOUSE_1F', 'Mom', 'Saves money and buys items with it', (7, 4 if cr else 3), x='After the Mystery Egg is given to Prof. Elm')
+    s.serve('OAKS_LAB', 'Prof. Oak', 'Rates the Pokédex', (4, 2), x='After all 16 badges')
+    s.serve('CELADON_MANSION_3F', 'Game Designer', 'Diploma for 249 owned Pokémon, Mew and Celebi not needed', (3, 6))
+    s.serve('TRAINER_HOUSE_B1F', 'Trainer House', 'One battle a day against Cal', (7, 1))
+    s.serve('RADIO_TOWER_1F', 'Lucky Number Show', 'New number every Friday, prizes if it matches the ID number of a Pokémon', (8, 6))
+    s.serve('ROUTE_35_NATIONAL_PARK_GATE', 'Bug-Catching Contest', 'One Pokémon, 20 Park Balls, 20 minutes, once a day', (2, 1), d=[2, 4, 6])
+    s.serve('ROUTE_36_NATIONAL_PARK_GATE', 'Bug-Catching Contest', 'One Pokémon, 20 Park Balls, 20 minutes, once a day', (0, 3), d=[2, 4, 6])
+    s.serve('LAKE_OF_RAGE_MAGIKARP_HOUSE', 'Fishing Guru', 'Measures Magikarp, prize for a new record', (2, 3), x='After Team Rocket is driven out of Mahogany Town')
     s.serve('GOLDENROD_UNDERGROUND', 'Older haircut brother', '¥500', (7, 14), d=[2, 4, 6]); s.serve('GOLDENROD_UNDERGROUND', 'Younger haircut brother', '¥300', (7, 15), d=[0, 3, 5])
     if cr:
+        s.serve('BATTLE_TOWER_1F', 'Battle Tower', '7 battles in a row with 3 Pokémon, prize is 5 of HP Up, Protein, Iron, Carbos or Calcium', (7, 6))
+        s.serve('RADIO_TOWER_2F', "Buena's Password", '1 point a night for the right password, Blue Card needed', (14, 5), h0='18:00 to 23:59')
         s.serve('POKE_SEERS_HOUSE', 'Poké Seer', 'Tells where and when a Pokémon was caught', (2, 3))
         s.serve('GOLDENROD_CITY', 'Move tutor', 'Flamethrower, Thunderbolt or Ice Beam, 4000 coins', (12, 22), d=[3, 6], x='After the Hall of Fame, with the Coin Case')
     for m in s.d['maps'].values():
@@ -308,7 +320,7 @@ def write(check=False):
             if mine or old & set(m.get('mi') or {}): m['mi'] = {**{k: q for k, q in (m.get('mi') or {}).items() if k not in old and k not in mine}, **mine}
             m.update({f: s.out[i][f] for f in FIELDS if f in s.out.get(i, {})})
             if m.get('wk'):                                     # who is a service now is not listed under the weekdays as well
-                m['wk'] = [w for w in m['wk'] if not ('haircut brother' in w['t'] or w['t'].startswith('Move tutor: '))]
+                m['wk'] = [w for w in m['wk'] if not ('haircut brother' in w['t'] or w['t'].startswith('Move tutor: ') or w['t'] in ('Bug-Catching Contest', 'New Lucky Number'))]
                 if not m['wk']: del m['wk'], m['wkr']
         d['alt'] = s.alt; d['spr'] = sprites(key); d['nm'] = mentioned(d, gen); now = json.dumps(d, ensure_ascii=False, separators=(',', ':'))
         if now != was: bad.append(path); None if check else (p.write_text(now), pack(p))
