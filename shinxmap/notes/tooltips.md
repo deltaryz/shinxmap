@@ -240,8 +240,8 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 
 - **Basement Key**: Opens the locked door in the Goldenrod Underground.
 - **Bicycle**: Moves twice as fast as walking.
-- **Blk Apricorn**: Kurt in Azalea Town makes a Heavy Ball from it.
-- **Blu Apricorn**: Kurt in Azalea Town makes a Lure Ball from it.
+- **Blk Apricorn**: Kurt in Azalea Town makes a Heavy Ball from this.
+- **Blu Apricorn**: Kurt in Azalea Town makes a Lure Ball from this.
 - **Blue Card**: Saves the points of Buena’s Password on the radio.
 - **Clear Bell**: Opens the way into the Tin Tower, to Suicune.
 - **Coins**: For the games and prizes of the Game Corner.
@@ -249,8 +249,8 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Dragon Scale**: Powers up Dragon moves when held. Evolves Seadra when traded.
 - **Fast Ball**: Catches better only against Magnemite, Grimer and Tangela.
 - **Fire Stone**: Evolves Vulpix, Growlithe and Eevee.
-- **GS Ball**: Kurt looks at it, then it goes to the shrine in Ilex Forest: Celebi.
-- **Grn Apricorn**: Kurt in Azalea Town makes a Friend Ball from it.
+- **GS Ball**: Show this to Kurt, then bring it to the shrine in Ilex Forest.
+- **Grn Apricorn**: Kurt in Azalea Town makes a Friend Ball from this.
 - **King's Rock**: May make the foe flinch when held. Evolves Poliwhirl and Slowpoke when traded.
 - **Leaf Stone**: Evolves Gloom, Weepinbell and Exeggcute.
 - **Love Ball**: Catches better when the wild Pokémon is the same species and gender.
@@ -259,9 +259,9 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Moon Stone**: Evolves Nidorina, Nidorino, Clefairy and Jigglypuff.
 - **Mystery Egg**: An Egg from Mr. Pokémon to bring to Prof. Elm.
 - **Nugget**: Sells for ¥5000.
-- **Pnk Apricorn**: Kurt in Azalea Town makes a Love Ball from it.
+- **Pnk Apricorn**: Kurt in Azalea Town makes a Love Ball from this.
 - **Rainbow Wing**: Lets the player meet Ho-Oh on top of the Tin Tower.
-- **Red Apricorn**: Kurt in Azalea Town makes a Level Ball from it.
+- **Red Apricorn**: Kurt in Azalea Town makes a Level Ball from this.
 - **Red Scale**: Mr. Pokémon gives the Exp.Share for it.
 - **Secretpotion**: Medicine for the sick Ampharos in the Olivine Lighthouse.
 - **Silver Wing**: Lets the player meet Lugia in the Whirl Islands.
@@ -271,9 +271,9 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Thunderstone**: Evolves Pikachu and Eevee.
 - **Up-Grade**: Evolves Porygon when it is traded holding this.
 - **Water Stone**: Evolves Poliwhirl, Shellder, Staryu and Eevee.
-- **Wht Apricorn**: Kurt in Azalea Town makes a Fast Ball from it.
+- **Wht Apricorn**: Kurt in Azalea Town makes a Fast Ball from this.
 - **X Accuracy**: The user’s moves never miss in this battle.
-- **Ylw Apricorn**: Kurt in Azalea Town makes a Moon Ball from it.
+- **Ylw Apricorn**: Kurt in Azalea Town makes a Moon Ball from this.
 
 ## Gen 2, moves: written for shinxmap (26)
 

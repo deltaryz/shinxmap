@@ -59,13 +59,13 @@ EFFECT1 = {
 }
 
 # ---- Gen 2: replaced lines, the rest is the games' own text -------------------
-APRICORN = 'Kurt in Azalea Town makes a {} Ball from it.'
+APRICORN = 'Kurt in Azalea Town makes a {} Ball from this.'
 GEN2 = {
     # say nothing about the use
     'Fire Stone': GEN1['Fire Stone'], 'Water Stone': GEN1['Water Stone'], 'Thunderstone': GEN1['Thunderstone'], 'Leaf Stone': GEN1['Leaf Stone'], 'Moon Stone': GEN1['Moon Stone'], 'Sun Stone': 'Evolves Gloom and Sunkern.',
     'Red Apricorn': APRICORN.format('Level'), 'Blu Apricorn': APRICORN.format('Lure'), 'Ylw Apricorn': APRICORN.format('Moon'), 'Grn Apricorn': APRICORN.format('Friend'), 'Wht Apricorn': APRICORN.format('Fast'), 'Blk Apricorn': APRICORN.format('Heavy'), 'Pnk Apricorn': APRICORN.format('Love'),
     'Up-Grade': 'Evolves Porygon when it is traded holding this.', 'Basement Key': 'Opens the locked door in the Goldenrod Underground.', 'Clear Bell': 'Opens the way into the Tin Tower, to Suicune.', 'Rainbow Wing': 'Lets the player meet Ho-Oh on top of the Tin Tower.', 'Silver Wing': 'Lets the player meet Lugia in the Whirl Islands.',
-    'GS Ball': 'Kurt looks at it, then it goes to the shrine in Ilex Forest: Celebi.', 'Mystery Egg': 'An Egg from Mr. Pokémon to bring to Prof. Elm.', 'Red Scale': 'Mr. Pokémon gives the Exp.Share for it.', 'Squirtbottle': 'Waters the odd tree on Route 36, a Sudowoodo.', 'Blue Card': 'Saves the points of Buena’s Password on the radio.',
+    'GS Ball': 'Show this to Kurt, then bring it to the shrine in Ilex Forest.', 'Mystery Egg': 'An Egg from Mr. Pokémon to bring to Prof. Elm.', 'Red Scale': 'Mr. Pokémon gives the Exp.Share for it.', 'Squirtbottle': 'Waters the odd tree on Route 36, a Sudowoodo.', 'Blue Card': 'Saves the points of Buena’s Password on the radio.',
     'Nugget': 'Sells for ¥5000.', 'Coins': 'For the games and prizes of the Game Corner.', 'Bicycle': 'Moves twice as fast as walking.',
     # wrong or half the truth
     'Secretpotion': 'Medicine for the sick Ampharos in the Olivine Lighthouse.', 'Dragon Fang': 'Does nothing when held. The Dragon Scale has its effect.', 'Dragon Scale': 'Powers up Dragon moves when held. Evolves Seadra when traded.', 'Metal Coat': 'Powers up Steel moves when held. Evolves Onix and Scyther when traded.', 'King’s Rock': 'May make the foe flinch when held. Evolves Poliwhirl and Slowpoke when traded.',
