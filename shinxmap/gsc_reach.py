@@ -52,6 +52,16 @@ class Walk:
         n = re.findall(r'^\s*const (SPRITE_\w+)', (self.g.src / 'constants/sprite_constants.asm').read_text(), re.M).index('SPRITE_ROCK')
         return [(o['x'], o['y']) for o in self.g.maps[m]['objs'] if o['sprite'] == n and any((m, (o['x'] + a, o['y'] + b)) in tiles for a, b in STEP.values())]
 
+    def trees(self, m, tiles):
+        """a tree for Headbutt (COLL_HEADBUTT_TREE, _1D) with a tile in reach before it, on land or on water; like water it may lie on the next map or the border. The game reads the table of the map the player is on"""
+        g = self.g; M = g.maps[m]; t = g.sym['Tilesets'] + M['tileset'] * 15
+        for q, p in tiles:
+            if q != m: continue
+            for way, (a, b) in STEP.items():
+                n = self.beside(m, p, way); x, y = p[0] + a, p[1] + b
+                if any(c in (0x15, 0x1D) for c in (self.colls(*n) if n else [g.rom[g.far(t + 6) + M['border'] * 4 + (y & 1) * 2 + (x & 1)]] if M['border'] else [])): return True
+        return False
+
     def path(self, m, t, ex, tiles):
         """steps from the doors of m plus steps from the doors of t, for every tile you get to without leaving these two maps.
         The widest opening is not always the way through: Route 9 and Pewter City have walkable cliff tops."""

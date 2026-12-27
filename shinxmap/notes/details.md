@@ -14,7 +14,7 @@ Stored: `kanto.ver` and `gen2.ver` hold the game. Up to 2.3.1 they held the file
 - Files added in 2.1.0: `gen1_track.py` flags of trainers and items, Trainer Fly tiles; `gsc_track.py` flags; `gsc_week.py` weekday rows; `gen1_reach.py`, `gsc_reach.py` where the player can walk.
 
 ## Encounters nobody can get (2.8.1)
-delta: "remove anything literally inaccessible". The build leaves out a table of the ROM when the flood fill (`gen1_reach.py`, `gsc_reach.py`) reaches no tile to use it from: fishing needs land with water in front (`fishing()`; nobody fishes while surfing), Rock Smash a rock (`rocks()`). In Gen 1 the shore tiles $32 and $48 count as water for a rod, as in `IsNextTileShoreOrWater`. What was left out stands in `build_report.json` under `out_of_reach`, and by hand in `LEFT_OUT` of `tests/audit/common.py`, so the audits notice any other change.
+delta: "remove anything literally inaccessible". The build leaves out a table of the ROM when the flood fill (`gen1_reach.py`, `gsc_reach.py`) reaches no tile to use it from: fishing needs land with water in front (`fishing()`; nobody fishes while surfing), Rock Smash a rock (`rocks()`), Headbutt a tree next to a tile in reach, on land or on water (`trees()`). In Gen 1 the shore tiles $32 and $48 count as water for a rod, as in `IsNextTileShoreOrWater`. What was left out stands in `build_report.json` under `out_of_reach`, and by hand in `LEFT_OUT` of `tests/audit/common.py`, so the audits notice any other change.
 
 ## Shops, trades, Pokemon, missable (2.3.0)
 From `gen1_more.py` and `gsc_more.py`, for each map. What each entry rests on: `notes/evidence-2.3.0.md`.

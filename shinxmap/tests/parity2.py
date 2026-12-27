@@ -68,6 +68,7 @@ for gk, vers in (('gs', ('gold', 'silver')), ('c', ('crystal',))):
             if l.endswith(':'): sect = 'rock' if 'Rock' in l else 'tree'
             h = re.match(r'treemon_map (\w+),\s*(\w+)', l)
             if h and sect == 'rock' and M[h[1]]['n'] in LEFT_OUT[ver]['rock smash']: check('rock' not in M[h[1]]['e'][ver], 'rock table left out', ver, h[1]); continue      # no rock there
+            if h and sect == 'tree' and M[h[1]]['n'] in LEFT_OUT[ver]['headbutt']: check('tree' not in M[h[1]]['e'][ver], 'headbutt table left out', ver, h[1]); continue      # not one tree there
             if h:
                 e = M[h[1]]['e'][ver].get(sect); tb = sets[T[consts.index(h[2])]] if h[2] in live else []; parts = [[]]
                 for x in tb: parts.append([]) if x is None else parts[-1].append(x)

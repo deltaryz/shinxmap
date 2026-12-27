@@ -191,9 +191,9 @@ def encounters(g, W, rm, m):
 
 
 def unreachable(m, e, walk, tiles, out):
-    """tables of the ROM nobody can use are left out (delta, 2.8.1): fishing without a tile to cast a rod from, Rock Smash without a rock"""
-    for ks, there in ((('r', 'sr'), walk.fishing), (('rock',), walk.rocks)):
-        if any(k in e for k in ks) and not there(m, tiles): out.append(dict(maps=mapname(m), games=[walk.g.ver], what='Rock Smash' if ks == ('rock',) else 'fishing', table={k: e.pop(k) for k in ks if k in e}))
+    """tables of the ROM nobody can use are left out (delta, 2.8.1): fishing without a tile to cast a rod from, Rock Smash without a rock, Headbutt without a tree"""
+    for ks, there in ((('r', 'sr'), walk.fishing), (('rock',), walk.rocks), (('tree',), walk.trees)):
+        if any(k in e for k in ks) and not there(m, tiles): out.append(dict(maps=mapname(m), games=[walk.g.ver], what={'rock': 'Rock Smash', 'tree': 'Headbutt'}.get(ks[0], 'fishing'), table={k: e.pop(k) for k in ks if k in e}))
     return e
 
 

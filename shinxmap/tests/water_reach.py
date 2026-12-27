@@ -10,13 +10,13 @@ from common import LEFT_OUT
 from extract import Game
 from gsc_build import Build
 import wild_data as W1
-KEEP = {(v, m, 'headbutt') for v in ('gold', 'silver', 'crystal') for m in ('Route 45', 'Route 46')}      # a table and not one tree on the map: found in 2.8.1, delta has not decided yet
+KEEP = set()      # (game, map, kind): found and waiting for a decision
 STEP = ((0, 1), (0, -1), (-1, 0), (1, 0)); GRASS2 = (0x08, 0x14, 0x18, 0x28, 0x48, 0x49, 0x4A, 0x4B, 0x4C); ICE = (0x23, 0x2B)      # CheckGrassCollision, CheckIceTile
 def ok(good, *what):
     global n; n += 1
     if not good: (known if what[:3] in KEEP else bad).append(what)
 for f, ver in (('gen1/data/rb', 'red'), ('gen1/data/rb', 'blue'), ('gen1/data/y', 'yellow'), ('gen2/data/gs', 'gold'), ('gen2/data/gs', 'silver'), ('gen2/data/c', 'crystal')):
-    D = json.loads((H / f'site/{f}.json').read_text())['maps']; two = 'gen2' in f; tiles = {}; out = {'fishing': set(), 'rock smash': set()}
+    D = json.loads((H / f'site/{f}.json').read_text())['maps']; two = 'gen2' in f; tiles = {}; out = {'fishing': set(), 'rock smash': set(), 'headbutt': set()}
     if two: g = Build(ver); W = gsc_reach.Walk(g); seen = W.flood(g.exits()); rom = g.wild()
     else: g = Game(ver); W = gen1_reach.Walk(g); seen = W.flood(); sup = W1.SUPER_ROD_BY_MAP_ID_Y if ver == 'yellow' else W1.SUPER_ROD_BY_MAP_ID
     for m, p in seen: tiles.setdefault(m, set()).add(tuple(p))
@@ -32,7 +32,10 @@ for f, ver in (('gen1/data/rb', 'red'), ('gen1/data/rb', 'blue'), ('gen1/data/y'
             if e.get(k) and e[k][0]: ok(any(at(p) == 0x29 or M.get('cave') for p in water) if two else water, ver, name, 'surfing', 'no water in reach')
         if two:
             rate = e.get('sg') or e.get('g') and any(q[0] for q in e['g']); ground = any((M['cave'] or at(p) in GRASS2) and at(p) not in ICE for p in land)
-            if e.get('tree'): ok(any((x + a, y + b) in T for x, y in M.get('hb', []) for a, b in STEP), ver, name, 'headbutt', 'no tree in reach')
+            if 'tree' in rom.get(m, {}):
+                r = W.trees(m, {(m, p) for p in T}); ok(r == ('tree' in e), ver, name, 'headbutt', 'tree in reach' if r else 'no tree')
+                if 'tree' not in e: out['headbutt'].add(name)
+                else: [ok(any((x + a, y + b) in T for a, b in STEP), ver, name, 'marked tree', (x, y), 'out of reach') for x, y in M['hb']]
             if 'rock' in rom.get(m, {}):
                 r = bool(W.rocks(m, {(m, p) for p in T})); ok(r == ('rock' in e), ver, name, 'rock smash', 'rock in reach' if r else 'no rock')
                 if 'rock' not in e: out['rock smash'].add(name)

@@ -39,6 +39,6 @@ def load(path): return json.loads((SITE / path).read_text())
 
 
 # tables of the ROM nobody can use, so the page leaves them out (delta, 2.8.1). By hand, not from the build: tests/water_reach.py works them out by reach, tests/emu/rods.py asks the games
-_1 = {'Route 4', 'Route 14', 'Route 16', 'Silph Co 1F'}; _2 = {'Goldenrod City', 'Route 14', 'Route 16', 'Route 18', 'Whirl Island SE'}; _gs = _2 | {'Cerulean City', 'National Park', 'National Park (Bug Contest)', 'Route 4'}
+_1 = {'Route 4', 'Route 14', 'Route 16', 'Silph Co 1F'}; _2 = {'Goldenrod City', 'Route 14', 'Route 16', 'Route 18', 'Whirl Island SE'}; _hb = {'Route 45', 'Route 46'}; _gs = _2 | {'Cerulean City', 'National Park', 'National Park (Bug Contest)', 'Route 4'}
 LEFT_OUT = {'red': {'fishing': _1 | {'Cerulean Cave 2F'}}, 'blue': {'fishing': _1 | {'Cerulean Cave 2F'}}, 'yellow': {'fishing': _1},
-            'gold': {'fishing': _gs, 'rock smash': {'Slowpoke Well B1F'}}, 'silver': {'fishing': _gs, 'rock smash': {'Slowpoke Well B1F'}}, 'crystal': {'fishing': _2, 'rock smash': {'Slowpoke Well B1F'}}}
+            'gold': {'fishing': _gs, 'rock smash': {'Slowpoke Well B1F'}, 'headbutt': _hb}, 'silver': {'fishing': _gs, 'rock smash': {'Slowpoke Well B1F'}, 'headbutt': _hb}, 'crystal': {'fishing': _2, 'rock smash': {'Slowpoke Well B1F'}, 'headbutt': _hb}}

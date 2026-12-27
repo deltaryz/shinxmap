@@ -6443,6 +6443,186 @@
      }
     },
     {
+     "maps": "Route 45",
+     "games": [
+      "gold"
+     ],
+     "what": "Headbutt",
+     "table": {
+      "tree": [
+       [
+        [
+         "Spearow",
+         80,
+         "10",
+         255
+        ],
+        [
+         "Aipom",
+         20,
+         "10",
+         45
+        ]
+       ],
+       [
+        [
+         "Spearow",
+         50,
+         "10",
+         255
+        ],
+        [
+         "Heracross",
+         30,
+         "10",
+         45
+        ],
+        [
+         "Aipom",
+         20,
+         "10",
+         45
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Route 45",
+     "games": [
+      "silver"
+     ],
+     "what": "Headbutt",
+     "table": {
+      "tree": [
+       [
+        [
+         "Spearow",
+         80,
+         "10",
+         255
+        ],
+        [
+         "Aipom",
+         20,
+         "10",
+         45
+        ]
+       ],
+       [
+        [
+         "Spearow",
+         50,
+         "10",
+         255
+        ],
+        [
+         "Heracross",
+         30,
+         "10",
+         45
+        ],
+        [
+         "Aipom",
+         20,
+         "10",
+         45
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Route 46",
+     "games": [
+      "gold"
+     ],
+     "what": "Headbutt",
+     "table": {
+      "tree": [
+       [
+        [
+         "Spearow",
+         80,
+         "10",
+         255
+        ],
+        [
+         "Aipom",
+         20,
+         "10",
+         45
+        ]
+       ],
+       [
+        [
+         "Spearow",
+         50,
+         "10",
+         255
+        ],
+        [
+         "Heracross",
+         30,
+         "10",
+         45
+        ],
+        [
+         "Aipom",
+         20,
+         "10",
+         45
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Route 46",
+     "games": [
+      "silver"
+     ],
+     "what": "Headbutt",
+     "table": {
+      "tree": [
+       [
+        [
+         "Spearow",
+         80,
+         "10",
+         255
+        ],
+        [
+         "Aipom",
+         20,
+         "10",
+         45
+        ]
+       ],
+       [
+        [
+         "Spearow",
+         50,
+         "10",
+         255
+        ],
+        [
+         "Heracross",
+         30,
+         "10",
+         45
+        ],
+        [
+         "Aipom",
+         20,
+         "10",
+         45
+        ]
+       ]
+      ]
+     }
+    },
+    {
      "maps": "National Park (Bug Contest)",
      "games": [
       "gold"
@@ -7017,7 +7197,7 @@
      }
     }
    ],
-   "bytes": 652863,
+   "bytes": 652351,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",
@@ -10056,6 +10236,96 @@
      }
     },
     {
+     "maps": "Route 45",
+     "games": [
+      "crystal"
+     ],
+     "what": "Headbutt",
+     "table": {
+      "tree": [
+       [
+        [
+         "Spearow",
+         80,
+         "10",
+         255
+        ],
+        [
+         "Aipom",
+         20,
+         "10",
+         45
+        ]
+       ],
+       [
+        [
+         "Spearow",
+         50,
+         "10",
+         255
+        ],
+        [
+         "Heracross",
+         30,
+         "10",
+         45
+        ],
+        [
+         "Aipom",
+         20,
+         "10",
+         45
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Route 46",
+     "games": [
+      "crystal"
+     ],
+     "what": "Headbutt",
+     "table": {
+      "tree": [
+       [
+        [
+         "Spearow",
+         80,
+         "10",
+         255
+        ],
+        [
+         "Aipom",
+         20,
+         "10",
+         45
+        ]
+       ],
+       [
+        [
+         "Spearow",
+         50,
+         "10",
+         255
+        ],
+        [
+         "Heracross",
+         30,
+         "10",
+         45
+        ],
+        [
+         "Aipom",
+         20,
+         "10",
+         45
+        ]
+       ]
+      ]
+     }
+    },
+    {
      "maps": "Slowpoke Well B1F",
      "games": [
       "crystal"
@@ -10218,7 +10488,7 @@
      }
     }
    ],
-   "bytes": 651942,
+   "bytes": 651686,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",

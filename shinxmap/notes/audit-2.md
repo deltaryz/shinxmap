@@ -114,8 +114,8 @@ All sentences with "only", "gone", "after" or "once" read against the scripts. O
 |---|---|
 | Red, Blue | fishing on Routes 4, 14, 16, Cerulean Cave 2F, Silph Co. 1F |
 | Yellow | fishing on Routes 4, 14, 16, Silph Co. 1F (no table for Cerulean Cave 2F) |
-| Gold, Silver | fishing in Cerulean City, Goldenrod City, National Park (also during the contest), on Routes 4, 14, 16, 18, Whirl Island SE; Rock Smash in Slowpoke Well B1F |
-| Crystal | fishing in Goldenrod City, on Routes 14, 16, 18, Whirl Island SE; Rock Smash in Slowpoke Well B1F (Cerulean City, National Park and Route 4 had no fishing on the page) |
+| Gold, Silver | fishing in Cerulean City, Goldenrod City, National Park (also during the contest), on Routes 4, 14, 16, 18, Whirl Island SE; Rock Smash in Slowpoke Well B1F; Headbutt on Routes 45 and 46 |
+| Crystal | fishing in Goldenrod City, on Routes 14, 16, 18, Whirl Island SE; Rock Smash in Slowpoke Well B1F; Headbutt on Routes 45 and 46 (Cerulean City, National Park and Route 4 had no fishing on the page) |
 
 No species lost its last place or came down to a single one, and no total changed. Surfing, grass and cave floor: every table on the page has a tile in reach.
 
@@ -131,11 +131,11 @@ No species lost its last place or came down to a single one, and no total change
 | Gen 2 floor traps, Rocket base B1F | gone | still there | cannot run | One battle each, unless lost |
 | Gen 2 Electrode, Rocket base B2F | gone | still there | still there | Gone once caught or beaten |
 
-## Questions for delta
+Headbutt was added to the rule after the first commit of 2.8.1: both routes have a table and not one tree. `tests/emu/treetiles.py` asked the games' own check for a tree on every tile in reach. Fishing at the S.S. Anne bow stays (delta): the Old Rod works at 11,4 facing right, a wall tile with the number of a shore tile.
 
-1. S.S. Anne bow (Gen 1) was on the list and is still on the page: there is no water in reach, but the wall right of 11,4, next to the door, has the number of a shore tile, and the Old Rod catches Magikarp there. By the same rule statues in some Gyms of Red and Blue and a wall on S.S. Anne 1F and 2F would do, and the page does not show those. Leave the bow out as well?
-2. Headbutt on Routes 45 and 46 (Gen 2) was not on the list: both have a table and not one tree. Still on the page. Leave out?
-3. Should a badge in a save also tick its Gym Leader?
+## Question for delta
+
+Should a badge in a save also tick its Gym Leader?
 
 ## Full runs on doritobox
 

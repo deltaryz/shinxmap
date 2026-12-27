@@ -104,6 +104,7 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/audit/labels.js            # what the page says on every map of all six games
     python3 tests/water_reach.py          # fishing, surfing, grass, trees and rocks are on the page exactly where a player gets to a tile for them; open cases are in KEEP
     python3 tests/emu/rods.py gold        # the game's own check for a rod, from every tile in reach, against the page; one game, about a minute
+    python3 tests/emu/treetiles.py gold   # the same for Headbutt: the game's own check for a tree, Gen 2; under a minute
     python3 tests/emu/ends.py gold        # every Pokemon that stands on a map: won, lost and run from, then looked for again, against the line on the page; 5 to 10 minutes
     python3 tests/emu/run.py 3 OUT        # the running games (PyBoy) against the page: wild, fishing, trees, trainers, sight, items, shops, gifts, trades, ways; 3 at a time, hours
     ONLY='Route 3$' python3 tests/emu/gen1.py yellow trainers      # one game, one part, some maps; gen2.py for the others
