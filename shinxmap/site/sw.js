@@ -1,7 +1,7 @@
 /* shinxmap: keeps one whole version of the site in this browser. Written by pwa.py from sw.template.js, do not edit.
    A version is stored under a name of its own and only used once every file has arrived with the right checksum, so a broken or mixed download never replaces one that works. shared/pwa.js decides when a new version takes over. */
 'use strict';
-const VERSION = '2.9.1', BUILD = '39fe9584e67d';
+const VERSION = '2.9.2', BUILD = 'fabf66ed1c3f';
 const PAGES = ['index.html', 'gen1/index.html', 'gen2/index.html'], PATIENCE = 3000;      // ms a page may take before the stored one is shown
 const FILES = {
   'gen1/data/rb.json': '8418ad0bc6e285286b66d321d6e1f041deb8c5b70c57e16265125985dab203ab',
@@ -10,7 +10,7 @@ const FILES = {
   'gen1/data/tips.json.gz': '3ac215df80d8e1a00027931cc56f59724478d9b641bccc295bed872bca3b4253',
   'gen1/data/y.json': '3e17196b1b0227b982f5efdc8d16da8932261d330347987733bc6df82ec2ce85',
   'gen1/data/y.json.gz': '062d5c9f9a73b85b58b68fe27e2639aaf6f83772d8c16e26feacb1c321eddd79',
-  'gen1/index.html': 'ac6779ddc2a50c19326cf305b5f0710c03bb2b8a9f54034dd53c7c822bfa5e97',
+  'gen1/index.html': '3a1f9dce4db722456776d887157e43a1c9b4627732bc3e592c13ec25f30df815',
   'gen1/textfont.png': 'cbf06268b45c35c10821820e043da5843e784d67adcc78a91fe6dabfa944428d',
   'gen2/data/c.json': 'bbb6152a4dd203eb9b51387161ba1b65b2dca5d23e2897ffcc353b12be50e2a2',
   'gen2/data/c.json.gz': '4e2f9d54356037ea31e523f84e1f0ad5e28c330ebec870883574d6bb284249b2',
@@ -18,12 +18,12 @@ const FILES = {
   'gen2/data/gs.json.gz': 'd49458a851e22876b13b44efdc76882a464343520a205af2ecab2d0090959ba3',
   'gen2/data/tips.json': '9ffd590802578b2370d3fe089198b4456db75d32e991d573a715054d8fb8ff0d',
   'gen2/data/tips.json.gz': '4010de97f965e6647fab4a8e839458f3cea0b972def171a652773cfbb9a6cff6',
-  'gen2/index.html': '33af84d97dd1cf1da560eb7060a1234b201ad0e388006570e9286d0f9eda7017',
+  'gen2/index.html': '4ac4266662338fbb456a95f3687af41b8aae953790e3595eb7f3014ae3efce65',
   'gen2/textfont.png': '094f5d6cb33f0ea1dc32b9775da90195be3978ea40a13d096ede6b02bf11ebe0',
-  'index.html': 'e9a53f1c8f869d6c1d69b5c066ea7989c925bf9c85a93f14c6dda3c68c63b018',
+  'index.html': '30a32c5269a5ef69d3eca5940b7276497c067144ceb6ec3da2d5fa3ad60e4203',
   'manifest.json': '37af258b9dd3c701b3fa680b8309c9eab709c0ba776e6598970d18ba665d27a0',
   'shared/anim.js': '279ff3023d6ee8250ef63eaf2ce413914bbc2add91382df8dc6587657e11eb59',
-  'shared/app.css': '70757c8a45551c91a4de8555183c91e7ec2e52a923249c4a9baca196022ac32e',
+  'shared/app.css': '2404a55115e62be21cdc3a58a32c0c518b80a047aba4b06c16dd49a6b5c64876',
   'shared/comp.js': '7887d0647d1e21236147b17db295627e1012d1c3d4a05120b7115300a44d55ad',
   'shared/comp.json': '8582043b921888d8d0e5e6b93f1fecbe40b0503c6745f850f96eabd05ac10d93',
   'shared/comp.json.gz': '004941b4e1f27e2a93ab3b4f0e46265a771865b43170b61f7cacde258f8a6122',
@@ -52,7 +52,7 @@ const FILES = {
   'shared/sav.js': '5876be6a7fd0f1dfa2136abd884f125eb22bd94ef0b1e3b9cfc7e74d3495bf12',
   'shared/saves.json': '5ba35e1b866431ab00e62226e7049f00401ded9872c7c5787c3055cc941ad9e2',
   'shared/saves.json.gz': 'f11cca880837570656920462f949dbe5ba156c7a3679f5707ab88aa556bdba8b',
-  'shared/store.js': '713c8a878dad91b8f650979baf12009dc422f315e4eb8689a126ffb3ef762b51',
+  'shared/store.js': '8d01391173904d8c9772c6fc309b12e564691110f662c21ce24d070064102434',
   'shared/suicune-icon-2-4x.png': '60fbc7cc7eaf726a97df500fbdbdb28409db062f448ef3fe94deccd23d57d974',
   'shared/suicune-icon-4x.png': '3c27fbff844a60bc98a797bc06ef72b3cddad453b22f99395c514d1b2c873b35',
   'shared/title-20x.png': '3603136b0bf12886bb7cf04e797e331cb5edbbf44a787741c59c07838afc60e8',

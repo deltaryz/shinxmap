@@ -270,6 +270,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | 2.8.28 | Number buttons of trainers in two columns: old and new measured in Firefox 160 on doritobox at zoom 80, 87 and 110 percent (same width in both columns, no shift after the column break); `more.js` Gen 1 phone and Gen 2 desktop, `desktop.js`, WebKit. Not the full suite |
 | App (`sw.js`, `pwa.js`), 2.9.0 | `pwa.js` 29 each in WebKit and Chromium, phone and desktop; `pwa_sim.js` 39; more, export (quick), front, history, tracker, menu, phone, desktop, import. Not the full suite. Never seen on a real iPhone: launch from the Home Screen, status bar, the share sheet for a backup and an image, switching versions after the phone slept |
 | Start page in the menu for everyone, 2.9.1 | history, menu, desktop, phone, `pwa.js` (WebKit phone). Not the full suite |
+| Filter field right above the list, 2.9.2 | menu, history, tracker, comp, roambtn, desktop, phone, `pwa.js` (WebKit phone). Not the full suite |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |
