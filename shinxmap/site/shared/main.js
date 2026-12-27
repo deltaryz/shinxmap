@@ -1,7 +1,7 @@
 /* shinxmap, 13 of 13: ticking, the tooltip, the roamer button, the buttons on top, resizing, and the start of the page. */
 'use strict';
 /* what is complete now is what the "hide" option leaves out until the map is opened again */
-function freeze() { reveal = false; gone = opts.on && opts.hide ? new Set([...checks(), ...fates().shut.keys()]) : null; }
+function freeze() { reveal = false; gone = opts.on && opts.hide ? new Set([...[...checks()].filter(k => !isFled(k)), ...fates().shut.keys()]) : null; }
 function setKeys(change) {                                  // change: {key: true or false}
   const g = G.game, set = broken ? new Set(checks()) : readSave(g);
   for (const [k, on] of Object.entries(change)) on ? set.add(k) : set.delete(k);

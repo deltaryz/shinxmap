@@ -298,7 +298,8 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .ck input:checked::after{visibility:visible}
 /* blocked by a choice: struck through and quiet. Missed: a red cross. Ticked all the same, a box is simply ticked */
 .ck input.shut:not(:checked){border-color:#7d6799;background-image:linear-gradient(to bottom right,transparent calc(50% - 1.5px),#a48fc2 calc(50% - 1.5px),#a48fc2 calc(50% + 1.5px),transparent calc(50% + 1.5px))}
-.ck input.lost:not(:checked){border-color:#ff5a5f;background-color:#3d1026;background-image:linear-gradient(45deg,transparent calc(50% - 1.5px),#ff5a5f calc(50% - 1.5px),#ff5a5f calc(50% + 1.5px),transparent calc(50% + 1.5px)),linear-gradient(-45deg,transparent calc(50% - 1.5px),#ff5a5f calc(50% - 1.5px),#ff5a5f calc(50% + 1.5px),transparent calc(50% + 1.5px));background-size:14px 14px;background-position:center;background-repeat:no-repeat}
+.ck input.fled::after{visibility:hidden}
+.ck input:is(.lost:not(:checked),.fled:checked){border-color:#ff5a5f;background-color:#3d1026;background-image:linear-gradient(45deg,transparent calc(50% - 1.5px),#ff5a5f calc(50% - 1.5px),#ff5a5f calc(50% + 1.5px),transparent calc(50% + 1.5px)),linear-gradient(-45deg,transparent calc(50% - 1.5px),#ff5a5f calc(50% - 1.5px),#ff5a5f calc(50% + 1.5px),transparent calc(50% + 1.5px));background-size:14px 14px;background-position:center;background-repeat:no-repeat}
 .dex{display:flex;flex-wrap:wrap;gap:0 16px;font-size:13px;color:var(--muted)}
 .mon .dex{flex:none;gap:0 12px}
 @media (max-width:349px){.mon{flex-wrap:wrap}.mon>:first-child{flex-basis:100%}}

@@ -2,7 +2,7 @@
    These files are plain scripts that share one global scope and load in this order: store, data, view, anim, draw, info, mech, nav, options, import, export, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
-const VERSION = '2.8.15', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.8.16', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? 14e6 : 64e6;   // 56 MB of canvases for iPhone Safari, 256 MB on a computer: rebuilding them while panning is slow
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -56,10 +56,10 @@ const hidden = k => opts.on && opts.hide && !reveal && !!k && isGone(k);
 const isGone = k => !!gone && !!k && all(k, gone);      // no key: a lock the game keeps no flag for
 /* ---------- blocked and missed: worked out from the ticks (G.ch and G.ms, made by rules.py), never stored ---------- */
 let fate = null;                                            // {g, shut: key -> name of what was chosen instead, made: keys of settled choices, lost: keys, sig}
-const NONE = {shut: new Map(), made: new Set(), lost: new Set(), sig: ''};
+const NONE = {shut: new Map(), made: new Set(), lost: new Set(), fled: new Set(), sig: ''};
 function fates() {
   if (!opts.on || !G) return NONE; if (fate && fate.g === G) return fate;
-  const c = checks(), own = n => c.has('own' + n), shut = new Map(), made = new Set(), lost = new Set(), block = (k, by) => { if (!c.has(k)) shut.set(k, by); };
+  const c = checks(), own = n => c.has('own' + n), shut = new Map(), made = new Set(), lost = new Set(), fled = new Set(), block = (k, by) => { if (!c.has(k)) shut.set(k, by); };
   for (const {o, e} of G.ch || []) {
     if (e) continue;                                        // the Odd Egg: any of them can still be bred
     const took = o.map(q => q.k.some(k => c.has(k))), has1 = o.map((q, i) => took[i] || [...q.d, ...q.f].some(own)), other = (l, i) => { const j = l.findIndex((y, j) => y && j !== i); return j < 0 ? null : j; };
@@ -72,14 +72,16 @@ function fates() {
   }
   const yes = p => p.split('&').every(k => k === 'own>1' ? [...c].filter(q => q.startsWith('own')).length > 1 : c.has(k));
   for (const r of G.ms || []) if (!(c.has('sav') ? r.h : r.s) && r.p.some(yes)) for (const k of r.k) if (!c.has(k) && !shut.has(k)) lost.add(k);
-  return fate = {g: G, shut, made, lost, sig: [...shut.keys(), '-', ...made, '-', ...lost].join()};
+  /* a battle that comes once with a species found nowhere else, fought in an imported save and the species not caught (delta): defeated, fled from or lost to. The game does not say which */
+  if (c.has('sav')) for (const r of G.ms || []) if (r.s && !r.k.some(k => c.has(k))) for (const k of r.p.flatMap(p => p.split('&'))) if (c.has(k)) fled.add(k);
+  return fate = {g: G, shut, made, lost, fled, sig: [...shut.keys(), '-', ...made, '-', ...lost, '-', ...fled].join()};
 }
-const shutBy = k => k ? fates().shut.get(k.split('|')[0]) : undefined, isLost = k => !!k && fates().lost.has(k.split('|')[0]);
+const shutBy = k => k ? fates().shut.get(k.split('|')[0]) : undefined, isLost = k => !!k && fates().lost.has(k.split('|')[0]), isFled = k => !!k && fates().fled.has(k);
 const fateOf = k => shutBy(k) ? 'shut' : isLost(k) ? 'lost' : '';
 /* the mark of an entry as it stands: [gone, one, shut or lost, line], or undefined. A choice that has been made needs no mark, nor does what was taken or beaten in time (delta) */
 function markOf(m, k) {
   const q = m.mi[k], by = shutBy(k); if (by) return ['shut', 'Blocked by ' + by]; if (!q) return undefined;
-  if (isLost(k)) return ['lost', q[1]];
+  if (isLost(k) || isFled(k)) return ['lost', q[1]];
   return fates().made.has(k) || q[0] === 'gone' && has(k) ? undefined : q;
 }
 const markSig = m => fates().sig + '|' + Object.keys(m.mi).filter(has).join();      // what the marks on the page of a map were worked out from

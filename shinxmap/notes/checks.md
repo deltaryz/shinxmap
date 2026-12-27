@@ -217,6 +217,7 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | `more.js`, `all.js`, `headbutt.js`, `roam.js`, `roambtn.js`, `fruit.js` | shops, trades and marks; everything on the overworld; tree scores; roamers; tree pictures |
 | `trainer.js`, `toc.js`, `menu.js`, `history.js`, `hover.js`, `picked.js`, `tips.js` | taps and clicks, contents, list of maps, Back, tooltips |
 | `phone.js`, `desktop.js`, `gen2.js`, `wide.js`, `zoom.js`, `fit.js`, `ported.js` | gestures, layout, zoom steps, old live fixes |
+| `fled.js` | a one-time Pokemon that got away looks like a caught one |
 | `count.js` | a map counts a species twice, or not at all, as seen or caught |
 | `export.js`, `sameexport.js` | exported images that lack something or change |
 | `interiors.js`, `anim.js`, `pixels2.js` with `pixels2.py` | interiors and their lines, moving tiles, map pixels |
@@ -252,6 +253,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | 2.8.10 in a browser | Exits with a line of their own come last: `ways.js` on every map (Gen 1 phone, Gen 2 phone and desktop), `history.js`, `phone.js`, `export.js` Gen 2 quick, WebKit. Not the full suite. 2.8.11, without the lines under weekdays and between exits: `ways.js`, `desktop.js` and `versions.js`. 2.8.12, items after trainers: `toc.js`, `versions.js`, `desktop.js`, `won.js`, `tracker.js` and `export.js` quick, both generations |
 | 2.8.13 in a browser | The first view as far out as it goes: `interiors.js`, `zoom.js`, `first.js`, `anim.js`, `phone.js`, `desktop.js`, `wide.js`, `size.js`, `spot.js`, `picked.js`, `entrance.js`; `interiors.js`, `zoom.js` and `desktop.js` were changed for it. Not the full suite, not `roam.js` |
 | 2.8.14 in a browser | Colors of the export only: `export.js` quick, both generations in WebKit, Gen 2 in Chromium, and two images equal to the ones delta picked. Not the full suite |
+| 2.8.16 in a browser | A cross for one-time Pokemon fought and not caught: `fled.js` (new, every such Pokemon in all six games), `fate.js`, `tracker.js`, `import.js`, `more.js`, `comp.js`, WebKit. Not the full suite |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |
