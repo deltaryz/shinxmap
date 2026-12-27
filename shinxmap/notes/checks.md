@@ -1,0 +1,268 @@
+# Log of correctness checks
+
+Every check of the site against something outside it, every error found, and what is still open. As of 2.8.1, `25b70f4`, 2026-12-27.
+
+**To add an entry:** one row in "Checks" with the next number (date, version, what against what, exact count, result, commit) and one row per error in "Data errors" or "Display and behavior" (found by which check, or "reported"; version; commit). Move a line out of "Open" once it is settled.
+
+How to read it:
+- Dates are those of the commits (UTC). Commits are on `main`. "live" marks a fix that was first made on the branch `live` and ported later.
+- "reported" means a person saw it on the page. "C12" means check 12 found it. "Not recorded" means no source says who found it.
+- "This machine" marks numbers from run logs in `../.tools`, which are not in git. Numbers from the private work journal say so. All others are in the commit or note named.
+- Design changes (colors, spacing, wording by taste) are not errors and not listed.
+
+## Open
+
+| What | Where | Evidence |
+|---|---|---|
+| **Rival teams carry the wrong starter, still on the page.** All three labels are rotated: the Totodile team says the player chose Chikorita, in the game it was Cyndaquil. Chikorita team: says Cyndaquil, is Totodile. Cyndaquil team: says Totodile, is Chikorita | Gold, Silver, Crystal: 12 rival entries with 36 teams per game, on 7 maps; also in the exported image. `playerStarter` in `site/shared/info.js` | `CherrygroveRivalSceneNorth` in `maps/CherrygroveCity.asm`, pokegold and pokecrystal. Came in with 2.2.39 (`a4e8c4f`, live). 2.8.0 corrected the same rule in `rules.py` only (D41). `tests/ported.js` expects the wrong labels, so it passes. Found by C32 |
+| Does a badge in a save prove that its Gym Leader is beaten? | Save import | Only edited saves differ (C24). Not decided |
+| Thin black line across the overworld on an iPhone after it slept | iOS Safari | Never reproduced here, cause unknown. 2.5.22 and 2.5.23 are guesses; no confirmation is on record (B20) |
+
+## Checks
+
+### Before the first audit
+
+| No. | Date, version | What against what | Coverage | Result | Source |
+|---|---|---|---|---|---|
+| C1 | before 2.0.1; map of Gen 1 only, 1.0.0 | Clicking through the page against all maps in the ROM; data and overworld pixels against the older map tool | Red, Blue, Yellow; every map the page does not reach has a reason | Passed. 9 doors per version can never be used and got no marker. Exact counts are not on record | `../regionmap/README.md`, not in git |
+| C2 | 12-25, 2.0.1 | Same for Gen 2: page against the asm text, pixels against an independent decode, roamer table (16 routes) row by row | All maps of Gold/Silver and Crystal; 13 and 16 maps left out, each with a reason | 31 browser runs passed (job report). The decompilations build ROMs with the same SHA-1 as ours | `7f0b35e`, `tests/parity2.py`, `pixels2.py`, `unreachable2.py`, `roam.js` |
+| C3 | 12-25, 2.1.0 | Map edge markers against tiles a player can reach | Now 78 edges in each Gen 1 file, 142 in each Gen 2 file | Many markers on tiles nobody can reach (D3) | `607285f`, `tests/edges_check.py` |
+| C4 | 12-25, 2.1.0 | Trainer Fly tiles played in the emulator, with trainers said to be one tile short as a control | 39 tiles in Red/Blue, 39 in Yellow | All work | `607285f`, `tests/fly_proof.py`, `fly_reach.py` |
+| C5 | 12-25, 2.1.0 | Headbutt scores against the game's own `GetTreeScore` in the emulator | 729 trees in Gold/Silver, 720 in Crystal, 10 Trainer IDs each | All equal | `607285f`, `tests/headbutt_rom.py`, `headbutt.js` |
+| C6 | 12-25, 2.2.0 | Save reader against a second decoder; made-up saves in every format: good, cut, damaged, wrong game | 71 browser runs; 12 public Gambatte states of Red; private save files | Passed. No real file for some formats, see "Not checked" | `6d61c8b`, `tests/sav.js`, `sav_check.py`, `gqs_check.py` |
+| C7 | 12-25, 2.3.0 | Shops, prizes, trades, gifts, healers and missable marks against the decompilations' tables | Evidence for each missable mark: 124 Red/Blue, 120 Yellow, 136 Gold/Silver, 140 Crystal (counts of the current file) | 95 browser runs. Missing and wrong entries D4 to D7 | `00ebcfe`, `tests/more_check.py`, `evidence-2.3.0.md` |
+| C8 | 12-25, 2.4.0 | One game at a time: every map shows only what is in that game | All maps, six games | Passed | `2efe8fd`, `tests/versions.js` |
+| C9 | 12-25, 2.4.1 | Closed map borders: is the border shut, and is the gate named the way through | 2 noted edges per Gen 1 file, 24 per Gen 2 file | The false "no way across" is gone (D8) | `0039319`, `tests/edges_check.py` |
+| C10 | 12-25, 2.4.14 | Text of every map page, old build against new | 8,978 and 8,977 texts | Script and count only in the private journal | `8ea07c5` |
+| C11 | 12-25, 2.4.26 | Exported image against the page, map by map | `export.js` can do every map of every version; the release run does every sixth map of one version | 43 browser tests passed; one display error (B12) | `8a6fc7d` |
+| C12 | 12-25, 2.4.27 | Completion pane: ticking everything gives N/N; entries of one game compared with the others | Six games, both modes | D12 to D14 | `d8ba65e`, `tests/comp.js` |
+| C13 | 12-25, 2.4.28 to 2.4.33 | Six speed sessions: new build against old, same text and same pixels | Every zoom step and color scheme in `same.js`; often only its quick form | No difference kept. No check of game data | `d9c404c` to `e9eba93`, `tests/same.js` |
+
+### First audit and after
+
+| No. | Date, version | What against what | Coverage | Result | Source |
+|---|---|---|---|---|---|
+| C14 | 12-25, 2.4.34 | **First audit:** every value of the data against the six ROMs, read by separate code | 103,907 Red, 103,913 Blue, 107,093 Yellow, 177,666 Gold, 177,718 Silver, 209,267 Crystal: 879,564 values | D13 to D25; what was missing on the page came in 2.4.36, D29 to D34 | `df19798`, `audit-2.4.34.md` |
+| C15 | 12-25, 2.4.34 | Labels: what the page says against the data | 222 maps in Red and Blue, 223 Yellow, 355 Gold and Silver, 372 Crystal | D26, D27 | `df19798`, `tests/audit/labels.js` |
+| C16 | 12-25, 2.4.36 | The audit extended to gifts, coins and times of day; a full save of 2.4.34 stays full | Six games | D29 to D34; no tick lost | `8494d0d`, `tests/carry.py` |
+| C17 | 12-25, 2.4.38 | Compressed copies against their JSON, here and on the host | All 6 data files of that version | Equal; the published copies too (journal) | `48b04ae`, `pack.py check`, `tests/packed.js`, `host_check.py` |
+| C18 | 12-25, 2.4.41 | Tooltip for every item and move name on the page | 591 lines now: 228 Gen 1, 363 Gen 2. 301 are the games' own text, 290 written here from the move data and code | Every name has one. Texts that say what the game does not do were replaced | `4677086`, `tooltips.md`, `tests/tips.js` |
+| C19 | 12-26, 2.4.46 | Totals one save can reach, against the decompilations, for every way to choose | Six games | Totals changed to what is possible (D36) | `16de51d`, `tests/full_reach.py`, `fate.js` |
+| C20 | 12-26, 2.5.0 and 2.5.42 | Places of the interiors: free, named, a line for each door | All maps of the four files | Passed. 59 of 59 and 61 of 61 browser tests | `7b647e4`, `352339b`, `tests/interiors_check.py`, `interiors.js` |
+| C21 | 12-26, 2.5.29 | Moving tiles against the ROMs' own code on a small processor written for it | Every tileset, all six games | Equal. The first release run had 2 failures: one a flaw of the new test, one the flaky `ported.js` | `8502d78`, `tests/gb.js`, `anim.js` |
+
+### Second audit, locks and events, totals
+
+| No. | Date, version | What against what | Coverage | Result | Source |
+|---|---|---|---|---|---|
+| C22 | 12-26, 2.5.45 to 2.8.0 | **Second audit:** the page against the six games running in PyBoy | Table below | Wrong: C23 and D45. What did not come up is listed in `audit-2.md` | `b215431`, `6db9c0c`, `ae0634e`, `b895efb` |
+| C23 | 12-26, 2.5.49; Crystal at 2.8.0 | **Sight lines and pickups:** every beam walked in the emulator, every hidden item faced | Sight: 2,180 Red, 2,180 Blue, 2,143 Yellow, 1,354 Crystal values. Gold and Silver not run | D37 to D39 | `629df3a`, again as `34d9304`; Crystal `6db9c0c` |
+| C24 | 12-26, 2.5.50 | **Save import:** ticks against each other and against the box under CONTINUE in the game | 206 files, 86 readable, 88 saves; 54 cartridge saves shown by the game. From public projects and private save files | 54 of 54 equal. 2 of 88 contradict themselves, both edited. One false find (D40) | `bbeab34`, `b215431`, `tests/emu/saves.py` |
+| C25 | 12-26, 2.5.51 to 2.8.0 | **Guides:** PokeAPI, Bulbapedia (124 pages), Serebii (71 route pages) | PokeAPI: wild tables of all six games; the others wild, items, Bulbapedia also trainers | Gen 1 against PokeAPI: 0 differ. Gen 2: 134 differ, every case run was the guide's error. One point for Bulbapedia: fishing nobody can reach (D42) | `b215431`, `audit-2.md`, `sources.md` |
+| C26 | 12-26, 2.6.0 | **Locks, events, obstacles, services, prerequisites** and their flags against the ROM bytes | Now 3,393 checks; per file 71, 70, 31, 36 locks and 8, 9, 29, 29 events (Red/Blue, Yellow, Gold/Silver, Crystal) | First browser run 53 of 61 (journal), then 61 of 61. Fixed before release: B24, B25 | `8e511a9`, `321dfb8`, `b9a87aa`, `tests/mechanics_check.py`, `mechanics.js` |
+| C27 | 12-26, 2.6.0 | Can every event be done in one save, does any script clear its flag | All events, six games | Yes; one can be lost for good (D35) | `23b0180`, `events.md`, `tests/complete.js` |
+| C28 | 12-26, 2.7.0 and 2.8.0 | **Totals of one save:** Caught and Seen worked out from the decompilations and ticked on the page's scripts | Every way to choose: 36 in Red and in Blue, 144 in Gold. Caught 124, 124, 129, 199, 199, 206. Seen 145, 145, 146, 236, 235, 238 (Red, Blue, Yellow, Gold, Silver, Crystal) | D36, D41 | `0de9745`, `3ff6317`, `tests/full_reach.py`, `complete.js` |
+| C29 | 12-26, 2.8.0 | Pictures of items and obstacles against the sprites and objects in the ROMs | Part of C26: 121 Red, 121 Blue, 122 Yellow, 142 Gold, 142 Silver, 182 Crystal | Equal | `3ff6317`, `tests/mechanics_check.py` |
+
+C22 in compared values. "all": every entry the page has.
+
+| | Red | Blue | Yellow | Gold | Silver | Crystal |
+|---|---|---|---|---|---|---|
+| wild | all 1,530 | all 1,536 | all 1,554 | sample 1,245 | sample 1,254 | sample 1,127 |
+| fishing | all 561 | all 561 | all 439 | sample 475 | sample 475 | sample 427 |
+| headbutt, Rock Smash | - | - | - | sample, not counted | sample, not counted | sample, not counted |
+| trainers | all 5,337 | all 5,323 | all 5,124 | all 4,374 | all 4,374 | all 4,467 |
+| items on the ground | all 416 | all 416 | all 432 | all 414 | all 414 | all 534 |
+| hidden items | all 189 | all 189 | all 192 | all 261 | all 261 | all 255 |
+| shops | all 188 | all 188 | all 192 | all 424 | all 424 | all 424 |
+| gifts, coins, machines | all 94 | all 94 | all 94 | 24 of 133 gifts | not run | 6 gifts |
+| trades | all 27 | all 27 | all 21 | all 49 | all 49 | all 57 |
+| standing and given Pokemon | all 75 | all 75 | all 75 | all 117 | all 117 | 120 of 129 |
+| doors, holes | all 2,361 | all 2,361 | all 2,373 | all 3,515 | not run | all 3,669 |
+| map edges | all 228 | all 228 | all 228 | all 351 | all 351 | all 351 |
+
+"all trainers" compares what came up: 8 in Red and Blue, 18 in Yellow, 86 in Gold and Silver and 92 in Crystal start by script or need a story state and did not fight in the full run.
+
+### 2.8.1
+
+None of these has run in a browser yet.
+
+| No. | Date | What against what | Coverage | Result | Source |
+|---|---|---|---|---|---|
+| C30 | 12-27 | **Can it be reached:** every fishing, Surf, grass, Rock Smash and Headbutt table against the tiles in reach, then the games' own check for a rod and for a tree | Tiles: 4,660 checks. Rod: 8,765 looks each in Red and Blue, 7,662 Yellow, 18,066 each in Gold and Silver, 4,686 Crystal. Tree: 6,048 looks in each Gen 2 game (looks: this machine) | D42 to D44. After that 0 differ. S.S. Anne bow stays: the rod works there | `2834f95`, `25b70f4`, `tests/water_reach.py`, `emu/rods.py`, `emu/treetiles.py` |
+| C31 | 12-27 | **Lost battles:** every standing Pokemon won, lost and run from in the game, then looked for again | 14 each in Red, Blue and Yellow, 30 each in Gold and Silver, 32 in Crystal: 134 (this machine) | One wrong line (D45); all others hold | `2834f95`, `tests/emu/ends.py` |
+| C32 | 12-27 | All checks without a browser on the final data, and reading the history for this file | C14 again: 104,064 Red, 104,070 Blue, 107,264 Yellow, 177,444 Gold, 177,496 Silver, 209,339 Crystal, 879,677 values (this machine). Also `parity2` (14,393), `more_check`, `gen1_regress`, `edges_check`, `full_reach`, `mechanics_check`, `interiors_check`, `mechanics.js`, `complete.js`, `carry` | 0 differ. Reading the history found the rival labels, see "Open" | `25b70f4` |
+
+## Data errors
+
+| No. | Games | Wrong or missing | Found by | Fixed in |
+|---|---|---|---|---|
+| D1 | Yellow | Catch rate of Dragonair in the Safari Zone Center: 45 in the older map tool, 27 in the game | C1 | 1.0.0, not in git |
+| D2 | Red, Blue, Yellow | Leaders, Elite Four and rivals without their special moves; Yellow without its own Super Game Boy colors | known gap of 1.0.0 | 2.0.1, `7f0b35e` |
+| D3 | all | Map edge markers on tiles nobody can reach. Gen 2: 48 of 142 (journal). Markers changed on 14 maps in Red/Blue, 16 in Yellow, 38 in each Gen 2 file | not recorded | 2.1.0, `607285f` |
+| D4 | Gold, Silver, Crystal | The catching lesson's Rattata on Route 29 shown as an encounter | review of 2.2.0 | 2.3.0, `00ebcfe` |
+| D5 | Red, Blue, Yellow | Snorlax on Routes 12 and 16 missing | review of 2.0.1 | 2.3.0, `00ebcfe` |
+| D6 | Red, Blue, Yellow | Rival battles on Route 22, in Pokémon Tower and Silph Co. 7F, and the Champion missing | review of 2.1.0 | 2.3.0, `00ebcfe` |
+| D7 | all | Rooms shared by all Pokémon Centers said to be in one city; things bought again and again counted as one-time gifts | rooms: review of 2.1.0; prizes: reported | 2.3.0, `00ebcfe` |
+| D8 | Gold, Silver, Crystal | "No way across" where a gate or Ilex Forest is the way: Route 15 and other borders, 20 maps per file. The old test skipped edges with a note | reported (Route 15), then C9 | 2.4.1, `0039319` |
+| D9 | Crystal | The move tutor's entry pointed to a slot machine inside instead of the tutor outside | reported | 2.4.1, `0039319` |
+| D10 | Red | Blue's Game Boy Color palette instead of its own | not recorded | 2.4.4, `32d202c` live, `b7d0ee7` |
+| D11 | Gold, Silver, Crystal | Sailor Jeff (S.S. Aqua) without a missable mark: looked up by tile, and two people share it | not recorded | 2.4.13, `7b0ac1f` live, `8ea07c5` |
+| D12 | Gold, Silver, Crystal | The Trainer House's daily battle counted as a one-time trainer | C12 | 2.4.27, `d8ba65e` |
+| D13 | Gold, Silver | Both wings in both places. Gold: Rainbow Wing in the Radio Tower, Silver Wing in Pewter City; Silver the other way round | C12, C14 | pane 2.4.27, maps 2.4.34, `df19798` |
+| D14 | Crystal | Six of Kurt's seven Balls missing | C12, C14 | 2.4.34, `df19798` |
+| D15 | Yellow | Jessie & James missing, four battles | C14 | 2.4.34, `df19798` |
+| D16 | Red, Blue, Yellow | Hidden coins of the Game Corner missing: 12 spots, 240 coins (one removed again, D39) | C14 | 2.4.34, `df19798` |
+| D17 | Red, Blue | Special move of all eight Gym Leaders one Pokemon too early | C14 | 2.4.34, `df19798` |
+| D18 | Red, Blue, Yellow | A known move taught twice, an earlier one lost: 154 Pokemon in Red and Blue, 125 in Yellow | C14 | 2.4.34, `df19798` |
+| D19 | Gold, Silver, Crystal | Trainers of the Blackthorn (5) and Fuchsia Gym (4) without a missable mark | C14 | 2.4.34, `df19798` |
+| D20 | all | What a lost battle does to Snorlax, Sudowoodo, Ho-Oh and Lugia: they are gone after any battle. The page said Sudowoodo stays when the player runs, and nothing about losing | C14 | 2.4.34, `df19798`; clearer in 2.4.37, `ae933f8` live |
+| D21 | Gold, Silver, Crystal | "Taken there by the story" for Abra, the contest, the S.S. Aqua and the Battle Tower | C14 | 2.4.34, `df19798` |
+| D22 | Red, Blue | Super Game Boy colors of 116 indoor maps | C14 | 2.4.34, `df19798` |
+| D23 | Red, Blue, Yellow | Encounter rate shown as the raw number out of 256 (25 is 9.8%) | C14 | 2.4.34, `df19798` |
+| D24 | Red, Blue, Yellow | Spelling of Vicegrip, Guard Spec., Thunderstone, Double-Edge, Poké Flute | C14 | 2.4.34, `df19798` |
+| D25 | Red, Blue, Yellow | 19 TMs in the completion pane without their move | C14 | 2.4.34, `df19798` |
+| D26 | Gold, Silver, Crystal | "Pokemon Fan Club" without its accent | C15 | 2.4.34, `df19798` |
+| D27 | all | Seven lines that spoke to the reader instead of about the player | C15 | 2.4.34, `df19798` |
+| D28 | Gold, Silver, Crystal | "About half" for a fishing bite; it is exactly 50% | not recorded | 2.4.14, `0d32b6e` live |
+| D29 | Red, Blue, Yellow | About 40 things handed over by people only in the pane, not on the maps | C14 | 2.4.36, `8494d0d` |
+| D30 | Red, Blue, Yellow; Gold, Silver, Crystal | Vending machines: one of three marked on Celadon Mart Roof, one of four on 6F in Celadon and in Goldenrod | C14; Gen 2 during its fix | 2.4.36, `8494d0d`; Gen 2 2.4.38, `48b04ae` |
+| D31 | Gold, Silver, Crystal | Night-only and other times of day not said: Keith, Dirk, Jaime (Crystal), TM03 | C14 | 2.4.36, `8494d0d` |
+| D32 | Gold, Silver, Crystal | The man who gives 18 coins in Celadon missing | C14 | 2.4.36, `8494d0d` |
+| D33 | all | Conditions not said: healer in Silph Co. 9F, move tutor, the last rival battles | C14 | 2.4.36, `8494d0d` |
+| D34 | Red, Blue, Yellow | "Pokecenter" and "Pokemon Tower" | C14 | 2.4.36, `8494d0d` |
+| D35 | Gold, Silver, Crystal | Kenya's mail can be lost for good, and TM50 and an HP Up with it: no mark | C27 | event 2.6.0, `23b0180`; the two items 2.7.0, `0de9745` |
+| D36 | all | Totals without Full Completion Mode were not what one save can do. 2.4.46: choices counted once. 2.7.0: evolving, breeding, HMs, key items and story items added | rule decided for each version; numbers from C19, C28 | `16de51d`, `0de9745` |
+| D37 | Red, Blue, Yellow | Sight of 26 trainers (25 in Yellow) one tile too long to the right or downward: `TrainerEngage` drops the sign of the distance | C23 | 2.6.0, `34d9304` |
+| D38 | Red, Blue, Yellow | Hidden Nugget past the edge of the Safari Zone Gate, counted in the totals | C23 | 2.6.0, `34d9304` |
+| D39 | Red, Blue, Yellow | Hidden coins under a slot machine (Game Corner 12,15), counted in the totals | C23 | 2.6.0, `34d9304` |
+| D40 | Crystal | Importer found a Red or Blue save inside a Crystal cartridge dump that is not there | C24 | 2.6.0, `bbeab34` |
+| D41 | Gold, Silver, Crystal | Seen: rival's starter matched to the wrong starter of the player, so wrong species were blocked. The labels have the same error and still do, see "Open" | C28 | 2.8.0, `3ff6317` |
+| D42 | all | Fishing where nobody can cast a rod. Red, Blue: Routes 4, 14, 16, Cerulean Cave 2F, Silph Co. 1F. Yellow: the same without the cave. Gold, Silver: Cerulean City, Goldenrod City, National Park (also in the contest), Routes 4, 14, 16, 18, Whirl Island SE. Crystal: Goldenrod City, Routes 14, 16, 18, Whirl Island SE | C25, C30 | 2.8.1, `2834f95` |
+| D43 | Gold, Silver, Crystal | Rock Smash in Slowpoke Well B1F, where there is no rock | review of ideas for new features, C30 | 2.8.1, `2834f95` |
+| D44 | Gold, Silver, Crystal | Headbutt on Routes 45 and 46, where there is no tree | C30 | 2.8.1, `25b70f4` |
+| D45 | Red, Blue, Yellow | "Disappears after" for Zapdos, Articuno, Moltres, Mewtwo, Voltorb and Electrode: they stay after a lost battle | C22, C31 | 2.8.1, `2834f95` |
+
+D42 to D44 took no species' last place away and changed no total of the menu. The tick keys of D38 (`h16`, in Yellow `h53`) and D39 (`c11`) are not used again.
+
+## Display and behavior
+
+| No. | Wrong | Found by | Fixed in |
+|---|---|---|---|
+| B1 | Panning slow: the map was drawn twice to sharpen it | not recorded | 2.2.20, `75270e1` live |
+| B2 | Wrong canvas size when Safari on the iPhone zooms the page | not recorded | 2.2.24, 2.2.25, `2e0b026`, `da9ef7a` live |
+| B3 | iPhone zoomed into text boxes and could not zoom out | not recorded; not tested on a real one | 2.2.26, `a27e668` live |
+| B4 | The map jumped back after a fling, and tiles were rebuilt all the time on computers | not recorded | 2.2.30, `1a22a04` live |
+| B5 | Weekday gifts listed twice | not recorded | 2.2.35, `857316b` live |
+| B6 | Seen and Caught in the summary were 0/0 | reported | 2.2.44, `52aa8ae` live |
+| B7 | Fit did not show all of Johto and Kanto on a phone | not recorded | 2.4.1, `13e5e23` |
+| B8 | A stored choice of Silver or Blue was not used without a stored game | not recorded | 2.4.3, `b5e6c56` |
+| B9 | A progress line where nothing can be counted | not recorded | 2.4.3, `c8846f1` live |
+| B10 | Lines that only said something is absent | not recorded | 2.3.1, `4a3b0c6` live; the rest 2.4.7, `b7d0ee7` |
+| B11 | Long names ran out of the title bar of the exported image | export test while it was built | before release, `a1f740b` |
+| B12 | "Export PNG" was 30 px high to tap on phones, 44 is the rule | C11, release run | 2.4.26, `8a6fc7d` |
+| B13 | Totals moved when something no save can prove was ticked | C12 | 2.4.27, `d8ba65e` |
+| B14 | An import switched Full Completion Mode on | rule set for 2.4.46 | 2.4.46, `16de51d` |
+| B15 | The missable warning stayed after the thing was done, or was already lost | reported | 2.4.49, `819ce98` |
+| B16 | The front page broke when opened without the last slash | not recorded | 2.5.24, `6b693eb` |
+| B17 | Dashed lines of Mt Moon Square not one per warp; labels in the exported image away from their tiles | not recorded | 2.5.29, `8502d78` |
+| B18 | A finger on an item of an open map did not lead to its entry, a click did | not recorded | 2.5.34, `31045d0` |
+| B19 | Labels covered missable signs; Fit on an open map split pixels | not recorded | 2.5.41, `911a50a` |
+| B20 | Black line across the overworld on an iPhone | reported | tried in 2.5.22, `b64d651`, and 2.5.23, `97d66d9`; open |
+| B21 | Empty space on maps with nothing to track | not recorded | 2.5.45, `4f4f5f8` |
+| B22 | A seller who goes away said so twice | not recorded | 2.5.49, `517cc38` |
+| B23 | Switching the interiors on or off moved the map | not recorded | 2.5.51, `387440d` |
+| B24 | Script error when completed items were shown again | C26, browser run | before release of 2.6.0, `321dfb8` |
+| B25 | New texts without tooltips and with Moomoo Milk and SecretPotion misspelled | C26, browser run | before release of 2.6.0, `321dfb8` |
+| B26 | Boulders 4 px off their tile | reported | 2.6.1, `08e982e` |
+
+`517cc38` (2.5.49) also undid the page files of the second audit's first fix in git by mistake. `34d9304` put them back before anything was published.
+
+## Automated tests
+
+### Data, without a browser
+
+| File in `tests/` | Protects against |
+|---|---|
+| `audit/gen1.py`, `audit/gen2.py` (`rom1.py`, `rom2.py`, `common.py`) | any value that differs from the ROMs; `common.py` holds the list of tables left out on purpose |
+| `parity2.py`, `more_check.py` | Gen 2 data, shops, trades, marks that differ from the asm text |
+| `gen1_regress.py` | changes in Gen 1 data nobody asked for, since 1.0.0 |
+| `edges_check.py`, `water_reach.py` | edge markers nobody can cross; encounters and marked trees nobody can reach |
+| `unreachable.py`, `unreachable2.py` | maps left out although something leads there |
+| `fly_reach.py`, `fly_proof.py` | Trainer Fly tiles that cannot be reached or do not work |
+| `headbutt_rom.py` | writes the game's own tree scores for `headbutt.js` |
+| `mechanics_check.py`, `mechanics.js` | locks, events, obstacles, services in the wrong place or with the wrong flag; their ticks, totals, saves |
+| `full_reach.py`, `complete.js` | totals one save cannot reach |
+| `carry.py` | lost, doubled or reused tick keys |
+| `sav.js`, `sav_check.py`, `gqs_check.py` (`save_fixtures.js`, `sav_dump.js`) | save formats read wrong, damaged files accepted |
+| `gb.js` | moving tiles that differ from the ROMs' code |
+| `interiors_check.py`, `interiors_report.py` | interiors on top of each other; the report only measures |
+| `evidence.py`, `signs.py`, `signs.js` | write evidence and pictures, no pass or fail |
+| `release_check.py`, `host_check.py` | wrong checksums, version or links, missing test runs, private data; compressed files changed by the host |
+| `emu/gen1.py`, `emu/gen2.py`, `emu/run.py` (`emu1.py`, `emu2.py`) | data that differs from the running games |
+| `emu/rods.py`, `emu/treetiles.py`, `emu/ends.py`, `emu/saves.py` | fishing and Headbutt where the game says no; wrong "one battle" lines; saves read differently from the game |
+| `ref/veekun.py`, `ref/bulba.py`, `ref/serebii.py` | lists differences from guides: questions, not errors |
+
+### In a browser
+
+| File in `tests/` | Protects against |
+|---|---|
+| `suite.js`, `run.sh`, `lib.js`, `page.js` | run the others or help them; `page.js` runs the page's scripts without a browser |
+| `audit/labels.js`, `versions.js` | text that differs from the data; things of another game |
+| `reach.js`, `entrance.js`, `ways.js`, `spot.js` | doors, exits, "Show on map" and the saved position leading to the wrong place |
+| `tracker.js`, `status.js`, `comp.js`, `fate.js` | lost ticks, wrong numbers, choices and missed things |
+| `import.js`, `front.js` | import and its undo, import from the front page |
+| `more.js`, `all.js`, `headbutt.js`, `roam.js`, `roambtn.js`, `fruit.js` | shops, trades and marks; everything on the overworld; tree scores; roamers; tree pictures |
+| `trainer.js`, `toc.js`, `menu.js`, `history.js`, `hover.js`, `picked.js`, `tips.js` | taps and clicks, contents, list of maps, Back, tooltips |
+| `phone.js`, `desktop.js`, `gen2.js`, `wide.js`, `zoom.js`, `fit.js`, `ported.js` | gestures, layout, zoom steps, old live fixes |
+| `export.js`, `sameexport.js` | exported images that lack something or change |
+| `interiors.js`, `anim.js`, `pixels2.js` with `pixels2.py` | interiors and their lines, moving tiles, map pixels |
+| `same.js` | a build that looks or reads different from an older one |
+| `first.js`, `size.js`, `packed.js` | slow or empty first picture, size, compressed data |
+| `pan.js`, `zoomcost.js`, `changecost.js`, `menucost.js` | wrong pictures and wasted work |
+| `render.js`, `perf.js`, `animperf.js`, `insidecost.js` | measure only |
+| `look.js`, `shoot.js`, `crop.js`, `edges.js` | screenshots only |
+
+Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`, `fruit.js`, `hover.js` and `picked.js` are not part of the release run.
+
+### Known to be flaky, failing or wrong
+
+| Test | What |
+|---|---|
+| `ported.js` | Expects the wrong rival labels, see "Open". Its vignette check fails in Chromium on phone size since 2.4.46 or earlier. In WebKit it failed now and then: 2.5.6 (4 reruns passed) and 2.5.29 |
+| `gen2.js` gold b | "Show on map lands on Saffron" fails when the flight is still running after 0.9 s |
+| `phone.js` | "Pan follows the finger" can fail once on a busy machine |
+| `pan.js` | Failed in 2.5.50 and 2.5.51 by the test's own fault. Corrected in `f7d7055` |
+| all in WebKit | Two browsers with several pages can crash in the small test machine |
+| `emu/run.py` for Gen 2 | Full runs end with known leftovers, named in `audit-2.md`: story fights, Crystal sight of people who are not there, Celebi, Suicune, Lapras, Route 31 to Dark Cave |
+| `release_check.py` | Accepts `last_run.txt` whatever version it is from. It passes on 2.8.1 with the runs of 2.8.0 |
+
+## Not checked
+
+| What | State |
+|---|---|
+| 2.8.1 in a browser | Nothing run yet |
+| Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
+| Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
+| Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |
+| Story fights | Teams from the ROM only. 10 in Crystal could not be reached at all; Jessie & James never fought |
+| Roamers, swarms by phone, Bug-Catching Contest played through | Only read from tables and scripts |
+| The story from start to end | Never played. What goes away is checked flag by flag |
+| Collision | Only where walks and reach tests touch it. "In reach" is our own flood fill; `rods.py` and `treetiles.py` start from the tiles it finds |
+| Locks, events, prerequisites | Places and flags against the ROM; their effect was not played |
+| Missable marks | Read from scripts, except the standing Pokemon (C31) and 45 marks of Gym trainers run in the emulator |
+| Celebi | Its event does not exist on the English cartridge; started by hand for C31 |
+| Tooltips | The 290 lines written here were not tested move by move in the game |
+| Save formats without a real file | rzip, Goomba, mGBA PNG, SameBoy, Delta; live memory of BGB and VBA; Japanese except Crystal, Korean |
+| Savestates against the game | The importer reads them; only cartridge saves were shown by the game |
+| Colors against real hardware | From ROM and boot ROM tables only |
+| A real iPhone | No automated test. Smooth panning and the share sheet were confirmed by hand (journal) |
+| GameFAQs, TCRF, Data Crystal | Refuse this machine, not used |
+
+## Gaps in this log
+
+- 2.0.1 to 2.2.x were put into git afterwards from release copies, without build scripts and tests. How many values C1 to C6 compared is on record only where stated.
+- For many live fixes no source says who found them; they say "not recorded".
+- Failed runs were mostly not kept: `last_run.txt` holds the last result of each test. The only committed failures are the two of 2.5.29.
+- Counts of C7 and C26 are those of the current files, not of the day.
+- `AGENTS.md` and `TODO.md` name tests and versions as they were at the time; where they differ from `suite.js` or git, this file follows git.

@@ -4,6 +4,7 @@ Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crysta
 
 - Rules for working here, design rules and the test budget: `../AGENTS.md`.
 - Data formats, storage keys and the game rules behind each mark: `notes/details.md`.
+- Every correctness check, every error found and its fix, what each test guards, what is not checked: `notes/checks.md`. New checks and errors go in there too.
 - What the ROM audit found and what it left to decide: `notes/audit-2.4.34.md`. The second one, against running ROMs, saves and guides: `notes/audit-2.md`; its sources: `notes/sources.md`.
 - Every event with its map, text and flag: `notes/events.md`. Their signs, and those of locks, obstacles and services, on real maps: `notes/mechanics_png/`.
 - What each shop, trade and missable mark rests on: `notes/evidence-2.3.0.md`.
