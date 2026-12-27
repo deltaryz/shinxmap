@@ -204,7 +204,7 @@ class View {
     const k = this.slack, ax = (from, size, core, view, a, z, p, key) => {
       const vis = view - a - z, mid = (f, n) => f - (a + (vis - n * this.s) / 2) / this.s;
       let least = size * this.s <= vis + .5 ? mid(from, size) : from - a / this.s, most = size * this.s <= vis + .5 ? least : from + size - (view - z) / this.s;
-      if (core && core * this.s <= vis + .5) { const c = mid(0, core); least = Math.min(least, c); most = Math.max(most, c); }      // the outdoor world in the middle stays a place to be, as in the first view
+      if (core && core * this.s <= vis + .5) { const c = mid(0, core); least = Math.min(least, c); most = Math.max(most, c); }      // the outdoor world in the middle stays a place to be
       if (!k) return clamp(p, least, most);
       const q = k[key] === null ? p : clamp(p, least + Math.min(k[key], 0), most + Math.max(k[key], 0)); k[key] = q < least ? q - least : q > most ? q - most : 0; return q;
     };
@@ -254,6 +254,7 @@ class View {
     if (Math.abs(to - k) < 1e-6) to = now > k * 1.12 ? stepUp(k) : now < k / 1.12 ? stepDown(k) : k;
     this.settle(x, y, to / this.d);
   }
+  farthest() { const s = this.floor(); this.center(this.X0 + this.W / 2, this.Y0 + this.H / 2, s, s > this.fitScale()); }      // all of it in the middle: the smallest step, or the fit where not even that shows everything
   button(z) {
     this.stop();
     if (z === 'fit') return this.fly(this.X0 + this.W / 2, this.Y0 + this.H / 2, this.floor(), !!this.o.region);      // exactly on the overworld only, an open map keeps whole pixels (delta)

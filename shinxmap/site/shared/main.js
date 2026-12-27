@@ -202,7 +202,7 @@ async function setVersion(key) {
   if (first) { readSave(G.game); if (GEN2 && opts.roam) setRoam(true, true); }
   if (level === 2) renderOpts(); if (level === 3) renderPane(); limitSchemes();
   layRegion(!first && opts.inside);
-  if (first) { region.resize(innerWidth, $('region').clientHeight); GEN2 ? region.center(120 * 32, 80 * 32, region.w / (246 * 32)) : region.center(region.W / 2, region.H / 2, 0); layRegion(opts.inside); }   // gen 2 opens on Johto. The outdoor world decides how large the first view is, with the interiors or without
+  if (first) { region.resize(innerWidth, $('region').clientHeight); layRegion(opts.inside); region.farthest(); }   // the first view: as far out as it goes (delta)
   region.clamp(); region.dirty(); closeChooser();
   if (cur) {
     stack = stack.map(p => ({...p, id: (byName(p.c) || {}).id}));

@@ -18,7 +18,7 @@ const L = require('./lib.js'), {ok} = L, [, , eng, form, gen, ratio, hd] = proce
   const wheel = (n, dy, ctrl, times = 1) => p.evaluate(async ([n, dy, ctrl, times]) => { const c = kanto[n].c, b = c.getBoundingClientRect();
     for (let i = 0; i < times; i++) { c.dispatchEvent(new WheelEvent('wheel', {bubbles: true, cancelable: true, deltaY: dy, ctrlKey: ctrl, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2})); await new Promise(f => setTimeout(f, 16)); } }, [n, dy, ctrl, times]);
   const map = async n => {
-    const l0 = await rest(n); all(n, 'the first view', [l0]);
+    const l0 = await rest(n); n === 'region' && await p.evaluate(() => region.fitted) ? ok(l0 < 1 / 16, 'region: the first view is the exact fit, smaller than the smallest step', show([l0])) : all(n, 'the first view', [l0]);
     let l = [], free = 0; for (const [a, b] of [[100, 131], [100, 173], [100, 260], [240, 150], [240, 111], [200, 187], [100, 104], [240, 60]]) { free += await fingers(n, a, b); l.push(await rest(n)); }
     all(n, 'pinch', l); ok(free > 0, `${n}: a pinch follows the fingers in between`, free);
     ok(new Set(l).size > 1, `${n}: pinch changes the zoom`, show([...new Set(l)]));
@@ -60,7 +60,7 @@ const L = require('./lib.js'), {ok} = L, [, , eng, form, gen, ratio, hd] = proce
   }
   ok(!s.errors.length, 'no script errors', s.errors.slice(0, 3)); await s.end();
   if (phone && dpr === 3 && !hd) for (const z of [.75, .85, 1, 1.5]) {                  // Safari's page zoom: the ratio stays 3, the page gets wider or narrower
-    const c = await L.start(eng, {viewport: {width: Math.round(375 / z), height: Math.round(629 / z)}}, 3, gen + '/index.html'), g = c.page; await g.waitForTimeout(500); const r = await g.evaluate(() => [kanto.region.d, kanto.region.s * kanto.region.d, innerWidth, screen.width]), box = await g.evaluate(() => ['#search'].map(q => parseFloat(getComputedStyle(document.querySelector(q)).fontSize))); await c.end();
+    const c = await L.start(eng, {viewport: {width: Math.round(375 / z), height: Math.round(629 / z)}}, 3, gen + '/index.html'), g = c.page; await g.waitForTimeout(500); const r = await g.evaluate(() => [kanto.region.d, kanto.region.fitted && kanto.region.s < kanto.region.floor() ? 1 : kanto.region.s * kanto.region.d, innerWidth, screen.width]), box = await g.evaluate(() => ['#search'].map(q => parseFloat(getComputedStyle(document.querySelector(q)).fontSize))); await c.end();
     ok(box.every(b => b * z >= 16 || z >= 1 && b === 16), `page zoom ${z}: text boxes draw at 16 px or more`, box);
     ok(Math.abs(3 * z / r[0] - (3 * z > 4 ? 4 : 2)) < 1e-6 && whole(r[1]), `page zoom ${z}: one canvas pixel is ${3 * z > 4 ? 4 : 2} screen pixels wide, exactly`, r);
   }

@@ -181,7 +181,7 @@ A tile counts when a trainer sees it although he was off screen one step earlier
 - Not placed: Pokemon Center 2F, Trade Center, Colosseum, Time Capsule. They belong to every Center.
 - The button (`#roomBtn`, `opts.inside`): `opts.rooms` is null until it is used, `INSIDE` in store.js is what counts until then. Off is the overworld without interiors and lines, with the dashed lines of the insets.
 - `linesOf()` makes one line per pair of warps, `drawLit()` the yellow ones: only those of the warp under the mouse.
-- The first view is worked out from the outdoor world alone, and `clamp()` keeps that place reachable (`region.core`).
+- The page opens as far out as the overworld goes, all of it in the middle (`farthest()`, delta): the smallest step, or the exact fit on screens where that step is still too large. With the interiors the world is larger, so the scale can differ from the one without. `clamp()` lets the outdoor world stand in the middle where it fits (`region.core`).
 - At 1/16 and 1/8 all outdoor maps are one canvas and all interiors another (`world()`). Shrunk blocks come from counted shades (`shades()`), dots from a list per map (`drawDots()`).
 - Neighboring outdoor maps round the same whole number, so they share an edge at every scale: no gap and no outline (delta). Interiors have a thin outline.
 - Behind an open map is grid paper that does not move (`drawPaper()`), not in the PNG export.
