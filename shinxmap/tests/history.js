@@ -13,7 +13,7 @@ const L = require('./lib'), {ok} = L;
   const same = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, a);
   for (const g of [1, 2]) {
     const [A, B, C] = g === 1 ? ['Celadon City', 'Celadon Mart 1F', 'Celadon Mart 2F'] : ['Goldenrod City', 'Goldenrod Dept Store 1F', 'Goldenrod Dept Store 2F'], t = `gen${g}: `;
-    await enter(g); ok(await p.locator('a:visible').count() === 0 && await p.locator('a:not(#home)').count() === 0, t + 'no links on the page, but for the way home in the installed app');
+    await enter(g); ok(await p.locator('a:not(#home)').count() === 0 && await p.locator('a:visible').count() === 0, t + 'no links on the page but Start page in the menu');
     same(await until(), ['selector'], t + 'nothing opened, one back');
     await p.goForward(); await ready(); await wait(150); same(await now(), 'region', t + 'forward returns to the map');
     await enter(g); await tap('#regionZoom [data-z=in]'); await tap('#pal [data-v=gbc]'); same(await until(), ['selector'], t + 'zoom and colors add no step');

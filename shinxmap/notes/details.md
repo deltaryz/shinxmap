@@ -49,7 +49,7 @@ All lists are written by hand in `mechanics.py`, which works on the finished map
 - Looks for a new version at the start, on coming back, going online, on focus, every 15 minutes, and a minute after one did not arrive whole. It takes over at once while the page is untouched since it opened or came back, else when it is hidden or comes back. Not while a dialog, list or pane is open, a file is being chosen, an export runs or a download is starting. A page that came from the network as the new version already does not reload.
 - Before the reload, `shinxApp.state()` in `main.js` puts both views, the maps below, the scroll position, open teams and the weekday into sessionStorage `shinxmap.v1.back` (read once); the open map itself is in the history entry. `shinxmap.v1.took` stops a second reload for the same version within a minute.
 - The old cache goes when every open page says that it is the new version.
-- iPhone and iPad from the Home Screen (`navigator.standalone`): files leave through the share sheet, since a download link opens a preview without a way back. "Start page" in the menu shows only in an installed app (`.app`). Safari and the Home Screen app do not share storage: progress moves with a backup.
+- iPhone and iPad from the Home Screen (`navigator.standalone`): files leave through the share sheet, since a download link opens a preview without a way back. "Start page" in the menu is the way back there. Safari and the Home Screen app do not share storage: progress moves with a backup.
 - `manifest.json` has no `.gz`. Icons: `../mascot/homeicon/pwa_icons.py`.
 
 ## Front page import

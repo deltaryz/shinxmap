@@ -5,7 +5,6 @@
 const tag = document.currentScript.src, V = new URL(tag).searchParams.get('v'), ROOT = new URL('../', tag).href, BACK = 'shinxmap.v1.back', TOOK = 'shinxmap.v1.took', LATER = 15 * 60000;
 const session = (k, v) => { try { if (v === undefined) return JSON.parse(sessionStorage.getItem(k)); v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } return null; };
 const alone = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
-document.documentElement.classList.toggle('app', alone);      // app.css: the way back to the front page
 const app = window.shinxApp = {
   state: null,                                              // main.js: () => what a reload would lose
   back() { const v = session(BACK); session(BACK, null); return v && Date.now() - v.at < 864e5 ? v : null; },      // read once
