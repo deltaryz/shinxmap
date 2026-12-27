@@ -4,10 +4,11 @@
 /* the looks of everything below the map. The page's own colors are in use; `plain` is the look up to 2.8.3, kept on purpose and not reachable from the page (delta): INK = LOOKS.plain */
 const TINT = {red: '#c4282d', blue: '#2a56d6', yellow: '#b58600', gold: '#a56f14', silver: '#737d98', crystal: '#0f8ea8'};      // the bar with the game's name, in both looks (delta)
 const LOOKS = {
-  purple: {name: '#8cc3ff', pct: '#a5e6a0', lv: '#f5b482', catch: '#bea5f0', head: '#ffd23f', move: '#a5d6a0', text: '#f3eaff', title: '#f3eaff', dim: '#b9a3d6', line: '#4a2e6b', bar: '#3a2157', back: '#2a1640', warn: '#ffb38a', row: 'rgba(255,255,255,.045)', shade: true, heads: 'Grotesk, Inter', weight: 400},
-  plain: {name: '#8cc3ff', pct: '#a5e6a0', lv: '#f5b482', catch: '#bea5f0', head: '#ffc850', move: '#a0c8a0', text: '#dcdce1', title: '#d2d2dc', dim: '#a0a0af', line: '#3c3c4b', bar: '#28283a', back: '#14141e', warn: '#e6a0a0', row: null, shade: false, heads: 'Inter', weight: 500},
+  purple: {name: '#8cc3ff', pct: '#a5e6a0', lv: '#f5b482', catch: '#bea5f0', head: '#ffd23f', move: '#a5d6a0', text: '#f3eaff', title: '#f3eaff', dim: '#b9a3d6', line: '#4a2e6b', bar: '#3a2157', back: '#2a1640', warn: '#ffb38a', row: 'rgba(255,255,255,.045)', shade: true, heads: 'Grotesk, Inter', weight: 400, edge: '#1b1026', tile: '#0d0a12'},
+  plain: {name: '#8cc3ff', pct: '#a5e6a0', lv: '#f5b482', catch: '#bea5f0', head: '#ffc850', move: '#a0c8a0', text: '#dcdce1', title: '#d2d2dc', dim: '#a0a0af', line: '#3c3c4b', bar: '#28283a', back: '#14141e', warn: '#e6a0a0', row: null, shade: false, heads: 'Inter', weight: 500, edge: '#1b1026', tile: '#0d0a12'},
 };
-let INK = LOOKS.purple;
+LOOKS.black = {...LOOKS.purple, line: '#38383f', bar: '#222226', back: '#0f0f12', edge: '#000', tile: '#0d0d0f'};      // the one in use (delta); the page stays purple
+let INK = LOOKS.black;
 /* a raised bar as on the page: --up over its color, a light top edge, a dark line and a soft shadow below it */
 function raised(ctx, x, y, w, h, col, drop) {
   const fill = (y, h, stops) => { const g = ctx.createLinearGradient(0, y, 0, y + h); for (const [at, c] of stops) g.addColorStop(at, c); ctx.fillStyle = g; ctx.fillRect(x, y, w, h); };
@@ -200,12 +201,12 @@ async function exportCanvas(m, area) {
   // the game, then the grid
   const {gx, gw, headY: y} = p, k = barStep(u), px = 18 * k, said = SAVES[G.game].toUpperCase(), wide = write1(ctx, said, 0, 0, px, null, 700), q = await credit();
   const rim = p.side ? 0 : RIM, mid = y + (p.head - RIM + rim) / 2;      // a dark line below it, and above it where it lies under the map (delta)
-  raised(ctx, gx, y + rim, gw, p.head - RIM - rim, TINT[G.game], 0); ctx.fillStyle = '#1b1026'; ctx.fillRect(gx, y + p.head - RIM, gw, RIM); if (rim) ctx.fillRect(gx, y, gw, rim);
+  raised(ctx, gx, y + rim, gw, p.head - RIM - rim, TINT[G.game], 0); ctx.fillStyle = INK.edge; ctx.fillRect(gx, y + p.head - RIM, gw, RIM); if (rim) ctx.fillRect(gx, y, gw, rim);
   // the site's name in a black tile at the right end, and mirrored at the left end where the game's name still has room between them (delta)
   let from = gx, to = gx + gw; p.tiles = [];
   if (q) {
     const w = (q.width + 20) * k, cut = [[0, HEAD], [HEAD + GAP, q.width - HEAD - GAP]], two = gw >= 2 * (w + RIM) + wide + 24 * k; p.ck = k; p.cy = Math.round(mid - q.height * k / 2);
-    const tile = (x, line, order) => { raised(ctx, x, y + rim, w, p.head - RIM - rim, '#0d0a12', 0); ctx.fillStyle = '#1b1026'; ctx.fillRect(line, y, RIM, p.head); ctx.imageSmoothingEnabled = false; let at = x + 10 * k; for (const i of order) { const [sx, sw] = cut[i]; ctx.drawImage(q, sx, 0, sw, q.height, at, p.cy, sw * k, q.height * k); p.tiles.push([sx, sw, at]); at += (sw + GAP) * k; } };
+    const tile = (x, line, order) => { raised(ctx, x, y + rim, w, p.head - RIM - rim, INK.tile, 0); ctx.fillStyle = INK.edge; ctx.fillRect(line, y, RIM, p.head); ctx.imageSmoothingEnabled = false; let at = x + 10 * k; for (const i of order) { const [sx, sw] = cut[i]; ctx.drawImage(q, sx, 0, sw, q.height, at, p.cy, sw * k, q.height * k); p.tiles.push([sx, sw, at]); at += (sw + GAP) * k; } };
     to -= w + RIM; tile(to + RIM, to, [0, 1]); if (two) { tile(gx, gx + w, [1, 0]); from += w + RIM; }
   }
   write1(ctx, said, (from + to - wide) / 2, mid + px * .36, px, '#fff', 700);

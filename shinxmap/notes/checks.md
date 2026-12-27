@@ -251,6 +251,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | 2.8.9 in a browser | Pokemon of a map by species: `count.js` (new) on every map of all six games, `complete.js`, `fate.js`, `mechanics.js`, `tracker.js`, `versions.js`, `desktop.js`, `menucost.js`, WebKit. Not the full suite |
 | 2.8.10 in a browser | Exits with a line of their own come last: `ways.js` on every map (Gen 1 phone, Gen 2 phone and desktop), `history.js`, `phone.js`, `export.js` Gen 2 quick, WebKit. Not the full suite. 2.8.11, without the lines under weekdays and between exits: `ways.js`, `desktop.js` and `versions.js`. 2.8.12, items after trainers: `toc.js`, `versions.js`, `desktop.js`, `won.js`, `tracker.js` and `export.js` quick, both generations |
 | 2.8.13 in a browser | The first view as far out as it goes: `interiors.js`, `zoom.js`, `first.js`, `anim.js`, `phone.js`, `desktop.js`, `wide.js`, `size.js`, `spot.js`, `picked.js`, `entrance.js`; `interiors.js`, `zoom.js` and `desktop.js` were changed for it. Not the full suite, not `roam.js` |
+| 2.8.14 in a browser | Colors of the export only: `export.js` quick, both generations in WebKit, Gen 2 in Chromium, and two images equal to the ones delta picked. Not the full suite |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |

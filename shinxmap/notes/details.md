@@ -141,7 +141,7 @@ Time of day, rod, swarm or not, and headbutt tree share one component (`variants
 On the crossing with the shortest walk between the doors of the two maps, then the widest; only tiles the player can reach, on both sides. Plain "reachable" is not enough: some cliff tops are walkable. Where the border is fenced off along its whole length, the note names the gate house (or Ilex Forest) the player goes through and the mark sits where the road meets the border (`gate_way()`). `tests/edges_check.py` checks both kinds, the noted ones by walking with and without the named map.
 
 ## Export PNG
-`site/shared/export.js`. One image per open map: title bar, map, a bar with the game's name, then a grid with everything the page lists, in the site's purple and fonts. `INK` picks the look from `LOOKS`; `plain` is the gray one up to 2.8.7, kept but not used (delta).
+`site/shared/export.js`. One image per open map: title bar, map, a bar with the game's name, then a grid with everything the page lists, in the site's fonts on near black (delta; the page itself is purple). `INK` picks the look from `LOOKS`: `black` is in use, `purple` (2.8.8 to 2.8.13) and `plain` (up to 2.8.7) are kept but not used.
 
 - `exportSections(m)` is the content, as lines of `[kind, text ...]`, from the same data as `info.js`. A new kind of data on the page has to be added in both; `tests/export.js` compares them for every map.
 - All times, rods, swarms and trees are in the image. Tables that are equal are shown once, under both names.
