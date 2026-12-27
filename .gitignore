@@ -11,6 +11,7 @@
 !/mascot/
 !/old-renderer/
 !/shinxmap/
+!/img/
 
 # 2. Made or fetched while working
 __pycache__/
