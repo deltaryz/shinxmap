@@ -1,6 +1,6 @@
 # shinxmap: notes for agents
 
-Interactive map reference and progress tracker for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site, live at https://wendy.monster/shinxmap/. It moves to shinxmap.net later; delta does the domain by hand. Owner: delta. Repo: https://github.com/deltaryz/shinxmap (private).
+Interactive map reference and progress tracker for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site, live at https://shinxmap.net. Owner: delta. Repo: https://github.com/deltaryz/shinxmap.
 This file is what the code does not tell you. The rest:
 
 | Question | File |
