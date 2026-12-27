@@ -62,6 +62,8 @@ addEventListener('storage', e => {
   const was = JSON.stringify(opts); opts = readOpts(); setMode(); sizes(); ats = {}; for (const g of Object.keys(done)) readSave(g);
   if (JSON.stringify(opts) !== was) { refresh(); relayout(); } else syncChecks();
 });
+/* the second column of trainers starts on a whole pixel of the screen, at any zoom of the browser: else its buttons are one pixel wider than those of the first */
+new ResizeObserver(([e]) => { const w = e.contentRect.width, d = devicePixelRatio, at = (w + 36) / 2 * d; document.documentElement.style.setProperty('--gap', 36 + (Math.round(at) - at) * 2 / d + 'px'); }).observe($('info'));
 const redraw = () => { const y = scroller().scrollTop; renderInfo(cur); scroller().scrollTop = y; };
 const trackers = [$('oTrack'), $('hTrack').querySelector('input')];      // the same switch in the menu and, on a computer, above an open map
 function refresh() {                                        // after an option changed: the same map, the same place
