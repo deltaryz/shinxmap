@@ -15,7 +15,7 @@ from rules import add as add_rules
 from tips import mentioned
 
 SITE = HERE / 'site/gen1'
-VERSION = '2.8.3'
+VERSION = '2.8.4'
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 hexc = lambda c: '%02x%02x%02x' % tuple(c)
 c5 = lambda v: hexc(A._c(v & 31, v >> 5 & 31, v >> 10 & 31))
@@ -289,7 +289,7 @@ def fonts():
     for src, axes, dst in (('Inter.ttf', dict(opsz=14, wght=(400, 700)), 'inter'), ('SpaceGrotesk.ttf', dict(wght=(500, 700)), 'grotesk')):
         f = TTFont(ROOT / 'old-renderer/fonts' / src)          # subset first: instancing the full font takes minutes
         s = subset.Subsetter(subset.Options(layout_features=['kern', 'tnum', 'ccmp']))
-        s.populate(unicodes=[*range(0x20, 0x7F), 0xA5, 0xE9, 0xD7, 0x2013, 0x2019]); s.subset(f)
+        s.populate(unicodes=[*range(0x20, 0x7F), 0xA5, 0xE9, 0xD7, 0x2013, 0x2019, 0x2192]); s.subset(f)
         f = instancer.instantiateVariableFont(f, axes)
         f.flavor = 'woff2'; f.save(HERE / 'site/shared/fonts' / f'{dst}.woff2')
 

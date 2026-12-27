@@ -61,7 +61,7 @@ function drawBalls(ctx, m, t) {
   m.vi.forEach((i, n) => pic(i[0], i[1], 'ball', m.vk[n])); for (const q of m.pi) pic(...q);
   ctx.globalAlpha = 1;
 }
-const someoneAt = (m, x, y) => m.tr.some(t => t.x === x && t.y === y) || m.pm.some(p => p.x === x && p.y === y) || m.xt.some(i => i[1] === x && i[2] === y);      // a trainer's number stays readable: the event is in the text
+const someoneAt = (m, x, y) => stands(m).some(t => t.x === x && t.y === y) || m.pm.some(p => p.x === x && p.y === y) || m.xt.some(i => i[1] === x && i[2] === y);      // a trainer's number stays readable: the event is in the text
 /* tiles that labels keep clear of, [x, y] */
 const mechSigns = m => [...[...m.lk.filter(l => !hidden(l.k)).map(l => l.b), ...m.ob.map(boxOf)].map(middle), ...m.ev.filter(e => !hidden(e.k)).map(e => e.at), ...m.sv.flatMap(s => s.c)];
 const lockLabels = m => m.lk.filter(l => !l.sw && !hidden(l.k)).map(l => [[middle(l.b)[0], l.b[1], l.t, true], l.k]);
@@ -71,7 +71,7 @@ const lockLabels = m => m.lk.filter(l => !l.sw && !hidden(l.k)).map(l => [[middl
 const chip = (id, k, name, at, html) => { const b = `<button type="button" id="${id}" data-at="${at}">${html}</button>`; return opts.on && k ? `<span${cls(k, 'it')}>${tick(k, name)}${b}</span>` : b; };
 const preList = m => m.pr.length ? `<section data-s="pre"><h3>Prerequisites</h3>${m.pr.map(([a, b]) => `<p class="note">${a}, needs ${nm(b)}</p>`).join('')}</section>` : '';
 const pairs = (l, c) => `<div class="items said ${c}">${l}</div>`, line2 = (a, b) => `<div>${a}<small>${b}</small></div>`;
-const eventList = m => m.ev.length ? `<section data-s="events"><h3>Events</h3>${missNote(m, markedEvents(m).map(e => [e.k, e.t]))}${listed(m.ev.map((e, i) => [e.k, line2(chip('q' + i, e.k, 'Event: ' + e.t, e.at, told(e.t) + (markedEvents(m).includes(e) ? mark(m, e.k) : '')), told(e.n))]), h => pairs(h, 'ev'))}</section>` : '';
+const eventList = m => m.ev.length ? `<section data-s="events"><h3>Events</h3>${missNote(m, markedEvents(m).map(e => [e.k, e.t]))}${listed(m.ev.map((e, i) => [e.k, line2(chip('q' + i, e.k, 'Event: ' + e.t, e.at, told(e.t) + (markedEvents(m).includes(e) ? mark(m, e.k) : '')), '\u2192 ' + told(e.n))]), h => pairs(h, 'ev'))}</section>` : '';
 const lockList = m => m.lk.length ? `<section data-s="locks"><h3>Locks</h3>${listed(m.lk.map((l, i) => [l.k, chip('l' + i, l.k, 'Lock: ' + l.t, midCell(l.b), (l.sw ? signIcon('switch') : '') + told(l.t))]), h => `<div class="items lk">${h}</div>`)}</section>` : '';
 const obList = m => m.ob.length ? `<section data-s="obstacles"><h3>Obstacles</h3><div class="items ob">${m.ob.map((o, i) => chip('o' + i, undefined, '', midCell(boxOf(o)), obName(o))).join('')}</div></section>` : '';
 const serveText = s => [s.n, s.d && s.d.map(d => DAYS[d]).join(', '), s.h0, s.w, s.x].filter(Boolean);
@@ -87,6 +87,6 @@ function mechLegend(m) {
 }
 /* the same for an exported image */
 const mechExport = m => ({
-  pre: m.pr.map(([a, b]) => [['text', `${a}, needs ${b}`]]), events: m.ev.map(e => [['dot', e.t], ...(markedEvents(m).includes(e) ? [['miss', ...m.mi[e.k]]] : []), ['note', e.n]]), locks: m.lk.map(l => [['dot', l.t]]),
+  pre: m.pr.map(([a, b]) => [['text', `${a}, needs ${b}`]]), events: m.ev.map(e => [['dot', e.t], ...(markedEvents(m).includes(e) ? [['miss', ...m.mi[e.k]]] : []), ['note', '\u2192 ' + e.n]]), locks: m.lk.map(l => [['dot', l.t]]),
   obstacles: [...new Set(m.ob.map(obName))].map(t => { const n = m.ob.filter(o => obName(o) === t).length; return [['dot', n > 1 ? t.replace(/^\w+/, `$& x${n}`) : t]]; }), service: m.sv.map(s => [['dot', s.t], ...serveText(s).map(t => ['note', t])]),
 });

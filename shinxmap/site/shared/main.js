@@ -69,8 +69,9 @@ function light(el) {
   if (el) { void el.offsetWidth; el.classList.add('on'); }      // stays lit until another one is picked; reflow restarts the pulse
 }
 /* the tile that was clicked last, on the map or in the text, stays marked until another one is or a click hits nothing (delta). An exit is marked with all its tiles */
+const together = (m, z) => { const l = entries(m).filter(q => q.el === z.el && q.el[0] === 't').map(q => [q.x, q.y]), size = i => Math.max(...l.map(c => c[i])) - Math.min(...l.map(c => c[i])) + 1; return l.length > 1 && size(0) * size(1) === l.length ? l : [[z.x, z.y]]; };      // the tiles side by side that start one battle
 function pick(x, y) {
-  const m = cur, on = !!m && x !== undefined, z = on && entries(m).find(q => q.x === x && q.y === y), k = on && !z && m.m.find(k => k.k !== 'edge' && k.c.some(c => c[0] === x && c[1] === y)), l = k ? k.c : z && z.b ? cellsOf(z.b) : [[x, y]], of = (f, i) => Math.min(...l.map(c => f * c[i])) * f;
+  const m = cur, on = !!m && x !== undefined, z = on && entries(m).find(q => q.x === x && q.y === y), k = on && !z && m.m.find(k => k.k !== 'edge' && k.c.some(c => c[0] === x && c[1] === y)), l = k ? k.c : z && z.b ? cellsOf(z.b) : z ? together(m, z) : [[x, y]], of = (f, i) => Math.min(...l.map(c => f * c[i])) * f;
   local.picked = on ? {m, x0: of(1, 0), y0: of(1, 1), x1: of(-1, 0), y1: of(-1, 1)} : null; local.dirty();
 }
 /* its glow: an element of its own, the browser fades it in and out without drawing the map again */

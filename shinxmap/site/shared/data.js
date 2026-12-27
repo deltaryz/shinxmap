@@ -28,7 +28,9 @@ function prepare(d) {
   for (const [id, m] of Object.entries(d.maps)) {
     m.id = +id; m.blk = bytes(m.b); m.b = null;
     m.pw = m.w * 32; m.ph = m.h * 32;
-    m.tr.forEach((t, i) => t.id = i + 1);
+    /* one battle that several tiles start (the rival, Lance, grunts in Team Rocket's base) is one trainer with one number on all of them (delta). Twins stay two: two people, each with a team in an order of their own */
+    m.tr = m.tr.filter((t, i) => { const a = t.k && m.tr.slice(0, i).find(q => q.k === t.k && !(t.s && q.s) && JSON.stringify([q.p, q.re]) === JSON.stringify([t.p, t.re])); if (a) (a.also = a.also || []).push(t); return !a; });
+    m.tr.forEach((t, i) => { t.id = i + 1; for (const q of t.also || []) q.id = t.id; });
     for (const k of m.m) k.from = m.id;
     d.list.push(m);
   }

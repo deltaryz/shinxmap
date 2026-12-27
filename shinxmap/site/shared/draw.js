@@ -1,8 +1,9 @@
 /* shinxmap, 5 of 13: everything drawn over the map pixels. Runs in every frame of a gesture, so nothing here may touch the page's layout. */
 'use strict';
 /* what can be tapped on an open map: the id of its entry below, and where it stands */
+const stands = m => m.tr.flatMap(t => [t, ...(t.also || [])]);      // every tile with a trainer's number
 const entries = m => m.spots || (m.spots = [
-  ...m.tr.map(t => ({x: t.x, y: t.y, k: rowKey(t), el: 't' + t.id, label: `#${t.id} ${plain(trainerName(t))}`})),
+  ...stands(m).map(t => ({x: t.x, y: t.y, k: rowKey(t), el: 't' + t.id, label: `#${t.id} ${plain(trainerName(t))}`})),
   ...m.td.map((t, i) => ({x: t.x, y: t.y, k: t.k, el: 'd' + i, label: `Trade: gives ${plain(species(t.get))}, wants ${plain(species(t.want))}`})),
   ...m.pm.map((p, i) => ({x: p.x, y: p.y, k: p.k, el: 'p' + i, label: `${plain(species(p.n))} L${p.l}`})),
   ...m.sh.flatMap((q, i) => [q.at, ...(q.also || [])].map(([x, y]) => ({x, y, el: 's' + i, label: q.t}))), ...mechEntries(m)]);
@@ -259,7 +260,7 @@ function drawMapOverlay(v, ctx) {
     ctx.lineWidth = k === 'heal' ? 4 : 2.4; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = SIGN[k][1]; ctx.stroke(signPath[k]); ctx.restore();
   };
   const faint = k => { ctx.globalAlpha = has(k) && !back2(k) || fateOf(k) ? .3 : 1; };
-  const trs = m.tr.filter(t => !hidden(rowKey(t)));
+  const trs = stands(m).filter(t => !hidden(rowKey(t)));
   const mine = () => { const me = savedSpot(); if (me && me[0] === m && inside([me[1], me[2]])) you(ctx, X(me[1]) + c / 2, Y(me[2]) + c / 2); };
   if (!dots) { drawTrees(v, ctx, m, 0, 0); if (tiny && v.turn !== undefined) { drawDots(v, ctx, m); mine(); return; } }
   for (const t of trs) {
