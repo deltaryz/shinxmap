@@ -165,8 +165,10 @@ function renderInfo(m) {
   if (m.wk) h.push(week(m));
 
   // an exit shows its own tile on this map, the tile on the map goes through (delta); only an exit without a tile opens the other map from here. What leads to the same map is no exit (delta)
-  h.push('<section data-s="ways"><h3>Exits</h3><div class="ways">' + m.m.map((k, i) => k.d.every(d => d[0] === m.id) ? '' :
-    `<div>${k.n ? `<p>${told(k.n)}</p>` : k.k === 'lift' ? '<p>Elevator</p>' : ''}<div class="to">${k.d.map((d, j) => d[0] === m.id ? '' : `<button type="button" class="${k.k}" ${k.c.length ? `data-at="${k.c[k.c.length >> 1]}"` : `data-way="${i},${j}"`}><i></i>${esc(G.maps[d[0]].n)}</button>`).join('')}</div></div>`).join('') + '</div></section>');
+  // the line over an exit is only about that one: those with a line come after the others, each in a block of its own, and what is through a gate house at the very bottom (delta)
+  const ways = new Map([['', []]]), noteOf = k => k.n || (k.k === 'lift' ? 'Elevator' : ''), rank = n => !n ? 0 : /^Through /.test(n) ? 2 : 1;
+  m.m.forEach((k, i) => { const b = k.d.map((d, j) => d[0] === m.id ? '' : `<button type="button" class="${k.k}" ${k.c.length ? `data-at="${k.c[k.c.length >> 1]}"` : `data-way="${i},${j}"`}><i></i>${esc(G.maps[d[0]].n)}</button>`).join(''), n = noteOf(k); if (b) ways.set(n, [...ways.get(n) || [], `<div class="to">${b}</div>`]); });
+  h.push(`<section data-s="ways"><h3>Exits</h3><div class="ways">${[...ways].filter(q => q[1].length).sort((a, b) => rank(a[0]) - rank(b[0])).map(([n, l]) => `<div>${n ? `<p>${told(n)}</p>` : ''}${l.join('')}</div>`).join('')}</div></section>`);
   writeParts(m, h.filter(Boolean));
   const toc = $('info').querySelector('.toc'); toc.textContent = '';
   for (const s of $('info').querySelectorAll('section[data-s]')) {   // from what was really rendered

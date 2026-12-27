@@ -282,7 +282,8 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .wk li{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
 .wk li span{color:var(--muted);font-variant-numeric:tabular-nums}
 .ways{display:grid;gap:8px}
-.ways>div{display:grid;gap:6px}
+.ways>div{display:grid;gap:8px}
+.ways>div+div{margin-top:4px;padding-top:12px;border-top:1px solid var(--line)}
 .ways p{font-size:13px;color:var(--muted)}
 .ways .to{display:flex;flex-wrap:wrap;gap:6px}
 .ways button{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px 6px 10px;border:1px solid var(--line);border-radius:var(--r);background-color:var(--bg);text-align:left;font-weight:600;font-size:14px}
