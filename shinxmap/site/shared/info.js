@@ -149,13 +149,13 @@ function renderInfo(m) {
   }
 
   const items = (l, ks, c) => listed(l.map((i, j) => [ks[j], item(ks[j], itemName(i[2]), `${i[0]},${i[1]}`, nm(itemName(i[2])) + mark(m, ks[j]))]), h => `<div class="items ${c}">${h}</div>`), notes = (l, ks) => missNote(m, l.map((i, j) => [ks[j], itemName(i[2])]));
-  if (m.vi.length) h.push(`<section data-s="items"><h3>Items</h3>${notes(m.vi, m.vk)}${items(m.vi, m.vk, '')}</section>`);
-  if (m.hi.length) h.push(`<section data-s="hidden"><h3>Hidden items</h3>${notes(m.hi, m.hk)}${items(m.hi, m.hk, 'hid')}</section>`);
   if (m.tr.length) {
     h.push(`<section data-s="trainers"><h3>Trainers</h3>${missNote(m, m.tr.map(t => [t.k, '#' + t.id]))}` + listed(m.tr.map(t => [cardKey(m, t),
       entry(cardKey(m, t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${mark(m, t.k)}${battles(t)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Trainer-Fly glitch tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}${condLine(m, t.k)}${wonList(m, t)}` +
       teams(m, t))]), h => `<div class="trs">${h}</div>`) + '</section>');
   }
+  if (m.vi.length) h.push(`<section data-s="items"><h3>Items</h3>${notes(m.vi, m.vk)}${items(m.vi, m.vk, '')}</section>`);
+  if (m.hi.length) h.push(`<section data-s="hidden"><h3>Hidden items</h3>${notes(m.hi, m.hk)}${items(m.hi, m.hk, 'hid')}</section>`);
   h.push(lockList(m), obList(m), serveList(m));
   if (m.sh.length) h.push(shopList(m));
   if (m.td.length) h.push(tradeList(m));

@@ -62,7 +62,7 @@ In git: `shinxmap/`, `mascot/`, `old-renderer/`, `agents/`. The others exist onl
 - One game at a time: the map only shows what is in the selected version (Red, Blue, Yellow, Gold, Silver, Crystal). What a version lacks is listed only in the completion pane, and merging games happens only there.
 - The count beside a map name is everything on it: items, hidden items, gifts, trainers, events, every species. Locks, rematches, shop goods and daily things do not count.
 - Totals without Full Completion Mode: everything one cartridge and one save can do, without a second player: also evolving, breeding, HMs, key items and story items. Seen also counts what is only shown: trainers' teams, the rival, Pokedex entries on signs. 100% is always possible; a choice (starters, fossils, what gets the only Fire Stone) counts once. With it (switch in the completion pane, off by default) they cover everything. Only the switch changes the mode, never an import, undo or reset, and switching changes no tick.
-- Section order: prerequisites, events, Pokemon categories, Roaming last of them, items, hidden items, trainers, locks, obstacles, service, shops, trades, gifts, the rest, exits.
+- Section order: prerequisites, events, Pokemon categories, Roaming last of them, trainers, items, hidden items, locks, obstacles, service, shops, trades, gifts, the rest, exits.
 - A map opened from an exit or an entry opens zoomed in on it; a tap on open ground shows the whole map. What was clicked last keeps a thick yellow outline with a soft glow.
 - Never light up every line of a town at once.
 - Making something faster must not change how it looks. Animation runs at the display's own refresh rate.
