@@ -1,6 +1,6 @@
 # Log of correctness checks
 
-Every check of the site against something outside it, every error found, and what is still open. As of 2.8.1, `25b70f4`, 2026-12-27.
+Every check of the site against something outside it, every error found, and what is still open. As of 2.8.1, `cabe04e`, 2026-12-27.
 
 **To add an entry:** one row in "Checks" with the next number (date, version, what against what, exact count, result, commit) and one row per error in "Data errors" or "Display and behavior" (found by which check, or "reported"; version; commit). Move a line out of "Open" once it is settled.
 
@@ -141,7 +141,7 @@ None of these has run in a browser yet.
 | D43 | Gold, Silver, Crystal | Rock Smash in Slowpoke Well B1F, where there is no rock | review of ideas for new features, C30 | 2.8.1, `2834f95` |
 | D44 | Gold, Silver, Crystal | Headbutt on Routes 45 and 46, where there is no tree | C30 | 2.8.1, `25b70f4` |
 | D45 | Red, Blue, Yellow | "Disappears after" for Zapdos, Articuno, Moltres, Mewtwo, Voltorb and Electrode: they stay after a lost battle | C22, C31 | 2.8.1, `2834f95` |
-| D46 | Gold, Silver, Crystal | Rival teams labelled with the wrong starter of the player, all three rotated: 12 rival entries with 36 teams per game, on 7 maps, also in the exported image. The Totodile team is for a player who chose Cyndaquil, the Chikorita team for Totodile, the Cyndaquil team for Chikorita (`CherrygroveRivalSceneNorth` in `maps/CherrygroveCity.asm`). Came in with 2.2.39, `a4e8c4f`; `tests/ported.js` expected the same wrong labels, so it passed | C32 | 2.8.1 |
+| D46 | Gold, Silver, Crystal | Rival teams labelled with the wrong starter of the player, all three rotated: 12 rival entries with 36 teams per game, on 7 maps, also in the exported image. The Totodile team is for a player who chose Cyndaquil, the Chikorita team for Totodile, the Cyndaquil team for Chikorita (`CherrygroveRivalSceneNorth` in `maps/CherrygroveCity.asm`). Came in with 2.2.39, `a4e8c4f`; `tests/ported.js` expected the same wrong labels, so it passed | C32 | 2.8.1, `cabe04e` |
 
 D42 to D44 took no species' last place away and changed no total of the menu. The tick keys of D38 (`h16`, in Yellow `h53`) and D39 (`c11`) are not used again.
 
@@ -241,7 +241,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 
 | What | State |
 |---|---|
-| 2.8.1 in a browser | Nothing run yet |
+| 2.8.1 in a browser | 20 affected test runs passed (ported, export, headbutt, gen2, comp, tracker, fate, packed, versions, desktop, audit/labels); `ported.js` needed a rerun for its vignette check. Not the full suite |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |
