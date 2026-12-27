@@ -32,7 +32,7 @@ Every single item, trainer, key, event, and Pokémon seen or caught can be track
 ### Import Real Save Data
 Multiple flashcart and emulator save formats are supported, so your current completion status can be visualized with no tedious bookkeeping required. See at a glance exactly which hidden items and rare Pokémon you've missed, and where they are. Completed items can be hidden to condense information and only show what you need to do next.
 ### PNG Export
-Create an easily shareable PNG render of the current map and all of its information, for easier sharing and quick reference.
+Create a downloadable PNG render of the current map and all of its information, for easier sharing and quick reference.
 
 ![PNG render of Saffron Gym, exported from Crystal](img/crystal-saffron.png)
 
