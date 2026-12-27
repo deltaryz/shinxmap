@@ -130,7 +130,7 @@ def gen1(s):
     s.lock('Rocket Hideout Elevator', (1, 1), 'Lift Key', lift)
     for y, x, w, b in ROUTE23: s.lock('Route 23', (x, y, w, 1), BADGES1[b] + ' Badge', flag=f'PASSED_{BADGES1[b].upper()}BADGE_CHECK', alt=[[lead[b]]])
     s.lock('Route 22 Gate', (4, 2, 2, 1), 'Boulder Badge', lead[0])
-    s.lock('Viridian City', (32, 8), 'The other seven badges', flag='VIRIDIAN_GYM_OPEN', alt=[lead[:7]])
+    s.lock('Viridian City', (32, 8), 'Badges 1-7 obtained', flag='VIRIDIAN_GYM_OPEN', alt=[lead[:7]])
     s.lock('Viridian City', (19, 9), 'Pokédex', flag='GOT_POKEDEX')
     s.lock('Pewter City', (35, 17, 3, 3), 'Beat Brock', lead[0])
     for m, b in (('Route 5 Gate', (3, 3, 2, 1)), ('Route 6 Gate', (3, 2, 2, 1)), ('Route 7 Gate', (3, 3, 1, 2)), ('Route 8 Gate', (2, 3, 1, 2))): s.lock(m, b, 'Fresh Water, Soda Pop or Lemonade', flag=('s6',))

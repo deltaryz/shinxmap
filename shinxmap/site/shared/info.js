@@ -132,7 +132,7 @@ function renderInfo(m) {
   if (m.vi.length) key.push(['#5a96ff', 'item']);
   if (m.hi.length) key.push(['#ff3b3b', 'hidden item']);
   for (const k of new Set(m.xt.filter(i => !i.by).map(i => XT[i[0]].join('|')))) key.push(k.split('|'));
-  for (const t of ['gift', 'wild']) if (m.pm.some(p => (p.t === 'gift') === (t === 'gift'))) key.push([PM[t][0], PM[t][2]]);
+  for (const t of ['gift', 'wild']) if (m.pm.some(p => !p.by && (p.t === 'gift') === (t === 'gift'))) key.push([PM[t][0], PM[t][2]]);
   if (m.tr.some(t => t.fl)) key.push([, 'Trainer-Fly glitch tile', FLYICON]);
   if (opts.hb && m.hb && myId() !== null) for (const t of TIERS) key.push([, t[0].toLowerCase() + ' tree', tierIcon(t[2])]);
   const marks = [...new Set([...Object.keys(m.mi), ...placed(m)])].map(k => markOf(m, k)).concat(m.sh.map(q => q.mi)); for (const k of ['gone', 'one', 'shut', 'lost']) if (marks.some(q => q && q[0] === k)) key.push([, MISS[k][2], missIcon(k)]);

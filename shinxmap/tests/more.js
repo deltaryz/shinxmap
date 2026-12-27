@@ -1,6 +1,6 @@
 // 2.3.0, phase 4: shops, trades, gifts, overworld Pokemon, missable marks, healers, teams, rematch boxes, section order. more.js webkit|chromium phone|desktop gen1|gen2
 const L = require('./lib.js'), {ok} = L, F = require('./save_fixtures.js'), fs = require('fs'), path = require('path'), [eng = 'chromium', dev = 'phone', gen = 'gen1'] = process.argv.slice(2), G1 = gen === 'gen1';
-const ORDER = ['pre', 'events', 'bug', 'grass', 'surf', 'fish', 'tree', 'rock', 'roam', 'items', 'hidden', 'trainers', 'locks', 'obstacles', 'service', 'shops', 'trades', 'gifts', 'overworld', 'extra', 'fruit', 'week', 'ways'];
+const ORDER = ['pre', 'events', 'bug', 'grass', 'surf', 'fish', 'tree', 'rock', 'roam', 'trainers', 'items', 'hidden', 'locks', 'obstacles', 'service', 'shops', 'trades', 'gifts', 'overworld', 'extra', 'fruit', 'week', 'ways'];
 (async () => {
   const s = await L.start(eng, dev === 'phone', 1, gen + '/index.html'), p = s.page; await p.emulateMedia({reducedMotion: 'reduce'});
   const game = async v => { await p.evaluate(v => document.querySelector(`#ver [data-v=${v}]`).click(), v); await p.waitForFunction(v => kanto.game.game === v, v); await p.waitForTimeout(150); };
@@ -13,7 +13,7 @@ const ORDER = ['pre', 'events', 'bug', 'grass', 'surf', 'fish', 'tree', 'rock', 
     const r = await p.evaluate(ORDER => {
       const bad = [], n = {shops: 0, goods: 0, trades: 0, gifts: 0, overworld: 0, healers: 0, gone: 0, one: 0, taps: 0, teams: 0, rows: 0}, $$ = q => [...document.querySelectorAll('#info ' + q)], miss = (m, w, x) => bad.push([m.n, w, x]);
       for (const m of Object.values(kanto.game.maps)) {
-        kanto.open(m.id); const L = [...document.querySelectorAll('#info .key span')].map(e => e.textContent), txt = document.querySelector('#info').innerText, gifts = m.pm.filter(q => q.t === 'gift'), wild = m.pm.filter(q => q.t !== 'gift');
+        kanto.open(m.id); const L = [...document.querySelectorAll('#info .key span')].map(e => e.textContent), txt = document.querySelector('#info').innerText, gifts = m.pm.filter(q => q.t === 'gift' && !q.by), wild = m.pm.filter(q => q.t !== 'gift');
         const secs = $$('section[data-s]').map(e => e.dataset.s), at = secs.map(q => ORDER.indexOf(q)); if (at.includes(-1) || at.some((a, i) => i && a <= at[i - 1])) miss(m, 'order', secs);
         for (const [k, l, word] of [['shops', m.sh, 'shop'], ['trades', m.td, 'trade'], ['gifts', gifts, 'gift Pok\u00e9mon'], ['overworld', wild, 'overworld Pok\u00e9mon']]) { if (secs.includes(k) !== !!l.length || L.includes(word) !== !!l.length) miss(m, 'section or legend', [k, secs, L]); n[k] += l.length; }
         const wk = new Set((m.wk || []).map(w => w.k)), once = t => m.xk.filter((k, i) => !wk.has(k) && !m.xt[i].by /* won in a battle: with the trainer, tests/won.js */ && (m.xt[i][0] === 'tree') === t).length; for (const [s, t] of [['extra', false], ['fruit', true]]) { const shown = $$(`section[data-s=${s}] .xt button`).length; if (shown !== once(t) || secs.includes(s) !== !!once(t)) miss(m, 'gifts and trees apart, weekday gifts only under Weekday', [s, shown, once(t)]); }

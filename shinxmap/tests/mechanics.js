@@ -4,7 +4,7 @@ const {page} = require('./page.js'), F = require('./save_fixtures.js'), fs = req
 require('../site/shared/sav.js'); const T = JSON.parse(fs.readFileSync(path.join(__dirname, '../site/shared/saves.json')));
 let fails = 0; const ok = (q, what, more) => { if (!q) fails++; console.log(q ? 'PASS' : 'FAIL', what, q ? '' : JSON.stringify(more).slice(0, 600)); };
 const LOCKS = {red: 71, blue: 71, yellow: 70, gold: 31, silver: 31, crystal: 36}, EVENTS = {red: 8, blue: 8, yellow: 9, gold: 29, silver: 29, crystal: 29}, FILE = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crystal: 'c'};
-const ORDER = ['pre', 'events', 'bug', 'grass', 'surf', 'fish', 'tree', 'rock', 'roam', 'items', 'hidden', 'trainers', 'locks', 'obstacles', 'service', 'shops', 'trades', 'gifts', 'overworld', 'extra', 'fruit', 'week', 'ways'];
+const ORDER = ['pre', 'events', 'bug', 'grass', 'surf', 'fish', 'tree', 'rock', 'roam', 'trainers', 'items', 'hidden', 'locks', 'obstacles', 'service', 'shops', 'trades', 'gifts', 'overworld', 'extra', 'fruit', 'week', 'ways'];
 const HELP = `
   var html = m => { cur = m; written = {}; freeze(); renderInfo(m); return $('info').innerHTML; };
   var at = n => G.list.find(m => m.n === n); var reset = (k = []) => { writeSave(G.game, new Set(k)); };
