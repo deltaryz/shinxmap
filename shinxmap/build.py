@@ -15,7 +15,7 @@ from rules import add as add_rules
 from tips import mentioned
 
 SITE = HERE / 'site/gen1'
-VERSION = '2.8.0'
+VERSION = '2.8.1'
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 hexc = lambda c: '%02x%02x%02x' % tuple(c)
 c5 = lambda v: hexc(A._c(v & 31, v >> 5 & 31, v >> 10 & 31))
@@ -176,6 +176,14 @@ def wild(ver, m, crates):
                 r=f(sr, yellow_sr=y))
 
 
+def dry(g, m, o):
+    """tables of the ROM nobody can use are left out (delta, 2.8.1): fishing without a tile to cast a rod from"""
+    if (o['water'] or any(e['r'] for e in o['e'].values())) and not g.walk.fishing(m, g.tiles_reached):
+        report['out_of_reach'].append(dict(maps=o['n'], games=[*o['e']], what='fishing', super_rod={v: e['r'] for v, e in o['e'].items()}, other_rods=o['water']))
+        o['water'] = False
+        for e in o['e'].values(): e['r'] = []
+
+
 def trainers(g, m, keys=None):
     out = []
     for t, sight in zip(A.get_trainers_for_map(g.rom, m, cfg=g.cfg), g.trainer_headers(m)):
@@ -234,10 +242,10 @@ def export(key, g, versions):
         sgb = overworld_pal(g, m, last)
         out['maps'][m] = dict(n=g.name(m), w=h['width_blocks'], h=h['height_blocks'], t=M['tsid'], b=b64(flat), sgb=sgb,
                               gbc=overworld_pal(g, m, last) if key == 'y' else 'BLUE', up=par.get(m), m=mk[m],
-                              e={v: wild(v, m, crates[v]) for v in versions}, water=g.has_water(m),
+                              e={v: wild(v, m, crates[v]) for v in versions}, water=g.has_water(m),       # both without fishing where nobody can cast a rod: dry()
                               vi=items(A.get_visible_items_for_map, g, m), hi=X.can_find(m, items(A.get_hidden_items_for_map, g, m) + X.coins(m)),
                               tr=X.rivals(m, X.statics(m, trainers(g, m, K)), party, cls))
-        o = out['maps'][m]; o['vk'] = [K.visible(m, *i[:2]) for i in o['vi']]; o['hk'] = [K.buried(m, *i[:2]) for i in o['hi']]; X.finish(m, o)
+        o = out['maps'][m]; dry(g, m, o); o['vk'] = [K.visible(m, *i[:2]) for i in o['vi']]; o['hk'] = [K.buried(m, *i[:2]) for i in o['hi']]; X.finish(m, o)
     for t, bl in sorted(used.items()):
         ts = R.get_tileset_header(g.rom, t, cfg=g.cfg)
         blk = g.rom[ts['block_defs_addr']:][:(max(bl) + 1) * 16]
@@ -287,7 +295,7 @@ def fonts():
 
 
 if __name__ == '__main__':
-    report = dict(version=VERSION, maps={}, bytes={}, unreached={}, more={}, dormant_warps=[], edges_without_crossing=[], fly=dict(blue=[], yellow=[]), fly_no=dict(blue=[], yellow=[]))
+    report = dict(version=VERSION, out_of_reach=[], maps={}, bytes={}, unreached={}, more={}, dormant_warps=[], edges_without_crossing=[], fly=dict(blue=[], yellow=[]), fly_no=dict(blue=[], yellow=[]))
     roms = {v: (ROOT / f'pokemon_{v}.gb').read_bytes() for v in ('red', 'blue', 'yellow')}
     Game_r, Game_b, Game_y = Game('red'), Game('blue'), Game('yellow')
     check_boot_rom_lookup(roms['red']); check_boot_rom_lookup(roms['blue'])

@@ -51,7 +51,7 @@ Not reached by the test, or differences that are the test's:
 
 The Gen 2 wild sample is not random: all places where a guide disagrees with the page (Routes 4, 8, 9, 17, 18, 31, 33, 35 to 39, 41, 43, 45, Burned Tower, Ice Path 1F, National Park, Tohjo Falls, Dark Cave, Mt. Mortar B1F, Silver Cave Room 1, Whirl Islands NE, Ilex Forest, Azalea Town). No value differs.
 
-**Lost battles** (Red, Blue and Yellow, played through to a blackout): the flag stays unset and the Pokemon is still there for Zapdos, Articuno, Moltres, Mewtwo and every Voltorb and Electrode of the Power Plant. Both Snorlax lose their sprite before the battle. See question 2.
+**Lost battles** (Red, Blue and Yellow, played through to a blackout): the flag stays unset and the Pokemon is still there for Zapdos, Articuno, Moltres, Mewtwo and every Voltorb and Electrode of the Power Plant. Both Snorlax lose their sprite before the battle. Since 2.8.1 `tests/emu/ends.py` plays all of them in all six games, see below.
 
 ## Since 2.4.34
 
@@ -88,11 +88,11 @@ Nothing from the saves themselves is written here or in the tests.
 | StrategyWiki | looked at only | No coordinates or rates |
 | GameFAQs, TCRF, Data Crystal | not used | Answer 403 to this machine |
 
-One difference where the guide has a point: Bulbapedia leaves out fishing at Cerulean City, Goldenrod City, National Park and Routes 4, 16 and 18 in Gold and Silver. The tables are in the ROM, but nobody can stand at that water. See question 1.
+One difference where the guide has a point: Bulbapedia leaves out fishing at Cerulean City, Goldenrod City, National Park and Routes 4, 16 and 18 in Gold and Silver. The tables are in the ROM, but nobody can stand at that water. Left out since 2.8.1.
 
 ## Labels
 
-All sentences with "only", "gone", "after" or "once" read against the scripts. One claims too much: "One battle only, disappears after" in Gen 1 (question 2).
+All sentences with "only", "gone", "after" or "once" read against the scripts. One claimed too much: "One battle only, disappears after" in Gen 1, corrected in 2.8.1.
 
 ## Not checked
 
@@ -106,10 +106,35 @@ All sentences with "only", "gone", "after" or "once" read against the scripts. O
 | Savestates in the emulator | The importer reads them, but only cartridge saves can be loaded for the box under CONTINUE |
 | Page text, layout, exits, animations | Needs a browser: doritobox |
 
+## Answered by delta, done in 2.8.1
+
+**1. Encounters nobody can get: "yes remove anything literally inaccessible".** The build works them out from the tiles in reach. `tests/emu/rods.py` asked the games' own check for a rod on every tile in reach, looking all four ways: 0 differences in all six.
+
+| Games | Left out |
+|---|---|
+| Red, Blue | fishing on Routes 4, 14, 16, Cerulean Cave 2F, Silph Co. 1F |
+| Yellow | fishing on Routes 4, 14, 16, Silph Co. 1F (no table for Cerulean Cave 2F) |
+| Gold, Silver | fishing in Cerulean City, Goldenrod City, National Park (also during the contest), on Routes 4, 14, 16, 18, Whirl Island SE; Rock Smash in Slowpoke Well B1F |
+| Crystal | fishing in Goldenrod City, on Routes 14, 16, 18, Whirl Island SE; Rock Smash in Slowpoke Well B1F (Cerulean City, National Park and Route 4 had no fishing on the page) |
+
+No species lost its last place or came down to a single one, and no total changed. Surfing, grass and cave floor: every table on the page has a tile in reach.
+
+**2. "One battle only": "accurately reflect what they actually do pls".** Won, lost and run from in the running games, then looked for again:
+
+| Pokemon | Won | Lost | Ran | Line |
+|---|---|---|---|---|
+| Gen 1 Zapdos, Articuno, Moltres, Mewtwo, Voltorb, Electrode | gone | still there | gone | One battle only, unless lost (changed) |
+| Gen 1 Snorlax, both | gone | gone | gone | One battle only, disappears after |
+| Gen 2 Snorlax, Sudowoodo, Ho-Oh, Lugia | gone | gone | gone | One battle only, disappears after |
+| Crystal Suicune, Celebi (event started by hand) | gone | gone | cannot run | One battle only, disappears after |
+| Gen 2 red Gyarados | gone | still there | cannot run | One battle only, unless lost |
+| Gen 2 floor traps, Rocket base B1F | gone | still there | cannot run | One battle each, unless lost |
+| Gen 2 Electrode, Rocket base B2F | gone | still there | still there | Gone once caught or beaten |
+
 ## Questions for delta
 
-1. Fishing at places where nobody can reach water: Gen 1 Route 4, Route 14, Route 16, Cerulean Cave 2F, S.S. Anne bow, Silph Co. 1F; Gen 2 Cerulean City, Goldenrod City, National Park, Routes 4, 14, 16, 18, Whirl Islands SE. The same for Rock Smash in Slowpoke Well B1F. Leave out, or mark?
-2. "One battle only, disappears after" for Zapdos, Articuno, Moltres, Mewtwo, Voltorb and Electrode: add that a lost battle does not count?
+1. S.S. Anne bow (Gen 1) was on the list and is still on the page: there is no water in reach, but the wall right of 11,4, next to the door, has the number of a shore tile, and the Old Rod catches Magikarp there. By the same rule statues in some Gyms of Red and Blue and a wall on S.S. Anne 1F and 2F would do, and the page does not show those. Leave the bow out as well?
+2. Headbutt on Routes 45 and 46 (Gen 2) was not on the list: both have a table and not one tree. Still on the page. Leave out?
 3. Should a badge in a save also tick its Gym Leader?
 
 ## Full runs on doritobox

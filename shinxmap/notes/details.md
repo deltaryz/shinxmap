@@ -13,6 +13,9 @@ Stored: `kanto.ver` and `gen2.ver` hold the game. Up to 2.3.1 they held the file
 
 - Files added in 2.1.0: `gen1_track.py` flags of trainers and items, Trainer Fly tiles; `gsc_track.py` flags; `gsc_week.py` weekday rows; `gen1_reach.py`, `gsc_reach.py` where the player can walk.
 
+## Encounters nobody can get (2.8.1)
+delta: "remove anything literally inaccessible". The build leaves out a table of the ROM when the flood fill (`gen1_reach.py`, `gsc_reach.py`) reaches no tile to use it from: fishing needs land with water in front (`fishing()`; nobody fishes while surfing), Rock Smash a rock (`rocks()`). In Gen 1 the shore tiles $32 and $48 count as water for a rod, as in `IsNextTileShoreOrWater`. What was left out stands in `build_report.json` under `out_of_reach`, and by hand in `LEFT_OUT` of `tests/audit/common.py`, so the audits notice any other change.
+
 ## Shops, trades, Pokemon, missable (2.3.0)
 From `gen1_more.py` and `gsc_more.py`, for each map. What each entry rests on: `notes/evidence-2.3.0.md`.
 - `sh` shops: `{at, also, t, w, c, v, mi, l:[[name, price, level, note]]}`; `c` coins or points instead of money, `v` one version only, `w` when, `also` more tiles of the same shop (vending machines, the Mt Moon seller by day). Weekday stock stays in `wk`.
@@ -21,7 +24,7 @@ From `gen1_more.py` and `gsc_more.py`, for each map. What each entry rests on: `
 - Gen 1 `xt`/`xk` hold what people hand over since 2.4.36 (`GIFTS` in `gen1_more.py`), with the keys the completion pane had before. HMs, key items and the Gym Leaders' TMs have categories of their own in the completion pane, as in Gen 2.
 - Map names say Pokémon Center and Pokémon Tower since 2.4.36; links with `pokecenter` still open (`fromHash()` in `nav.js`).
 - `pm` Pokemon: `{t: gift|wild|battle, x, y, n, l, k, h, v, sp}`. `battle` is the ghost Marowak: a fight, never caught. `v`: Ho-Oh and Lugia have one entry per version under one key.
-- `hl` healer tiles: `mechanics.py` puts them at the head of `sv`. `mi`: key -> `[gone|one, line]`. `rp`: keys that come back daily or weekly.
+- `hl` healer tiles: `mechanics.py` puts them at the head of `sv`. `mi`: key -> `[gone|one, line]`. "One battle only, disappears after": gone after a loss too; "unless lost": only a loss leaves it there; "Gone once caught or beaten": running leaves it there as well (`tests/emu/ends.py`). `rp`: keys that come back daily or weekly.
 - Marks: yellow triangle with "!" and a throbbing red glow is missable, white diamond with "1" is choose one, without glow, while nothing of the choice is ticked. A struck diamond is blocked by a choice, a red X is missed. On a map the glow is a second canvas (`View.drawGlow()`, `canvas.glow`), painted only when the map is; it throbs by CSS opacity, so a map at rest draws nothing. Checked entries have no glow. Things that only move or reset are not marked.
 - Teams: one at a time (`re`; with tracking on, a phone trainer opens on the first battle not ticked), chosen in the row above. `th` is the heading of the first one when each has its own. Phone rematches are matched by trainer name: for Parry and some others the first battle is not number 1 in the game's list.
 

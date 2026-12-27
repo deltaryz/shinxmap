@@ -5,6 +5,7 @@ Species exactly, levels exactly, chance within 1.5 points (veekun rounds). Lists
 import csv, json, re, sys
 from collections import Counter, defaultdict
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'audit')); from common import LEFT_OUT
 SITE = Path(__file__).resolve().parents[2] / 'site'; P = Path(sys.argv[1]); R = lambda f: list(csv.DictReader(open(P / (f + '.csv'))))
 fold = lambda s: re.sub('[^a-z0-9]', '', s.lower().replace('é', 'e').replace('♂', 'm').replace('♀', 'f'))
 loc = {r['id']: r['identifier'] for r in R('locations')}; area = {r['id']: (loc[r['location_id']], r['identifier']) for r in R('location_areas')}
@@ -57,6 +58,7 @@ for v, (ver, gen, f) in GEN.items():
             else: continue
             if g == 'later': skipped[how] += 1; continue
             w = (ver, m['n'], how, '+'.join(sorted(co))); n[ver] += 1
+            if not g and m['n'] in LEFT_OUT[ver]['fishing'] and how.endswith('rod'): skipped['fishing nobody can reach'] += 1; continue
             if not g: bad.append((*w, 'veekun has', add(rows), 'site nothing')); continue
             a_, b_ = add(rows), ours(g)
             if set(a_) != set(b_) or any(a_[d][1:] != b_[d][1:] or abs(a_[d][0] - b_[d][0]) > 1.5 for d in a_): bad.append((*w, 'veekun', {d: q for d, q in a_.items() if b_.get(d) != q}, 'site', {d: q for d, q in b_.items() if a_.get(d) != q}))

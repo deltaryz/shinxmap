@@ -14,6 +14,7 @@ class Walk:
         self.pairs |= {(t, b, a) for t, a, b in self.pairs}
         self.ledges = {(d, int(a, 16), int(b, 16)) for d, a, b in re.findall(r'FACING_(\w+),\s*\$(\w+), \$(\w+)', (src / 'data/tilesets/ledge_tiles.asm').read_text())}
         t = (src / 'data/tilesets/water_tilesets.asm').read_text(); self.water = {order.index(n) for n in re.findall(r'^\s*db (\w+)', t, re.M) if n in order}
+        self.noshore = {order.index(n) for n in (('SHIP_PORT', 'GYM', 'DOJO') if g.ver == 'yellow' else ('SHIP_PORT',))}      # there only $14 is water, not the shore tiles
 
     def open(self, m, p):
         c, g = self.g.cell(m, *p), self.g
@@ -44,6 +45,18 @@ class Walk:
             if doors:
                 f = self.flood(doors, {m, t} | A); cost = {q: cost.get(q, 0) + f[q] for q in f if not cost or q in cost}
         return cost or dict.fromkeys(tiles, 0)
+
+    def wets(self, m, p):
+        """the ways to look from tile p at something a rod can be cast into: IsNextTileShoreOrWater. The tile in front may lie on the next map or on the border around this one"""
+        g, ts = self.g, self.g.maps[m]['tsid']; out = []
+        for way, (a, b) in STEP.items():
+            n = self.beside(m, p, way); c = g.cell(n[0], *n[1]) if n else g._border(m, p[0] + a, p[1] + b)
+            if ts in self.water and (c == 0x14 or c in (0x32, 0x48) and ts not in self.noshore): out.append(way)
+        return out
+
+    def fishing(self, m, tiles):
+        """a player can stand somewhere on land and fish; nobody fishes while surfing"""
+        return any(self.g.cell(m, *p) != 0x14 and self.wets(m, p) for q, p in tiles if q == m)
 
     def flood(self, start=None, only=None):
         g = self.g; seen, todo, k = {}, deque(), 0

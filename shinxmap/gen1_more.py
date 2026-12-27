@@ -158,7 +158,7 @@ class More:
             if 'w' not in r: keep.append(r); continue
             n, l = r['w']; q = dict(t='wild', x=r['x'], y=r['y'], n=n, l=l, k=r['k']); self.data[m]['pm'].append(q); self.log['pokemon'].append([self.g.const[m], 'wild', n, l, r['k']])
             if n in ('VOLTORB', 'ELECTRODE'): q['h'] = 'Looks like an item ball'
-            self.miss(m, r['k'], 'gone', 'One battle only, disappears after', 'home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out', n)
+            self.miss(m, r['k'], 'gone', 'One battle only, unless lost', 'home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out', n)
         return keep
 
     # ---- healers

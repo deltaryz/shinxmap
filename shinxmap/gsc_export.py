@@ -190,6 +190,13 @@ def encounters(g, W, rm, m):
     return e
 
 
+def unreachable(m, e, walk, tiles, out):
+    """tables of the ROM nobody can use are left out (delta, 2.8.1): fishing without a tile to cast a rod from, Rock Smash without a rock"""
+    for ks, there in ((('r', 'sr'), walk.fishing), (('rock',), walk.rocks)):
+        if any(k in e for k in ks) and not there(m, tiles): out.append(dict(maps=mapname(m), games=[walk.g.ver], what='Rock Smash' if ks == ('rock',) else 'fishing', table={k: e.pop(k) for k in ks if k in e}))
+    return e
+
+
 def export(key, vers, path, report):
     gs = [Build(v) for v in vers]; g = gs[0]; ex = g.exits(); pos, size, inset, bad, over = place(g); assert not over
     seen = walk(g, ex, pos); rm = roam(g); assert len(rm) == 16
@@ -205,7 +212,8 @@ def export(key, vers, path, report):
     if len(gs) > 1: y = More(gs[1], lambda m: people(gs[1], m)); assert (y.data, y.drop, y.stats) == (X.data, X.drop, X.stats)      # shops, trades and gifts are the same; prizes that differ say so themselves
     wild = {x.ver: x.wild() for x in gs}; outdoors = {m for m in pos}
     ids = {m: i for i, m in enumerate(sorted(seen, key=lambda m: (m not in pos, g.maps[m]['env'] != TOWN, m)))}
-    par, todo = {}, deque((m, None) for m in pos); W2 = Walk(g); tiles = W2.flood(ex); mk = {m: markers(g, m, ex, W2, tiles, outdoors) for m in seen}
+    # each: maps and exits of the two versions are proved equal above, their tables are not
+    par, todo = {}, deque((m, None) for m in pos); W2 = Walk(g); tiles = W2.flood(ex); each = {x.ver: Walk(x) if x is not g else W2 for x in gs}; gone = []; mk = {m: markers(g, m, ex, W2, tiles, outdoors) for m in seen}
     while todo:
         m, p = todo.popleft()
         for k in mk[m]:
@@ -222,7 +230,7 @@ def export(key, vers, path, report):
         M = g.maps[m]; tk, gfx, pm = g.tiles(m); used[tk, gfx, pm, M['tileset']].update(M['blocks'])
         tr, vi, hi, xt, vk, hk, xk = ppl[m]; q = [dict(k, d=[[ids[d[0]], *d[1:]] for d in k['d']]) for k in mk[m]]
         o = dict(n=mapname(m), c=m, w=M['w'], h=M['h'], t=tk, b=b64(M['blocks']), sgb=pal('sgb', g.sgb(m)), gbc=pal('gbc', g.gbc(m)), nite=g.time(m) == 2, m=q, vi=vi, hi=hi, xt=xt, vk=vk, hk=hk, xk=xk, tr=tr,
-                 e={x.ver: encounters(x, wild[x.ver], rm, m) for x in gs}, cave=M['env'] in (CAVE, DUNGEON))
+                 e={x.ver: unreachable(m, encounters(x, wild[x.ver], rm, m), each[x.ver], tiles, gone) for x in gs}, cave=M['env'] in (CAVE, DUNGEON))
         if M['pal'] == 4: o['dark'] = True
         if any('tree' in o['e'][v] for v in vers) and (hb := headbutt(g, m)):
             for x in gs[1:]: assert headbutt(x, m) == hb
@@ -241,7 +249,7 @@ def export(key, vers, path, report):
         out['tilesets'][tk] = dict(b=b64(map(fix, blk)), g=b64(gfx[:top * 16].ljust(top * 16, b'\0')), p=b64(g.rom[pm + (t >> 1)] >> (4 * (t & 1)) & 7 for t in blk))
     add_rules(out, 2, g.src, event_ids(g)); out['nm'] = mentioned(out, 2)
     path.parent.mkdir(parents=True, exist_ok=True); path.write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False))
-    report[key] = dict(maps=len(ids), bytes=path.stat().st_size, unreached=[m for m in g.maps if m not in seen], dormant=[list(map(str, d)) for d in g.dormant], insets=inset, joins_off=bad, size=size, tiles_reached=len(tiles), maps_without_a_reached_tile=sorted(seen - {m for m, _ in tiles}), weekday=wlog, headbutt_trees=sum(len(o.get('hb', [])) for o in out['maps'].values()),
+    report[key] = dict(maps=len(ids), out_of_reach=gone, bytes=path.stat().st_size, unreached=[m for m in g.maps if m not in seen], dormant=[list(map(str, d)) for d in g.dormant], insets=inset, joins_off=bad, size=size, tiles_reached=len(tiles), maps_without_a_reached_tile=sorted(seen - {m for m, _ in tiles}), weekday=wlog, headbutt_trees=sum(len(o.get('hb', [])) for o in out['maps'].values()),
                        more=X.log,
                        no_flag=sorted({k for o in out['maps'].values() for k in o['vk'] + o['hk'] + o['xk'] + [t['k'] for t in o['tr'] + o.get('pm', []) + o.get('td', [])] if k[0] == 'x'}))
     return out

@@ -3,7 +3,7 @@
 import json, re, sys
 from collections import Counter
 from pathlib import Path
-H = Path(__file__).resolve().parent.parent; GSC = H.parent / 'gsc'; bad = []; n = Counter()
+H = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(H / 'tests/audit')); from common import LEFT_OUT; GSC = H.parent / 'gsc'; bad = []; n = Counter()
 key = lambda s: re.sub(r'[^A-Z0-9]', '', s.upper().replace('\u2642', 'M').replace('\u2640', 'F').replace('\u00c9', 'E'))
 num = lambda s: int(s.replace('$', '0x'), 0)
 
@@ -67,6 +67,7 @@ for gk, vers in (('gs', ('gold', 'silver')), ('c', ('crystal',))):
         for l in lines(repo, 'data/wild/treemon_maps.asm', ver):
             if l.endswith(':'): sect = 'rock' if 'Rock' in l else 'tree'
             h = re.match(r'treemon_map (\w+),\s*(\w+)', l)
+            if h and sect == 'rock' and M[h[1]]['n'] in LEFT_OUT[ver]['rock smash']: check('rock' not in M[h[1]]['e'][ver], 'rock table left out', ver, h[1]); continue      # no rock there
             if h:
                 e = M[h[1]]['e'][ver].get(sect); tb = sets[T[consts.index(h[2])]] if h[2] in live else []; parts = [[]]
                 for x in tb: parts.append([]) if x is None else parts[-1].append(x)

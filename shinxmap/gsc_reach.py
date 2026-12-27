@@ -37,6 +37,21 @@ class Walk:
             if d == way and 0 <= q[0] < T['w'] * 2 and 0 <= q[1] < T['h'] * 2: return t, q
         return None
 
+    def wets(self, m, p):
+        """the ways to look from tile p at water: FishFunction.TryFish. The tile in front may lie on the next map or on the border around this one"""
+        g, out = self.g, []; t = g.sym['Tilesets'] + g.maps[m]['tileset'] * 15
+        for way, (a, b) in STEP.items():
+            n = self.beside(m, p, way); x, y = p[0] + a, p[1] + b
+            if any(g.perm(c) == 1 for c in (self.colls(*n) if n else [g.rom[g.far(t + 6) + g.maps[m]['border'] * 4 + (y & 1) * 2 + (x & 1)]] if g.maps[m]['border'] else [])): out.append(way)      # border block 0 is nothing: GetCoordTileCollision
+        return out
+    def fishing(self, m, tiles):
+        """a player can stand somewhere on land and fish; nobody fishes while surfing"""
+        return any(any(self.g.perm(c) != 1 for c in self.colls(m, p)) and self.wets(m, p) for q, p in tiles if q == m)
+    def rocks(self, m, tiles):
+        """rocks to smash (SPRITE_ROCK) with a tile in reach next to them"""
+        n = re.findall(r'^\s*const (SPRITE_\w+)', (self.g.src / 'constants/sprite_constants.asm').read_text(), re.M).index('SPRITE_ROCK')
+        return [(o['x'], o['y']) for o in self.g.maps[m]['objs'] if o['sprite'] == n and any((m, (o['x'] + a, o['y'] + b)) in tiles for a, b in STEP.values())]
+
     def path(self, m, t, ex, tiles):
         """steps from the doors of m plus steps from the doors of t, for every tile you get to without leaving these two maps.
         The widest opening is not always the way through: Route 9 and Pewter City have walkable cliff tops."""

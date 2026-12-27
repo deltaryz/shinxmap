@@ -4,7 +4,7 @@ markers. 2.3.0: standing Pokemon moved from the trainers (tr) to the overworld P
 2.4.34 (tests/audit): moves, indoor Super Game Boy colors of Red and Blue, coins on the Game Corner's floor, Jessie & James, wording of ways by script. Prints every changed team and edge."""
 import json, sys
 from pathlib import Path
-H = Path(__file__).resolve().parent.parent; bad = []; EXTRA = ('k', 'fl', 'th', 're')
+H = Path(__file__).resolve().parent.parent; sys.path.insert(0, str(H / 'tests/audit')); from common import LEFT_OUT; bad = []; EXTRA = ('k', 'fl', 'th', 're')
 for k in ('rb', 'y'):
     a, b = (json.loads((p / f'{k}.json').read_text()) for p in (H.parent / 'regionmap/site/data', H / 'site/gen1/data')); n = moved = rivals = 0; pals = set()
     for t in a:
@@ -16,6 +16,7 @@ for k in ('rb', 'y'):
         B = b['maps'][m]
         for f in A:
             if A[f] == B[f]: continue
+            if f in ('e', 'water') and B['n'] in LEFT_OUT[{'rb': 'red', 'y': 'yellow'}[k]]['fishing'] and not B['water'] and {v: {**e, 'r': []} for v, e in A['e'].items()} == B['e']: continue      # 2.8.1: nobody can fish there
             if f == 'sgb': pals.add((A[f], B[f])); continue
             if f == 'hi' and A['n'] == 'Game Corner' and B[f][:len(A[f])] == A[f] and all(x[2].endswith(' Coins') for x in B[f][len(A[f]):]): continue
             if f == 'hi' and A['n'] == 'Safari Zone Gate' and len(A[f]) == 1 and not B[f]: continue          # past the edge of the map, audit 2

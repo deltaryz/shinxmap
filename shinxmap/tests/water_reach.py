@@ -1,34 +1,46 @@
 #!/usr/bin/env python3
-"""Wherever the page has fishing, surfing, grass, trees or rocks there is a tile for it a player can get to: python3 tests/water_reach.py
-Fishing: standing on land (not surfing) in front of water. Flood fill of gen1_reach.py and gsc_reach.py, which rest on the collision data of the ROM."""
+"""The page lists encounters exactly where a player can meet them: python3 tests/water_reach.py
+Fishing: standing on land in front of water (or what the game takes for it), on this map, the next one or the border. Surfing: water in reach. Grass and cave floor,
+headbutt trees and rocks: a tile in reach. Flood fill of gen1_reach.py and gsc_reach.py, which rest on the collision data of the ROM; tests/emu/rods.py asks the running games."""
 import json, sys
 from pathlib import Path
-H = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(H)); bad = []; n = 0
+H = Path(__file__).resolve().parents[1]; sys.path[:0] = [str(H), str(H / 'tests/audit')]; bad = []; known = []; n = 0
 import gen1_reach, gsc_reach
+from common import LEFT_OUT
 from extract import Game
 from gsc_build import Build
-KEEP = {('gen1', 'Route 4'), ('gen1', 'Cerulean Cave 2F'), ('gen1', 'Route 14'), ('gen1', 'Route 16'), ('gen1', 'SS Anne Bow'), ('gen1', 'Silph Co 1F')} | {('gen2', n) for n in ('Cerulean City', 'Goldenrod City', 'National Park', 'National Park (Bug Contest)', 'Route 4', 'Route 14', 'Route 16', 'Route 18', 'Whirl Island SE', 'Slowpoke Well B1F')}      # tables of the ROM without a place to use them; on the page until delta decides (notes/audit-2.md)
-STEP = ((0, 1), (0, -1), (-1, 0), (1, 0))
-rocks = lambda g, m: 'SmashableRock' if any('SMASHABLE_ROCK' in l or 'SPRITE_ROCK,' in l for q in g.asm[m].values() for l in q) else ''
-for f, ver in (('gen1/data/rb', 'red'), ('gen1/data/y', 'yellow'), ('gen2/data/gs', 'gold'), ('gen2/data/c', 'crystal')):
-    D = json.loads((H / f'site/{f}.json').read_text())['maps']; two = 'gen2' in f
-    if two: g = Build(ver); W = gsc_reach.Walk(g); seen = W.flood(g.exits()); wet = lambda m, p: g.coll(m, *p) is not None and g.perm(g.coll(m, *p)) == 1; key = lambda i: D[i]['c']
-    else: g = Game(ver); W = gen1_reach.Walk(g); seen = W.flood(); wet = lambda m, p: g.cell(m, *p) == 0x14 and g.maps[m]['tsid'] in W.water; key = int
-    tiles = {}
+import wild_data as W1
+KEEP = {(v, m, 'headbutt') for v in ('gold', 'silver', 'crystal') for m in ('Route 45', 'Route 46')}      # a table and not one tree on the map: found in 2.8.1, delta has not decided yet
+STEP = ((0, 1), (0, -1), (-1, 0), (1, 0)); GRASS2 = (0x08, 0x14, 0x18, 0x28, 0x48, 0x49, 0x4A, 0x4B, 0x4C); ICE = (0x23, 0x2B)      # CheckGrassCollision, CheckIceTile
+def ok(good, *what):
+    global n; n += 1
+    if not good: (known if what[:3] in KEEP else bad).append(what)
+for f, ver in (('gen1/data/rb', 'red'), ('gen1/data/rb', 'blue'), ('gen1/data/y', 'yellow'), ('gen2/data/gs', 'gold'), ('gen2/data/gs', 'silver'), ('gen2/data/c', 'crystal')):
+    D = json.loads((H / f'site/{f}.json').read_text())['maps']; two = 'gen2' in f; tiles = {}; out = {'fishing': set(), 'rock smash': set()}
+    if two: g = Build(ver); W = gsc_reach.Walk(g); seen = W.flood(g.exits()); rom = g.wild()
+    else: g = Game(ver); W = gen1_reach.Walk(g); seen = W.flood(); sup = W1.SUPER_ROD_BY_MAP_ID_Y if ver == 'yellow' else W1.SUPER_ROD_BY_MAP_ID
     for m, p in seen: tiles.setdefault(m, set()).add(tuple(p))
     for i, M in D.items():
-        m = key(i); T = tiles.get(m, set()); land = {p for p in T if not wet(m, p)}; water = T - land; shore = {p for p in land if any(wet(m, (p[0] + a, p[1] + b)) for a, b in STEP)}
-        for v, e in M['e'].items():
-            fish = any(e['r']) if e.get('r') else False; surf = e.get('s') and e['s'][0] and e['s'][1]
-            if fish or not two and M.get('water'): n += 1; shore or bad.append((v, M['n'], 'fishing, nowhere to stand in front of water', 'water at all' if any(wet(m, (x, y)) for x in range(M['w'] * 2) for y in range(M['h'] * 2)) else 'no water'))
-            if surf: n += 1; water or bad.append((v, M['n'], 'surfing, no water in reach'))
-            if two:
-                if e.get('tree') and 'hb' in M: n += 1; M['hb'] or bad.append((v, M['n'], 'Headbutt, no tree'))
-        if two and shore and not any(e.get('r') for e in M['e'].values()): print('  note: water in reach without fishing on the page', ver, M['n'])
-        if two and any(e.get('rock') for e in M['e'].values()):
-            n += 1
-            if 'SmashableRock' not in rocks(g, m): bad.append((ver, M['n'], 'Rock Smash, no rock'))
-known = [b for b in bad if (('gen2' if b[0] in ('gold', 'silver', 'crystal') else 'gen1'), b[1]) in KEEP]; new = [b for b in bad if b not in known]
+        m = M['c'] if two else int(i); T = tiles.get(m, set()); e = M['e'].get(ver, {}); name = M['n']; at = (lambda p: g.coll(m, *p)) if two else (lambda p: g.cell(m, *p))
+        wet = (lambda p: g.perm(at(p)) == 1) if two else (lambda p: at(p) == 0x14); water = {p for p in T if wet(p)}; land = T - water; can = W.fishing(m, {(m, p) for p in land})
+        inside = [(x, y) for y in range(M['h'] * 2) for x in range(M['w'] * 2)]
+        table = g.maps[m]['fish'] and any(map(wet, inside)) if two else g.has_water(m) or sup.get(m)
+        page = bool(e.get('r') or e.get('sr')) if two else bool(M['water'] or e['r'])
+        ok(page == bool(table and can), ver, name, 'fishing', 'page' if page else 'not on the page', 'a place to fish' if can else 'nowhere to cast a rod from')
+        if table and not page: out['fishing'].add(name)
+        for k in ('s', 'ss'):
+            if e.get(k) and e[k][0]: ok(any(at(p) == 0x29 or M.get('cave') for p in water) if two else water, ver, name, 'surfing', 'no water in reach')
+        if two:
+            rate = e.get('sg') or e.get('g') and any(q[0] for q in e['g']); ground = any((M['cave'] or at(p) in GRASS2) and at(p) not in ICE for p in land)
+            if e.get('tree'): ok(any((x + a, y + b) in T for x, y in M.get('hb', []) for a, b in STEP), ver, name, 'headbutt', 'no tree in reach')
+            if 'rock' in rom.get(m, {}):
+                r = bool(W.rocks(m, {(m, p) for p in T})); ok(r == ('rock' in e), ver, name, 'rock smash', 'rock in reach' if r else 'no rock')
+                if 'rock' not in e: out['rock smash'].add(name)
+        else:
+            t = g.maps[m]; gt = t['ts']['grass_tile']; rate = e['g'][0]; ground = any(t['tiles'][y * 2 + 1][x * 2 + 1] == gt or m >= 0x25 and t['tsid'] != 3 for x, y in land)
+        if rate: ok(ground, ver, name, 'grass or floor', 'no tile in reach')
+    for k, v in out.items(): ok(v == LEFT_OUT[ver].get(k, set()), ver, 'the list of what is left out', k, sorted(v ^ LEFT_OUT[ver].get(k, set())))
+    print(ver, 'left out:', {k: sorted(v) for k, v in out.items() if v})
 for b in known: print('known', *b)
-for b in new: print('DIFF', *b)
-print(n, 'tables', len(known), 'known', len(new), 'different'); sys.exit(bool(new))
+for b in bad: print('DIFF', *b)
+print(n, 'checks', len(known), 'known', len(bad), 'different'); sys.exit(bool(bad))

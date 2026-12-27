@@ -5,7 +5,7 @@ Needs pyboy in ../.tools/pylib (or on PYTHONPATH), the ROMs and sym/."""
 import json, os, re, sys, time
 from collections import Counter, defaultdict
 from emu1 import Emu, HERE
-from common import fold
+from common import LEFT_OUT, fold
 ver = sys.argv[1]; E = Emu(ver); R, M, r = E.R, E.M, E.r
 D = json.loads((HERE / f"site/gen1/data/{'y' if ver == 'yellow' else 'rb'}.json").read_text()); MAPS = {int(k): m for k, m in D['maps'].items()}
 DO = {m: q for m, q in MAPS.items() if re.search(os.environ.get('ONLY', ''), q['n'])}      # ONLY='Route 3|Mt Moon': just these maps, to try something
@@ -92,6 +92,7 @@ def rods():
             back = E.call('ReadSuperRodData', frames=2, irq=False)
             c['again' if not back else ((1, r.E, r.D) if r.E else 0) if ver == 'yellow' else (r.E, r.C, r.B) if r.E == 1 else r.E] += 1       # Yellow: kind and level in de
         bite = {k[1:]: n for k, n in c.items() if isinstance(k, tuple)}; l = MAPS[m].get('e', {}).get(ver, {}).get('r', [])
+        if name(m) in LEFT_OUT[ver]['fishing']: ok('rods', (name(m), 'left out'), not l and not MAPS[m]['water'], l); continue      # nobody can stand at that water: rods.py
         eq('rods', (name(m), 'super'), table(bite, sum(bite.values())), {D['dex'][q[0]]: (q[1], q[2]) for q in l}, 1 + 3 * len(l))
         if first:
             first = False

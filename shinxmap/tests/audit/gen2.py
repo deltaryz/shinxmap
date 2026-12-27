@@ -7,7 +7,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import Report, fold, load
+from common import LEFT_OUT, Report, fold, load
 from rom2 import Rom2
 
 R = Report(); SHOW = 10**6 if 'all' in sys.argv else 8
@@ -85,6 +85,7 @@ def wild(g, d, gm, data):
         E, e = rom.get(m, {}), M['e'][gm]
         for f in sorted(set(E) | set(e)):
             k = NAME[f]
+            if M['n'] in LEFT_OUT[gm].get({'r': 'fishing', 'sr': 'fishing', 'rock': 'rock smash'}.get(f), ()): R.eq(gm, k, M['n'] + ' left out', True, f in E and f not in e); continue      # nobody can use it
             if f == 'r' and f not in e:
                 if water(g, m): R.bad.append((gm, k, M['n'], 'fish group, water', 'nothing'))
                 continue

@@ -1,12 +1,224 @@
 {
- "version": "2.8.0",
+ "version": "2.8.1",
+ "out_of_reach": [
+  {
+   "maps": "Route 4",
+   "games": [
+    "red",
+    "blue"
+   ],
+   "what": "fishing",
+   "super_rod": {
+    "red": [
+     [
+      "PSYDUCK",
+      33.3,
+      "15",
+      190
+     ],
+     [
+      "GOLDEEN",
+      33.3,
+      "15",
+      225
+     ],
+     [
+      "KRABBY",
+      33.3,
+      "15",
+      225
+     ]
+    ],
+    "blue": [
+     [
+      "PSYDUCK",
+      33.3,
+      "15",
+      190
+     ],
+     [
+      "GOLDEEN",
+      33.3,
+      "15",
+      225
+     ],
+     [
+      "KRABBY",
+      33.3,
+      "15",
+      225
+     ]
+    ]
+   },
+   "other_rods": true
+  },
+  {
+   "maps": "Route 14",
+   "games": [
+    "red",
+    "blue"
+   ],
+   "what": "fishing",
+   "super_rod": {
+    "red": [],
+    "blue": []
+   },
+   "other_rods": true
+  },
+  {
+   "maps": "Route 16",
+   "games": [
+    "red",
+    "blue"
+   ],
+   "what": "fishing",
+   "super_rod": {
+    "red": [],
+    "blue": []
+   },
+   "other_rods": true
+  },
+  {
+   "maps": "Silph Co 1F",
+   "games": [
+    "red",
+    "blue"
+   ],
+   "what": "fishing",
+   "super_rod": {
+    "red": [],
+    "blue": []
+   },
+   "other_rods": true
+  },
+  {
+   "maps": "Cerulean Cave 2F",
+   "games": [
+    "red",
+    "blue"
+   ],
+   "what": "fishing",
+   "super_rod": {
+    "red": [
+     [
+      "SLOWBRO",
+      25.0,
+      "23",
+      75
+     ],
+     [
+      "SEAKING",
+      25.0,
+      "23",
+      60
+     ],
+     [
+      "KINGLER",
+      25.0,
+      "23",
+      60
+     ],
+     [
+      "SEADRA",
+      25.0,
+      "23",
+      75
+     ]
+    ],
+    "blue": [
+     [
+      "SLOWBRO",
+      25.0,
+      "23",
+      75
+     ],
+     [
+      "SEAKING",
+      25.0,
+      "23",
+      60
+     ],
+     [
+      "KINGLER",
+      25.0,
+      "23",
+      60
+     ],
+     [
+      "SEADRA",
+      25.0,
+      "23",
+      75
+     ]
+    ]
+   },
+   "other_rods": false
+  },
+  {
+   "maps": "Route 4",
+   "games": [
+    "yellow"
+   ],
+   "what": "fishing",
+   "super_rod": {
+    "yellow": [
+     [
+      "GOLDEEN",
+      89.5,
+      "20-30",
+      225
+     ],
+     [
+      "SEAKING",
+      10.5,
+      "30",
+      60
+     ]
+    ]
+   },
+   "other_rods": true
+  },
+  {
+   "maps": "Route 14",
+   "games": [
+    "yellow"
+   ],
+   "what": "fishing",
+   "super_rod": {
+    "yellow": []
+   },
+   "other_rods": true
+  },
+  {
+   "maps": "Route 16",
+   "games": [
+    "yellow"
+   ],
+   "what": "fishing",
+   "super_rod": {
+    "yellow": []
+   },
+   "other_rods": true
+  },
+  {
+   "maps": "Silph Co 1F",
+   "games": [
+    "yellow"
+   ],
+   "what": "fishing",
+   "super_rod": {
+    "yellow": []
+   },
+   "other_rods": true
+  }
+ ],
  "maps": {
   "rb": 222,
   "y": 223
  },
  "bytes": {
-  "rb": 332636,
-  "y": 317769
+  "rb": 332232,
+  "y": 317660
  },
  "unreached": {
   "rb": {
@@ -797,7 +1009,7 @@
      "e1121",
      "VOLTORB",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -805,7 +1017,7 @@
      "e1122",
      "VOLTORB",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -813,7 +1025,7 @@
      "e1123",
      "VOLTORB",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -821,7 +1033,7 @@
      "e1124",
      "ELECTRODE",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -829,7 +1041,7 @@
      "e1125",
      "VOLTORB",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -837,7 +1049,7 @@
      "e1126",
      "VOLTORB",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -845,7 +1057,7 @@
      "e1127",
      "ELECTRODE",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -853,7 +1065,7 @@
      "e1128",
      "VOLTORB",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -861,7 +1073,7 @@
      "e1129",
      "ZAPDOS",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -1189,7 +1401,7 @@
      "e2522",
      "ARTICUNO",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -1341,7 +1553,7 @@
      "e1342",
      "MOLTRES",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -1533,7 +1745,7 @@
      "e2241",
      "MEWTWO",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2303,7 +2515,7 @@
      "e1121",
      "VOLTORB",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2311,7 +2523,7 @@
      "e1122",
      "VOLTORB",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2319,7 +2531,7 @@
      "e1123",
      "VOLTORB",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2327,7 +2539,7 @@
      "e1124",
      "ELECTRODE",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2335,7 +2547,7 @@
      "e1125",
      "VOLTORB",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2343,7 +2555,7 @@
      "e1126",
      "VOLTORB",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2351,7 +2563,7 @@
      "e1127",
      "ELECTRODE",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2359,7 +2571,7 @@
      "e1128",
      "VOLTORB",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2367,7 +2579,7 @@
      "e1129",
      "ZAPDOS",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2695,7 +2907,7 @@
      "e2522",
      "ARTICUNO",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -2847,7 +3059,7 @@
      "e1342",
      "MOLTRES",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -3039,7 +3251,7 @@
      "e2241",
      "MEWTWO",
      "gone",
-     "One battle only, disappears after",
+     "One battle only, unless lost",
      "home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out"
     ],
     [
@@ -4527,7 +4739,2285 @@
  "gen2": {
   "gs": {
    "maps": 355,
-   "bytes": 660625,
+   "out_of_reach": [
+    {
+     "maps": "Cerulean City",
+     "games": [
+      "gold"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Goldeen",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Goldeen",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Goldeen",
+          64.8,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ]
+        ],
+        [
+         [
+          "Goldeen",
+          64.8,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Goldeen",
+          69.9,
+          "40",
+          225
+         ],
+         [
+          "Magikarp",
+          20.3,
+          "40",
+          255
+         ],
+         [
+          "Seaking",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Goldeen",
+          69.9,
+          "40",
+          225
+         ],
+         [
+          "Magikarp",
+          20.3,
+          "40",
+          255
+         ],
+         [
+          "Seaking",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Cerulean City",
+     "games": [
+      "silver"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Goldeen",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Goldeen",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Goldeen",
+          64.8,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ]
+        ],
+        [
+         [
+          "Goldeen",
+          64.8,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Goldeen",
+          69.9,
+          "40",
+          225
+         ],
+         [
+          "Magikarp",
+          20.3,
+          "40",
+          255
+         ],
+         [
+          "Seaking",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Goldeen",
+          69.9,
+          "40",
+          225
+         ],
+         [
+          "Magikarp",
+          20.3,
+          "40",
+          255
+         ],
+         [
+          "Seaking",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Goldenrod City",
+     "games": [
+      "gold"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Goldenrod City",
+     "games": [
+      "silver"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "National Park",
+     "games": [
+      "gold"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "National Park",
+     "games": [
+      "silver"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Route 14",
+     "games": [
+      "gold"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Route 14",
+     "games": [
+      "silver"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Route 16",
+     "games": [
+      "gold"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Route 16",
+     "games": [
+      "silver"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Route 18",
+     "games": [
+      "gold"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Route 18",
+     "games": [
+      "silver"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Route 4",
+     "games": [
+      "gold"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Goldeen",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Goldeen",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Goldeen",
+          64.8,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ]
+        ],
+        [
+         [
+          "Goldeen",
+          64.8,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Goldeen",
+          69.9,
+          "40",
+          225
+         ],
+         [
+          "Magikarp",
+          20.3,
+          "40",
+          255
+         ],
+         [
+          "Seaking",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Goldeen",
+          69.9,
+          "40",
+          225
+         ],
+         [
+          "Magikarp",
+          20.3,
+          "40",
+          255
+         ],
+         [
+          "Seaking",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Route 4",
+     "games": [
+      "silver"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Goldeen",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Goldeen",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Goldeen",
+          64.8,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ]
+        ],
+        [
+         [
+          "Goldeen",
+          64.8,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Goldeen",
+          69.9,
+          "40",
+          225
+         ],
+         [
+          "Magikarp",
+          20.3,
+          "40",
+          255
+         ],
+         [
+          "Seaking",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Goldeen",
+          69.9,
+          "40",
+          225
+         ],
+         [
+          "Magikarp",
+          20.3,
+          "40",
+          255
+         ],
+         [
+          "Seaking",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "National Park (Bug Contest)",
+     "games": [
+      "gold"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "National Park (Bug Contest)",
+     "games": [
+      "silver"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Slowpoke Well B1F",
+     "games": [
+      "gold"
+     ],
+     "what": "Rock Smash",
+     "table": {
+      "rock": [
+       [
+        [
+         "Krabby",
+         90,
+         "15",
+         225
+        ],
+        [
+         "Shuckle",
+         10,
+         "15",
+         190
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Slowpoke Well B1F",
+     "games": [
+      "silver"
+     ],
+     "what": "Rock Smash",
+     "table": {
+      "rock": [
+       [
+        [
+         "Krabby",
+         90,
+         "15",
+         225
+        ],
+        [
+         "Shuckle",
+         10,
+         "15",
+         190
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Whirl Island SE",
+     "games": [
+      "gold"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Horsea",
+          9.8,
+          "20",
+          225
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Horsea",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          40.2,
+          "40",
+          225
+         ],
+         [
+          "Horsea",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          20.3,
+          "40",
+          60
+         ],
+         [
+          "Seadra",
+          9.8,
+          "40",
+          75
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          40.2,
+          "40",
+          225
+         ],
+         [
+          "Horsea",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          20.3,
+          "40",
+          60
+         ],
+         [
+          "Seadra",
+          9.8,
+          "40",
+          75
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Whirl Island SE",
+     "games": [
+      "silver"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Horsea",
+          9.8,
+          "20",
+          225
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Horsea",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          40.2,
+          "40",
+          225
+         ],
+         [
+          "Horsea",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          20.3,
+          "40",
+          60
+         ],
+         [
+          "Seadra",
+          9.8,
+          "40",
+          75
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          40.2,
+          "40",
+          225
+         ],
+         [
+          "Horsea",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          20.3,
+          "40",
+          60
+         ],
+         [
+          "Seadra",
+          9.8,
+          "40",
+          75
+         ]
+        ]
+       ]
+      ]
+     }
+    }
+   ],
+   "bytes": 652863,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",
@@ -7064,7 +9554,671 @@
   },
   "c": {
    "maps": 372,
-   "bytes": 654187,
+   "out_of_reach": [
+    {
+     "maps": "Goldenrod City",
+     "games": [
+      "crystal"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Route 14",
+     "games": [
+      "crystal"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Route 16",
+     "games": [
+      "crystal"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Route 18",
+     "games": [
+      "crystal"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Corsola",
+          9.8,
+          "20",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Staryu",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Corsola",
+          29.7,
+          "40",
+          60
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          60.5,
+          "40",
+          225
+         ],
+         [
+          "Staryu",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          9.8,
+          "40",
+          60
+         ]
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Slowpoke Well B1F",
+     "games": [
+      "crystal"
+     ],
+     "what": "Rock Smash",
+     "table": {
+      "rock": [
+       [
+        [
+         "Krabby",
+         90,
+         "15",
+         225
+        ],
+        [
+         "Shuckle",
+         10,
+         "15",
+         190
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "maps": "Whirl Island SE",
+     "games": [
+      "crystal"
+     ],
+     "what": "fishing",
+     "table": {
+      "r": [
+       [
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ],
+        [
+         [
+          "Magikarp",
+          85.2,
+          "10",
+          255
+         ],
+         [
+          "Krabby",
+          14.8,
+          "10",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Horsea",
+          9.8,
+          "20",
+          225
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          55.1,
+          "20",
+          225
+         ],
+         [
+          "Magikarp",
+          35.2,
+          "20",
+          255
+         ],
+         [
+          "Horsea",
+          9.8,
+          "20",
+          225
+         ]
+        ]
+       ],
+       [
+        [
+         [
+          "Krabby",
+          40.2,
+          "40",
+          225
+         ],
+         [
+          "Horsea",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          20.3,
+          "40",
+          60
+         ],
+         [
+          "Seadra",
+          9.8,
+          "40",
+          75
+         ]
+        ],
+        [
+         [
+          "Krabby",
+          40.2,
+          "40",
+          225
+         ],
+         [
+          "Horsea",
+          29.7,
+          "40",
+          225
+         ],
+         [
+          "Kingler",
+          20.3,
+          "40",
+          60
+         ],
+         [
+          "Seadra",
+          9.8,
+          "40",
+          75
+         ]
+        ]
+       ]
+      ]
+     }
+    }
+   ],
+   "bytes": 651942,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",

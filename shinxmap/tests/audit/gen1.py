@@ -7,7 +7,7 @@ import re
 import sys
 from collections import Counter, defaultdict
 
-from common import Report, fold, load
+from common import LEFT_OUT, Report, fold, load
 from rom1 import Rom1, bcd, consts
 
 R = Report()
@@ -36,6 +36,8 @@ def wild(g, d, gm):
             R.eq(gm, 'encounter rates', (w, k), rate, e[k][0]); a = summary([(s, v, p) for (s, v), p in zip(l, sl)], g.catch, name); b = table(e[k][1])
             R.ok(gm, kind, max(1, 3 * len(a)))
             if not near(a, b): R.bad.append((gm, kind, w, a, b))
+        if w in LEFT_OUT[gm]['fishing']:                      # no place to cast a rod from
+            R.eq(gm, 'fishing', (w, 'left out'), ([], False), (e['r'], M['water'])); continue
         a, b = summary(g.super_rod(m), g.catch, name), table(e['r']); R.ok(gm, 'fishing', max(1, 3 * len(a)))
         if not near(a, b): R.bad.append((gm, 'fishing', w, a, b))
         ts = M['t']; wet = any(g.cell(m, x, y) == 0x14 for y in range(M['h'] * 2) for x in range(M['w'] * 2))

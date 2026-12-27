@@ -1,4 +1,4 @@
-# shinxmap 2.8.0
+# shinxmap 2.8.1
 
 Interactive map reference for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -102,7 +102,9 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     python3 tests/carry.py OLD_SITE       # a full save of an older version stays full, no key lost or counted twice
     node tests/tips.js chromium desktop   # tooltips: a line for every name in all six games, place, clicks, Tab; phone: nothing on touch
     node tests/audit/labels.js            # what the page says on every map of all six games
-    python3 tests/water_reach.py          # wherever the page has fishing or surfing there is a tile for it in reach; the known exceptions are in KEEP
+    python3 tests/water_reach.py          # fishing, surfing, grass, trees and rocks are on the page exactly where a player gets to a tile for them; open cases are in KEEP
+    python3 tests/emu/rods.py gold        # the game's own check for a rod, from every tile in reach, against the page; one game, about a minute
+    python3 tests/emu/ends.py gold        # every Pokemon that stands on a map: won, lost and run from, then looked for again, against the line on the page; 5 to 10 minutes
     python3 tests/emu/run.py 3 OUT        # the running games (PyBoy) against the page: wild, fishing, trees, trainers, sight, items, shops, gifts, trades, ways; 3 at a time, hours
     ONLY='Route 3$' python3 tests/emu/gen1.py yellow trainers      # one game, one part, some maps; gen2.py for the others
     python3 -I tests/emu/saves.py FOLDER  # saves: what the importer reads equals the box under CONTINUE in the game, and the ticks agree with each other
