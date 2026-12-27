@@ -15,7 +15,7 @@ How to read it:
 | What | Where | Evidence |
 |---|---|---|
 | Does a badge in a save prove that its Gym Leader is beaten? | Save import | Only edited saves differ (C24). Leaders are not ticked from badges |
-| Thin black line across the overworld on an iPhone after it slept | iOS Safari | Never reproduced here, cause unknown. 2.5.22 and 2.5.23 are guesses; no confirmation is on record (B20) |
+| Thin black line across the overworld on an iPhone after it slept | iOS Safari | Same edge on delta's phone around plain see-through labels on a test page, 2026-12-27: Safari darkens the last row of a see-through layer that ends within a device pixel. 2.5.22 and 2.5.23 missed that; 2.9.3 makes the layer of the top bar end on a whole pixel. Waiting for delta to confirm (B20) |
 
 ## Checks
 
@@ -271,6 +271,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | App (`sw.js`, `pwa.js`), 2.9.0 | `pwa.js` 29 each in WebKit and Chromium, phone and desktop; `pwa_sim.js` 39; more, export (quick), front, history, tracker, menu, phone, desktop, import. Not the full suite. Never seen on a real iPhone: launch from the Home Screen, status bar, the share sheet for a backup and an image, switching versions after the phone slept |
 | Start page in the menu for everyone, 2.9.1 | history, menu, desktop, phone, `pwa.js` (WebKit phone). Not the full suite |
 | Filter field right above the list, 2.9.2 | menu, history, tracker, comp, roambtn, desktop, phone, `pwa.js` (WebKit phone). Not the full suite |
+| Layer of the top bar ends on a whole pixel, 2.9.3 | menu, phone, zoom, roambtn, desktop (WebKit); same picture with and without it. Not the full suite |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |

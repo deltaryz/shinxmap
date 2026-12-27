@@ -33,6 +33,8 @@ canvas{display:block;image-rendering:pixelated}
 /* ---- bar: menu, game, colors ---- */
 #bar{position:fixed;z-index:30;top:0;left:0;right:0;height:var(--bar);padding:calc(var(--st) + 6px) calc(var(--sr) + 8px) 6px calc(var(--sl) + 8px);display:flex;align-items:center;gap:8px;pointer-events:none}
 body.open #bar{background-color:var(--bg);overflow:hidden}
+/* Safari on iPhone draws a dark line where a see-through layer ends within a device pixel, as this one did at 75% page zoom, just below the shadows of the buttons. 100 px are whole device pixels at every zoom it offers */
+#bar::after{content:'';position:absolute;top:0;left:0;right:0;height:calc(100px + var(--st))}
 #menuBtn{pointer-events:auto;flex:none;width:46px;height:46px;display:grid;place-items:center;background-color:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--drop)}
 .seg{pointer-events:auto;display:flex;background-color:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--drop)}
 .seg button{height:44px;min-width:44px;padding:0 9px;font-weight:600;font-size:14px;color:var(--muted)}
