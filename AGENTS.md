@@ -9,7 +9,7 @@ Read `shinxmap/README.md` for the files and commands, `shinxmap/notes/details.md
 - `releases/<version>-site/`: snapshots. Do not edit.
 - `mascot/`: Shinx, title and icon art, made by scripts (`shinx.py`, `title.py`, `tail_favicon.py`).
 - `old-renderer/`: the encounter map tool shinxmap grew out of. The build imports it and reads its fonts and `rom_font*.png`; it takes ROMs and disassemblies from the repo root.
-- `gsc/`: decompilations and ROMs the data comes from. `BRIEF_SHINXMAP_*.md`: spec of each phase.
+- `gsc/`: decompilations and ROMs the data comes from. `agents/BRIEF_SHINXMAP*.md`: spec of each phase.
 - `saves_ref/`: private. Nothing from it (trainer names, IDs, file names, contents) goes into the site, tests, README, screenshots or reports.
 
 ## Who does what
