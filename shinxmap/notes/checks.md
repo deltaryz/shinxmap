@@ -256,6 +256,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | 2.8.14 in a browser | Colors of the export only: `export.js` quick, both generations in WebKit, Gen 2 in Chromium, and two images equal to the ones delta picked. Not the full suite |
 | 2.8.16 in a browser | A cross for one-time Pokemon fought and not caught: `fled.js` (new, every such Pokemon in all six games), `fate.js`, `tracker.js`, `import.js`, `more.js`, `comp.js`, WebKit. Not the full suite |
 | 2.8.17, Node and WebKit | Saves after everyday play, glitches and cheat devices: `kid.js` (new, made-up saves). Anything in party, boxes, bag, PC and daycare gives the same ticks. Refused until now, or the older backup copy taken: Pokemon numbered 0 or 255 in the party, a Pokedex or money filled with 255; in savestates also levels over 100. 231 real files with the old and the new reader: 2 more read, the rest equal. `sav.js` all parts, `import.js` WebKit phone. Not the full suite |
+| 2.8.18 | Addresses of the link previews only. No browser tests; every file on shinxmap.net compared with the published copy |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |
