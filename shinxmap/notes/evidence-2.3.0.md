@@ -11,15 +11,15 @@ Made by `tests/evidence.py` from `build_report.json`. Paths are inside the named
 | OAKS_LAB | CHARMANDER, SQUIRTLE, BULBASAUR | one | Choose Charmander, Squirtle or Bulbasaur | scripts/OaksLab.asm: BIT_GOT_STARTER is set after one choice |
 | FIGHTING_DOJO | HITMONLEE, HITMONCHAN | one | Choose Hitmonlee or Hitmonchan | scripts/FightingDojo.asm: CheckEitherEventSet EVENT_GOT_HITMONLEE, EVENT_GOT_HITMONCHAN |
 | CINNABAR_LAB_FOSSIL_ROOM | OMANYTE, KABUTO | one | Omanyte or Kabuto, by the fossil taken in Mt Moon | scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject |
-| ROUTE_12 | SNORLAX | gone | One battle only, disappears after | scripts/Route12.asm: HideObject before the battle, so it is gone after a loss too |
-| ROUTE_16 | SNORLAX | gone | One battle only, disappears after | scripts/Route16.asm: HideObject before the battle, so it is gone after a loss too |
+| ROUTE_12 | SNORLAX | gone | Disappears after the battle, win or lose | scripts/Route12.asm: HideObject before the battle, so it is gone after a loss too |
+| ROUTE_16 | SNORLAX | gone | Disappears after the battle, win or lose | scripts/Route16.asm: HideObject before the battle, so it is gone after a loss too |
 | MT_MOON_B2F | DOME FOSSIL, HELIX FOSSIL | one | Choose one fossil | scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject |
 | OAKS_LAB | 5 POKE BALLS | gone | After the rival on Route 22, with one species owned and no Poké Balls | scripts/OaksLab.asm OaksLabOak1Text: wPokedexOwned cp 2, IsItemInBag POKE_BALL, EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE |
 | ROUTE_22 | RIVAL | gone | Gone after beating Brock | scripts/PewterGym.asm: HideObject TOGGLE_ROUTE_22_RIVAL_1, ResetEvents EVENT_1ST_ROUTE22_RIVAL_BATTLE |
 | VIRIDIAN_GYM | COOLTRAINER♂ x3, BLACKBELT x3, TAMER x2 | gone | No battle after beating Giovanni | scripts/ViridianGym.asm: the win sets the beaten flag of every trainer there |
 | PEWTER_GYM | JR.TRAINER♂ | gone | No battle after beating Brock | scripts/PewterGym.asm: the win sets the beaten flag of every trainer there |
 | CERULEAN_GYM | JR.TRAINER♀, SWIMMER | gone | No battle after beating Misty | scripts/CeruleanGym.asm: the win sets the beaten flag of every trainer there |
-| POWER_PLANT | VOLTORB x6, ELECTRODE x2, ZAPDOS | gone | One battle only, unless lost | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
+| POWER_PLANT | VOLTORB x6, ELECTRODE x2, ZAPDOS | gone | Disappears when defeated, caught, or player runs | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
 | VERMILION_GYM | GENTLEMAN, ROCKER, SAILOR | gone | No battle after beating Lt. Surge | scripts/VermilionGym.asm: the win sets the beaten flag of every trainer there |
 | SS_ANNE_BOW | SAILOR x2 | gone | Gone when the ship leaves, after HM01 Cut | scripts/VermilionDock.asm: EVENT_GOT_HM01, then EVENT_SS_ANNE_LEFT |
 | SS_ANNE_KITCHEN | GREAT_BALL | gone | Gone when the ship leaves, after HM01 Cut | scripts/VermilionDock.asm: EVENT_GOT_HM01, then EVENT_SS_ANNE_LEFT |
@@ -28,11 +28,11 @@ Made by `tests/evidence.py` from `build_report.json`. Paths are inside the named
 | SS_ANNE_B1F_ROOMS | ETHER, TM44 Rest, MAX_POTION, HYPER_POTION, SAILOR x5, FISHERMAN | gone | Gone when the ship leaves, after HM01 Cut | scripts/VermilionDock.asm: EVENT_GOT_HM01, then EVENT_SS_ANNE_LEFT |
 | CELADON_GYM | LASS x2, BEAUTY x3, JR.TRAINER♀, COOLTRAINER♀ | gone | No battle after beating Erika | scripts/CeladonGym.asm: the win sets the beaten flag of every trainer there |
 | FUCHSIA_GYM | JUGGLER x4, TAMER x2 | gone | No battle after beating Koga | scripts/FuchsiaGym.asm: the win sets the beaten flag of every trainer there |
-| SEAFOAM_ISLANDS_B4F | ARTICUNO | gone | One battle only, unless lost | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
+| SEAFOAM_ISLANDS_B4F | ARTICUNO | gone | Disappears when defeated, caught, or player runs | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
 | CINNABAR_GYM | SUPER NERD x4, BURGLAR x3 | gone | No battle after beating Blaine | scripts/CinnabarGym.asm: the win sets the beaten flag of every trainer there |
 | FIGHTING_DOJO | BLACKBELT x4 | gone | No battle after beating the Karate Master | scripts/FightingDojo.asm: the win sets the beaten flag of every trainer there |
 | SAFFRON_GYM | CHANNELER x3, PSYCHIC x4 | gone | No battle after beating Sabrina | scripts/SaffronGym.asm: the win sets the beaten flag of every trainer there |
-| VICTORY_ROAD_2F | MOLTRES | gone | One battle only, unless lost | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
+| VICTORY_ROAD_2F | MOLTRES | gone | Disappears when defeated, caught, or player runs | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
 | SILPH_CO_2F | SCIENTIST | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_2F_2 |
 | SILPH_CO_2F | SCIENTIST | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_2F_3 |
 | SILPH_CO_2F | ROCKET | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_2F_4 |
@@ -56,7 +56,7 @@ Made by `tests/evidence.py` from `build_report.json`. Paths are inside the named
 | SILPH_CO_8F | ROCKET | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_8F_1 |
 | SILPH_CO_8F | SCIENTIST | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_8F_2 |
 | SILPH_CO_8F | ROCKET | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_8F_3 |
-| CERULEAN_CAVE_B1F | MEWTWO | gone | One battle only, unless lost | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
+| CERULEAN_CAVE_B1F | MEWTWO | gone | Disappears when defeated, caught, or player runs | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
 | SILPH_CO_9F | ROCKET | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_9F_1 |
 | SILPH_CO_9F | SCIENTIST | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_9F_2 |
 | SILPH_CO_9F | ROCKET | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_9F_3 |
@@ -170,15 +170,15 @@ Heals that are not healers:
 |---|---|---|---|---|
 | FIGHTING_DOJO | HITMONLEE, HITMONCHAN | one | Choose Hitmonlee or Hitmonchan | scripts/FightingDojo.asm: CheckEitherEventSet EVENT_GOT_HITMONLEE, EVENT_GOT_HITMONCHAN |
 | CINNABAR_LAB_FOSSIL_ROOM | OMANYTE, KABUTO | one | Omanyte or Kabuto, by the fossil taken in Mt Moon | scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject |
-| ROUTE_12 | SNORLAX | gone | One battle only, disappears after | scripts/Route12.asm: HideObject before the battle, so it is gone after a loss too |
-| ROUTE_16 | SNORLAX | gone | One battle only, disappears after | scripts/Route16.asm: HideObject before the battle, so it is gone after a loss too |
+| ROUTE_12 | SNORLAX | gone | Disappears after the battle, win or lose | scripts/Route12.asm: HideObject before the battle, so it is gone after a loss too |
+| ROUTE_16 | SNORLAX | gone | Disappears after the battle, win or lose | scripts/Route16.asm: HideObject before the battle, so it is gone after a loss too |
 | MT_MOON_B2F | DOME FOSSIL, HELIX FOSSIL | one | Choose one fossil | scripts/MtMoonB2F.asm: the Super Nerd takes the other fossil, HideObject |
 | OAKS_LAB | 5 POKE BALLS | gone | After the rival on Route 22, with one species owned and no Poké Balls | scripts/OaksLab.asm OaksLabOak1Text: wPokedexOwned cp 2, IsItemInBag POKE_BALL, EVENT_BEAT_ROUTE22_RIVAL_1ST_BATTLE |
 | ROUTE_22 | RIVAL | gone | Gone after beating Brock | scripts/PewterGym.asm: HideObject TOGGLE_ROUTE_22_RIVAL_1, ResetEvents EVENT_1ST_ROUTE22_RIVAL_BATTLE |
 | VIRIDIAN_GYM | COOLTRAINER♂ x3, BLACKBELT x3, TAMER x2 | gone | No battle after beating Giovanni | scripts/ViridianGym.asm: the win sets the beaten flag of every trainer there |
 | PEWTER_GYM | JR.TRAINER♂ | gone | No battle after beating Brock | scripts/PewterGym.asm: the win sets the beaten flag of every trainer there |
 | CERULEAN_GYM | JR.TRAINER♀, SWIMMER | gone | No battle after beating Misty | scripts/CeruleanGym.asm: the win sets the beaten flag of every trainer there |
-| POWER_PLANT | VOLTORB x6, ELECTRODE x2, ZAPDOS | gone | One battle only, unless lost | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
+| POWER_PLANT | VOLTORB x6, ELECTRODE x2, ZAPDOS | gone | Disappears when defeated, caught, or player runs | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
 | VERMILION_GYM | GENTLEMAN, ROCKER, SAILOR | gone | No battle after beating Lt. Surge | scripts/VermilionGym.asm: the win sets the beaten flag of every trainer there |
 | SS_ANNE_BOW | SAILOR x2 | gone | Gone when the ship leaves, after HM01 Cut | scripts/VermilionDock.asm: EVENT_GOT_HM01, then EVENT_SS_ANNE_LEFT |
 | SS_ANNE_KITCHEN | GREAT_BALL | gone | Gone when the ship leaves, after HM01 Cut | scripts/VermilionDock.asm: EVENT_GOT_HM01, then EVENT_SS_ANNE_LEFT |
@@ -187,11 +187,11 @@ Heals that are not healers:
 | SS_ANNE_B1F_ROOMS | ETHER, TM44 Rest, MAX_POTION, HYPER_POTION, SAILOR x5, FISHERMAN | gone | Gone when the ship leaves, after HM01 Cut | scripts/VermilionDock.asm: EVENT_GOT_HM01, then EVENT_SS_ANNE_LEFT |
 | CELADON_GYM | LASS x2, BEAUTY x3, JR.TRAINER♀, COOLTRAINER♀ | gone | No battle after beating Erika | scripts/CeladonGym.asm: the win sets the beaten flag of every trainer there |
 | FUCHSIA_GYM | JUGGLER x4, TAMER x2 | gone | No battle after beating Koga | scripts/FuchsiaGym.asm: the win sets the beaten flag of every trainer there |
-| SEAFOAM_ISLANDS_B4F | ARTICUNO | gone | One battle only, unless lost | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
+| SEAFOAM_ISLANDS_B4F | ARTICUNO | gone | Disappears when defeated, caught, or player runs | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
 | CINNABAR_GYM | SUPER NERD x4, BURGLAR x3 | gone | No battle after beating Blaine | scripts/CinnabarGym.asm: the win sets the beaten flag of every trainer there |
 | FIGHTING_DOJO | BLACKBELT x4 | gone | No battle after beating the Karate Master | scripts/FightingDojo.asm: the win sets the beaten flag of every trainer there |
 | SAFFRON_GYM | CHANNELER x3, PSYCHIC x4 | gone | No battle after beating Sabrina | scripts/SaffronGym.asm: the win sets the beaten flag of every trainer there |
-| VICTORY_ROAD_2F | MOLTRES | gone | One battle only, unless lost | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
+| VICTORY_ROAD_2F | MOLTRES | gone | Disappears when defeated, caught, or player runs | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
 | SILPH_CO_2F | SCIENTIST | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_2F_2 |
 | SILPH_CO_2F | SCIENTIST | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_2F_3 |
 | SILPH_CO_2F | ROCKET | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_2F_4 |
@@ -215,7 +215,7 @@ Heals that are not healers:
 | SILPH_CO_8F | ROCKET | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_8F_1 |
 | SILPH_CO_8F | SCIENTIST | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_8F_2 |
 | SILPH_CO_8F | ROCKET | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_8F_3 |
-| CERULEAN_CAVE_B1F | MEWTWO | gone | One battle only, unless lost | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
+| CERULEAN_CAVE_B1F | MEWTWO | gone | Disappears when defeated, caught, or player runs | home/trainers.asm EndTrainerBattle: flag set and HideObject unless you black out |
 | SILPH_CO_9F | ROCKET | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_9F_1 |
 | SILPH_CO_9F | SCIENTIST | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_9F_2 |
 | SILPH_CO_9F | ROCKET | gone | Gone after beating Giovanni on 11F | scripts/SilphCo11F.asm: HideObject TOGGLE_SILPH_CO_9F_3 |
@@ -327,35 +327,35 @@ Heals that are not healers:
 |---|---|---|---|---|
 | MAHOGANY_MART_1F | MART_MAHOGANY_1 | gone | Gone after the Rocket hideout is cleared | maps/MahoganyMart1F.asm: the seller goes with EVENT_TEAM_ROCKET_BASE_POPULATION |
 | MAHOGANY_TOWN | RAGECANDYBAR | gone | Gone after the Rocket hideout is cleared | maps/MahoganyTown.asm: EVENT_CLEARED_ROCKET_HIDEOUT ends the sale |
-| TEAM_ROCKET_BASE_B2F | ELECTRODE x3 | gone | Gone once caught or beaten | maps/TeamRocketBaseB2F.asm: the object disappears after the battle |
-| WHIRL_ISLAND_LUGIA_CHAMBER | LUGIA | gone | One battle only, disappears after | maps/WhirlIslandLugiaChamber.asm: EVENT_FOUGHT_LUGIA is set before the battle |
-| LAKE_OF_RAGE | GYARADOS | gone | One battle only, unless lost | maps/LakeOfRage.asm: the object disappears after the battle |
-| ROUTE_36 | SUDOWOODO | gone | One battle only, disappears after | maps/Route36.asm: disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too |
-| VERMILION_CITY | SNORLAX | gone | One battle only, disappears after | maps/VermilionCity.asm: disappear, then EVENT_FOUGHT_SNORLAX |
-| TIN_TOWER_ROOF | HO_OH | gone | One battle only, disappears after | maps/TinTowerRoof.asm: EVENT_FOUGHT_HO_OH is set before the battle |
+| TEAM_ROCKET_BASE_B2F | ELECTRODE x3 | gone | Disappears when defeated or caught | maps/TeamRocketBaseB2F.asm: the object disappears after the battle |
+| WHIRL_ISLAND_LUGIA_CHAMBER | LUGIA | gone | Disappears after the battle, win or lose | maps/WhirlIslandLugiaChamber.asm: EVENT_FOUGHT_LUGIA is set before the battle |
+| LAKE_OF_RAGE | GYARADOS | gone | Disappears when defeated or caught | maps/LakeOfRage.asm: the object disappears after the battle |
+| ROUTE_36 | SUDOWOODO | gone | Disappears after the battle, win or lose | maps/Route36.asm: disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too |
+| VERMILION_CITY | SNORLAX | gone | Disappears after the battle, win or lose | maps/VermilionCity.asm: disappear, then EVENT_FOUGHT_SNORLAX |
+| TIN_TOWER_ROOF | HO_OH | gone | Disappears after the battle, win or lose | maps/TinTowerRoof.asm: EVENT_FOUGHT_HO_OH is set before the battle |
 | ELMS_LAB | CYNDAQUIL, TOTODILE, CHIKORITA | one | Choose Cyndaquil, Totodile or Chikorita | maps/ElmsLab.asm: the other balls answer EVENT_GOT_A_POKEMON_FROM_ELM |
-| TEAM_ROCKET_BASE_B1F | KOFFING | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap1: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap2: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap3: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap4: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap5: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | KOFFING | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap6: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap7: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | KOFFING | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap8: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | KOFFING | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap9: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap10: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap11: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap12: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap13: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | KOFFING | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap14: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap15: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | KOFFING | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap16: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap17: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap18: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap19: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap20: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | KOFFING | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap21: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap22: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | KOFFING | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap1: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap2: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap3: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap4: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap5: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | KOFFING | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap6: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap7: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | KOFFING | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap8: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | KOFFING | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap9: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap10: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap11: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap12: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap13: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | KOFFING | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap14: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap15: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | KOFFING | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap16: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap17: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap18: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap19: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap20: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | KOFFING | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap21: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap22: EVENT_EXPLODING_TRAP after the battle |
 | AZALEA_GYM | Bug Catcher Benny | gone | No battle after beating Bugsy | maps/AzaleaGym.asm: the Leader's script sets EVENT_BEAT_BUG_CATCHER_BENNY |
 | AZALEA_GYM | Bug Catcher Al | gone | No battle after beating Bugsy | maps/AzaleaGym.asm: the Leader's script sets EVENT_BEAT_BUG_CATCHER_AL |
 | AZALEA_GYM | Bug Catcher Josh | gone | No battle after beating Bugsy | maps/AzaleaGym.asm: the Leader's script sets EVENT_BEAT_BUG_CATCHER_JOSH |
@@ -571,37 +571,37 @@ Heals that are not healers:
 |---|---|---|---|---|
 | MAHOGANY_MART_1F | MART_MAHOGANY_1 | gone | Gone after the Rocket hideout is cleared | maps/MahoganyMart1F.asm: the seller goes with EVENT_TEAM_ROCKET_BASE_POPULATION |
 | MAHOGANY_TOWN | RAGECANDYBAR | gone | Gone after the Rocket hideout is cleared | maps/MahoganyTown.asm: EVENT_CLEARED_ROCKET_HIDEOUT ends the sale |
-| TIN_TOWER_1F | SUICUNE | gone | One battle only, disappears after | maps/TinTower1F.asm: EVENT_FOUGHT_SUICUNE |
-| TEAM_ROCKET_BASE_B2F | ELECTRODE x3 | gone | Gone once caught or beaten | maps/TeamRocketBaseB2F.asm: the object disappears after the battle |
-| ILEX_FOREST | CELEBI | gone | One battle only, disappears after | maps/IlexForest.asm: the GS Ball is used up before the battle |
-| WHIRL_ISLAND_LUGIA_CHAMBER | LUGIA | gone | One battle only, disappears after | maps/WhirlIslandLugiaChamber.asm: EVENT_FOUGHT_LUGIA is set before the battle |
-| LAKE_OF_RAGE | GYARADOS | gone | One battle only, unless lost | maps/LakeOfRage.asm: the object disappears after the battle |
-| ROUTE_36 | SUDOWOODO | gone | One battle only, disappears after | maps/Route36.asm: disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too |
-| VERMILION_CITY | SNORLAX | gone | One battle only, disappears after | maps/VermilionCity.asm: disappear, then EVENT_FOUGHT_SNORLAX |
-| TIN_TOWER_ROOF | HO_OH | gone | One battle only, disappears after | maps/TinTowerRoof.asm: EVENT_FOUGHT_HO_OH is set before the battle |
+| TIN_TOWER_1F | SUICUNE | gone | Disappears after the battle, win or lose | maps/TinTower1F.asm: EVENT_FOUGHT_SUICUNE |
+| TEAM_ROCKET_BASE_B2F | ELECTRODE x3 | gone | Disappears when defeated or caught | maps/TeamRocketBaseB2F.asm: the object disappears after the battle |
+| ILEX_FOREST | CELEBI | gone | Disappears after the battle, win or lose | maps/IlexForest.asm: the GS Ball is used up before the battle |
+| WHIRL_ISLAND_LUGIA_CHAMBER | LUGIA | gone | Disappears after the battle, win or lose | maps/WhirlIslandLugiaChamber.asm: EVENT_FOUGHT_LUGIA is set before the battle |
+| LAKE_OF_RAGE | GYARADOS | gone | Disappears when defeated or caught | maps/LakeOfRage.asm: the object disappears after the battle |
+| ROUTE_36 | SUDOWOODO | gone | Disappears after the battle, win or lose | maps/Route36.asm: disappear ROUTE36_WEIRD_TREE in DidntCatchSudowoodo too |
+| VERMILION_CITY | SNORLAX | gone | Disappears after the battle, win or lose | maps/VermilionCity.asm: disappear, then EVENT_FOUGHT_SNORLAX |
+| TIN_TOWER_ROOF | HO_OH | gone | Disappears after the battle, win or lose | maps/TinTowerRoof.asm: EVENT_FOUGHT_HO_OH is set before the battle |
 | ELMS_LAB | CYNDAQUIL, TOTODILE, CHIKORITA | one | Choose Cyndaquil, Totodile or Chikorita | maps/ElmsLab.asm: the other balls answer EVENT_GOT_A_POKEMON_FROM_ELM |
-| TEAM_ROCKET_BASE_B1F | KOFFING | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap1: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap2: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap3: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap4: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap5: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | KOFFING | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap6: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap7: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | KOFFING | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap8: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | KOFFING | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap9: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap10: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap11: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap12: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap13: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | KOFFING | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap14: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap15: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | KOFFING | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap16: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap17: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap18: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap19: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap20: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | KOFFING | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap21: EVENT_EXPLODING_TRAP after the battle |
-| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | One battle each, unless lost | maps/TeamRocketBaseB1F.asm ExplodingTrap22: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | KOFFING | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap1: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap2: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap3: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap4: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap5: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | KOFFING | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap6: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap7: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | KOFFING | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap8: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | KOFFING | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap9: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap10: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap11: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap12: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap13: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | KOFFING | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap14: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap15: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | KOFFING | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap16: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap17: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap18: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | GEODUDE | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap19: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap20: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | KOFFING | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap21: EVENT_EXPLODING_TRAP after the battle |
+| TEAM_ROCKET_BASE_B1F | VOLTORB | gone | Disappears when defeated or caught | maps/TeamRocketBaseB1F.asm ExplodingTrap22: EVENT_EXPLODING_TRAP after the battle |
 | CIANWOOD_CITY | Mysticalman Eusine | gone | Gone after battling Suicune | maps/TinTower1F.asm: setmapscene CIANWOOD_CITY, SCENE_CIANWOODCITY_NOOP |
 | AZALEA_GYM | Bug Catcher Benny | gone | No battle after beating Bugsy | maps/AzaleaGym.asm: the Leader's script sets EVENT_BEAT_BUG_CATCHER_BENNY |
 | AZALEA_GYM | Bug Catcher Al | gone | No battle after beating Bugsy | maps/AzaleaGym.asm: the Leader's script sets EVENT_BEAT_BUG_CATCHER_AL |

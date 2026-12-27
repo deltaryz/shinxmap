@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """What becomes of a Pokemon that stands on a map when its battle ends: ends.py red|blue|yellow|gold|silver|crystal [NAME ...]; exit 1 when the page says something else.
 Each one is met three times: won, lost up to the blackout, and run from. Then the map is loaded again from what the game has kept, and the test looks whether it is still there.
-The page has to say: gone every time "One battle only, disappears after"; there after a loss, gone after a win and after running "One battle only, unless lost"
-("One battle each" for the floor traps); gone only after a win "Gone once caught or beaten". Where the game lets nobody run, running does not count."""
+The page has to say (words by delta): "Disappears after the battle, win or lose" when it is gone every time; "Disappears when defeated, caught, or player runs" when only a loss leaves it there;
+"Disappears when defeated or caught" when running leaves it there too, or the game lets nobody run."""
 import sys
 ver, only = sys.argv[1], [q.lower() for q in sys.argv[2:]]; G1 = ver in ('red', 'blue', 'yellow'); sys.argv[1:] = [ver]
 if G1: import gen1 as T
@@ -80,8 +80,8 @@ def after(m, q):
     finally: E.base = kept
 def verdict(r):
     if r['win'] is not False: return None
-    if r['lose'] is False: return 'One battle only, disappears after' if not r['run'] else None
-    return 'Gone once caught or beaten' if r['run'] else 'One battle only, unless lost'
+    if r['lose'] is False: return 'Disappears after the battle, win or lose' if not r['run'] else None
+    return 'Disappears when defeated, caught, or player runs' if r['run'] is False else 'Disappears when defeated or caught'      # run None: one cannot run from it
 for m, mp in T.MAPS.items():
     for q in mp.get('pm', []):
         if q['t'] != 'wild' or not T.mine(q) or 'every week' in q.get('h', '') or only and q['n'].lower() not in only: continue
@@ -91,8 +91,7 @@ for m, mp in T.MAPS.items():
             if not met or G1 and met != (T.D['dex'][q['n']], q['l']): r[how] = 'not met'; continue
             done = finish(how, 9000 if how != 'run' else 4500)
             r[how] = after(m, q) if done else None if how == 'run' and done is None and E.get(hp) + E.get(hp, 1) else 'no end'      # None: RUN again and again, and still the same battle
-        if r.get('run') is None and 'run' in r: v = verdict({**r, 'run': False})
-        else: v = verdict(r) if not any(isinstance(z, str) for z in r.values()) else None
-        n += 1; good = v == says.replace('One battle each', 'One battle only') and v is not None; bad += not good
+        v = verdict(r) if not any(isinstance(z, str) for z in r.values()) else None
+        n += 1; good = v == says and v is not None; bad += not good
         say = {True: 'still there', False: 'gone', None: 'cannot run'}; print(ver, 'ok  ' if good else 'DIFF', mp['n'], q['n'], q['l'], (q['x'], q['y']), {h: say.get(z, z) for h, z in r.items()}, '| page:', says, '| game:', v, flush=True)
 print(ver, n, 'Pokemon', bad, 'different'); sys.exit(bool(bad))

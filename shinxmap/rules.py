@@ -13,7 +13,7 @@
 tests/full_reach.py proves the off list reachable with every choice."""
 import re
 
-SELF = ('One battle only', 'One battle each', 'Gone once caught')      # the mark is about the battle itself: nothing else proves it lost
+SELF = ('Disappears after the battle', 'Disappears when defeated')      # the mark is about the battle itself: nothing else proves it lost
 
 
 def evolutions(src, num):

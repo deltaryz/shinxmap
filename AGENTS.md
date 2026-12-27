@@ -47,7 +47,7 @@ In git: `shinxmap/`, `mascot/`, `old-renderer/`, `agents/`. The others exist onl
 ## Data rules
 - Facts come from the ROM, the disassembly or the running game, never from memory. Guides are leads, not proof.
 - Leave out what a player can never reach or get, by tile and by version, not by a list (`tests/water_reach.py`). If the game allows it by an odd route, it stays.
-- A line on losing, leaving or beating something says what the game does: "One battle only, unless lost" and "One battle only, disappears after" are different cases (`tests/emu/ends.py`).
+- A line on losing, leaving or beating something says what the game does: "Disappears after the battle, win or lose", "Disappears when defeated, caught, or player runs" and "Disappears when defeated or caught" are three different cases (`tests/emu/ends.py`).
 - Whatever can be missed for good has a mark. An event nobody can still get in some save is left out, unless something that counts is lost with it.
 - Every check, and every error it finds, gets a row in `shinxmap/notes/checks.md`.
 

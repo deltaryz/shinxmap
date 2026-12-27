@@ -143,6 +143,7 @@ None of these has run in a browser yet.
 | D45 | Red, Blue, Yellow | "Disappears after" for Zapdos, Articuno, Moltres, Mewtwo, Voltorb and Electrode: they stay after a lost battle | C22, C31 | 2.8.1, `2834f95` |
 | D46 | Gold, Silver, Crystal | Rival teams labelled with the wrong starter of the player, all three rotated: 12 rival entries with 36 teams per game, on 7 maps, also in the exported image. The Totodile team is for a player who chose Cyndaquil, the Chikorita team for Totodile, the Cyndaquil team for Chikorita (`CherrygroveRivalSceneNorth` in `maps/CherrygroveCity.asm`). Came in with 2.2.39, `a4e8c4f`; `tests/ported.js` expected the same wrong labels, so it passed | C32 | 2.8.1, `cabe04e` |
 | D47 | Gold, Silver, Crystal | One battle that several tiles start was drawn and listed once per tile, with a number each: 11 trainers per game on 9 maps (rival, Lance, grunts and executives of Team Rocket). Ticks and totals already counted it once | delta, Cherrygrove City | 2.8.4 |
+| D48 | all | "One battle only, unless lost" and "One battle only, disappears after" were not clear. Now "Disappears when defeated, caught, or player runs", "Disappears when defeated or caught" and "Disappears after the battle, win or lose", by what the running games did (C31). Audit texts before 2.8.6 have the old words | delta | 2.8.6 |
 
 D42 to D44 took no species' last place away and changed no total of the menu. The tick keys of D38 (`h16`, in Yellow `h53`) and D39 (`c11`) are not used again.
 
