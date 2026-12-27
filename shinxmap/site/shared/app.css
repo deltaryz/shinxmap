@@ -438,7 +438,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #version{padding-right:6px;font-size:13px;color:var(--muted);opacity:.6;font-variant-numeric:tabular-nums}
 #optBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 14px calc(var(--sb) + 24px)}
 #optBody h4{margin:14px 0 2px;font-size:15px}
-#trackOpts{padding-top:10px;border-top:1px solid var(--line)}
+#trackOpts{padding-top:24px;border-top:1px solid var(--line)}
 #trackOpts h3{font-size:16px}
 .sw{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;font-weight:600;cursor:pointer;border-top:1px solid var(--line)}
 .sub .sw,#trackOpts .sw,#optBody>:is(.sw,#trackOpts):first-child{border-top:0}

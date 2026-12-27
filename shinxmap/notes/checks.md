@@ -273,6 +273,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | Filter field right above the list, 2.9.2 | menu, history, tracker, comp, roambtn, desktop, phone, `pwa.js` (WebKit phone). Not the full suite |
 | Layer of the top bar ends on a whole pixel, 2.9.3 | menu, phone, zoom, roambtn, desktop (WebKit); same picture with and without it. Not the full suite |
 | Version number in Options, 2.9.4 | `pwa.js` (WebKit phone and Chromium desktop: the number shown is the new one after an update), menu, more, phone, desktop. Not the full suite |
+| More space above Progress tracker in Options, 2.9.5 | menu, phone. Not the full suite |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |
