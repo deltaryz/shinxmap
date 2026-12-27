@@ -10,7 +10,7 @@ On a map, in tiles (b is a box: x, y, width, height):
   ev  events        {t: what was done, n: what that changes, k, at: [x, y]}
   ob  obstacles     {t: 'boulder', 'rock', 'switch' or 'barrier', at or b, n: number of a pair, from: the floor it falls from}
   sv  services      {t: who, n: what, c: [tiles], h: 1 for a healer, w: until when, d: weekdays, h0: hours, x: a condition}
-  pr  prerequisites [[what is wrong here, item]]          sw  who calls about the swarm
+  pr  prerequisites [[what is wrong here, item]] or ['', item, rest of the sentence]          sw  who calls about the swarm
   pi  pictures      [[x, y, 'ball', 'fossil' or 'amber', key]] of gifts and Pokemon that lie on the map. A visible item (vi) is always a ball and not listed
   mi  the missable marks of an event, and of the items lost with it, are added to those of the build
 On the file: alt {key: [[keys], ...]}, any group complete ticks it too; spr: the pictures, in Gen 2 with their colors by day and at night, c for boulders and rocks, b for balls; nm: the names in sentences (tips.py), with those of these lists. Run tips.py last.
@@ -161,6 +161,7 @@ def gen1(s):
     s.serve('Daycare', 'Day Care Man', 'Raises one Pokémon', (2, 3)); s.serve("Name Rater's House", 'Name Rater', 'Changes nicknames', (5, 3))
     for q in ('1F', 'B1F'): s.add(f'Rock Tunnel {q}', 'pr', ['Dark', 'Flash'])
     for q in range(3, 8): s.add(f'Pokémon Tower {q}F', 'pr', ['Ghosts', 'Silph Scope'])
+    s.add('Game Corner', 'pr', ['', 'Coin Case', ' needed to obtain any Coins or play any games.'])
     healers(s, {"Red's House 1F": ('Mom', {}), 'Pokémon Tower 5F': ('Purified zone', {}), 'Silph Co 9F': ('Silph Co nurse', {'w': 'until Giovanni is beaten'})})
 
 

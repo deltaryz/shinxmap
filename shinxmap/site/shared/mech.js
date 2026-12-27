@@ -69,7 +69,7 @@ const lockLabels = m => m.lk.filter(l => !l.sw && !hidden(l.k)).map(l => [[middl
 /* ---------- in the text ---------- */
 /* its button leads to the map, and a click on the map to its button */
 const chip = (id, k, name, at, html) => { const b = `<button type="button" id="${id}" data-at="${at}">${html}</button>`; return opts.on && k ? `<span${cls(k, 'it')}>${tick(k, name)}${b}</span>` : b; };
-const preList = m => m.pr.length ? `<section data-s="pre"><h3>Prerequisites</h3>${m.pr.map(([a, b]) => `<p class="note">${a}, needs ${nm(b)}</p>`).join('')}</section>` : '';
+const preList = m => m.pr.length ? `<section data-s="pre"><h3>Prerequisites</h3>${m.pr.map(([a, b, c]) => `<p class="note">${c ? nm(b) + c.replace("Coins", nm) : `${a}, needs ${nm(b)}`}</p>`).join('')}</section>` : '';
 const pairs = (l, c) => `<div class="items said ${c}">${l}</div>`, line2 = (a, b) => `<div>${a}<small>${b}</small></div>`;
 const eventList = m => m.ev.length ? `<section data-s="events"><h3>Events</h3>${missNote(m, markedEvents(m).map(e => [e.k, e.t]))}${listed(m.ev.map((e, i) => [e.k, line2(chip('q' + i, e.k, 'Event: ' + e.t, e.at, told(e.t) + (markedEvents(m).includes(e) ? mark(m, e.k) : '')), '\u2192 ' + told(e.n))]), h => pairs(h, 'ev'))}</section>` : '';
 const lockList = m => m.lk.length ? `<section data-s="locks"><h3>Locks</h3>${listed(m.lk.map((l, i) => [l.k, chip('l' + i, l.k, 'Lock: ' + l.t, midCell(l.b), (l.sw ? signIcon('switch') : '') + told(l.t))]), h => `<div class="items lk">${h}</div>`)}</section>` : '';
@@ -87,6 +87,6 @@ function mechLegend(m) {
 }
 /* the same for an exported image */
 const mechExport = m => ({
-  pre: m.pr.map(([a, b]) => [['text', `${a}, needs ${b}`]]), events: m.ev.map(e => [['dot', e.t], ...(markedEvents(m).includes(e) ? [['miss', ...m.mi[e.k]]] : []), ['note', '\u2192 ' + e.n]]), locks: m.lk.map(l => [['dot', l.t]]),
+  pre: m.pr.map(([a, b, c]) => [['text', c ? b + c : `${a}, needs ${b}`]]), events: m.ev.map(e => [['dot', e.t], ...(markedEvents(m).includes(e) ? [['miss', ...m.mi[e.k]]] : []), ['note', '\u2192 ' + e.n]]), locks: m.lk.map(l => [['dot', l.t]]),
   obstacles: [...new Set(m.ob.map(obName))].map(t => { const n = m.ob.filter(o => obName(o) === t).length; return [['dot', n > 1 ? t.replace(/^\w+/, `$& x${n}`) : t]]; }), service: m.sv.map(s => [['dot', s.t], ...serveText(s).map(t => ['note', t])]),
 });

@@ -13,7 +13,7 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Carbos**: Raises the Speed of one Pokémon.
 - **Card Key**: Opens the doors in Silph Co.
 - **Coin Case**: Holds up to 9999 coins.
-- **Coins**: For the slot machines and prizes of the Rocket Game Corner.
+- **Coins**: For the games and prizes of the Game Corner. Coin Case needed.
 - **Dire Hit**: Meant to raise the critical hit rate, but cuts it to a quarter.
 - **Dome Fossil**: Revived as Kabuto in the lab on Cinnabar Island.
 - **Elixer**: Restores 10 PP of every move.
