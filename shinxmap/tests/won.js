@@ -16,7 +16,7 @@ const L = require('./lib.js'), {ok} = L, [eng = 'webkit', dev = 'phone', gen = '
           all.push(`${m.n}: ${plain(trainerName(t))}, ${n}`);
           if (hit.length !== 1 || !a.contains(hit[0])) bad.push([m.n, n, hit.length]);
           if (q.k !== t.k && !a.querySelector(`input[data-k="${q.k}"]`)) bad.push([m.n, n, 'no box']);
-          const tr = e.find(x => x.title === 'Trainers').cells.filter(c => c.some(l => l[0] === 'won' && plain(l[1]) === n));
+          const tr = e.find(x => x.title === 'Trainers').cells.filter(c => c.some(l => l[0] === 'won' && plain(l[1]) === 'Reward: ' + n));
           if (tr.length !== 1 || e.some(x => /^Gift/.test(x.title) && x.cells.flat().some(l => String(l[1]).includes(n)))) bad.push([m.n, n, 'export']);
         }
       }

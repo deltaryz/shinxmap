@@ -140,12 +140,14 @@ Time of day, rod, swarm or not, and headbutt tree share one component (`variants
 On the crossing with the shortest walk between the doors of the two maps, then the widest; only tiles the player can reach, on both sides. Plain "reachable" is not enough: some cliff tops are walkable. Where the border is fenced off along its whole length, the note names the gate house (or Ilex Forest) the player goes through and the mark sits where the road meets the border (`gate_way()`). `tests/edges_check.py` checks both kinds, the noted ones by walking with and without the named map.
 
 ## Export PNG
-`site/shared/export.js`. One image per open map, laid out like `../area_overview.py`: title bar, map, a bar with the game's name, then a grid with everything the page lists.
+`site/shared/export.js`. One image per open map: title bar, map, a bar with the game's name, then a grid with everything the page lists, in the site's purple and fonts. `INK` picks the look from `LOOKS`; `plain` is the gray one up to 2.8.7, kept but not used (delta).
 
 - `exportSections(m)` is the content, as lines of `[kind, text ...]`, from the same data as `info.js`. A new kind of data on the page has to be added in both; `tests/export.js` compares them for every map.
 - All times, rods, swarms and trees are in the image. Tables that are equal are shown once, under both names.
 - The map is `chunk()` at a whole-number scale with `drawMapOverlay()` on top, called with the tracker and the headbutt scores off: no ticks, no Trainer ID, no saved position, no glow.
 - Size: `exportPlan()` takes the largest scale (6 to 1) that stays within 8192 pixels a side and 9 million pixels in total on phones, 16 million on computers (iPhone Safari allows 16.7 million). If the canvas still comes out blank or gives no file, it tries again with half the area.
+- No empty strips: the map is as wide as the image. A map taller than wide gets the text at its right instead of below.
+- The game's bar is in the game's color, with `shinxmap.net` (`credit.png`, made by `../mascot/credit.py`) in a black tile at the right end, and mirrored at the left end where there is room. The logo grows in whole steps only, and the bar and the game's name are sized to it (delta). Dark lines of 2 pixels: under the bar, over it where it lies under the map, and beside the tiles. An image without the logo is still made if `credit.png` does not load.
 - Phones get the share sheet with the file. Without one, the image opens in `#shot`, the one place where press and hold works. Computers download it.
 
 ## Fly glitch tiles (Trainer Fly; Red, Blue, Yellow)
