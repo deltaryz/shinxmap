@@ -7,7 +7,7 @@ const wipeOf = g => `<div class="wipe" data-g="${g}"><b>${SAVES[g]}</b>${facts((
 const wipeNumbers = () => { for (const d of $('optBody').querySelectorAll('.wipe')) d.querySelector('.quick').innerHTML = fourHtml(four(d.dataset.g, kept(d.dataset.g))); };
 /* Safari itself, not the browsers that name it too, and not from the Home Screen */
 const SAFARI = /safari/i.test(navigator.userAgent) && !/chrom|android|crios|fxios|edg|opr|opt\/|duckduckgo|gsa\//i.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode:standalone)').matches;
-let pasted = null, said = '';
+let pasted = null, said = ''; $('version').textContent = VERSION;      // the one in store.js, which every release renumbers
 function renderOpts() {
   const g = G.game, h = [];
   if (broken) h.push(`<p class="warn">${NOSAVE}</p>`);

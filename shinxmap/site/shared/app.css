@@ -435,6 +435,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 /* ---- options ---- */
 #optView .top{align-items:center;padding-left:6px}
 #optView h2{flex:1;font-size:19px}
+#version{padding-right:6px;font-size:13px;color:var(--muted);opacity:.6;font-variant-numeric:tabular-nums}
 #optBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 14px calc(var(--sb) + 24px)}
 #optBody h4{margin:14px 0 2px;font-size:15px}
 #trackOpts{padding-top:10px;border-top:1px solid var(--line)}
