@@ -236,10 +236,11 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Withdraw**: Raises the user’s Defense.
 - **Wrap**: Normal attack, power 15. The foe cannot move for 2 to 5 turns.
 
-## Gen 2, items: written for shinxmap (36)
+## Gen 2, items: written for shinxmap (42)
 
 - **Basement Key**: Opens the locked door in the Goldenrod Underground.
 - **Bicycle**: Moves twice as fast as walking.
+- **Big Pearl**: A big, beautiful pearl. Sells for a high price.
 - **Blk Apricorn**: Kurt in Azalea Town makes a Heavy Ball from this.
 - **Blu Apricorn**: Kurt in Azalea Town makes a Lure Ball from this.
 - **Blue Card**: Saves the points of Buena’s Password on the radio.
@@ -259,16 +260,21 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Moon Stone**: Evolves Nidorina, Nidorino, Clefairy and Jigglypuff.
 - **Mystery Egg**: An Egg from Mr. Pokémon to bring to Prof. Elm.
 - **Nugget**: Sells for ¥5000.
+- **Pearl**: A beautiful pearl. Sells for a low price.
 - **Pnk Apricorn**: Kurt in Azalea Town makes a Love Ball from this.
 - **Rainbow Wing**: Lets the player meet Ho-Oh on top of the Tin Tower.
 - **Red Apricorn**: Kurt in Azalea Town makes a Level Ball from this.
 - **Red Scale**: Mr. Pokémon gives the Exp.Share for this.
 - **Secretpotion**: Medicine for the sick Ampharos in the Olivine Lighthouse.
 - **Silver Wing**: Lets the player meet Lugia in the Whirl Islands.
+- **SlowpokeTail**: Very tasty. Sells for a high price.
 - **SquirtBottle**: Waters the odd tree on Route 36, a Sudowoodo.
 - **Squirtbottle**: Waters the odd tree on Route 36, a Sudowoodo.
+- **Star Piece**: A hunk of red gem. Sells for a high price.
+- **Stardust**: Pretty, red sand. Sells for a high price.
 - **Sun Stone**: Evolves Gloom and Sunkern.
 - **Thunderstone**: Evolves Pikachu and Eevee.
+- **TinyMushroom**: An ordinary mushroom. Sells for a low price.
 - **Up-Grade**: Evolves Porygon when it is traded holding this.
 - **Water Stone**: Evolves Poliwhirl, Shellder, Staryu and Eevee.
 - **Wht Apricorn**: Kurt in Azalea Town makes a Fast Ball from this.
@@ -304,14 +310,13 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Whirlpool**: Water attack, power 15, traps 2-5 turns. Crosses whirlpools outside battle.
 - **Whirlwind**: Ends a wild battle, or makes a Trainer switch Pokémon.
 
-## Gen 2, items: the games’ own text, joined to one line (105)
+## Gen 2, items: the games’ own text, joined to one line (99)
 
 - **Amulet Coin**: Doubles monetary earnings (when held).
 - **Antidote**: Cures poisoned Pokémon.
 - **Awakening**: Awakens sleeping Pokémon.
 - **Berry**: A self-restore item (10 HP, when held).
 - **Berserk Gene**: Boosts Attack but causes confusion.
-- **Big Pearl**: A big, beautiful pearl. Sell high.
 - **Bitter Berry**: A self-cure for confusion (when held).
 - **BlackGlasses**: Powers up dark-type moves (when held).
 - **Blackbelt**: Boosts fighting-type moves (when held).
@@ -378,7 +383,6 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **PSNCureBerry**: A self-cure for poison (when held).
 - **Parlyz Heal**: Heals paralyzed Pokémon.
 - **Pass**: A ticket for the Magnet Train.
-- **Pearl**: A beautiful pearl. Sell low.
 - **Pink Bow**: Powers up normal-type moves (when held).
 - **Poison Barb**: Powers up poison-type moves (when held).
 - **Poké Ball**: An item for catching Pokémon.
@@ -394,18 +398,14 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Revive**: Restores a fainted Pokémon to 1/2 HP.
 - **S.S.Ticket**: A ticket for the S.S. Aqua.
 - **Sharp Beak**: Powers up flying-type moves (when held).
-- **SlowpokeTail**: Very tasty. Sell high.
 - **Smoke Ball**: Escape from wild Pokémon (when held).
 - **Soda Pop**: Restores Pokémon HP by 60.
 - **Soft Sand**: Powers up ground-type moves (when held).
 - **Spell Tag**: Powers up ghost-type moves (when held).
-- **Star Piece**: A hunk of red gem. Sell very high.
-- **Stardust**: Pretty, red sand. Sell high.
 - **Super Potion**: Restores Pokémon HP by 50.
 - **Super Repel**: Repels weak Pokémon for 200 steps.
 - **Super Rod**: The best Rod for catching Pokémon.
 - **Surf Mail**: Lapras-print Mail (when held).
-- **TinyMushroom**: An ordinary mushroom. Sell low.
 - **Ultra Ball**: A Ball with a high rate of success.
 - **X Attack**: Raises Attack (one battle).
 - **X Defend**: Raises Defense (one battle).
