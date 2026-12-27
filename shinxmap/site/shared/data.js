@@ -60,7 +60,7 @@ function only(d, game) {
 function setMode() {
   const full = !opts.on || fullOn(); if (!G || G.full === full) return; G.full = full; G.spots = G.homes = fate = null;
   for (const m of G.list) {
-    m.spots = m.keys = m.fk = m.ok = m.pk = null; if (!G.nv) continue;
+    m.spots = m.keys = m.fk = m.ok = m.pk = m.sk = null; if (!G.nv) continue;
     const a = m.every || (m.every = {pm: m.pm, xt: m.xt, xk: m.xk, mi: m.mi}), ok = k => full || !G.nv.includes(k);
     m.pm = a.pm.filter(p => ok(p.k)); m.xt = a.xt.filter((_, i) => ok(a.xk[i])); m.xk = a.xk.filter(ok); m.mi = Object.fromEntries(Object.entries(a.mi).filter(q => ok(q[0])));
   }

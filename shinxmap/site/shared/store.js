@@ -2,7 +2,7 @@
    These files are plain scripts that share one global scope and load in this order: store, data, view, anim, draw, info, mech, nav, options, import, export, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
-const VERSION = '2.8.8', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.8.9', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? 14e6 : 64e6;   // 56 MB of canvases for iPhone Safari, 256 MB on a computer: rebuilding them while panning is slow
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -92,10 +92,31 @@ const choiceOf = k => { if (G.full) return undefined; if (!G.sets) { G.sets = ne
 const goals = (m, l) => Object.values(l.filter(k => k && !m.rp.includes(k)).reduce((o, k) => { const g = choiceOf(k) || k; if (!(o[g] = o[g] || []).includes(k)) o[g].push(k); return o; }, {}));
 const fights = m => m.fk || (m.fk = goals(m, [...m.tr, ...m.pm.filter(p => p.t === 'battle')].map(t => t.k)));
 const things = m => m.ok || (m.ok = goals(m, [...(m.vk || []), ...(m.hk || []), ...m.xk]));                    // items, hidden items, gifts
-const mine = m => m.pk || (m.pk = [...goals(m, [...m.pm.filter(p => p.t !== 'battle'), ...m.td].map(p => p.k)), ...monsOf(m, false).map(i => ['own' + i])]);      // Pokemon: gifts, trades, standing ones, species in this game's wild tables
+/* Pokemon count by species, however often they are on the map (delta). Of a choice, and of what an egg can hatch into, one is enough; in Full Completion Mode each counts. [groups, each a list of what one way gives; free: what everyone gets] */
+function kinds(m) {
+  const one = {}, free = new Set(monsOf(m, false)), add = (g, l) => (one[g] = one[g] || []).push(l);
+  for (const p of [...m.pm.filter(p => p.t !== 'battle').map(p => [p.k, p.sp || [p.n]]), ...m.td.map(t => [t.k, [t.get, t.evo]])]) { const l = p[1].map(dexOf).filter(Boolean), g = choiceOf(p[0]); if (!G.full && g) add(g, l); else if (!G.full && l.length > 1 && m.pm.some(q => q.k === p[0] && q.sp)) l.forEach(i => add(p[0], [i])); else l.forEach(i => free.add(i)); }
+  for (const q of m.sh) for (const r of q.l) if (r[2]) free.add(dexOf(r[0]));
+  free.delete(undefined); return [Object.values(one), free];
+}
+const mine = m => m.pk || (m.pk = (([one, free]) => [...[...free].map(i => ['own' + i]), ...one.map(l => [...new Set(l.flat())]).filter(l => !l.some(i => free.has(i))).map(l => l.map(i => 'own' + i))])(kinds(m)));      // species to catch here
+/* species to see here: those, and the teams. A rival has one of several teams: of what only some ways show, as many as the shortest way shows. [[dex numbers], how many of them]. Needs master */
+const EVERY = ['Phone rematch', 'The second grunt'];         // teams that all come, one after another
+function sights(m) {
+  if (m.sk) return m.sk; const [one, free] = kinds(m), ways = [...one], team = p => (p || []).map(q => teamDex(q[0])).filter(Boolean);
+  for (const p of m.pm) if (p.t === 'battle') free.add(dexOf(p.n));
+  for (const t of m.tr) { const l = [t.p, ...(t.re || []).map(q => q.p)].map(team); if (G.full || l.length === 1 || EVERY.includes(t.re[0].t)) l.flat().forEach(i => free.add(i)); else ways.push(l); }
+  free.delete(undefined); const some1 = new Set(ways.flat(2).filter(i => !free.has(i)));
+  for (const w of ways) for (const i of w[0]) if (w.every(l => l.includes(i))) { free.add(i); some1.delete(i); }
+  let need = 0; if (some1.size) { let all = [[]]; for (const w of ways) all = all.flatMap(a => w.map(l => [...a, l])); const apart = all.filter(a => new Set(a.map(l => l.join())).size === a.length), n = (apart.length ? apart : all).map(a => new Set(a.flat().filter(i => some1.has(i))).size); need = Math.min(...n); }      // a rival never has the player's own starter
+  return m.sk = [...[...free].map(i => [[i], 1]), ...(need ? [[[...some1], need]] : [])];
+}
 const some = l => { const c = checks(); return [l.filter(q => q.some(k => all(k, c))).length, l.length]; };
+const sawOf = m => { const c = checks(); return sights(m).reduce(([a, b], [l, n]) => [a + Math.min(n, l.filter(i => all('seen' + i, c)).length), b + n], [0, 0]); };
 const tally = m => [things(m), fights(m), mine(m), events(m)].map(some).reduce((a, b) => [a[0] + b[0], a[1] + b[1]]);
 const dexOf = n => G.dex[n];
+/* the same for a name in a team: from the list of all species, since G.dex has only those of this game's own places. That list (master, comp.json) comes a moment after the page */
+let nums = null; const teamDex = n => (nums = nums || new Map(master.dex.map((n, i) => [n, i + 1]))).get(n);
 function monsOf(m, all = true) {                             // dex numbers in the wild tables; all: also gifts, trades, prizes and overworld Pokemon
   const out = new Set(), walk = v => { if (Array.isArray(v)) typeof v[0] === 'string' && v.length > 2 && typeof v[1] === 'number' ? out.add(dexOf(v[0])) : v.forEach(walk); else if (v && typeof v === 'object') Object.entries(v).forEach(([k, q]) => { if (k === 'roam') q.forEach(n => out.add(dexOf(n))); else walk(q); }); };
   walk(m.e); if (!GEN2 && m.water) walk(G.rods);

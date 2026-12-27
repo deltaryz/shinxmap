@@ -217,6 +217,7 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | `more.js`, `all.js`, `headbutt.js`, `roam.js`, `roambtn.js`, `fruit.js` | shops, trades and marks; everything on the overworld; tree scores; roamers; tree pictures |
 | `trainer.js`, `toc.js`, `menu.js`, `history.js`, `hover.js`, `picked.js`, `tips.js` | taps and clicks, contents, list of maps, Back, tooltips |
 | `phone.js`, `desktop.js`, `gen2.js`, `wide.js`, `zoom.js`, `fit.js`, `ported.js` | gestures, layout, zoom steps, old live fixes |
+| `count.js` | a map counts a species twice, or not at all, as seen or caught |
 | `export.js`, `sameexport.js` | exported images that lack something or change |
 | `interiors.js`, `anim.js`, `pixels2.js` with `pixels2.py` | interiors and their lines, moving tiles, map pixels |
 | `same.js` | a build that looks or reads different from an older one |
@@ -247,6 +248,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | 2.8.4 in a browser | 10 affected test runs passed, WebKit: versions, tracker, fate, mechanics, export gen2 quick, gen2 crystal a, picked phone and desktop, desktop, and a check of the 11 trainers. Not the full suite, not Chromium |
 | 2.8.5 in a browser | 13 affected test runs passed, WebKit: won gen1 phone and gen2 desktop, versions, tracker, fate, mechanics, more, comp, export quick (both), gen2 gold a, desktop, picked. `won.js` is new, `more.js` and `versions.js` were changed to look for rewards at the trainer. Not the full suite, not Chromium |
 | 2.8.8 in a browser | The new export: every map of all six games, WebKit (Red, Blue, Yellow and Crystal on a phone, Gold and Silver on a computer), a sixth of Crystal in Chromium; `won.js`. Not the full suite |
+| 2.8.9 in a browser | Pokemon of a map by species: `count.js` (new) on every map of all six games, `complete.js`, `fate.js`, `mechanics.js`, `tracker.js`, `versions.js`, `desktop.js`, `menucost.js`, WebKit. Not the full suite |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |

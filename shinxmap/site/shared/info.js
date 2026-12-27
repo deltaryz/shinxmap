@@ -184,8 +184,9 @@ function writeParts(m, h) {
 }
 function progress(m) {
   if (!opts.on || !$('prog')) return;
+  if (!master) loadInfo().then(() => { if (cur === m) progress(m); }, () => {});
   const n = mineGone(m), out = [];
-  for (const [l, one, many] of [[things(m), 'item', 'items'], [fights(m), 'trainer', 'trainers'], [mine(m), 'Pok\u00e9mon caught', 'Pok\u00e9mon caught'], [events(m), 'event', 'events']]) if (l.length) { const [a, b] = some(l); out.push(`<li${a === b ? ' class="full"' : ''}>${a} of ${b} ${b === 1 ? one : many}</li>`); }
+  for (const [l, one, many] of [[things(m), 'item', 'items'], [fights(m), 'trainer', 'trainers'], ['seen', 'Pok\u00e9mon seen', 'Pok\u00e9mon seen'], [mine(m), 'Pok\u00e9mon caught', 'Pok\u00e9mon caught'], [events(m), 'event', 'events']]) if (l.length) { const [a, b] = l === 'seen' ? master ? sawOf(m) : [0, 0] : some(l); if (!b) continue; out.push(`<li${a === b ? ' class="full"' : ''}>${a} of ${b} ${b === 1 ? one : many}</li>`); }
   $('prog').innerHTML = `${out.length ? `<ul>${out.join('')}</ul>` : ''}${broken ? `<p class="warn">${NOSAVE}</p>` : ''}${opts.hide && n ? `<button type="button" id="reveal" aria-pressed="${reveal}">${reveal ? 'Hide' : 'Show'} completed items (${n})</button>` : ''}`;
 }
 const NOSAVE = 'Browser not saving, progress lost on close';
