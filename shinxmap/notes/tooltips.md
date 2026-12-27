@@ -278,11 +278,11 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 ## Gen 2, moves: written for shinxmap (26)
 
 - **Curse**: Raises Attack and Defense, lowers Speed. A Ghost curses the foe instead.
-- **Cut**: An attack. Cuts down small trees outside battle.
+- **Cut**: Normal attack, power 50. Cuts down small trees outside battle.
 - **Dig**: 1st turn: Burrow. 2nd turn: Attack. Leaves caves outside battle.
 - **DragonBreath**: An attack that may cause paralysis.
 - **Flash**: Lowers the foe’s accuracy. Lights up dark caves outside battle.
-- **Fly**: 1st turn: Fly. 2nd turn: Attack. Flies to a town outside battle.
+- **Fly**: Flying attack, power 70, on the 2nd turn. Flies to a town outside battle.
 - **Foresight**: Ignores evasiveness. Normal and Fighting moves then hit Ghosts.
 - **Headbutt**: May make the foe flinch. Shakes Pokémon out of trees outside battle.
 - **Rapid Spin**: An attack that also gets rid of Spikes, Leech Seed and Wrap.
@@ -292,16 +292,16 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Sandstorm**: Hurts both sides for 5 turns, except Rock, Ground and Steel.
 - **Spikes**: Hurts foes when they switch in.
 - **Steel Wing**: An attack that may raise the user’s Defense.
-- **Strength**: A powerful attack. Pushes boulders outside battle.
-- **Surf**: A strong Water attack. Crosses water outside battle.
+- **Strength**: Normal attack, power 80. Pushes boulders outside battle.
+- **Surf**: Water attack, power 95. Crosses water outside battle.
 - **Swagger**: Confuses the foe, but sharply raises its Attack.
 - **Sweet Scent**: Lowers the foe’s evasiveness. Attracts wild Pokémon outside battle.
 - **Teleport**: Ends a wild battle. Outside, returns to the last Pokémon Center.
 - **Tri Attack**: An attack that may paralyze, burn or freeze.
 - **Twineedle**: Jabs the foe twice and may poison it.
 - **Twister**: An attack that may cause flinching.
-- **Waterfall**: A Water attack. Climbs waterfalls outside battle.
-- **Whirlpool**: Traps the foe for 2-5 turns. Crosses whirlpools outside battle.
+- **Waterfall**: Water attack, power 80. Climbs waterfalls outside battle.
+- **Whirlpool**: Water attack, power 15, traps 2-5 turns. Crosses whirlpools outside battle.
 - **Whirlwind**: Ends a wild battle, or makes a Trainer switch Pokémon.
 
 ## Gen 2, items: the games’ own text, joined to one line (105)

@@ -259,6 +259,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | 2.8.18 | Addresses of the link previews only. No browser tests; every file on shinxmap.net compared with the published copy |
 | 2.8.19 in a browser | Prerequisite of the Game Corner in Gen 1 and the tooltip of Coins: `mechanics.js`, `more.js`, `tips.js`, `export.js` quick, WebKit. `tips.js` passes in Gen 1; in Gen 2 its 6 failures are older and the test's own (Magnet Train, Charcoal maker, Lake of Rage, the gift Tyrogue read as names). Not the full suite |
 | 2.8.20 in a browser | The same line for the Game Corners of Goldenrod and Celadon in Gen 2: `mechanics.js`, `more.js`, `tips.js` (the 6 old failures of 2.8.19 and no other), `export.js` quick, WebKit. Not the full suite |
+| 2.8.21 | Tooltips of six HMs in Gen 2 with type and power, from `moves.asm`: `tips.js` WebKit desktop (the 6 old failures and no other). Kurt as a service: `mechanics.js`, `more.js` phone, `export.js` quick, WebKit; place and conditions read in `KurtsHouse.asm`. Not the full suite |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |

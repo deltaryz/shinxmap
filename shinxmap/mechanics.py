@@ -243,6 +243,7 @@ def gen2(s):
     for at, q in (('GOLDENROD_NAME_RATER', (2, 4)), ('LAVENDER_NAME_RATER', (2, 3))): s.serve(at, 'Name Rater', 'Changes nicknames', q)
     s.serve('MOVE_DELETERS_HOUSE', 'Move Deleter', 'Makes a Pokémon forget a move, HMs too', (2, 3)); s.serve('GOLDENROD_HAPPINESS_RATER', 'Happiness Rater', 'First Pokémon in the party', (2, 4))
     s.serve('BLUES_HOUSE', 'Daisy', 'Grooming, raises happiness', (2, 3), h0='15:00 to 15:59'); s.serve('CIANWOOD_PHOTO_STUDIO', 'Photo Studio', 'Prints a Pokémon with the Game Boy Printer', (2, 3))
+    s.serve('KURTS_HOUSE', 'Kurt', 'Makes Poké Balls from Apricorns, ready the next day', (3, 2), x='After Team Rocket is driven out of Slowpoke Well')
     s.serve('GOLDENROD_UNDERGROUND', 'Older haircut brother', '¥500', (7, 14), d=[2, 4, 6]); s.serve('GOLDENROD_UNDERGROUND', 'Younger haircut brother', '¥300', (7, 15), d=[0, 3, 5])
     if cr:
         s.serve('POKE_SEERS_HOUSE', 'Poké Seer', 'Tells where and when a Pokémon was caught', (2, 3))
