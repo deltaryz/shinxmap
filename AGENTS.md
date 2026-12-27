@@ -94,6 +94,6 @@ In git: `shinxmap/`, `mascot/`, `old-renderer/`, `agents/`. The others exist onl
 "i dont want one single iteration to take two hours", "maybe dont run literally every test every time".
 - All browser tests run on doritobox, always (delta: "make sure any tests always happen on doritobox"). Workers cannot reach it: they report the commands, Wendy runs them there.
 - Small change: only the test files it touches, one engine, one screen size. About 2 minutes.
-- Release: data and save checks, every feature once in WebKit on phone size only (delta: "strip it to just mobile"), plus one page-load check on desktop. Target 10 minutes, hard limit 15. The release list in `tests/suite.js` does not have `ways.js`, `fruit.js`, `hover.js` and `picked.js` yet: run them on their own when their feature changed. Known flaky tests are in `shinxmap/notes/checks.md`.
+- Release: data and save checks, every feature once in WebKit on phone size only (delta: "strip it to just mobile"), plus one page-load check on desktop. Target 10 minutes, hard limit 15. The release list in `tests/suite.js` does not have `ways.js`, `fruit.js`, `hover.js`, `picked.js` and `won.js` yet: run them on their own when their feature changed. Known flaky tests are in `shinxmap/notes/checks.md`.
 - The full matrix (both engines, both sizes, both generations) only when the drawing, zoom or gesture code was rewritten.
 - Do not rerun passed tests because an unrelated text or style changed. Name what was not run in the report.

@@ -244,6 +244,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 |---|---|
 | 2.8.1 in a browser | 21 affected test runs passed (ported, export, headbutt, gen2, comp, tracker, fate, packed, versions, desktop, audit/labels); `ported.js` needed a rerun for its vignette check. Not the full suite |
 | 2.8.4 in a browser | 10 affected test runs passed, WebKit: versions, tracker, fate, mechanics, export gen2 quick, gen2 crystal a, picked phone and desktop, desktop, and a check of the 11 trainers. Not the full suite, not Chromium |
+| 2.8.5 in a browser | 13 affected test runs passed, WebKit: won gen1 phone and gen2 desktop, versions, tracker, fate, mechanics, more, comp, export quick (both), gen2 gold a, desktop, picked. `won.js` is new, `more.js` and `versions.js` were changed to look for rewards at the trainer. Not the full suite, not Chromium |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |

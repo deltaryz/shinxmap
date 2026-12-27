@@ -20,6 +20,10 @@ function tilePixels(t) {
   return t.px = px;
 }
 
+/* what winning a battle brings, from the one beaten or in the same scene, with no other condition: part of that trainer, in the text and in orange on the map (delta). By key. Read in the scripts of the games: the Gym Leaders' TMs, TM28 of the Rocket in Cerulean City, HM05 of Sage Li, Kate's Soft Sand, Basement Key, Rainbow Wing, Silver Wing, Clear Bell, Kiyo's Tyrogue.
+   Not: the Nuggets on Routes 24 and 25 (given before that battle), Clair's TM24 (Dragon's Den first), what comes after a phone call */
+const REWARDS = new Set(GEN2 ? ['e8', 'e9', 'e10', 'e11', 'e12', 'e13', 'e14', 'e20', 'e97', 'e112', 'e120', 'e121', 'e220', 'e221', 'e1395'] : ['e80', 'e118', 'e190', 'e358', 'e424', 'e600', 'e664', 'e864', 'o6', 'o7']);
+const wonFrom = (m, t) => [...m.xt.map((i, j) => ({k: m.xk[j], n: i[3], x: i[1], y: i[2], by: i.by})), ...m.pm.map((p, i) => ({...p, i, mon: true}))].filter(q => q.by === t);
 function prepare(d) {
   for (const m of Object.values(d.maps)) { for (const k of ['sh', 'td', 'pm', 'hl', 'xt', 'xk', 'lk', 'ev', 'ob', 'sv', 'pr', 'pi']) m[k] = m[k] || []; m.mi = m.mi || {}; m.cd = m.cd || {}; m.rp = m.rp || []; }
   for (const m of Object.values(d.maps)) if (m.vk) { const ok = m.vi.map(i => i[2] !== 'NO_ITEM'); m.vk = m.vk.filter((_, i) => ok[i]); m.vi = m.vi.filter((_, i) => ok[i]); }   // Blue's House: Daisy and the map on the table
@@ -31,6 +35,8 @@ function prepare(d) {
     /* one battle that several tiles start (the rival, Lance, grunts in Team Rocket's base) is one trainer with one number on all of them (delta). Twins stay two: two people, each with a team in an order of their own */
     m.tr = m.tr.filter((t, i) => { const a = t.k && m.tr.slice(0, i).find(q => q.k === t.k && !(t.s && q.s) && JSON.stringify([q.p, q.re]) === JSON.stringify([t.p, t.re])); if (a) (a.also = a.also || []).push(t); return !a; });
     m.tr.forEach((t, i) => { t.id = i + 1; for (const q of t.also || []) q.id = t.id; });
+    const from = (x, y, k) => REWARDS.has(k) && m.tr.find(t => [t, ...(t.also || [])].some(q => q.x === x && q.y === y));
+    for (const [j, i] of m.xt.entries()) { const t = from(i[1], i[2], m.xk[j]); if (t) i.by = t; } for (const p of m.pm) { const t = from(p.x, p.y, p.k); if (t) p.by = t; }
     for (const k of m.m) k.from = m.id;
     d.list.push(m);
   }

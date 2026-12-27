@@ -22,6 +22,9 @@ const team = p => p.map(p => `<div class="pk"><b>${rich(p[0])}</b> L${p[1]}${p[3
 /* rematches: r2:<key>, r3:<key> ... beside the key of the first battle. They have checkboxes but no part in any total. */
 const again = t => t.k ? (t.re || []).filter(q => q.t === 'Phone rematch').map((q, i) => `r${i + 2}:${t.k}`) : [];
 const rowKey = t => t.k ? [t.k, ...again(t)].join('|') : t.k;
+/* in the text a trainer is done when what the battle brings is taken as well */
+const cardKey = (m, t) => t.k ? [...new Set([rowKey(t), ...wonFrom(m, t).map(q => q.k)])].join('|') : t.k;
+const wonList = (m, t) => { const l = wonFrom(m, t); return l.length ? `<div class="items won">${l.map(q => { const n = q.mon ? species(q.n) : itemName(q.n), h = item(q.k === t.k ? undefined : q.k, plain(n), `${q.x},${q.y}`, (q.mon ? `${rich(n)} L${q.l}` : nm(n)) + mark(m, q.k)); return q.mon ? `<span id="p${q.i}">${h}</span>${dexCheck(q.n)}` : h; }).join('')}</div>` : ''; };
 // Rival starter -> the player's original choice, not the rival's evolution. The rival takes the one that beats the player's.
 const playerStarter = q => ({Totodile: 'Cyndaquil', Croconaw: 'Cyndaquil', Feraligatr: 'Cyndaquil', Chikorita: 'Totodile', Bayleef: 'Totodile', Meganium: 'Totodile', Cyndaquil: 'Chikorita', Quilava: 'Chikorita', Typhlosion: 'Chikorita'})[plain(q.p[q.p.length - 1][0])];
 /* the box of a trainer, or one for each battle: behind the name when there is room, else below it, always at the right edge (delta) */
@@ -103,7 +106,7 @@ const stats = n => `<p class="ty"><b>${rich(species(n))}</b> ${G.st[n][1].join('
 const entry = (k, id, c, html) => `<article class="tr${c && ' ' + c}${has(k) ? ' done' : fateOf(k) && ' ' + fateOf(k)}${back2(k) ? ' was' : ''}"${opts.on && k ? ` data-row="${esc(k)}"` : ''} id="${id}">${html}</article>`;
 const tradeList = m => `<section data-s="trades"><h3>Trades</h3>${listed(m.td.map((t, i) => { const say = `Gives ${species(t.get)}, wants ${species(t.want)}`; return [t.k, entry(t.k, 'd' + i, 'swap', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show this trade on the map">${signIcon('trade')}</button><b>${rich(say)}</b>${tick(t.k, 'Trade: ' + plain(say))}</header>${missLine(markOf(m, t.k))}${stats(t.get)}${t.evo ? stats(t.evo) : ''}<ul class="facts">${[`Nickname ${t.nick}`, ...t.f].map(x => `<li>${told(x)}</li>`).join('')}</ul>${dexCheck(t.get)}${t.evo ? dexRow(t.evo) : ''}`)]; }))}</section>`;
 function pmList(m, gift) {
-  const l = m.pm.map((p, i) => [p, i]).filter(([p]) => (p.t === 'gift') === gift), traps = l.filter(([p]) => p.h === TRAP);
+  const l = m.pm.map((p, i) => [p, i]).filter(([p]) => (p.t === 'gift') === gift && !p.by), traps = l.filter(([p]) => p.h === TRAP);
   const row = ([p, i]) => { const n = species(p.n); return hidden(p.k) ? null : entry(p.k, 'p' + i, gift ? 'mon1 gift' : 'mon1', `<header><button type="button" data-at="${p.x},${p.y}">${rich(n)} L${p.l}</button>${p.h ? `<span>${told(p.h)}</span>` : ''}${tick(p.k, plain(n))}</header>${missLine(markOf(m, p.k))}${p.sp ? opts.on ? p.sp.map(dexRow).join('') : `<p class="note">${p.sp.map(rich).join(', ')}</p>` : p.t === 'battle' ? '' : dexCheck(p.n)}`); };
   const rows = l.filter(q => !traps.includes(q)).map(row), left = rows.filter(q => q !== null), h = [left.length || !rows.length ? left.join('') : allDone(rows.length)];
   if (traps.length) h.push(`<h4>Floor traps</h4>${missLine(traps.map(([p]) => markOf(m, p.k)).find(Boolean))}${listed(traps.map(([p, i]) => [p.k, `<span class="trap" id="p${i}">${item(p.k, `${p.n}, floor trap ${p.x},${p.y}`, `${p.x},${p.y}`, `${rich(species(p.n))} L${p.l}`)}</span>`]), q => `<div class="items ow">${q}</div>`)}${[...new Set(traps.map(([p]) => p.n))].map(dexRow).join('')}`);
@@ -112,7 +115,7 @@ function pmList(m, gift) {
 /* gifts are there once, trees grow back every day: a section each (delta) */
 function extras(m, tree) {
   const row = (i, j) => { const K = m.xk[j], [k, x, y, n] = i, t = k === 'tree' ? 'Tree: ' : 'Gift: '; return [K, item(K, t + itemName(n), `${x},${y}`, t + nm(itemName(n)) + mark(m, K))]; };
-  const weekly = new Set((m.wk || []).map(w => w.k)), list = m.xt.map((i, j) => [i, j]).filter(([i, j]) => (i[0] === 'tree') === tree && !weekly.has(m.xk[j]));      // weekday gifts have their own section
+  const weekly = new Set((m.wk || []).map(w => w.k)), list = m.xt.map((i, j) => [i, j]).filter(([i, j]) => (i[0] === 'tree') === tree && !weekly.has(m.xk[j]) && !i.by);      // weekday gifts have their own section
   if (!list.length) return '';
   const names = list.map(([i, j]) => [m.xk[j], itemName(i[3])]);
   return `<section data-s="${tree ? 'fruit' : 'extra'}"><h3>${tree ? 'Trees' : 'Gifts'}</h3>${missNote(m, names)}${condNote(m, names)}${listed(list.map(q => row(...q)), h => `<div class="items xt">${h}</div>`)}</section>`;
@@ -128,7 +131,7 @@ function renderInfo(m) {
   key.push(...mechLegend(m));
   if (m.vi.length) key.push(['#5a96ff', 'item']);
   if (m.hi.length) key.push(['#ff3b3b', 'hidden item']);
-  for (const k of new Set(m.xt.map(i => XT[i[0]].join('|')))) key.push(k.split('|'));
+  for (const k of new Set(m.xt.filter(i => !i.by).map(i => XT[i[0]].join('|')))) key.push(k.split('|'));
   for (const t of ['gift', 'wild']) if (m.pm.some(p => (p.t === 'gift') === (t === 'gift'))) key.push([PM[t][0], PM[t][2]]);
   if (m.tr.some(t => t.fl)) key.push([, 'Trainer-Fly glitch tile', FLYICON]);
   if (opts.hb && m.hb && myId() !== null) for (const t of TIERS) key.push([, t[0].toLowerCase() + ' tree', tierIcon(t[2])]);
@@ -149,14 +152,14 @@ function renderInfo(m) {
   if (m.vi.length) h.push(`<section data-s="items"><h3>Items</h3>${notes(m.vi, m.vk)}${items(m.vi, m.vk, '')}</section>`);
   if (m.hi.length) h.push(`<section data-s="hidden"><h3>Hidden items</h3>${notes(m.hi, m.hk)}${items(m.hi, m.hk, 'hid')}</section>`);
   if (m.tr.length) {
-    h.push(`<section data-s="trainers"><h3>Trainers</h3>${missNote(m, m.tr.map(t => [t.k, '#' + t.id]))}` + listed(m.tr.map(t => [rowKey(t),
-      entry(rowKey(t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${mark(m, t.k)}${battles(t)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Trainer-Fly glitch tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}${condLine(m, t.k)}` +
+    h.push(`<section data-s="trainers"><h3>Trainers</h3>${missNote(m, m.tr.map(t => [t.k, '#' + t.id]))}` + listed(m.tr.map(t => [cardKey(m, t),
+      entry(cardKey(m, t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${mark(m, t.k)}${battles(t)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Trainer-Fly glitch tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}${condLine(m, t.k)}${wonList(m, t)}` +
       teams(m, t))]), h => `<div class="trs">${h}</div>`) + '</section>');
   }
   h.push(lockList(m), obList(m), serveList(m));
   if (m.sh.length) h.push(shopList(m));
   if (m.td.length) h.push(tradeList(m));
-  if (m.pm.some(p => p.t === 'gift')) h.push(pmList(m, true));
+  if (m.pm.some(p => p.t === 'gift' && !p.by)) h.push(pmList(m, true));
   if (m.pm.some(p => p.t !== 'gift')) h.push(pmList(m, false));
   if (m.xt.length) h.push(extras(m, false), extras(m, true));
   if (m.wk) h.push(week(m));

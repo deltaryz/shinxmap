@@ -1,6 +1,7 @@
 /* shinxmap, 5 of 13: everything drawn over the map pixels. Runs in every frame of a gesture, so nothing here may touch the page's layout. */
 'use strict';
 /* what can be tapped on an open map: the id of its entry below, and where it stands */
+const WON = '#c25400';                                      // what a trainer gives for winning, the orange of the numbers in the text
 const stands = m => m.tr.flatMap(t => [t, ...(t.also || [])]);      // every tile with a trainer's number
 const entries = m => m.spots || (m.spots = [
   ...stands(m).map(t => ({x: t.x, y: t.y, k: rowKey(t), el: 't' + t.id, label: `#${t.id} ${plain(trainerName(t))}`})),
@@ -286,8 +287,8 @@ function drawMapOverlay(v, ctx) {
   const vi = m.vi.map((i, n) => [i, m.vk[n]]).filter(q => !hidden(q[1])), hi = m.hi.map((i, n) => [i, m.hk[n]]).filter(q => !hidden(q[1])), xt = m.xt.map((i, n) => [i, m.xk[n]]).filter(q => !hidden(q[1]));
   drawBalls(ctx, m, {X, Y, c, tiny, dots, off, faint});
   for (const [i, k] of vi) put1(i[0], i[1], '#5a96ff', k);
-  for (const [i, k] of xt) put1(i[1], i[2], XT[i[0]][0], k);
-  for (const p of pm) put1(p.x, p.y, PM[p.t][0], p.k);
+  for (const [i, k] of xt) put1(i[1], i[2], i.by ? '#ff7800' : XT[i[0]][0], k);
+  for (const p of pm) put1(p.x, p.y, p.by ? '#ff7800' : PM[p.t][0], p.k);
   for (const [i, k] of hi) put1(i[0], i[1], '#ff3b3b', k);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const t of trs) {
@@ -327,7 +328,7 @@ function drawMapOverlay(v, ctx) {
     const used = v.used || []; used.push(...[...trs, ...m.td, ...mechSigns(m).map(([x, y]) => ({x, y})), ...[...clerks.values()].map(([x, y]) => ({x, y}))].map(t => [X(t.x) + c / 2, Y(t.y) + c / 2, c]));       // keep trainer numbers and signs readable
     const pmText = p => [[p.x, p.y, plain(species(p.n)), p.h === TRAP], p.k];
     ctx.font = font(px, 600);
-    for (const [list, bg] of [[vi, '#143ca0'], [lockLabels(m), '#0a5f5b'], [hi, '#a00a0a'], [xt.map(([i, k]) => [[i[1], i[2], i[3]], k]), '#1d5a34'], [pm.filter(p => p.t === 'gift').map(pmText), PM.gift[1]], [pm.filter(p => p.t !== 'gift').map(pmText), PM.wild[1]]]) for (const [[x, y, n, spare], k] of list) {
+    for (const [list, bg] of [[vi, '#143ca0'], [lockLabels(m), '#0a5f5b'], [hi, '#a00a0a'], [xt.filter(q => q[0].by).map(([i, k]) => [[i[1], i[2], i[3]], k]), WON], [pm.filter(p => p.by).map(pmText), WON], [xt.filter(q => !q[0].by).map(([i, k]) => [[i[1], i[2], i[3]], k]), '#1d5a34'], [pm.filter(p => p.t === 'gift' && !p.by).map(pmText), PM.gift[1]], [pm.filter(p => p.t !== 'gift').map(pmText), PM.wild[1]]]) for (const [[x, y, n, spare], k] of list) {
       if (X(x) < -c || Y(y) < -c || X(x) > v.w || Y(y) > v.h) continue;
       const text = itemName(n), w = ctx.measureText(text).width + 8;
       const rim = v.flush ? 0 : 1, lx = clamp(X(x) + c / 2, w / 2 + rim, v.w - w / 2 - rim);      // in an exported image right against its side (delta)

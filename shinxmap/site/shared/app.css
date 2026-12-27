@@ -209,6 +209,8 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .items button{min-height:44px;padding:6px 12px;border-radius:var(--r);border:1px solid #5688e0;background-color:#1d3a78;font-size:14px;text-align:left}
 .items button.on{outline:2px solid var(--yellow);outline-offset:2px}
 .items.hid button{border-color:#ff6b6b;background-color:#7a1622}
+.items.won{align-items:center;margin:8px 0}
+.items.won button{border-color:#ff9a4d;background-color:#c25400}
 .items.xt button{border-color:#5fd08a}
 .items.ow button{border-color:#b98cff;background-color:#5b2f94}
 .items.lk button{background-color:#0a5f5b}
