@@ -249,6 +249,7 @@ def gen2(s):
         s.serve('GOLDENROD_CITY', 'Move tutor', 'Flamethrower, Thunderbolt or Ice Beam, 4000 coins', (12, 22), d=[3, 6], x='After the Hall of Fame, with the Coin Case')
     for m in s.d['maps'].values():
         if m.get('dark'): s.add(m['c'], 'pr', ['Dark', 'Flash'])
+        if m['c'] in ('GOLDENROD_GAME_CORNER', 'CELADON_GAME_CORNER'): s.add(m['c'], 'pr', ['', 'Coin Case', ' needed to obtain any Coins or play any games.'])
     for at, who in {**CALLERS, **({} if cr else CALLERS_GS)}.items(): s.out.setdefault(s.by[at], {})['sw'] = who
     assert {i for i, m in s.d['maps'].items() if any(k in q for q in m['e'].values() for k in ('sg', 'ss', 'sr'))} == {i for i, q in s.out.items() if 'sw' in q}
     healers(s, {'ROUTE_26_HEAL_HOUSE': ('Teacher', {}), 'ELMS_LAB': ('Healing machine', {}), 'FAST_SHIP_CABINS_SW_SSW_NW': ('Bed', {})})

@@ -244,7 +244,7 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Blu Apricorn**: Kurt in Azalea Town makes a Lure Ball from this.
 - **Blue Card**: Saves the points of Buena’s Password on the radio.
 - **Clear Bell**: Opens the way into the Tin Tower, to Suicune.
-- **Coins**: For the games and prizes of the Game Corner.
+- **Coins**: For the games and prizes of the Game Corner. Coin Case needed.
 - **Dragon Fang**: Does nothing when held. The Dragon Scale has its effect.
 - **Dragon Scale**: Powers up Dragon moves when held. Evolves Seadra when traded.
 - **Fast Ball**: Catches better only against Magnemite, Grimer and Tangela.
