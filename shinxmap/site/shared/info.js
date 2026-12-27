@@ -91,7 +91,7 @@ const missLine = (q, of = '') => q ? `<p class="miss">${missIcon(q[0])}<span>${o
 /* rows: [key, name]. One line per reason; names only when a list has more than one. */
 function missNote(m, rows) {
   const by = new Map(); for (const [k, n] of rows) { const q = !hidden(k) && markOf(m, k); if (!q) continue; const t = q.join('|'); by.set(t, [...(by.get(t) || []), n]); }
-  return [...by].map(([t, l]) => { const [kind, text] = t.split('|'); return by.size > 1 || kind === 'shut' ? missLine([kind, text[0].toLowerCase() + text.slice(1)], [...new Set(l)].map(n => n[0] === '#' ? n : nm(n)).join(', ') + ': ') : missLine([kind, text]); }).join('');
+  return [...by].map(([t, l]) => { const [kind, text] = t.split('|'); return by.size > 1 || kind === 'shut' ? missLine([kind, text[0].toLowerCase() + text.slice(1)], [...new Set(l)].map(nm).join(', ') + ': ') : missLine([kind, text]); }).join('');
 }
 /* what has to come first, or the only time of day: the name in front when the list has more than one row */
 const condNote = (m, rows) => rows.filter(([k]) => m.cd[k] && !hidden(k)).map(([k, n]) => `<p class="note">${rows.length > 1 ? `${nm(n)}: ${told(m.cd[k][0].toLowerCase() + m.cd[k].slice(1))}` : told(m.cd[k])}</p>`).join('');
@@ -150,8 +150,8 @@ function renderInfo(m) {
 
   const items = (l, ks, c) => listed(l.map((i, j) => [ks[j], item(ks[j], itemName(i[2]), `${i[0]},${i[1]}`, nm(itemName(i[2])) + mark(m, ks[j]))]), h => `<div class="items ${c}">${h}</div>`), notes = (l, ks) => missNote(m, l.map((i, j) => [ks[j], itemName(i[2])]));
   if (m.tr.length) {
-    h.push(`<section data-s="trainers"><h3>Trainers</h3>${missNote(m, m.tr.map(t => [t.k, '#' + t.id]))}` + listed(m.tr.map(t => [cardKey(m, t),
-      entry(cardKey(m, t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${mark(m, t.k)}${battles(t)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Trainer-Fly glitch tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}${condLine(m, t.k)}${wonList(m, t)}` +
+    h.push(`<section data-s="trainers"><h3>Trainers</h3>` + listed(m.tr.map(t => [cardKey(m, t),
+      entry(cardKey(m, t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${battles(t)}</header>${missLine(markOf(m, t.k))}${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Trainer-Fly glitch tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}${condLine(m, t.k)}${wonList(m, t)}` +
       teams(m, t))]), h => `<div class="trs">${h}</div>`) + '</section>');
   }
   if (m.vi.length) h.push(`<section data-s="items"><h3>Items</h3>${notes(m.vi, m.vk)}${items(m.vi, m.vk, '')}</section>`);

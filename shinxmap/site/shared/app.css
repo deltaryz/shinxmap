@@ -592,7 +592,7 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
 .low .items{gap:6px 8px}
 /* ---- tabs with their content, one box. A list of Pokemon without tabs is the same box (delta) ---- */
 .tabs,section>.cols:has(.mon){border:1px solid var(--line);border-radius:var(--r);background-color:rgba(12,6,18,.28);box-shadow:var(--lift);overflow:hidden}
-.note+.tabs,.tr header+.tabs,.note+.cols{margin-top:8px}
+.note+.tabs,.miss+.tabs,.tr header+.tabs,.note+.cols{margin-top:8px}
 .tabs .days{margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
 .tabs .tabs{margin:0;border:0;border-radius:0;background:none;box-shadow:none}
 .tabs .cols{margin:0}
