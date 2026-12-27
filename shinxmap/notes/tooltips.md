@@ -262,7 +262,7 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Pnk Apricorn**: Kurt in Azalea Town makes a Love Ball from this.
 - **Rainbow Wing**: Lets the player meet Ho-Oh on top of the Tin Tower.
 - **Red Apricorn**: Kurt in Azalea Town makes a Level Ball from this.
-- **Red Scale**: Mr. Pokémon gives the Exp.Share for it.
+- **Red Scale**: Mr. Pokémon gives the Exp.Share for this.
 - **Secretpotion**: Medicine for the sick Ampharos in the Olivine Lighthouse.
 - **Silver Wing**: Lets the player meet Lugia in the Whirl Islands.
 - **SquirtBottle**: Waters the odd tree on Route 36, a Sudowoodo.
