@@ -3,14 +3,14 @@
 const {page} = require('./page.js'), F = require('./save_fixtures.js'), fs = require('fs'), path = require('path');
 require('../site/shared/sav.js'); const {T, V: FILE} = require('./tables.js');
 let fails = 0; const ok = (q, what, more) => { if (!q) fails++; console.log(q ? 'PASS' : 'FAIL', what, q ? '' : JSON.stringify(more).slice(0, 600)); };
-const LOCKS = {red: 71, blue: 71, yellow: 70, 'red-jp': 71, green: 71, 'blue-jp': 71, 'yellow-jp': 70, gold: 31, silver: 31, crystal: 36}, EVENTS = {red: 8, blue: 8, yellow: 9, 'red-jp': 8, green: 8, 'blue-jp': 8, 'yellow-jp': 9, gold: 29, silver: 29, crystal: 29};
+const LOCKS = {red: 71, blue: 71, yellow: 70, 'red-jp': 71, green: 71, 'blue-jp': 71, 'yellow-jp': 70, gold: 31, silver: 31, crystal: 36, 'gold-jp': 31, 'silver-jp': 31}, EVENTS = {red: 8, blue: 8, yellow: 9, 'red-jp': 8, green: 8, 'blue-jp': 8, 'yellow-jp': 9, gold: 29, silver: 29, crystal: 29, 'gold-jp': 29, 'silver-jp': 29};
 const us = g => g === 'green' ? 'blue' : g.replace('-jp', '');      // the Japanese games have as many of these as the US ones
 const ORDER = ['pre', 'events', 'bug', 'grass', 'surf', 'fish', 'tree', 'rock', 'roam', 'trainers', 'items', 'hidden', 'locks', 'obstacles', 'service', 'shops', 'trades', 'gifts', 'overworld', 'extra', 'fruit', 'week', 'ways'];
 const HELP = `
   var html = m => { cur = m; written = {}; freeze(); renderInfo(m); return $('info').innerHTML; };
   var at = n => G.list.find(m => m.n === n); var reset = (k = []) => { writeSave(G.game, new Set(k)); };
   var sums = () => G.list.reduce((a, m) => { const t = tally(m); return [a[0] + t[0], a[1] + t[1]]; }, [0, 0]);`;
-for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow', 'red-jp', 'green', 'blue-jp', 'yellow-jp']], ['gen2', ['gold', 'silver', 'crystal']]]) {
+for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow', 'red-jp', 'green', 'blue-jp', 'yellow-jp']], ['gen2', ['gold', 'silver', 'crystal', 'gold-jp', 'silver-jp']]]) {
   const p = page(gen), run = c => p.run(c), js = c => JSON.parse(run(`JSON.stringify(${c})`)); run(HELP);
   for (const g of games) {
     p.load(g); run('setOpt({on: true, hide: false, full: false, all: true}); G.full = undefined; setMode(); reset(); ats = {}');

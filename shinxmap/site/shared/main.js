@@ -195,7 +195,7 @@ if (GEN2) $('roamBtn').onclick = () => setRoam(!roamOn);
 /* ---------- controls ---------- */
 /* the region of the last game that has one in both */
 let side = 'us';
-const keepSide = key => { if (GEN2 || key === 'green') return; side = isJP(key) ? 'jp' : 'us'; store.set('region', side); };
+const keepSide = key => { if (!both(key.replace('-jp', ''))) return; side = isJP(key) ? 'jp' : 'us'; store.set('region', side); };
 const press = (group, v) => { for (const b of $(group).children) b.setAttribute('aria-pressed', b.dataset.v === v); };
 let wanted = null;
 /* the section under the top edge of the data, and how far it is scrolled: another version has the same ones at other heights */
@@ -243,16 +243,16 @@ function limitSchemes() {
   setScheme(only ? 'gbc' : liked, true);
 }
 function setScheme(v, auto) { scheme = v; press('pal', v); if (!auto) { liked = v; store.set('pal', v); } region.dirty(); local.dirty(); }
-$('ver').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const key = gameAt(b.dataset.v, side); if (key !== wanted) setVersion(key); if (!GEN2) openBubble(b); });
+$('ver').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const key = gameAt(b.dataset.v, side); if (key !== wanted) setVersion(key); openBubble(b); });
 
-/* ---------- Gen 1: the region of a game, in a bubble below its button (delta) ----------
+/* ---------- the region of a game, in a bubble below its button (delta) ----------
    A tap on a game shows it at once in the region used last (`side`), and the bubble opens every time. A mouse opens it by hovering, also at a game that is not on. JP or US goes straight to that game there.
    Whatever is touched, turned or typed elsewhere closes it and does what it always does: these listeners only watch */
 let bubFor = null, bubLater = 0;
-const gameAt = (v, r) => GEN2 || r === 'us' || v === 'green' ? v : v + '-jp';      // Green came out in Japan only: no bubble, and `side` stays what it was
+const gameAt = (v, r) => r === 'us' || !both(v) ? v : v + '-jp';      // Green came out in Japan only, of Crystal only the US game is here: no bubble, and `side` stays what it was
 function closeBubble() { clearTimeout(bubLater); if (!bubFor) return; bubFor.setAttribute('aria-expanded', false); bubFor = null; $('bub').hidden = true; }
 function openBubble(b) {
-  clearTimeout(bubLater); if (b !== bubFor) closeBubble(); if (b.dataset.v === 'green') return;
+  clearTimeout(bubLater); if (b !== bubFor) closeBubble(); if (!both(b.dataset.v)) return;
   bubFor = b; b.setAttribute('aria-expanded', true); $('bub').hidden = false;
   for (const q of $('bub').querySelectorAll('button')) { q.setAttribute('aria-pressed', q.dataset.r === side); q.setAttribute('aria-label', `${b.getAttribute('aria-label')} ${q.textContent}`); }
   placeBubble(); for (const r of ['jp', 'us']) load(gameAt(b.dataset.v, r)).catch(() => {});      // both are there when a finger flicks between them
@@ -263,26 +263,24 @@ function placeBubble() {
   e.style.left = left + 'px'; e.style.top = $('ver').getBoundingClientRect().bottom + 9 + 'px'; e.style.setProperty('--x', mid - left - 7 + 'px');
 }
 const nearBubble = (t, q = '#bub,#ver') => t && t.closest ? t.closest(q) : null;
-if (!GEN2) {
-  $('bub').addEventListener('click', e => { const q = e.target.closest('button'), b = bubFor; if (!q || !b) return; const key = gameAt(b.dataset.v, q.dataset.r); keepSide(key); if (key !== wanted) setVersion(key); openBubble(b); });
-  for (const t of ['pointerdown', 'touchstart', 'wheel']) addEventListener(t, e => { if (!nearBubble(e.target)) closeBubble(); }, {capture: true, passive: true});
-  addEventListener('popstate', closeBubble); addEventListener('resize', placeBubble);
-  addEventListener('pointerover', e => {
-    if (e.pointerType !== 'mouse' || madeUp(e)) return; clearTimeout(bubLater); if (nearBubble(e.target, '#bub')) return;
-    const b = nearBubble(e.target, '#ver button'); if (b && b === bubFor) return;
-    if (!b) bubLater = bubFor ? setTimeout(closeBubble, 200) : 0; else if (!bubFor) { if (!e.buttons) openBubble(b); } else bubLater = setTimeout(openBubble, 70, b);      // the way from a button to the far half of its bubble may cut a corner of the next button
-  });
-  addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && !e.relatedTarget && bubFor) { clearTimeout(bubLater); bubLater = setTimeout(closeBubble, 200); } });
-  /* Tab goes from the button into its bubble and on to the next button. Escape in the bubble closes only that */
-  addEventListener('keydown', e => {
-    if (!bubFor || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return; const at = document.activeElement, l = [...$('bub').querySelectorAll('button')], i = l.indexOf(at), b = bubFor;
-    if (e.key === 'Escape' && i >= 0) { closeBubble(); b.focus({preventScroll: true}); e.preventDefault(); e.stopPropagation(); return; }
-    if (e.key === 'Tab' && at === b && !e.shiftKey) { l.find(q => q.getAttribute('aria-pressed') === 'true').focus({preventScroll: true}); e.preventDefault(); return; }
-    if (e.key === 'Tab' && i >= 0) { const to = l[i + (e.shiftKey ? -1 : 1)]; if (to) { to.focus({preventScroll: true}); e.preventDefault(); return; } b.focus({preventScroll: true}); if (e.shiftKey) { e.preventDefault(); return; } }      // past the last one: the browser goes on from the button
-    if ((e.key === 'Enter' || e.key === ' ') && nearBubble(at)) return;
-    closeBubble();
-  }, true);
-}
+$('bub').addEventListener('click', e => { const q = e.target.closest('button'), b = bubFor; if (!q || !b) return; const key = gameAt(b.dataset.v, q.dataset.r); keepSide(key); if (key !== wanted) setVersion(key); openBubble(b); });
+for (const t of ['pointerdown', 'touchstart', 'wheel']) addEventListener(t, e => { if (!nearBubble(e.target)) closeBubble(); }, {capture: true, passive: true});
+addEventListener('popstate', closeBubble); addEventListener('resize', placeBubble);
+addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse' || madeUp(e)) return; clearTimeout(bubLater); if (nearBubble(e.target, '#bub')) return;
+  const b = nearBubble(e.target, '#ver button'); if (b && b === bubFor) return;
+  if (!b) bubLater = bubFor ? setTimeout(closeBubble, 200) : 0; else if (!bubFor) { if (!e.buttons) openBubble(b); } else bubLater = setTimeout(openBubble, 70, b);      // the way from a button to the far half of its bubble may cut a corner of the next button
+});
+addEventListener('pointerout', e => { if (e.pointerType === 'mouse' && !e.relatedTarget && bubFor) { clearTimeout(bubLater); bubLater = setTimeout(closeBubble, 200); } });
+/* Tab goes from the button into its bubble and on to the next button. Escape in the bubble closes only that */
+addEventListener('keydown', e => {
+  if (!bubFor || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return; const at = document.activeElement, l = [...$('bub').querySelectorAll('button')], i = l.indexOf(at), b = bubFor;
+  if (e.key === 'Escape' && i >= 0) { closeBubble(); b.focus({preventScroll: true}); e.preventDefault(); e.stopPropagation(); return; }
+  if (e.key === 'Tab' && at === b && !e.shiftKey) { l.find(q => q.getAttribute('aria-pressed') === 'true').focus({preventScroll: true}); e.preventDefault(); return; }
+  if (e.key === 'Tab' && i >= 0) { const to = l[i + (e.shiftKey ? -1 : 1)]; if (to) { to.focus({preventScroll: true}); e.preventDefault(); return; } b.focus({preventScroll: true}); if (e.shiftKey) { e.preventDefault(); return; } }      // past the last one: the browser goes on from the button
+  if ((e.key === 'Enter' || e.key === ' ') && nearBubble(at)) return;
+  closeBubble();
+}, true);
 $('pal').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) setScheme(b.dataset.v); });
 for (const [id, v] of [['regionZoom', region], ['mapZoom', local]])
   $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { v.button(b.dataset.z); } });
@@ -343,7 +341,7 @@ if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700
 
 liked = ['gray', 'green', 'sgb', 'gbc'].includes(store.get('pal')) ? store.get('pal') : GEN2 ? 'gbc' : 'sgb';
 setScheme(liked, true);
-const GAMES = Object.keys(SAVES).filter(g => isGen1(g) !== GEN2); if (!GEN2 && store.get('region') === 'jp') side = 'jp';
+const GAMES = Object.keys(SAVES).filter(g => isGen1(g) !== GEN2); if (store.get('region') === 'jp') side = 'jp';
 /* up to 2.3.1 the buttons were files, and options.pick said which of its two games was meant. Without a stored button: the first file of this page with a choice */
 function lastGame() {
   const v = store.get('ver'); if (GAMES.includes(v)) return v;

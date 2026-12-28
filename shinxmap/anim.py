@@ -113,7 +113,7 @@ def one(g, ts, gfx):
 def gen2(key, tilesets):
     from gsc_rom import Rom
     out = None
-    for v in dict(gs=('gold', 'silver'), c=('crystal',))[key]:
+    for v in dict(gs=('gold', 'silver'), gsj=('gold-jp', 'silver-jp'), c=('crystal',))[key]:
         g, mine = Rom(v), {}
         for k in tilesets:                                  # 1r2 is tileset 1 with the roofs of group 2: the same list, and no moving tile is a roof
             n = k.split('r')[0]; a = one(g, int(n), picture(tilesets[k])); assert mine.get(n, a) == a, k; mine[n] = a

@@ -1,5 +1,5 @@
 // What each item and move does, as a tooltip.  tips.js webkit|chromium phone|desktop [shots]
-// desktop: every name on every map and in the completion pane of all six games has its line; the tooltip is one line, off the name, inside the window, and lets clicks through; Tab shows it too.
+// desktop: every name on every map and in the completion pane of all twelve games has its line; the tooltip is one line, off the name, inside the window, and lets clicks through; Tab shows it too.
 // phone: a finger brings up nothing and the lines are never asked for.
 // Japanese games: the lines that differ from the US ones, as the games have them (jp_src: moves.asm, effects.asm, core.asm): Blizzard has FREEZE_SIDE_EFFECT2, 30 percent; Swift's effect is only looked at behind a Substitute, so it can miss.
 const L = require('./lib'), {ok} = L;
@@ -29,7 +29,7 @@ const US = {Blizzard: 'Ice attack, power 120. 10% chance to freeze.', Swift: 'No
     // every name of every game
     for (const g of await p.evaluate(() => GAMES)) {
       await p.evaluate(g => { setVersion(g); }, g); await p.waitForFunction(g => kanto.game.game === g, g); await p.evaluate(() => loadInfo());      // the Japanese lines come with it
-      if (gen === 'gen1') { const jp = /-jp$|^green$/.test(g), d = await p.evaluate(() => Object.fromEntries(Object.keys(lines).filter(n => lineOf(n) !== lines[n]).map(n => [n, lineOf(n)]))); ok(JSON.stringify(Object.entries(d).sort()) === JSON.stringify(jp ? Object.entries(JP) : []), `${g}: ${jp ? 'Blizzard and Swift have lines of their own, all others are those of the US games' : 'the lines of the US games'}`, d); }
+      { const jp = gen === 'gen1' && /-jp$|^green$/.test(g), d = await p.evaluate(() => Object.fromEntries(Object.keys(lines).filter(n => lineOf(n) !== lines[n]).map(n => [n, lineOf(n)]))); ok(JSON.stringify(Object.entries(d).sort()) === JSON.stringify(jp ? Object.entries(JP) : []), `${g}: ${jp ? 'Blizzard and Swift have lines of their own, all others are those of the US games' : 'the lines of the US games'}`, d); }
       const r = await p.evaluate(() => {
         setOpt({on: true, full: true}); const lack = new Set(), seen = new Set(), raw = [], many = [];
         const look = box => { for (const n of box.querySelectorAll('x-name, .pk li')) { const k = n.textContent.replace(/^([TH]M\d\d|\d+) /, ''); seen.add(k); if (!lineOf(k)) lack.add(k); } };
@@ -48,7 +48,7 @@ const US = {Blizzard: 'Ice attack, power 120. 10% chance to freeze.', Swift: 'No
       if (process.env.LIST) console.log(r.raw, r.many);
       const none = r.many.filter(t => !/^Phone rematch|^S\.S\. Aqua|haircut|Rival|Lucky Number|Contest|shop$|^Lapras|Move tutor stands/.test(t)); ok(!none.length, `${g}: every item button, shop row and item row holds a name`, none.slice(0, 8));
     }
-    if (gen === 'gen1') { await p.evaluate(() => { setVersion('yellow'); }); await p.waitForFunction(() => kanto.game.game === 'yellow'); }
+    { const g = gen === 'gen1' ? 'yellow' : 'crystal'; await p.evaluate(g => { setVersion(g); }, g); await p.waitForFunction(g => kanto.game.game === g, g); }
     // the tooltip itself, on a map with much on it
     const over = async (loc, dx = .5) => { await loc.scrollIntoViewIfNeeded(); const b = await loc.boundingBox(); await p.mouse.move(1, 1); await p.mouse.move(b.x + b.width * dx, b.y + b.height / 2, {steps: 2}); await p.sleep(60); return [b, await tip()]; };
     const good = (b, t) => t && t.h < 34 && t.x >= 0 && t.r <= 1280 && t.y >= 0 && t.b <= 800 && (t.y >= b.y + b.height || t.b <= b.y);

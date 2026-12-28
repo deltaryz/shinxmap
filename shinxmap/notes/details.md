@@ -128,8 +128,30 @@ Red and Green (`rg.json`), Blue (`bj.json`) and Yellow (`yj.json`), last revisio
 - Colors: all four modes exist. Red and Green have SGB palettes of their own (`...@green`). On a Game Boy Color none of the four is a color game; the console picks by title: Red red, Blue blue, Green green, Yellow yellow (`GBC` in `jp.py`).
 - Names: items, moves, places and people as in the US games. Nicknames of traded Pokemon are the kana written in Latin letters.
 
+### Gold and Silver
+One file, `gsj.json`, against `gs.json`; last revision (1.1). `jp2_check.py revs`: 1.0 shows the same. `jp2.py` runs the Gen 2 pipeline on Narishma's `pokesilver` and the ROMs, `jp.py` stores the differences. Ids `gold-jp` and `silver-jp`, storage as in Gen 1; the region used last is `gen2.region`, apart from that of the Gen 1 page.
+
+What the pages show differently from the US games:
+- Phanpy and Donphan are in Gold, Teddiursa and Ursaring in Silver, the other way round than in the US games: Routes 28 and 45, Victory Road, Mt Silver, Silver Cave, at every time of day. The lists of what a game does not have follow.
+- In the morning no Quagsire in the grass of Routes 10, 13, 14, 15, 26 and 27 and no Wooper on Route 32; no Jigglypuff on Route 46 at any time. Raticate, Hoppip, Skiploom, Zubat and Rattata are more common instead. In Silver also Raticate for Doduo on Route 27 (morning, day) and Doduo for Raticate on Route 26 (night).
+- PokéFan Alex on Route 13: Magikarp L58 with a Berry instead of Seaking L29.
+- Nicknames and trainers of six traded Pokemon, the kana in Latin letters.
+- Seven tiles are drawn differently: Johto outdoors 8, 9, 24, 25, Kanto outdoors 67 to 69. Blocks, collision, palettes and moving tiles are the same.
+
+Different in the game and not on the site: 9 boxes of 30 (the Lucky Number looks at all of them), no daylight saving, prize rooms without the Pokedex look-up, Magikarp's length in mm, text and names of people. Trainers have the names of the US games.
+
+Saves: the Japanese Gold and Silver layout is a table of shifted pieces (`GSJ` in `sav.js`), position and roamers included. A cartridge save does not say Gold or Silver, a savestate does.
+
+### Crystal, still to do
+Crystal is US only and has no bubble: `both()` in `store.js` asks whether there is a `<game>-jp`. Everything else is made for it. What it needs:
+- Data: a version `crystal-jp` with its file (`cj`, against `c`) in `jp2.py`, `SOURCES`, sprite and rock tables beside those of `gold-jp`; then `SAVES`, `FILE` and `BASE` in `store.js`, the list of early files, `aria-controls` and `aria-expanded` in `gen2/index.html`.
+- Its Goldenrod City, Pokémon Center 2F and the four word rooms of the Ruins of Alph have other blocks than the US game (measured: 248 of 254 `.blk` are the same). Those of `pokecrystal-mobile` equal the ROM for the first two. The mobile rooms the US game leaves out can be entered there, so `unreachable2.py`, collision, edge markers and `reach` have to look again.
+- Compare tiles, wild tables, trainers and trades as `jp2_check.py` does; do not assume it equals the Japanese Gold and Silver.
+- Saves: `sav.js` finds a Japanese Crystal save and gives it to the US Crystal, as before 2.10. Only the pieces up to the Pokedex are known; position, roamers and live memory are missing. It should then go to `crystal-jp` alone.
+- Totals in `complete.js`, `mechanics.js`, `versions.js`; `region.js` holds that Crystal has no bubble.
+
 ## Save import
-`shared/sav.js` reads bytes and returns a description; it knows no DOM and never writes. It and `fzstd.js` (fzstd 0.1.1, MIT) load when the first file is chosen. The file stays in the browser. Formats go by content, not by name. The name only preselects Red or Blue, Gold or Silver, and among the Japanese games Red, Green or Blue.
+`shared/sav.js` reads bytes and returns a description; it knows no DOM and never writes. It and `fzstd.js` (fzstd 0.1.1, MIT) load when the first file is chosen. The file stays in the browser. Formats go by content, not by name. The name only preselects Red or Blue, Gold or Silver, and among the Japanese games Red, Green or Blue, Gold or Silver.
 
 | Format | Source | Real file read |
 |---|---|---|

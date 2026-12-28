@@ -14,7 +14,7 @@ def ok(c, what, more=''):
 sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 files = sorted(p for p in S.rglob('*') if p.is_file()); sums = dict(reversed(l.split('  ./')) for l in (X / 'SHA256SUMS').read_text().splitlines())
 ok({str(p.relative_to(S)): sha(p) for p in files} == sums, 'SHA256SUMS is exactly site/', len(files))
-sys.path.insert(0, str(X)); import pack; wrong = pack.check(S); ok(not wrong and len(list(S.rglob('*.json.gz'))) == 12, 'every .json.gz is its JSON', wrong or '')
+sys.path.insert(0, str(X)); import pack; wrong = pack.check(S); ok(not wrong and len(list(S.rglob('*.json.gz'))) == 13, 'every .json.gz is its JSON', wrong or '')
 import pwa; wrong = pwa.check(S, json.loads((X / 'build_report.json').read_text())['version']); ok(not wrong, 'pages, manifest.json and its pictures fit together', wrong or ''); ok((S / 'sw.js').is_file() and (S / 'sw.js').read_text() == pwa.worker(S, json.loads((X / 'build_report.json').read_text())['version']), 'sw.js fits the files (pwa.py)')
 import tips; lack = [n for g in (1, 2) for n in tips.shown(g) if not json.loads((S / f'gen{g}/data/tips.json').read_text()).get(n)]; ok(not lack, 'every item and move name of the page has a tooltip', lack or '')
 version = json.loads((X / 'build_report.json').read_text())['version']; pages = [S / 'index.html', S / 'gen1/index.html', S / 'gen2/index.html']

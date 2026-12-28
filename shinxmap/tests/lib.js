@@ -30,7 +30,7 @@ exports.start = async (engine = 'webkit', phone = true, dpr = 3, at = 'gen1/inde
   page.on('pageerror', e => errors.push(String(e)));
   page.on('request', q => { if (!q.url().startsWith(base) && !/^(data|blob):/.test(q.url())) external.push(q.url()); });
   if (!moving) await page.addInitScript(() => { let k; Object.defineProperty(window, 'kanto', {configurable: true, get: () => k, set: v => { k = v; if (k.hold) k.hold(0); }}); });      // also after a reload
-  /* the bubble of a Gen 1 game would lie over what a test touches next. Only tests/region.js wants it */
+  /* the bubble of a game would lie over what a test touches next. Only tests/region.js wants it */
   if (!exports.bubble) await page.addInitScript(() => addEventListener('click', e => { if (e.target.closest && e.target.closest('#ver')) setTimeout(() => { if (typeof closeBubble === 'function') closeBubble(); }, 0); }));
   await page.goto(url); if (at.startsWith('gen')) await page.waitForFunction(() => window.kanto && kanto.game);
   await page.waitForTimeout(300);

@@ -27,11 +27,15 @@ def commands(src):
     return out
 
 
+# the twelve names of the Japanese trades by their bytes, and how the page writes them
+KANA = {bytes.fromhex(k): v for k, v in {'b7dec6b8': 'KINNIKU', '948486': 'NAOKI', '1ba61ba6': 'BURUBURU', '89ab8f': 'KONTA', '1ad8e3': 'BILLY', '08ab': 'GEN', '13ab1389': 'DONDOKO', '9e8a89': 'MISAKO', '8588808b': 'KAKEASHI', '12ab0b': 'DENJI', '42ac90e3': 'PUCCHII', '86a49e': 'KIYOMI'}.items()}
+
+
 class Rom2:
     def __init__(self, ver):
-        self.ver, self.crystal = ver, ver == 'crystal'; self.src = ROOT / 'gsc' / ('pokecrystal' if self.crystal else 'pokegold')
-        r = self.rom = (ROOT / f'gsc/pokemon_{ver}.gbc').read_bytes(); self.sym, self.name = {}, defaultdict(list)
-        for l in gzip.open(HERE / f'sym/{ver}.sym.gz', 'rt'):
+        us = ver.replace('-jp', ''); self.ver, self.crystal, self.jp = ver, us == 'crystal', ver != us; self.src = ROOT / ('jp_src/pokesilver' if self.jp else 'gsc/pokecrystal' if self.crystal else 'gsc/pokegold')      # -jp: the last revision, 1.1
+        r = self.rom = (ROOT / (f'jp_src/roms/{us}-jp-11.gbc' if self.jp else f'gsc/pokemon_{ver}.gbc')).read_bytes(); self.sym, self.name = {}, defaultdict(list)
+        for l in (open(ROOT / f'jp_src/pokesilver-symbols/poke{us}11.sym') if self.jp else gzip.open(HERE / f'sym/{ver}.sym.gz', 'rt')):
             h = re.match(r'([0-9a-f]{2,3}):([0-9a-f]{4}) (\S+)', l)
             if h and int(h[2], 16) < 0x8000: b, a = int(h[1], 16), int(h[2], 16); o = a if a < 0x4000 else b * 0x4000 + a - 0x4000; self.sym[h[3]] = o; self.name[o].append(h[3])
         S = self.sym; g = n = 0; self.maps, self.num = {}, {}
@@ -40,16 +44,25 @@ class Rom2:
             elif h := re.match(r'\s*map_const\s+(\w+)', l): n += 1; self.num[g, n] = h[1]; self.maps[h[1]] = (g, n)
         self.event = consts(self.src / 'constants/event_flags.asm'); self.events = {i: n for n, i in reversed(self.event.items())}
         self.flags = {i: n for n, i in consts(self.src / 'constants/engine_flags.asm').items()}; self.vars = {i: n for n, i in consts(self.src / 'constants/script_constants.asm').items() if n.startswith('VAR_')}
-        self.mon = [''] + [self.text(S['PokemonNames'] + i * 10, 10) for i in range(251)]
-        self.items = [''] + self.strings(S['ItemNames'], 255); self.moves = [''] + self.strings(S['MoveNames'], 251); self.classes = [''] + self.strings(S['TrainerClassNames'], 67 if self.crystal else 66)
+        self.en = Rom2(us) if self.jp else None
+        if self.jp: self.mon, self.items, self.moves, self.classes = self.en.mon, self.en.items, self.en.moves, self.en.classes      # by number: the page has the US names
+        else: self.mon = [''] + [self.text(S['PokemonNames'] + i * 10, 10) for i in range(251)]; self.items = [''] + self.strings(S['ItemNames'], 255); self.moves = [''] + self.strings(S['MoveNames'], 251); self.classes = [''] + self.strings(S['TrainerClassNames'], 67 if self.crystal else 66)
         self.tmmove = list(r[S['TMHMMoves']:][:57]); self.cmd = commands(self.src); self.header = {m: self._map(m) for m in self.maps}
         self.std = [self.far(S['StdScripts'] + 3 * i) for i in range(len(re.findall(r'^\s+add_stdscript', (self.src / 'engine/events/std_scripts.asm').read_text(), re.M)))]
         q = S['SpecialsPointers']; self.special = defaultdict(lambda: '?', {(o - q) // 3: n[:-7] for n, o in S.items() if n.endswith('Special') and 0 <= o - q < 3 * 256 and (o - q) % 3 == 0})
+
+    # ---- a trade: where its fields are. The Japanese games have names of 5 letters
+    @property
+    def trade(self): return dict(size=16, dv=7, item=9, id=10, ot=12, sex=15) if self.jp else dict(size=32, dv=14, item=16, id=17, ot=19, sex=30)
+    def nick(self, p):
+        if not self.jp: return self.text(p, 11)
+        return KANA[bytes(self.rom[p:p + (3 if (p - self.sym['NPCTrades']) % 16 == 12 else 4)]).split(b'\x50')[0]]
 
     # ---- bytes
     def w(self, p): return self.rom[p] | self.rom[p + 1] << 8
     def at(self, bank, a): return a if a < 0x4000 else bank * 0x4000 + a - 0x4000
     def ptr(self, p, bank=None): return self.at(p // 0x4000 if bank is None else bank, self.w(p))
+    def name_bank(self, n): return self.sym[n] // 0x4000
     def far(self, p): return self.at(self.rom[p], self.w(p + 1))
     def text(self, p, n=40):
         out = ''
@@ -93,7 +106,7 @@ class Rom2:
     def party(self, c, i):
         p, r = self.group(c), self.rom
         for _ in range(i - 1): p = r.index(0xFF, p) + 1
-        name = self.text(p, 12); p = r.index(0x50, p) + 1; t = r[p]; p += 1; out = []
+        name = self.en.party(c, i)[0] if self.jp else self.text(p, 12); p = r.index(0x50, p) + 1; t = r[p]; p += 1; out = []
         while r[p] != 0xFF:
             lv, s = r[p], r[p + 1]; p += 2; it = 0
             if t & 2: it = r[p]; p += 1

@@ -3,7 +3,7 @@ import base64, json, re
 from collections import defaultdict, deque
 from gsc_build import Build, LINK, walk
 from gsc_place import place
-from gsc_rom import TOWN, CAVE, DUNGEON, GATE
+from gsc_rom import TOWN, CAVE, DUNGEON, GATE, US
 from gsc_track import flagkey, fightkey, giftkey
 from gsc_week import RADIO, weekdays
 from gsc_reach import OPP, Walk
@@ -89,11 +89,11 @@ def markers(g, m, ex, walk, tiles, outdoors):
     return out + edges(g, m, ex, walk, tiles, outdoors)
 
 
-def wing(t, at):
+def wing(t, at, vers=('gold', 'silver')):
     """which game hands this wing over: checkver is true in Silver"""
     h = re.search(r'^checkver\niftrue \.(\w+)$', t, re.M); assert h and h.start() < at, t; there = t.index(f'\n.{h[1]}:') if f'\n.{h[1]}:' in t else None
     n = len(re.findall(r'^verbosegiveitem \w+_WING', t[h.start():at], re.M)); assert n < 2 and len(re.findall(r'^verbosegiveitem \w+_WING', t, re.M)) == 2 and (there is None or (n == 1) == (there < at))
-    return ('gold', 'silver')[n]
+    return vers[n]
 
 
 def people(g, m):
@@ -143,17 +143,20 @@ def people(g, m):
             if k in ('givepoke', 'giveegg', 'loadwildmon'):
                 lv = 5 if q[1] == 'EGG_LEVEL' else int(q[1]); e = [{'loadwildmon': 'static', 'givepoke': 'gift', 'giveegg': 'egg'}[k], x, y, g.mon(q[0]), lv]
             elif k == 'trade':
-                n = [z for z in re.findall(r'const (NPC_TRADE_\w+)', (g.src / 'constants/npc_trade_constants.asm').read_text())].index(q[0]); p = g.sym['NPCTrades'] + n * 32
+                n = [z for z in re.findall(r'const (NPC_TRADE_\w+)', (g.src / 'constants/npc_trade_constants.asm').read_text())].index(q[0]); p = g.trade(n)
                 e = ['trade', x, y, g.species[g.rom[p + 2]], g.species[g.rom[p + 1]]]
             elif k == 'givecoins': e = ['item', x, y, f'{q[0]} Coins']
-            elif q[0] in g.itemid and g.itemid[q[0]]: e = ['item', x, y, g.item(q[0])] + ([{'gold': 'gold', 'silver': 'silver'}[wing(t, h.start())]] if q[0].endswith('_WING') and 'checkver' in t else [])
+            elif q[0] in g.itemid and g.itemid[q[0]]: e = ['item', x, y, g.item(q[0])] + ([wing(t, h.start(), PAIR(g))] if q[0].endswith('_WING') and 'checkver' in t else [])
             else: continue
-            if k == 'loadwildmon' and 'checkver' in t: e.append(('Gold', 'Silver')[len(re.findall('^loadwildmon', t[:t.index(k + ' ' + a)], re.M))])
+            if k == 'loadwildmon' and 'checkver' in t: e.append(tuple(v.capitalize() for v in PAIR(g))[len(re.findall('^loadwildmon', t[:t.index(k + ' ' + a)], re.M))])
             gk = (e[0], *e[3:])                              # several standing Electrode are several; one gift told by two people or squares is one
             if (gk if o['type'] == 9 or e[0] == 'item' else (x, y, *gk)) not in gifts: gifts |= {gk, (x, y, *gk)}; extra.append(e); xk.append(f'n{n}' if k == 'trade' else giftkey(g, m, t, h.start(), q[0], o, e[0]))
     hk = [flagkey(g, g.w(a)) for x, y, k, a in M['bgs'] if k == 7]
     hi = [[x, y, g.item(g.rom[a + 2])] for x, y, k, a in M['bgs'] if k == 7]
     return tr, vi, hi, extra, vk, hk, xk
+
+
+PAIR = lambda g: tuple(v + g.ver[len(US(g.ver)):] for v in ('gold', 'silver'))      # the two games of one ROM file
 
 
 def PHONE(g):
@@ -248,6 +251,7 @@ def export(key, vers, path, report):
         top = max(map(fix, blk)) + 1
         out['tilesets'][tk] = dict(b=b64(map(fix, blk)), g=b64(gfx[:top * 16].ljust(top * 16, b'\0')), p=b64(g.rom[pm + (t >> 1)] >> (4 * (t & 1)) & 7 for t in blk))
     add_rules(out, 2, g.src, event_ids(g)); out['nm'] = mentioned(out, 2)
+    if path is None: return out                              # jp2.py stores only what differs
     path.parent.mkdir(parents=True, exist_ok=True); path.write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False))
     report[key] = dict(maps=len(ids), out_of_reach=gone, bytes=path.stat().st_size, unreached=[m for m in g.maps if m not in seen], dormant=[list(map(str, d)) for d in g.dormant], insets=inset, joins_off=bad, size=size, tiles_reached=len(tiles), maps_without_a_reached_tile=sorted(seen - {m for m, _ in tiles}), weekday=wlog, headbutt_trees=sum(len(o.get('hb', [])) for o in out['maps'].values()),
                        more=X.log,

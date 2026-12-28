@@ -1,7 +1,7 @@
 // Saves the way a ten year old leaves them, made up (save_fixtures.js): node tests/kid.js. Node only, seconds.
 // 1. Party, boxes, bag, PC, nicknames, held items, daycare, options, money: anything in there, the same ticks. 2. Glitches and cheat devices: still opens. 3. Nothing that is no save gets in
 const F = require('./save_fixtures.js'), {ok, done} = require('./lib.js'), fs = require('fs'), path = require('path'), S = path.join(__dirname, '../site/shared/');
-globalThis.fzstd = require(S + 'fzstd.js'); require(S + 'sav.js'); const R = globalThis.shinxSave, {T, V: FILE} = require('./tables.js'), game = k => ({redJP: 'red-jp', yellowJP: 'yellow-jp'})[k] || k, V = new Proxy({}, {get: (_, k) => FILE[game(k)]});
+globalThis.fzstd = require(S + 'fzstd.js'); require(S + 'sav.js'); const R = globalThis.shinxSave, {T, V: FILE} = require('./tables.js'), game = k => ({redJP: 'red-jp', yellowJP: 'yellow-jp', goldJP: 'gold-jp', silverJP: 'silver-jp'})[k] || k, V = new Proxy({}, {get: (_, k) => FILE[game(k)]});
 const read = d => { try { return R.read(d, 'a.sav'); } catch (e) { return {saves: [], error: 'THREW ' + e.stack.slice(0, 200)}; } }, keys = (s, k) => R.keys(s, T[V[k]]).sort().join();
 const right = (r, m, name = m.name) => r.saves.length === 1 && r.saves[0].games.includes(game(m.kind)) && keys(r.saves[0], m.kind) === F.expect(m, T[V[m.kind]]).join() && r.saves[0].name === name && r.saves[0].badges === m.badges;
 const why = r => r.error || (r.saves.length !== 1 ? r.saves.length + ' saves' : 'other ticks');
@@ -9,14 +9,15 @@ const why = r => r.error || (r.saves.length !== 1 ? r.saves.length + ' saves' : 
 const G1 = {bag: [0x25C9, 42], money: [0x25F3, 3], rival: [0x25F6, 11], options: [0x2601, 1], pc: [0x27E6, 102], daycare: [0x2CF4, 1 + 11 + 11 + 33], box: [0x30C0, 0x462], boxes: [[0x4000, 0x1A4C], [0x6000, 0x1A4C]], fame: [0x0598, 0x1860], mon: 44};
 const G1J = {bag: [0x25C4, 42], money: [0x25EE, 3], rival: [0x25F1, 6], options: [0x25F7, 1], pc: [0x27DC, 102], daycare: [0x2CA7, 1 + 6 + 6 + 33], box: [0x302D, 0x566], boxes: [[0x4000, 0x1598], [0x6000, 0x1598]], fame: [0x0598, 0x1860], mon: 44};      // Japanese: ram/wram.asm and ram/sram.asm
 const GS = {money: [0x23DB, 3], bag: [0x241F, 42], key: [0x2449, 27], balls: [0x2464, 26], pc: [0x247E, 102], tms: [0x23E6, 57], box: [0x2D6C, 0x450], boxes: [[0x4000, 0x3E00]], mon: 48}, C = {money: [0x23DC, 3], bag: [0x2420, 42], key: [0x244A, 27], balls: [0x2465, 26], pc: [0x247F, 102], tms: [0x23E7, 57], box: [0x2D10, 0x450], boxes: [[0x4000, 0x3E00]], mon: 48};
-const at = k => k === 'crystal' ? C : F.L[k].gen === 2 ? GS : F.L[k].jp ? G1J : G1, list = o => Object.entries(o).filter(q => q[0] !== 'mon').flatMap(([, a]) => Array.isArray(a[0]) ? a : [a]);
+const GSJ = {money: [0x23BC, 3], bag: [0x2400, 42], key: [0x242A, 27], balls: [0x2445, 26], pc: [0x245F, 102], tms: [0x23C7, 57], box: [0x2D10, 0x548], boxes: [[0x4000, 0x2FDC]], mon: 48};      // Japanese Gold and Silver: 9 boxes of 30
+const at = k => k === 'crystal' ? C : F.L[k].gen === 2 ? F.L[k].jp ? GSJ : GS : F.L[k].jp ? G1J : G1, list = o => Object.entries(o).filter(q => q[0] !== 'mon').flatMap(([, a]) => Array.isArray(a[0]) ? a : [a]);
 const put = (m, a, b) => m.d.set(b, a), fill = (m, [a, n], v) => m.d.fill(v, a, a + n), noise = (m, [a, n]) => put(m, a, F.noise(n));
 /* a party of these species (index numbers in Gen 1; 253 is an egg), names and all. More than real: every other byte of it is noise */
 function party(m, l, level = 50) {
   const P = m.l.party, size = at(m.kind).mon, g1 = m.l.gen === 1; put(m, P, F.noise(8 + 6 * size + (m.l.jp ? 72 : 132))); put(m, P, [l.length, ...l, 255]);
   l.forEach((s, i) => { m.d[P + 8 + i * size] = s === 253 && !g1 ? 175 : s; m.d[P + 8 + i * size + (g1 ? 33 : 31)] = level; });
 }
-const kinds = ['red', 'yellow', 'redJP', 'yellowJP', 'gold', 'crystal'], one = l => l.gen === 1;
+const kinds = ['red', 'yellow', 'redJP', 'yellowJP', 'gold', 'crystal', 'goldJP'], one = l => l.gen === 1;
 for (const k of kinds) {
   const l = F.L[k], g1 = one(l), o = at(k), test = (what, change, name) => { const m = F.make(k, name ? {name} : {}); m.fine = change(m); F.sign(m.d, l); const r = read(m.d); ok(right(r, m) && r.saves[0].from === 'save', `${k}: ${what}`, r.saves.length === 1 && r.saves[0].from !== 'save' ? 'took the ' + r.saves[0].from : why(r)); return m; };
   // ---------- 1. ordinary play ----------

@@ -117,7 +117,7 @@ def work(D, saves, left, names, FILES=FILES, PAGE=PAGE):
             name, reason = why[k]['name'], why[k]['reason']; kind = 'hm' if re.match(r'HM\d\d', name) else 'key' if reason == 'key item' else 'out'
             cat[kind].append(k)
         out['f'][f] = cat; assert sorted(sum(cat.values(), n['i'])) == sorted({*n['I'], *n['xi'], *n['i']})
-    for n, page in zip('12', PAGE): need = set().union(*(set(out['ob'][g]) - set(out['sp'][g]) for g in page)); out['from'][n] = {i: q for i, q in sorted(out['from'][n].items()) if i in need}
+    for page in PAGE: n = next(gen[-1] for gen, _, games in FILES.values() if page[0] in games); need = set().union(*(set(out['ob'][g]) - set(out['sp'][g]) for g in page)); out['from'][n] = {i: q for i, q in sorted(out['from'][n].items()) if i in need}
     # placed in another game of the page and not here
     for page in PAGE:
         file = {g: f for f, q in FILES.items() for g in q[2]}; place = {'i': {}, 't': {}}; label = {}
@@ -128,7 +128,7 @@ def work(D, saves, left, names, FILES=FILES, PAGE=PAGE):
                 for n in [x[2] for x in m['vi'] + m['hi']] + [x[3] for x in m.get('xt') or [] if x[0] != 'tree' and (len(x) < 5 or x[4] == g)]:
                     if n != 'NO_ITEM': i[n, at] += 1
                 folk = [' '.join(filter(None, (q['c'], q.get('n')))) for q in m['tr']]
-                for n in set(folk) if page[0] == 'gold' else folk: t[n, at] += 1                       # Gen 2 trainers have names, and twins stand there twice
+                for n in set(folk) if page[0].startswith('gold') else folk: t[n, at] += 1                       # Gen 2 trainers have names, and twins stand there twice
             place['i'][g], place['t'][g] = i, t
         for g in page:
             out['no'][g] = {}
@@ -136,7 +136,7 @@ def work(D, saves, left, names, FILES=FILES, PAGE=PAGE):
                 rows = {}
                 for o in page:
                     for (n, at), c in (place[k][o] - place[k][g]).items():
-                        if k == 't' and page[0] == 'gold' and any(q[0] == n for q in place[k][g]): continue      # the same trainer on another map
+                        if k == 't' and page[0].startswith('gold') and any(q[0] == n for q in place[k][g]): continue      # the same trainer on another map
                         rows.setdefault((n, at, c), []).append(o)
                 out['no'][g][k] = [[n, label[at], l] + ([c] if c > 1 else []) for (n, at, c), l in sorted(rows.items(), key=lambda q: (label[q[0][1]], q[0][0]))]
     return out

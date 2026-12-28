@@ -104,6 +104,16 @@ None of these has run in a browser yet.
 | C37 | 12-27 | **Hidden coins and items of Japanese Red and Green** that share a flag, picked up in the game | Red and Green: 3 pairs of coins, 6 items | As the page says | `tests/emu/jp_shared.py` |
 | C38 | 12-28 | **Broken hidden items:** pages, map labels, image text and completion list of all ten games in Node, before and after | Red (JP) and Green: 6 each. The other eight games: not a character differs | As asked | `region.js` in the browser, 2.10.1 |
 
+### Japanese Gold and Silver, on 2.10.1
+
+| No. | Date | What against what | Coverage | Result | Source |
+|---|---|---|---|---|---|
+| C39 | 12-28 | **Japanese Gold and Silver, tables, scripts and code** against the bytes of the ROMs and against the US sources; the files against a new build; what the page puts together against the generator | 12,438 checks: 736 maps, 4,536 scripts, 324 code files, 19,942 lines of code | 0 differ from the ROMs. Every difference to the US games is on the list in `details.md` | `jp.py check`, `jp2_check.py`, `tests/jp_same.js` |
+| C40 | 12-28 | **Second reader:** every value of both games against the ROMs, by code apart from the generator | 177,395 Gold (JP), 177,455 Silver (JP) | 0 differ | `tests/audit/gen2.py all` |
+| C41 | 12-28 | **Revision 1.0** against 1.1 | Gold and Silver (JP) | The site would show the same | `jp2_check.py revs` |
+| C42 | 12-28 | **Nothing else changed:** a full US build; text of every map and export and the totals against 2.10.1, in Node | US data of six games; text of ten games | US data the same byte for byte, text the same. Blue (JP) and Yellow (JP) only as in D49 | this machine |
+| C43 | 12-28 | **Gen 2 saves:** the game saves in the emulator, the importer reads the save as 27 or 28 kinds of file, compared with the game's memory | 7 cartridges (US Gold, Silver, Crystal; Gold and Silver (JP) 1.0 and 1.1) | All as in memory after B27, none in the wrong region. Gold and Silver ask which game for 16 of 28. The containers were made here, not by the emulators | `tests/emu/jp_saves2.py` |
+
 ## Data errors
 
 | No. | Games | Wrong or missing | Found by | Fixed in |
@@ -156,6 +166,7 @@ None of these has run in a browser yet.
 | D46 | Gold, Silver, Crystal | Rival teams labelled with the wrong starter of the player, all three rotated: 12 rival entries with 36 teams per game, on 7 maps, also in the exported image. The Totodile team is for a player who chose Cyndaquil, the Chikorita team for Totodile, the Cyndaquil team for Chikorita (`CherrygroveRivalSceneNorth` in `maps/CherrygroveCity.asm`). Came in with 2.2.39, `a4e8c4f`; `tests/ported.js` expected the same wrong labels, so it passed | C32 | 2.8.1, `cabe04e` |
 | D47 | Gold, Silver, Crystal | One battle that several tiles start was drawn and listed once per tile, with a number each: 11 trainers per game on 9 maps (rival, Lance, grunts and executives of Team Rocket). Ticks and totals already counted it once | delta, Cherrygrove City | 2.8.4 |
 | D48 | all | "One battle only, unless lost" and "One battle only, disappears after" were not clear. Now "Disappears when defeated, caught, or player runs", "Disappears when defeated or caught" and "Disappears after the battle, win or lose", by what the running games did (C31). Audit texts before 2.8.6 have the old words | delta | 2.8.6 |
+| D49 | Blue (JP), Yellow (JP) | Traded Pokemon "Evolves into GENGAR right away", also GOLEM and MACHAMP, in capitals | C42, first build | with Gold and Silver (JP); the three names in small letters |
 
 D42 to D44 took no species' last place away and changed no total of the menu. The tick keys of D38 (`h16`, in Yellow `h53`) and D39 (`c11`) are not used again.
 
@@ -189,6 +200,8 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | B24 | Script error when completed items were shown again | C26, browser run | before release of 2.6.0, `321dfb8` |
 | B25 | New texts without tooltips and with Moomoo Milk and SecretPotion misspelled | C26, browser run | before release of 2.6.0, `321dfb8` |
 | B26 | Boulders 4 px off their tile | reported | 2.6.1, `08e982e` |
+| B27 | SameBoy savestate of Gold or Silver in RetroArch: the save inside was read, not the memory of the moment | C43 | with Gold and Silver (JP) |
+| B28 | Japanese Gold, Silver or Crystal save whose main copy is gone altogether: read from the backup copy without the line that says so | `kid.js` | with Gold and Silver (JP) |
 
 `517cc38` (2.5.49) also undid the page files of the second audit's first fix in git by mistake. `34d9304` put them back before anything was published.
 
@@ -211,7 +224,7 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | `sav.js`, `sav_check.py`, `gqs_check.py` (`save_fixtures.js`, `sav_dump.js`) | save formats read wrong, damaged files accepted |
 | `kid.js` | glitched, cheated or merely lived-in saves refused or ticked differently |
 | `jp_same.js` (`tables.js`) | Japanese tables put together wrong by the page |
-| `emu/jp_saves.py`, `emu/jp_shared.py` | Gen 1 saves read as the wrong game or region; hidden items whose flags are shared |
+| `emu/jp_saves.py`, `emu/jp_saves2.py`, `emu/jp_shared.py` | saves read as the wrong game or region; hidden items whose flags are shared |
 | `gb.js` | moving tiles that differ from the ROMs' code |
 | `interiors_check.py`, `interiors_report.py` | interiors on top of each other; the report only measures |
 | `evidence.py`, `signs.py`, `signs.js` | write evidence and pictures, no pass or fail |
@@ -292,10 +305,12 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | More space above Progress tracker in Options, 2.9.5 | menu, phone. Not the full suite |
 | Japanese games, 2.10.0 | Full release suite on doritobox; before it `region.js` 62 each in WebKit (phone, desktop) and Chromium desktop, `pwa.js` Chromium desktop, `export.js` WebKit desktop, `tips.js` in WebKit (phone, desktop) and Chromium desktop. The bubble never on a real phone. Save files written by the emulators themselves: none. Without a browser: `sav.js`, `kid.js`, `mechanics.js`, `complete.js`, `pwa_sim.js`. New: `region.js`; changed: `versions.js`, `export.js`, `pwa.js`, `lib.js` |
 | Coins in the "choose one" lines of the Game Corner in Red (JP) and Green, 2.10.0 | `Coins` added to `nm` of `rg.json` by `jp.py`. The name check of `tips.js` run in Node over the text of every map in all ten games: no other name is unmarked. The six old Gen 2 failures were the test's own and are fixed there. `tips.js` passes in the browser |
+| Japanese Gold and Silver | Never in a browser yet: `region.js` (Gen 2 part), `versions.js`, `tips.js`, `export.js`, `pwa.js`, `size.js`. Without a browser: `mechanics.js`, `complete.js`, `kid.js`, `sav.js`. Of the emulator tests only the saves. Trades, wild Pokemon, trainers: ROM tables. TCRF refuses this machine, its list of differences is not compared |
 | Trainer Fly tiles of the Japanese games | Worked out like the US ones, not played |
 | Totals of the Japanese games | `complete.js` only; `full_reach.py` reads the US sources |
 | Broken hidden items, 2.10.1 | `region.js` (WebKit phone and desktop, Chromium desktop), `size.js` both, `export.js` quick and `comp.js` Gen 1 WebKit phone, menu, `tips.js` Chromium desktop. Not the full suite |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
+| Gold and Silver (JP), 2.11.0 | Full release suite on doritobox: 63 of 64; `export.js` Gen 2 quick failed because the test left Gold (JP) on and then expected Crystal. Test fixed, run again and passed. Also `region.js` (Chromium desktop) and `export.js` Gen 2, all maps of five games (Chromium desktop). The bubble in Gen 2 never tested on a real phone |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |
 | Story fights | Teams from the ROM only. 10 in Crystal could not be reached at all; Jessie & James never fought |

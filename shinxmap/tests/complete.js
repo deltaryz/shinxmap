@@ -1,11 +1,11 @@
-// 100% in one save: with Full Completion Mode off, every way to choose and everything reachable ticked, every number is full in all ten games, events included.
+// 100% in one save: with Full Completion Mode off, every way to choose and everything reachable ticked, every number is full in all twelve games, events included.
 // 100% there is, in delta's words, "everything that can be done in a single save without any multiplayer or newgaming".
 // Plain Node, no browser: complete.js. What a player can reach: full_reach.py (species, items, choices), mechanics_check.py and notes/events.md (events).
 const {page} = require('./page.js'), F = require('./save_fixtures.js'), fs = require('fs'), path = require('path');
 require('../site/shared/sav.js'); const {T, V: FILE} = require('./tables.js');
 let fails = 0; const ok = (q, what, more) => { if (!q) fails++; console.log(q ? 'PASS' : 'FAIL', what, q ? '' : JSON.stringify(more).slice(0, 900)); };
-const TOTAL = {red: [213, 124], blue: [213, 124], yellow: [218, 129], 'red-jp': [210, 124], green: [210, 124], 'blue-jp': [213, 126], 'yellow-jp': [218, 129], gold: [305, 199], silver: [305, 199], crystal: [355, 206]}, SEEN = {red: 145, blue: 145, yellow: 146, 'red-jp': 145, green: 145, 'blue-jp': 146, 'yellow-jp': 146, gold: 236, silver: 235, crystal: 238};      // items, species caught, species seen: worked out in full_reach.py
-for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow', 'red-jp', 'green', 'blue-jp', 'yellow-jp']], ['gen2', ['gold', 'silver', 'crystal']]]) {
+const TOTAL = {red: [213, 124], blue: [213, 124], yellow: [218, 129], 'red-jp': [210, 124], green: [210, 124], 'blue-jp': [213, 126], 'yellow-jp': [218, 129], gold: [305, 199], silver: [305, 199], crystal: [355, 206], 'gold-jp': [305, 199], 'silver-jp': [305, 199]}, SEEN = {red: 145, blue: 145, yellow: 146, 'red-jp': 145, green: 145, 'blue-jp': 146, 'yellow-jp': 146, gold: 236, silver: 235, crystal: 238, 'gold-jp': 236, 'silver-jp': 235};      // items, species caught, species seen: worked out in full_reach.py
+for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow', 'red-jp', 'green', 'blue-jp', 'yellow-jp']], ['gen2', ['gold', 'silver', 'crystal', 'gold-jp', 'silver-jp']]]) {
   const p = page(gen), js = c => JSON.parse(p.run(`JSON.stringify(${c})`));
   for (const g of games) {
     p.load(g); p.run('setOpt({on: true, hide: false, full: false, all: true}); G.full = undefined; setMode();');
@@ -41,18 +41,18 @@ for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow', 'red-jp', 'green'
   }
 }
 /* merged games: each total can be reached, and is no less than that of one game. Whatever was chosen in each game does it, but for Ninetales: with Crystal, where Flareon takes no choice, it has to come from Silver's one Fire Stone */
-for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow']], ['gen1', ['red-jp', 'green', 'blue-jp', 'yellow-jp']], ['gen2', ['gold', 'silver', 'crystal']]]) {
+for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow']], ['gen1', ['red-jp', 'green', 'blue-jp', 'yellow-jp']], ['gen2', ['gold', 'silver', 'crystal']], ['gen2', ['gold-jp', 'silver-jp', 'crystal']]]) {
   const p = page(gen); for (const g of games) p.load(g); p.run('var games2 = games'); const r = JSON.parse(p.run(`JSON.stringify((() => { const games = ${JSON.stringify(games)}, sets = [games.slice(0, 2), [games[0], games[2]], games.slice(1), games], bad = [], n = [];
     const ways = g => { const one = master.one[g], alone = master.own[g].filter(i => !one.some(s => s.includes(i))); return [0, 1, 2, 3].map(j => new Set([...alone, ...one.map(s => s[j % s.length])])); };
     for (const l of sets) { const goals = dexGoals(l, false), every = goals.flat(); n.push(goals.length); if (new Set(every).size !== every.length || new Set(every).size !== new Set(l.flatMap(g => master.own[g])).size || l.some(g => dexGoals([g], false).length > goals.length)) bad.push([l, 'goals']);
-      let picks = [[]]; for (const g of l) picks = picks.flatMap(q => ways(g).map(s => [...q, s])); const lacks = picks.map(q => goals.filter(o => !o.some(i => q.some(s => s.has(i)))).join('+')), rest = [...new Set(lacks)].filter(Boolean); if (!lacks.includes('') || rest.join() !== (l.includes('silver') && l.includes('crystal') ? '38' : '')) bad.push([l, rest]); }
+      let picks = [[]]; for (const g of l) picks = picks.flatMap(q => ways(g).map(s => [...q, s])); const lacks = picks.map(q => goals.filter(o => !o.some(i => q.some(s => s.has(i)))).join('+')), rest = [...new Set(lacks)].filter(Boolean); if (!lacks.includes('') || rest.join() !== (l.some(g => /^silver/.test(g)) && l.includes('crystal') ? '38' : '')) bad.push([l, rest]); }
     const seen = sets.map(l => { const goals = seenGoals(l, false), ch = l.map(g => games2[g].ch.filter(c => !c.e)); let least = 1e9; const most = goals.reduce((a, q) => a + q[1], 0), saw = (g, j) => { const c = games2[g].ch.filter(c => !c.e); return [...master.own[g].filter(i => !c.some(q => q.o.some(o => o.d.includes(i) || o.f.includes(i)))), ...master.see[g], ...c.flatMap(q => { const o = q.o[j % q.o.length]; return [...o.d, ...o.f, ...o.s]; })]; };
       let picks = [[]]; for (const g of l) picks = picks.flatMap(q => [0, 1, 2, 3].map(j => [...q, [g, j]])); for (const q of picks) { const s = new Set(q.flatMap(([g, j]) => saw(g, j))); least = Math.min(least, seenTally(goals, i => s.has(i))[0]); } const keys = goals.flatMap(q => q[0]); return [least, most, new Set(keys).size === keys.length && l.every(g => seenGoals([g], false).reduce((a, q) => a + q[1], 0) <= most)]; });
     return {n, bad, seen}; })())`)); ok(!r.bad.length && r.seen.every(q => q[0] === q[1] && q[2]), `${games.join(', ')} merged: every total can be reached, ${r.n.join(', ')} species caught, ${r.seen.map(q => q[1]).join(', ')} seen`, [r.bad.slice(0, 3), r.seen]);
 }
 /* what can be lost for good with Kenya's mail has its mark, the event, the TM50 and the HP Up: in the text, on the map, in the exported image; and no more once it is done */
 const p = page('gen2'), js = c => JSON.parse(p.run(`JSON.stringify(${c})`));
-for (const g of ['gold', 'silver', 'crystal']) {
+for (const g of ['gold', 'silver', 'crystal', 'gold-jp', 'silver-jp']) {
   p.load(g); p.run('setOpt({on: true, hide: false, full: false, all: true}); G.full = undefined; setMode(); writeSave(G.game, new Set());');
   const q = js(`(() => { const m = G.list.find(m => m.n === 'Route 31'), e = m.ev[0], html = () => { cur = m; written = {}; freeze(); renderInfo(m); return $('info').innerHTML; }, sec = h => h.split('data-s="events"')[1].split('</section>')[0];
     const draw = () => { const v = {maps: [m], marks: [], x: 0, y: 0, s: 2, w: m.pw * 2, h: m.ph * 2, o: {}, glow: []}; drawMapOverlay(v, document.createElement('canvas').getContext('2d')); return v.glow.length; };

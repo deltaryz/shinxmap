@@ -10,6 +10,9 @@ ROOT = HERE.parent
 GSC = ROOT / 'gsc'
 SHA1 = dict(gold='d8b8a3600a465308c9953dfa04f0081c05bdcb94', silver='49b163f7e57702bc939d642a18f591de55d92dae',
             crystal='f4cd194bdee0d04ca4eac29e09b8e4e9d818c133')
+# version -> (disassembly, ROM, sha1, symbol file). jp2.py adds the Japanese games
+SOURCES = {v: (GSC / ('pokecrystal' if v == 'crystal' else 'pokegold'), GSC / f'pokemon_{v}.gbc', SHA1[v], HERE / f'sym/{v}.sym.gz') for v in SHA1}
+US = lambda ver: ver.replace('-jp', '')                     # the US game a Japanese one goes with
 s8 = lambda v: v - 256 if v > 127 else v
 TOWN, ROUTE, INDOOR, CAVE, ENV5, GATE, DUNGEON = range(1, 8)
 
@@ -38,12 +41,11 @@ def lz(rom, p):
 
 class Rom:
     def __init__(self, ver):
-        self.ver = ver
-        self.src = GSC / ('pokecrystal' if ver == 'crystal' else 'pokegold')
-        self.rom = (GSC / f'pokemon_{ver}.gbc').read_bytes()
-        assert hashlib.sha1(self.rom).hexdigest() == SHA1[ver]
+        self.ver = ver; self.src, rom, sha, sym = SOURCES[ver]
+        self.rom = rom.read_bytes()
+        assert hashlib.sha1(self.rom).hexdigest() == sha
         self.sym, self.at = {}, defaultdict(list)
-        for l in gzip.open(HERE / f'sym/{ver}.sym.gz', 'rt'):
+        for l in (gzip.open(sym, 'rt') if sym.suffix == '.gz' else open(sym)):
             h = re.match(r'([0-9a-f]{2,3}):([0-9a-f]{4}) (\S+)', l)
             if h and int(h[2], 16) < 0x8000:
                 b, a = int(h[1], 16), int(h[2], 16)

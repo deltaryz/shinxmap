@@ -80,7 +80,7 @@ const dexName = i => `<i>${String(i).padStart(3, '0')}</i>${rich(master.dex[i - 
 /* [rows, rows this game cannot have, goals, rows only to be seen] */
 function species0() {
   const g = G.game, full = fullOn(), can = full ? master.ob : master.own, own = new Set(can[g]), goals = dexGoals(merged(), full), l = goals.flatMap(q => q.map(i => [i, q])), at = homes();
-  const other = i => { const has = q => q !== g && can[q].includes(i), l = mates().filter(has); return nameList(l.length ? l : Object.keys(SAVES).filter(q => has(q) && !isJP(q))); };
+  const other = i => { const has = q => q !== g && can[q].includes(i), l = mates().filter(has), l1 = l.length ? l : Object.keys(SAVES).filter(q => has(q) && isJP(q) === isJP(g)); return nameList(l1.length ? l1 : Object.keys(SAVES).filter(q => has(q) && !isJP(q))); };
   const row = ([i, q]) => ({dex: i, goal: q.map(n => 'own' + n), of: q.length, n: dexName(i), at: at[i] || [], sub: !own.has(i) ? other(i) : at[i] ? '' : origin(i)});
   const mine = l.filter(q => own.has(q[0])).map(row), more = [], away = []; if (!full) {
     const had = new Set(goals.flat()), here = new Set(master.see[g]); for (const i of [...new Set(merged().flatMap(q => master.see[q]))].sort((a, b) => a - b)) if (!had.has(i)) here.has(i) ? more.push(seenRow(i)) : away.push({...seenRow(i), sub: nameList(merged().filter(q => master.see[q].includes(i)))});

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Compare site/gen2/data/{gs,c}.json with the Gold, Silver and Crystal ROMs, each ROM by itself. python3 tests/audit/gen2.py [all]; exit 1 on differences"""
+"""Compare site/gen2/data/{gs,c,gsj}.json with the Gold, Silver and Crystal ROMs, and those of the Japanese Gold and Silver, each ROM by itself. python3 tests/audit/gen2.py [all]; exit 1 on differences"""
 import base64
+import json
 import re
+import subprocess
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import LEFT_OUT, Report, fold, load
+from common import HERE, LEFT_OUT, Report, fold, load
 from rom2 import Rom2
 
 R = Report(); SHOW = 10**6 if 'all' in sys.argv else 8
@@ -85,7 +87,7 @@ def wild(g, d, gm, data):
         E, e = rom.get(m, {}), M['e'][gm]
         for f in sorted(set(E) | set(e)):
             k = NAME[f]
-            if M['n'] in LEFT_OUT[gm].get({'r': 'fishing', 'sr': 'fishing', 'rock': 'rock smash', 'tree': 'headbutt'}.get(f), ()): R.eq(gm, k, M['n'] + ' left out', True, f in E and f not in e); continue      # nobody can use it
+            if M['n'] in LEFT_OUT[gm.replace('-jp', '')].get({'r': 'fishing', 'sr': 'fishing', 'rock': 'rock smash', 'tree': 'headbutt'}.get(f), ()): R.eq(gm, k, M['n'] + ' left out', True, f in E and f not in e); continue      # nobody can use it
             if f == 'r' and f not in e:
                 if water(g, m): R.bad.append((gm, k, M['n'], 'fish group, water', 'nothing'))
                 continue
@@ -175,7 +177,7 @@ def items(g, d, gm, F):
         # handed over: what, and whether the page's flag is one the script sets after it
         a = {}
         for q in F[m]:
-            if q['k'] in GIVE and q['a'][0] and not any(x[0] == 'moved' or x[0] == 'checkver' and x[-1] != (gm == 'silver') for x in q['c']): a.setdefault(fold(g.item(q['a'][0])), []).append(q)
+            if q['k'] in GIVE and q['a'][0] and not any(x[0] == 'moved' or x[0] == 'checkver' and x[-1] != gm.startswith('silver') for x in q['c']): a.setdefault(fold(g.item(q['a'][0])), []).append(q)
         sold = {fold(l[0]) for s in M.get('sh', []) for l in s['l']}; b = {fold(x[3]): k for x, k in zip(M['xt'], M['xk']) if x[0] == 'item' and not x[3].endswith(' Coins') and (len(x) < 5 or x[4] == gm)}; spot = {fold(x[3]): (x[1], x[2]) for x in M['xt'] if x[0] == 'item'}
         for n in a.keys() | b.keys():
             if n in sold and n not in b: continue
@@ -238,7 +240,7 @@ def pokemon(g, d, gm, F):
     r = g.rom; seen = set()
     for m, M in d.items():
         here = [q for q in F[m] if q['k'] in ('givepoke', 'giveegg', 'loadwildmon') and not any(c[0] in ('checkcoins', 'moved') for c in q['c'])]
-        a = {(('wild' if q['k'] == 'loadwildmon' else 'gift'), fold(g.mon[q['a'][0]]), q['a'][1]): q for q in here if not (gm != 'crystal' and any(c[0] == 'checkver' and c[1] != (gm == 'silver') for c in q['c']))}
+        a = {(('wild' if q['k'] == 'loadwildmon' else 'gift'), fold(g.mon[q['a'][0]]), q['a'][1]): q for q in here if not (gm != 'crystal' and any(c[0] == 'checkver' and c[1] != gm.startswith('silver') for c in q['c']))}
         pm = [p for p in M.get('pm', []) if p.get('v') in (None, gm)]; b = {(p['t'], fold(p['n']), p['l']) for p in pm}
         if m == 'ROUTE_29': a = {k: v for k, v in a.items() if ('scene', 1) not in v['c'] and v['who'] != 'square'}                                   # the catching lesson, not a battle of the player
         for q in F[m]:                                       # given in machine code: species, level and item stand there as ld a, n
@@ -257,10 +259,10 @@ def pokemon(g, d, gm, F):
             if p['k'] not in fl: R.note(gm, 'Pokemon: flag to look at', (M['n'], p['n'], p['k'], g.events.get(int(p['k'][1:])) if p['k'][0] == 'e' else '', sorted({g.events.get(int(e[1:]), e) for e in fl})))
         for q in F[m]:
             if q['k'] == 'trade':
-                i = q['a'][0]; p = g.sym['NPCTrades'] + i * 32
+                i = q['a'][0]; S = g.trade; p = g.sym['NPCTrades'] + i * S['size']
                 if (m, i) in seen: continue
-                seen.add((m, i)); a = (q['x'], q['y'], f'n{i}', fold(g.mon[r[p + 1]]) + ('f' if r[p + 30] == 2 else 'm' if r[p + 30] == 1 else ''), fold(g.mon[r[p + 2]]), g.text(p + 3, 11)); t = next((t for t in M.get('td', []) if t['k'] == f'n{i}'), None)
-                dv = [r[p + 14] >> 4, r[p + 14] & 15, r[p + 15] >> 4, r[p + 15] & 15]; txt = [f"DVs: HP {sum((v & 1) << 3 - j for j, v in enumerate(dv))}, Attack {dv[0]}, Defense {dv[1]}, Speed {dv[2]}, Special {dv[3]}", f'OT {g.text(p + 19, 11)}, ID {g.w(p + 17):05}', 'Holds ' + g.item(r[p + 16])]
+                seen.add((m, i)); a = (q['x'], q['y'], f'n{i}', fold(g.mon[r[p + 1]]) + ('f' if r[p + S['sex']] == 2 else 'm' if r[p + S['sex']] == 1 else ''), fold(g.mon[r[p + 2]]), g.nick(p + 3)); t = next((t for t in M.get('td', []) if t['k'] == f'n{i}'), None)
+                D = p + S['dv']; dv = [r[D] >> 4, r[D] & 15, r[D + 1] >> 4, r[D + 1] & 15]; txt = [f"DVs: HP {sum((v & 1) << 3 - j for j, v in enumerate(dv))}, Attack {dv[0]}, Defense {dv[1]}, Speed {dv[2]}, Special {dv[3]}", f'OT {g.nick(p + S['ot'])}, ID {g.w(p + S['id']):05}', 'Holds ' + g.item(r[p + S['item']])]
                 R.eq(gm, 'trades', M['n'], (a, [fold(x) for x in txt]), t and ((t['x'], t['y'], t['k'], fold(t['want']), fold(t['get']), t['nick']), [fold(x) for x in t['f'][1:]]), 13)
         heal = {(q['x'], q['y']) for q in F[m] if q['k'] == 'special' and 'HealParty' in g.special[q['a'][0]]}; site = {tuple(h) for h in M.get('hl', [])}
         for h in site: R.ok(gm, 'healers', 1)
@@ -454,9 +456,15 @@ def weekdays(g, d, gm):
     R.eq(gm, 'phone rematch days', 'all', sorted(rom - site), sorted(site - rom), 4 * len(rom))
 
 
+def whole(game):
+    """the Japanese file holds the differences only: put together by the page's own code"""
+    return json.loads(subprocess.run(['node', '-e', f"process.stdout.write(JSON.stringify(require({json.dumps(str(HERE / 'tests/tables.js'))}).whole({json.dumps(game)})))"], capture_output=True, text=True, check=True).stdout)
+
+
 def main():
-    for key, games in (('gs', ('gold', 'silver')), ('c', ('crystal',))):
-        data = load(f'gen2/data/{key}.json'); d = {}
+    for key, games in (('gs', ('gold', 'silver')), ('c', ('crystal',)), ('gsj', ('gold-jp', 'silver-jp'))):
+        if key == 'gsj' and not (HERE.parent / 'jp_src/roms').is_dir(): print('jp_src/ is not here: the Japanese games are left out'); continue
+        data = whole(games[0]) if key == 'gsj' else load(f'gen2/data/{key}.json'); d = {}
         for i, M in data['maps'].items(): M['id'] = i; d[M['c']] = M
         for gm in games:
             g = Rom2(gm); wild(g, d, gm, data); F = {m: facts(g, m) for m in d}; trainers(g, d, gm, F); items(g, d, gm, F); shops(g, d, gm, F); pokemon(g, d, gm, F); doors(g, d, gm, F); drawing(g, d, gm, data); missable(g, d, gm, F); times(g, d, gm, F); weekdays(g, d, gm)

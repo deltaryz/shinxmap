@@ -1,6 +1,6 @@
-"""The Japanese games as versions of the same pipeline: red-jp, green, blue-jp, yellow-jp. Sources: jp_src/ in the repo root (Narishma's disassemblies, delta's own ROMs), never part of the site.
+"""The Japanese games as versions of the same pipeline: red-jp, green, blue-jp, yellow-jp here, gold-jp and silver-jp in jp2.py. Sources: jp_src/ in the repo root (Narishma's disassemblies, delta's own ROMs), never part of the site.
 
-    python3 jp.py              # writes rg.json (Red and Green), bj.json (Blue), yj.json (Yellow) into site/gen1/data, as differences to rb.json and y.json; after build.py
+    python3 jp.py              # writes rg.json (Red and Green), bj.json (Blue), yj.json (Yellow) into site/gen1/data, as differences to rb.json and y.json, gsj.json (Gold and Silver) into site/gen2/data, to gs.json; after build.py
     python3 jp.py check        # writes nothing: every table on the page against the bytes of the ROM, then the files against a new build
     python3 jp.py revs         # what the earlier revisions of the ROMs have different in anything the page shows
 
@@ -234,9 +234,12 @@ plain = lambda d: json.loads(json.dumps(d))                 # numbers as keys be
 
 
 def renamed(d, to):
-    """the US file with the names of the Japanese games in place of its own: e of the maps, v of shops, Pokemon and choices"""
+    """the US file with the names of the Japanese games in place of its own: e of the maps, v of shops, Pokemon and choices, the gifts only one game has"""
     d = json.loads(json.dumps(d)); new = {a: b for b, a in to.items()}
-    for m in d['maps'].values(): m['e'] = {b: m['e'][a] for b, a in to.items()}
+    for m in d['maps'].values():
+        m['e'] = {b: m['e'][a] for b, a in to.items()}
+        for x in m.get('xt') or []:
+            if len(x) > 4: x[4] = new.get(x[4], x[4])
     for q in [q for m in d['maps'].values() for q in m.get('sh', []) + m.get('pm', [])] + d['ch']:
         if 'v' in q: q['v'] = new.get(q['v'], q['v'])
     return d
@@ -285,20 +288,23 @@ def lined(us, d):
 
 def files():
     """{path in site/: text}"""
-    import tips
-    out, saves, comp = full(); shared = lambda f: json.loads((HERE / f'site/shared/{f}.json').read_text()); us, C = shared('saves'), shared('comp'); made = {}; more = {'saves': {}, 'comp': {}}
-    for key, (base, vers) in FILES.items():
-        d = out[key]; to = {v: US[v] for v in vers}; b = renamed(json.loads((HERE / f'site/gen1/data/{base}.json').read_text()), to); gbc = GBC[vers[-1]][0]
-        assert {m['gbc'] for m in d['maps'].values()} == {gbc}
-        for m in b['maps'].values(): m['gbc'] = gbc
-        p = diff(b, d); assert patch(b, p) == d; made[f'gen1/data/{key}.json'] = text({'of': base, 'as': to, 'gbc': gbc, 'd': p})
+    import tips, jp2
+    out, saves, comp = full(); out2, saves2, comp2, _ = jp2.full(); all_ = {**FILES, **jp2.FILES}; us_of = {**US, **{v: v[:-3] for v in jp2.VERS}}
+    shared = lambda f: json.loads((HERE / f'site/shared/{f}.json').read_text()); us, C = shared('saves'), shared('comp'); made = {}; more = {'saves': {}, 'comp': {}}; saves |= saves2
+    assert comp2.keys() == comp.keys(); comp = {k: v and {**v, **comp2[k]} or comp2[k] for k, v in comp.items()}
+    for key, (base, vers) in all_.items():
+        gen = 1 if key in FILES else 2; d = {**out, **out2}[key]; to = {v: us_of[v] for v in vers}; b = renamed(json.loads((HERE / f'site/gen{gen}/data/{base}.json').read_text()), to); head = {'of': base, 'as': to}
+        if gen == 1:
+            gbc = head['gbc'] = GBC[vers[-1]][0]; assert {m['gbc'] for m in d['maps'].values()} == {gbc}
+            for m in b['maps'].values(): m['gbc'] = gbc
+        p = diff(b, d); assert patch(b, p) == d; made[f'gen{gen}/data/{key}.json'] = text({**head, 'd': p})
         s = lined(us[base], saves[key]); p = diff(us[base], s); assert p is GONE or patch(us[base], p) == s; more['saves'][key] = {'of': base, **({} if p is GONE else {'d': p})}
     for k, v in comp.items():                                # dex: the names, the same. from: how a species that stands on no map is had, for those only these games need
         if k in ('dex', 'nv'): assert not v; continue
-        if k == 'from': assert all(C[k]['1'].get(n, q) == q for n, q in v['1'].items()); more['comp'][k] = {n: q for n, q in v['1'].items() if n not in C[k]['1']}; continue
-        of = {f: b for f, (b, _) in FILES.items()} if k == 'f' else US; more['comp'][k] = {}
+        if k == 'from': assert all(C[k]['1'].get(n, q) == q for n, q in v['1'].items()) and all(C[k]['2'].get(n) == q for n, q in v['2'].items()); more['comp'][k] = {n: q for n, q in v['1'].items() if n not in C[k]['1']}; continue
+        of = {f: b for f, (b, _) in all_.items()} if k == 'f' else us_of; more['comp'][k] = {}
         for g, q in v.items(): q = lined(C[k][of[g]], q); p = diff(C[k][of[g]], q); more['comp'][k][g] = {'of': of[g], **({} if p is GONE else {'d': p})}; assert p is GONE or patch(C[k][of[g]], p) == q
-    more['tips'] = tips.japanese([extract.SOURCES[v][0] for v in VERS], out.values(), comp['no']); made['shared/jp.json'] = text(more); return made
+    more['tips'] = {1: tips.japanese([extract.SOURCES[v][0] for v in VERS], out.values(), {g: comp['no'][g] for g in VERS}), 2: tips.japanese2(out2.values(), {g: comp['no'][g] for g in jp2.VERS})}; made['shared/jp.json'] = text(more); return made
 
 
 def write(check=False):

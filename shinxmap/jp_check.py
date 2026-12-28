@@ -6,7 +6,7 @@ revs    the whole export from each earlier revision of the ROMs against the last
 import base64, gzip, json, re, subprocess, tempfile
 from collections import Counter
 
-import jp, extract, mechanics as M
+import jp, jp2_check, extract, mechanics as M
 from extract import ROOT
 from gen1_track import consts
 
@@ -131,6 +131,8 @@ def code(ver):
 def main():
     out, saves, comp = jp.full()
     for v in jp.VERS: tables(v); code(v)
+    if jp2_check.main(): bad.append(('Gold and Silver, see above',))
+    two = jp2_check.jp2.full(); out, saves = {**out, **two[0]}, {**saves, **two[1]}; comp = {k: {**v, **two[2][k]} if v else v for k, v in comp.items()}
     for l in jp.write(True): ok(False, l)
     with tempfile.NamedTemporaryFile('w', suffix='.json') as f:      # and what the page's own code makes of the files
         f.write(json.dumps(dict(maps=jp.plain(out), saves=jp.plain(saves), comp=jp.plain(comp)))); f.flush()
@@ -151,4 +153,4 @@ def revs():
     for ver, (_, _, top, *_) in jp.VERS.items():
         for r in range(top):
             now = seen(jp.full({ver: r})); same = now == last; d += not same; print(ver, f'1.{r}', 'shows the same as' if same else 'DIFFERS from', f'1.{top}')
-    return bool(d)
+    return bool(jp2_check.revs()) or bool(d)

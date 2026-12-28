@@ -2,7 +2,7 @@
 (rematches, gifts, standing Pokemon, scripted warps) from the decomp text, whose build is byte-identical to the ROM."""
 import re
 from collections import defaultdict
-from gsc_rom import Rom
+from gsc_rom import Rom, US
 
 TXT = {0xE0: "'", 0xE1: 'Pk', 0xE2: 'Mn', 0xE3: '-', 0xE6: '?', 0xE7: '!', 0xE8: '.', 0xE9: '&', 0xEA: '\u00e9', 0xEF: '\u2642', 0xF5: '\u2640', 0x7F: ' ', 0xF3: '/', 0x54: 'Pok\u00e9',
        0xD0: "'d", 0xD1: "'l", 0xD2: "'m", 0xD3: "'r", 0xD4: "'s", 0xD5: "'t", 0xD6: "'v", 0x4A: 'PkMn'}
@@ -21,13 +21,19 @@ def cap(s):
 class Gsc(Rom):
     def __init__(self, ver):
         super().__init__(ver); r, S = self.rom, self.sym
-        self.defs = {ver.upper()} | ({'CRYSTAL'} if ver == 'crystal' else set())
+        self.defs = {US(ver).upper()} | ({'CRYSTAL'} if ver == 'crystal' else set()); self.english()
+        self._item_consts(); self._species_consts(); self._trainer_consts()
+        self.asm = {m: self._blocks(self.src / f"maps/{M['label']}.asm") for m, M in self.maps.items()}
+
+    def english(self):
+        """the names by number. jp2.py takes them from the US game"""
+        S = self.sym
         self.species = [''] + [self._sp(self.text(S['PokemonNames'] + i * 10, 10)) for i in range(251)]
         self.moves = [''] + [cap(t) for t in self.names('MoveNames', 251)]
         self.items = [''] + [cap(t).replace('Poke ', 'Pok\u00e9 ') for t in self.names('ItemNames', 256)]
-        self.classes = [''] + [cap(t) for t in self.names('TrainerClassNames', 66 if ver != 'crystal' else 67)]
-        self._item_consts(); self._species_consts(); self._trainer_consts()
-        self.asm = {m: self._blocks(self.src / f"maps/{M['label']}.asm") for m, M in self.maps.items()}
+        self.classes = [''] + [cap(t) for t in self.names('TrainerClassNames', 66 if self.ver != 'crystal' else 67)]
+    TRADE = dict(size=32, nick=(3, 11), dv=14, item=16, id=17, ot=(19, 11), sex=30)      # struct of a trade; the name fields: place, length
+    def trade(self, n): return self.sym['NPCTrades'] + n * self.TRADE['size']
 
     # -- text
     def text(self, p, n=99):

@@ -38,7 +38,7 @@ function readBackup(t) {
   if (!b || b.app !== 'shinxmap' || !b.saves || typeof b.saves !== 'object') return 'Not a shinxmap backup';
   if (b.v !== 1) return 'Backup from a newer version';
   const out = {};
-  for (const g of Object.keys(SAVES)) { if (isJP(g) && b.saves[g] === undefined) continue; const l = b.saves[g] === undefined ? [] : b.saves[g]; if (!Array.isArray(l) || !l.every(k => typeof k === 'string' && KEY.test(k))) return `${SAVES[g]} part damaged`; out[g] = l; }      // a backup from before 2.10.0 has no Japanese games: theirs stay as they are
+  for (const g of Object.keys(SAVES)) { if (isJP(g) && b.saves[g] === undefined) continue; const l = b.saves[g] === undefined ? [] : b.saves[g]; if (!Array.isArray(l) || !l.every(k => typeof k === 'string' && KEY.test(k))) return `${SAVES[g]} part damaged`; out[g] = l; }      // a backup from an older version has not all Japanese games: theirs stay as they are
   return out;
 }
 function checkPaste() {
@@ -100,11 +100,11 @@ $('optBody').addEventListener('click', e => {
    Off: everything one cartridge and one save can do, a choice once. Full Completion Mode: every option of a choice, what takes trading or an event, 151 or 251 species */
 const ROAMERS = {243: 'Raikou', 244: 'Entei', 245: 'Suicune'};
 let info = null, master = null, infoing = null;
-/* shared/jp.json (jp.py): the same for the Japanese games, again only what differs; and the lines that differ in data/tips.json */
+/* shared/jp.json (jp.py): the same for the Japanese games, again only what differs; and the lines that differ in data/tips.json of this page */
 let tipsJP = null;
 function addJapanese(info, master, jp) {
   const all = (to, l) => { for (const [k, q] of Object.entries(l)) to[k] = 'd' in q ? change(to[q.of], q.d) : to[q.of]; }, {from, ...of} = jp.comp;
-  all(info, jp.saves); for (const [k, l] of Object.entries(of)) all(master[k], l); Object.assign(master.from[1], from); tipsJP = jp.tips;
+  all(info, jp.saves); for (const [k, l] of Object.entries(of)) all(master[k], l); Object.assign(master.from[1], from); tipsJP = jp.tips[GEN2 ? 2 : 1];
 }
 const loadInfo = () => infoing || (infoing = Promise.all(['saves', 'comp', 'jp'].map(f => readJson(`../shared/${f}.json`))).then(l => { addJapanese(...l); master = l[1]; return info = l[0]; }, e => { infoing = null; throw e; }));
 const dexList = (g, full) => full ? Array.from({length: isGen1(g) ? 151 : 251}, (_, i) => i + 1) : master.own[g];

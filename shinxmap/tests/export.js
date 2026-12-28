@@ -5,7 +5,7 @@ const SAMPLES = G1 ? ['Route 25', 'Route 23', 'Route 20', 'Safari Zone East', 'C
 (async () => {
   const s = await L.start(eng, dev === 'phone', 2, gen + '/index.html'), p = s.page; await p.emulateMedia({reducedMotion: 'reduce'}); const sizes = [];
   await p.evaluate(() => { localStorage.setItem('shinxmap.v1.options', JSON.stringify({on: true, hide: true, hb: true, id: {gold: 5, silver: 5, crystal: 5}})); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); });      // nothing of this may show
-  for (const g of (G1 ? quick ? ['yellow', 'green'] : ['red', 'blue', 'yellow', 'red-jp', 'green', 'blue-jp', 'yellow-jp'] : ['gold', 'silver', 'crystal'].slice(quick ? 2 : 0))) {
+  for (const g of (G1 ? quick ? ['yellow', 'green'] : ['red', 'blue', 'yellow', 'red-jp', 'green', 'blue-jp', 'yellow-jp'] : quick ? ['crystal', 'gold-jp'] : ['gold', 'silver', 'crystal', 'gold-jp', 'silver-jp'])) {
     await p.evaluate(g => { setVersion(g); }, g); await p.waitForFunction(g => kanto.game.game === g, g);
     const ids = await p.evaluate(([quick, names]) => kanto.game.list.filter((m, i) => !quick || i % 6 === 0 || names.includes(m.n)).map(m => m.id), [quick, SAMPLES]), n = ids.length, sum = {maps: 0, bad: [], off: [], over: [], miss: [], extra: [], big: null, small: null};
     for (let from = 0; from < n; from += 20) {
@@ -45,7 +45,7 @@ const SAMPLES = G1 ? ['Route 25', 'Route 23', 'Route 20', 'Safari Zone East', 'C
     ok(!sum.miss.length, `${g}: everything the page lists is in the image`, sum.miss.slice(0, 6)); ok(!sum.extra.length, `${g}: nothing the page does not list`, sum.extra.slice(0, 6));
   }
   sizes.sort((a, b) => a[0] - b[0]); console.log('smallest', JSON.stringify(sizes[0]), 'largest', JSON.stringify(sizes[sizes.length - 1]), 'tallest', JSON.stringify(sizes.reduce((a, b) => b[5] > a[5] ? b : a)));
-  if (G1) await p.evaluate(() => setVersion('yellow'));
+  { const g = G1 ? 'yellow' : 'crystal'; await p.evaluate(g => { setVersion(g); }, g); await p.waitForFunction(g => kanto.game.game === g, g); }
   // the button
   const game = G1 ? 'yellow' : 'crystal', open = n => p.evaluate(n => { const m = kanto.game.list.find(m => m.n === n); kanto.open(m.id); return m.n; }, n);
   await open(SAMPLES[0]); const said = await p.evaluate(() => { const b = document.querySelector('#png'), r = b.getBoundingClientRect(); return [b.textContent, (innerWidth < 560 ? r.width === 44 : r.width > 60) && r.height === (matchMedia("(hover:hover) and (pointer:fine) and (min-width:800px)").matches ? 30 : 44) && b.parentNode.id === 'head' && b.nextElementSibling.id === 'find' && r.left >= 0 && r.right <= innerWidth]; }); ok(said[0] === 'Export PNG' && said[1], 'one small button', said);

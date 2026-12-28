@@ -104,7 +104,7 @@ class More:
                 assert 'predef DoInGameTradeDialogue' in self.text[lab] and 'wWhichTrade' in b; i = idx.index(h[1]); name = b.split(':')[0]; m = self.mapid(lab); assert i not in used; used.add(i)
                 x, y = self.at(lab, self.const(lab, name)); a, z, nick = rows[i]; nick = self.g.cfg.get('NICKS', {}).get(nick, nick); evo = (self.yellow or self.g.cfg.get('TRADE_EVO')) and dict(MACHOKE='MACHAMP', HAUNTER='GENGAR', GRAVELER='GOLEM').get(z)
                 if evo: assert 'InGameTrade_CheckForTradeEvo' in (self.full / 'engine/events/in_game_trades.asm').read_text()
-                self.data[m]['td'].append(dict(x=x, y=y, k=f'n{i}', want=self.mon(a), get=self.mon(z), nick=nick, f=['Same level as the Pok\u00e9mon given', 'Random DVs and ID, OT TRAINER'] + ([f'Evolves into {self.mon(evo)} right away'] if evo else [])))
+                self.data[m]['td'].append(dict(x=x, y=y, k=f'n{i}', want=self.mon(a), get=self.mon(z), nick=nick, f=['Same level as the Pok\u00e9mon given', 'Random DVs and ID, OT TRAINER'] + ([f'Evolves into {self.mon(evo).title()} right away'] if evo else [])))
                 self.stats[self.mon(z)] = self.base(z); self.log['trades'].append([i, h[1], self.g.const[m], f'scripts/{lab}.asm {name}'])
                 if evo: self.data[m]['td'][-1]['evo'] = self.mon(evo); self.stats[self.mon(evo)] = self.base(evo)
         self.log['trades_unused'] = [idx[i] for i in range(10) if i not in used]; assert len(used) == (7 if self.yellow else 9), used

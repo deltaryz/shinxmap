@@ -188,6 +188,12 @@ def japanese(paths, maps, no):
     return {n: t for n, t in jp.items() if t != us[n]}
 
 
+def japanese2(maps, no):
+    """the same for the Japanese games of Gen 2: no line is another one, since the numbers in the code and the tables they rest on are the same (jp2_check.py). Every name needs its line"""
+    have = json.loads((SITE / 'gen2/data/tips.json').read_text()); names = {n for d in maps for n in on_page(d)} | {bare(title(i[0])) for g in no.values() for i in g['i']}; lack = sorted(n for n in names if n != 'No Item' and n not in have); assert not lack, lack
+    return {}
+
+
 def on_page(d):
     out = {}; put = lambda n, w: out.setdefault(bare(title(n)), w)
     for m in d['maps'].values():

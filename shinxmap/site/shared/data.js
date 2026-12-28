@@ -86,7 +86,7 @@ function change(a, p) {
 /* d: the US file, read anew; p: the Japanese one. Its games take the places of those in the US file first */
 function japanese(d, p) {
   const now = Object.fromEntries(Object.entries(p.as).map(([g, us]) => [us, g])), name = l => { for (const q of l || []) if (now[q.v]) q.v = now[q.v]; };
-  for (const m of Object.values(d.maps)) { m.e = Object.fromEntries(Object.entries(p.as).map(([g, us]) => [g, m.e[us]])); m.gbc = p.gbc; name(m.sh); name(m.pm); }
+  for (const m of Object.values(d.maps)) { m.e = Object.fromEntries(Object.entries(p.as).map(([g, us]) => [g, m.e[us]])); if (p.gbc) m.gbc = p.gbc; name(m.sh); name(m.pm); for (const i of m.xt || []) if (now[i[4]]) i[4] = now[i[4]]; }
   name(d.ch); return change(d, p.d);
 }
 const files = {}, games = {}, texts = {};                   // texts: the US files as they came, the Japanese ones are made from them

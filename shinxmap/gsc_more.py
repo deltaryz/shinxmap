@@ -7,6 +7,7 @@ Mart stock, prices, trades, base stats come from the ROM; who sells them and whe
   pm  as Gen 1, plus sp: [names] when the egg is one of several"""
 import re
 from gsc_track import event_ids
+from gsc_rom import US
 from gsc_week import MTMOON
 
 OW = {  # map: species -> (how, kind of loss, text, proof)
@@ -91,7 +92,7 @@ class More:
         for m in ('GOLDENROD_GAME_CORNER', 'CELADON_GAME_CORNER_PRIZE_ROOM'):
             e = self.equ(m); rows = re.findall(r'checkcoins (\w+)\n.*?(giveitem|givepoke) (\w+)(?:, (\d+))?', self.raw[m], re.S); tm = [r for r in rows if r[1] == 'giveitem']; pk = [r for r in rows if r[1] == 'givepoke']; assert len(tm) == 3 and set(e) == {r[0] for r in rows}
             at = self.spots(m, r'^giveitem TM_'); self.add(m, at[0][:2], 'Prizes', [[g.item(r[2]), e[r[0]]] for r in tm], 'TM prizes', c='coins'); at = self.spots(m, r'^givepoke '); parts = [pk]; vers = [None]
-            if len(pk) == 6: assert 'checkver' in self.raw[m] and re.search(r'checkver\n\s*iftrue \.[Ss]ilver', self.raw[m]), m; parts, vers = [pk[:3], pk[3:]], ['gold', 'silver']
+            if len(pk) == 6: assert 'checkver' in self.raw[m] and re.search(r'checkver\n\s*iftrue \.[Ss]ilver', self.raw[m]), m; parts, vers = [pk[:3], pk[3:]], [v + g.ver[len(US(g.ver)):] for v in ('gold', 'silver')]
             for p, v in zip(parts, vers): assert len(p) == 3; self.add(m, at[0][:2], 'Prizes', [[g.mon(r[2]), e[r[0]], int(r[3])] for r in p], f'Pokemon prizes {v or g.ver}', c='coins', v=v)
             self.drop[m] |= {f'x:{m}:item:{r[2]}' for r in tm} | {f'x:{m}:gift:{r[2]}' for r in pk}
         for m, c, i, t, w in (('MAHOGANY_TOWN', 'MAHOGANYTOWN_RAGECANDYBAR_PRICE', 'RAGECANDYBAR', 'Seller', 'Until the Rocket hideout is cleared'), ('ROUTE_39_FARMHOUSE', 'ROUTE39FARMHOUSE_MILK_PRICE', 'MOOMOO_MILK', 'Farmer', 'After Miltank is healed')):
@@ -112,10 +113,10 @@ class More:
             xt, xk = self.people(m)[3], self.people(m)[6]
             for r, k in zip(xt, xk):
                 if r[0] != 'trade': continue
-                i = int(k[1:]); assert i not in seen; seen[i] = m; self.drop[m].add(k); p = g.sym['NPCTrades'] + i * 32; b = g.rom; dv = [b[p + 14] >> 4, b[p + 14] & 15, b[p + 15] >> 4, b[p + 15] & 15]; hp = sum((d & 1) << (3 - j) for j, d in enumerate(dv))
-                z = b[p + 2]; assert r[3:5] == [g.species[z], g.species[b[p + 1]]]; sex = b[p + 30]; assert sex in (0, 2), sex
-                f = ['Same level as the Pok\u00e9mon given', f'DVs: HP {hp}, Attack {dv[0]}, Defense {dv[1]}, Speed {dv[2]}, Special {dv[3]}', f'OT {g.text(p + 19, 11)}, ID {g.w(p + 17):05}', f'Holds {g.item(b[p + 16])}']
-                self.data[m]['td'].append(dict(x=r[1], y=r[2], k=k, want=r[4] + (' \u2640' if sex == 2 else ''), get=r[3], nick=g.text(p + 3, 11), f=f)); self.stats[r[3]] = self.base(z); self.log['trades'].append([i, n[i], m, r[4], r[3]])
+                i = int(k[1:]); assert i not in seen; seen[i] = m; self.drop[m].add(k); p = g.trade(i); T = g.TRADE; b = g.rom; dv = [q for z in b[p + T['dv']:][:2] for q in (z >> 4, z & 15)]; hp = sum((d & 1) << (3 - j) for j, d in enumerate(dv))
+                z = b[p + 2]; assert r[3:5] == [g.species[z], g.species[b[p + 1]]]; sex = b[p + T['sex']]; assert sex in (0, 2), sex
+                f = ['Same level as the Pok\u00e9mon given', f'DVs: HP {hp}, Attack {dv[0]}, Defense {dv[1]}, Speed {dv[2]}, Special {dv[3]}', f'OT {g.text(p + T['ot'][0], T['ot'][1])}, ID {g.w(p + T['id']):05}', f'Holds {g.item(b[p + T['item']])}']
+                self.data[m]['td'].append(dict(x=r[1], y=r[2], k=k, want=r[4] + (' \u2640' if sex == 2 else ''), get=r[3], nick=g.text(p + T['nick'][0], T['nick'][1]), f=f)); self.stats[r[3]] = self.base(z); self.log['trades'].append([i, n[i], m, r[4], r[3]])
         self.log['trades_unused'] = [n[i] for i in range(len(n)) if i not in seen]; assert not self.log['trades_unused'], self.log['trades_unused']
 
     # ---- gifts and overworld Pokemon
@@ -125,7 +126,7 @@ class More:
         for m in g.maps:
             xt, xk = self.people(m)[3], self.people(m)[6]
             for r, k in zip(xt, xk):
-                if r[0] not in ('gift', 'egg', 'static') or k in self.drop[m] and not (len(r) > 5 and r[5] == 'Silver'): continue       # Ho-Oh and Lugia: one entry per version, one key
+                if r[0] not in ('gift', 'egg', 'static') or k in self.drop[m] and not (len(r) > 5 and r[5].startswith('Silver')): continue       # Ho-Oh and Lugia: one entry per version, one key
                 self.drop[m].add(k); c = name[r[3]]; q = dict(v=r[5].lower()) if len(r) > 5 else {}
                 if r[0] != 'static':
                     put(m, 'gift', *r[1:5], k, GIFT[c])

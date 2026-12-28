@@ -1,5 +1,5 @@
 /* shinxmap save reader: bytes in, a description out. No DOM, no network, never writes. Loaded when an import starts; also runs in node (tests).
-   Layouts and formats: README, "Save import". Offsets are cartridge RAM offsets of the English games (bank * 0x2000 + address - 0xA000). */
+   Layouts and formats: README, "Save import". A Japanese Crystal and the Korean games count as the US ones. Offsets are cartridge RAM offsets of the English games (bank * 0x2000 + address - 0xA000). */
 (root => {
 'use strict';
 const MAX = 16 << 20, u16 = (d, p) => d[p] | d[p + 1] << 8, u32 = (d, p) => (d[p] | d[p + 1] << 8 | d[p + 2] << 16 | d[p + 3] << 24) >>> 0;
@@ -158,6 +158,7 @@ const G1 = {fam: 'gen1', name: 0x2598, own: 0x25A3, seen: 0x25B6, dex: 151, mone
 const GS = {fam: 'gs', id: 0x2009, name: 0x200B, hour: 0x2053, min: 0x2055, sec: 0x2056, status: 0x23D9, badge: 0x23E4, trade: 0x24ED, ev: 0x261F, map: 0x2868, y: 0x286A, x: 0x286B, party: 0x288A, own: 0x2A4C, seen: 0x2A6C, dex: 251, roam: 0x2B82, mon: 48, end: 0x2D6C};
 const CR = {fam: 'c', id: 0x2009, name: 0x200B, hour: 0x2052, min: 0x2054, sec: 0x2055, status: 0x23DA, badge: 0x23E5, trade: 0x24EE, ev: 0x2600, map: 0x2843, y: 0x2845, x: 0x2846, party: 0x2865, own: 0x2A27, seen: 0x2A47, dex: 251, roam: 0x2B5D, mon: 48, end: 0x2D10};
 const same = [[0, 0x8000, 0]];
+const GSJ = [[0x2009, 0x2011, 0x2009], [0x2053, 0x2058, 0x2034], [0x23D9, 0x271F, 0x23BA], [0x2868, 0x29B0, 0x281C], [0x2A4C, 0x2A8C, 0x29CE], [0x2B82, 0x2B97, 0x2AE6]];      // names of 6 bytes instead of 11, so everything lies closer together (pokegold11.sym of pokesilver-symbols)
 const SRAM = [
   {o: G1, lang: 'int', seg: same, sum: [[[0x2598, 0x3523]], 0x3523, 8]},
   {o: G1, lang: 'jp', sum: [[[0x2598, 0x3594]], 0x3594, 8], end: 0x3595, seg: [[0x2598, 0x259E, 0x2598], [0x25A3, 0x25F6, 0x259E], [0x2601, 0x2B33, 0x25F7], [0x2CED, 0x2CF2, 0x2CA0], [0x2F2C, 0x3000, 0x2ED5]]},
@@ -166,14 +167,14 @@ const SRAM = [
     seg: [[0x2009, 0x222F, 0x15C7], [0x222F, 0x23D9, 0x3D96], [0x23D9, 0x2856, 0x0C6B], [0x2856, 0x288A, 0x7E39], [0x288A, 0x2D69, 0x10E8]]},
   {o: CR, lang: 'int', seg: same, sum: [[[0x2009, 0x2B83]], 0x2D0D, 16], mark: [0x2008, 0x2D0F]},
   {o: CR, lang: 'int', backup: true, end: 0x1F10, mark: [0x1208, 0x1F0F], sum: [[[0x1209, 0x1D83]], 0x1F0D, 16], seg: [[0x2009, 0x2B83, 0x1209]]},
-  {o: GS, lang: 'jp', mark: [0x2008, 0x2D0F], end: 0x2D10, sum: [[[0x2009, 0x2C8C]], 0x2D0D, 16], seg: [[0x2009, 0x2011, 0x2009], [0x2053, 0x2058, 0x2034], [0x23D9, 0x271F, 0x23BA], [0x288A, 0x2900, 0x283E], [0x2A4C, 0x2A8C, 0x29CE]]},
+  {o: GS, lang: 'jp', mark: [0x2008, 0x2D0F], end: 0x2D10, sum: [[[0x2009, 0x2C8C]], 0x2D0D, 16], seg: GSJ},
   {o: CR, lang: 'jp', mark: [0x2008, 0x2D0F], end: 0x2D10, sum: [[[0x2009, 0x2AE3]], 0x2D0D, 16], seg: [[0x2009, 0x2011, 0x2009], [0x2052, 0x2057, 0x2034], [0x23DA, 0x2700, 0x23BC], [0x2865, 0x28E0, 0x281A], [0x2A27, 0x2A67, 0x29AA]]},
   {o: GS, lang: 'kr', mark: [0x2008, 0x2DAD], end: 0x2DAE, sum: [[[0x2009, 0x2DAB]], 0x2DAB, 16], seg: [[0x2009, 0x2016, 0x2009], [0x2053, 0x2058, 0x204D], [0x23D9, 0x23E6, 0x23D1], [0x261F, 0x271F, 0x25F7], [0x288A, 0x2900, 0x28CC], [0x2A4C, 0x2A8C, 0x2A8E]]},
 ];
-/* the same data while the game runs, counted from $D000 (pokered.sym, pokegold.sym, pokecrystal.sym). Yellow is Red one byte earlier; the search finds both. */
+/* the same data while the game runs, counted from $D000 (pokered.sym, pokegold.sym, pokecrystal.sym, pokegold11.sym). Yellow is Red one byte earlier; the search finds both. */
 const LIVE1 = [{o: G1, seg: [[0x2598, 0x25A3, 0x158], [0x25A3, 0x2D2C, 0x2F7], [0x2F2C, 0x30C0, 0x163]], team: 0x163, len: 11},
   {o: G1, lang: 'jp', seg: [[0x2598, 0x259E, 0x11D], [0x25A3, 0x25F6, 0x27B], [0x2601, 0x2B33, 0x2D4], [0x2CED, 0x2CF2, 0x97D], [0x2F2C, 0x3042, 0x123]], team: 0x123, len: 6}];      // the Japanese games: names of 6 bytes instead of 11, so everything lies closer together (their ram/wram.asm)
-const LIVE2 = [{o: GS, seg: [[0x2009, 0x2D69, 0x1A1]]}, {o: CR, seg: [[0x2009, 0x2B83, 0x47B]]}];
+const LIVE2 = [{o: GS, seg: [[0x2009, 0x2D69, 0x1A1]]}, {o: GS, lang: 'jp', seg: GSJ.map(([a, b, c]) => [a, b, c - 0x2009 + 0x1B3])}, {o: CR, seg: [[0x2009, 0x2B83, 0x47B]]}];
 const reader = (d, base, L) => o => { for (const s of L.seg) if (o >= s[0] && o < s[1]) return d[base + s[2] + o - s[0]]; return undefined; };
 const kana = c => c >= 5 && c <= 0x48 || c >= 0x70 && c !== 0x7E, latin = c => c >= 0x7F && c < 0xD7 || c >= 0xE0;
 
@@ -190,7 +191,7 @@ function sane(A, L, live, loose) {
   if (!e || e === top || !A(o.name)) return false;
   if (!big && !any && !live) for (let i = 0; i < 3; i++) { const b = A(o.money + i); if ((b & 15) > 9 || b >> 4 > 9) return false; }
   if (!live) return true;
-  if (e > 7) return false; for (let i = 0; i < e; i++) if (!latin(A(o.name + i)) && !(!big && kana(A(o.name + i)))) return false;
+  if (e > 7) return false; for (let i = 0; i < e; i++) if (!latin(A(o.name + i)) && !((!big || L.lang === 'jp') && kana(A(o.name + i)))) return false;
   for (let i = 0; i < n; i++) { const s = g(1 + i), v = g(8 + i * o.mon + (big ? 31 : 33)); if (s !== 253 && g(8 + i * o.mon) !== s || !v) return false; }   // 253 is an egg
   let own = 0; for (let i = 0; i <= last; i++) { const b = A(o.own + i); if (b & ~A(o.seen + i)) return false; own |= b; }
   return !!own;
@@ -215,7 +216,7 @@ function findSram(d) {                                      // the image may sta
       if (sane(A, L, false, !b)) hits.push({d, b, L, A, ok}); else if (!b && (ok || L.mark)) odd = true;
     }
   }
-  const all = hits.filter(h => h.ok), good = all.filter(h => { if (h.L.lang !== 'jp' || h.L.o === G1) return true; h.spare = h.b >= 0x5200 && d[h.b - 0x5200 + 0x2008] === 99; return !h.spare || !all.some(q => q.L === h.L && q.b === h.b - 0x5200); });                      // as the game does: the backup only when the main copy fails
+  const all = hits.filter(h => h.ok), good = all.filter(h => { if (h.L.lang !== 'jp' || h.L.o === G1) return true; h.spare = h.b >= 0x5200 && (d[h.b - 0x5200 + 0x2008] === 99 || d.length < h.b + 0x8000); return !h.spare || !all.some(q => q.L === h.L && q.b === h.b - 0x5200); });                      // as the game does: the backup only when the main copy fails
   const inside = h => h.L.o === G1 && good.some(q => q.L.mark && h.b + 0x2598 >= q.b && h.b + 0x3524 <= q.b + 0x8000);      // Gen 1's checksum is one byte: now and then a stretch of a Gen 2 save passes for a Gen 1 save (notes/audit-2.md)
   return {out: good.filter(h => !inside(h)).filter(h => !h.L.backup || !good.some(q => !q.L.backup && q.L.o === h.L.o && q.b === h.b)), broken: odd || hits.some(h => !h.ok && (h.L.mark || sane(h.A, h.L, true)))};
 }
@@ -226,7 +227,7 @@ function liveBases(d) {
   mgba(0);
   if (text(d, 0, 7) === 'RASTATE') for (let p = 8; p + 8 <= d.length;) { const k = u32(d, p + 4), t = text(d, p, 4); if (t === 'MEM ') mgba(p + 8); if (t === 'END ') break; p += 8 + (k + 7 & ~7); }
   for (let e = d.length - 4, i = 0; e > 8 && i < 0x20000; e--, i++) if (d[e] === 66 && text(d, e, 4) === 'BESS')          // SameBoy BESS.md; RetroArch puts 16 bytes before and more after
-    for (const base of [0, 16]) for (let p = base + u32(d, e - 4), k = 0; p + 8 <= e && k < 40; k++) { const t = text(d, p, 4), n = u32(d, p + 4); if (!/^[A-Z0-9 ]{4}$/.test(t)) break; if (t === 'CORE' && n >= 0xD0) put(base + u32(d, p + 8 + 0x9C) + 0x1000); if (t === 'END ') break; p += 8 + n; }
+    for (const base of [0, 16, 32]) for (let p = base + u32(d, e - 4), k = 0; p + 8 <= e && k < 40; k++) { const t = text(d, p, 4), n = u32(d, p + 4); if (!/^[A-Z0-9 ]{4}$/.test(t)) break; if (t === 'CORE' && n >= 0xD0) put(base + u32(d, p + 8 + 0x9C) + 0x1000); if (t === 'END ') break; p += 8 + n; }
   for (let p = 0; p + 0x2000 < d.length; p++) {
     if ((d[p] | 32) === 119 && (d[p + 1] | 32) === 114 && (d[p + 2] | 32) === 97 && (d[p + 3] | 32) === 109 && !d[p + 4]) {   // "wram": Gambatte (24 bits, big endian), BGB (32 bits, little endian)
       const g = d[p + 5] << 16 | d[p + 6] << 8 | d[p + 7], k = u32(d, p + 5); if (g === 0x8000 || g === 0x2000) put(p + 8 + 0x1000); if (k === 0x8000 || k === 0x2000) put(p + 9 + 0x1000);
@@ -266,14 +267,14 @@ function titleIn(d) {                                       // savestates carry 
   return seen.size === 1 ? [...seen][0] : null;
 }
 const WORDS = [[/yellow|giallo|jaune|gelbe?|amarill/i, 'yellow'], [/crystal|cristal|kristall/i, 'crystal'], [/silver|argento|argent|silber|plata/i, 'silver'], [/gold|\boro\b/i, 'gold'], [/\bred\b|rosso|rouge|\brote?\b|\brojo\b/i, 'red'], [/\bblue?\b|\bblaue?\b|\bazul\b/i, 'blue']];
-const WORDS_JP = [...WORDS, [/\bgreen\b|midori|\u7dd1/i, 'green'], [/\baka\b|\u8d64/i, 'red'], [/\bao\b|\u9752/i, 'blue'], [/pikachu|\u30d4\u30ab\u30c1\u30e5\u30a6/i, 'yellow']], JPID = {red: 'red-jp', green: 'green', blue: 'blue-jp', yellow: 'yellow-jp'};
+const WORDS_JP = [...WORDS, [/\bgreen\b|midori|\u7dd1/i, 'green'], [/\baka\b|\u8d64/i, 'red'], [/\bao\b|\u9752/i, 'blue'], [/pikachu|\u30d4\u30ab\u30c1\u30e5\u30a6/i, 'yellow'], [/\bkin\b|\u91d1/i, 'gold'], [/\bgin\b|\u9280/i, 'silver']], JPID = {red: 'red-jp', green: 'green', blue: 'blue-jp', yellow: 'yellow-jp', gold: 'gold-jp', silver: 'silver-jp'};
 const guess = (n, words = WORDS) => { const w = words.filter(q => q[0].test(String(n || '').replace(/[_\-.]+/g, ' '))); return w.length === 1 ? w[0][1] : null; };
 function describe(h, img, fname) {
   const {A, L} = h, o = L.o, bit = (base, i) => !!(A(base + (i >> 3)) >> (i & 7) & 1), list = base => { const r = []; for (let i = 0; i < o.dex; i++) if (bit(base, i)) r.push(i + 1); return r; };
   let games = o.fam === 'gs' ? ['gold', 'silver'] : ['crystal'];
   if (o.fam === 'gen1') { const s = A(o.starter); games = s === 0x54 ? ['yellow'] : s === 0xB0 || s === 0xB1 || s === 0x99 ? ['red', 'blue'] : ['red', 'blue', 'yellow']; }
-  /* a Japanese save: what no file says itself is which of Red, Green and Blue it is from. Only the cartridge title in a savestate or Goomba file does, a file name is a hint */
-  const jp = o.fam === 'gen1' && L.lang === 'jp', id = g => jp ? JPID[g] : g; if (jp) games = [...games.slice(0, 1), ...(games[0] === 'red' ? ['green'] : []), ...games.slice(1)].map(id);
+  /* a Japanese save: what no file says itself is which of Red, Green and Blue, or of Gold and Silver, it is from. Only the cartridge title in a savestate or Goomba file does, a file name is a hint */
+  const jp = o.fam !== 'c' && L.lang === 'jp', id = g => jp ? JPID[g] : g; if (jp) games = [...games.slice(0, 1), ...(games[0] === 'red' ? ['green'] : []), ...games.slice(1)].map(id);
   const title = [img.packed ? titleOf(img.name) : h.live || h.d.length > 0x10100 ? titleIn(h.d) : null].map(id).find(t => games.includes(t)) || null;
   const num = (p, n) => { let v = 0; for (let i = 0; i < n; i++) v = v * 256 + A(p + i); return v; };
   let badges = 0; for (let b = A(o.badge) | (o.fam === 'gen1' ? 0 : A(o.badge + 1) << 8); b; b >>= 1) badges += b & 1;
