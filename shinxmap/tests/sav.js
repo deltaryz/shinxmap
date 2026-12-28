@@ -1,9 +1,9 @@
 // The save reader on made-up saves (save_fixtures.js): every format with a good, a cut, a damaged and a wrong file. Node only: node tests/sav.js [red|gold|crystal|...|rest]; all of it takes about 3 minutes
 const F = require('./save_fixtures.js'), {ok, done} = require('./lib.js'), fs = require('fs'), path = require('path'), S = path.join(__dirname, '../site/shared/');
-globalThis.fzstd = require(S + 'fzstd.js'); require(S + 'sav.js'); const R = globalThis.shinxSave, T = JSON.parse(fs.readFileSync(S + 'saves.json')), V = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crystal: 'c'};
-const game = k => k.replace(/JP|KR/, ''), keys = s => R.keys(s, T[V[s.games[0]]]).sort(), read = (d, n = 'file.bin') => { try { return R.read(d, n); } catch (e) { return {saves: [], error: 'THREW ' + e.stack.slice(0, 200), threw: true}; } };
-const right = (s, m) => { const w = F.expect(m, T[V[game(m.kind)]]); return !!s && s.games.includes(game(m.kind)) && JSON.stringify(keys(s)) === JSON.stringify(w) && s.name === m.name && s.id === 12345 && s.badges === m.badges && s.time.join() === m.time.join() && s.own.join() === m.own.join() && s.hof === m.hof; };
-const sameKeys = (s, l) => l.some(m => JSON.stringify(keys(s)) === JSON.stringify(F.expect(m, T[V[game(m.kind)]])));
+globalThis.fzstd = require(S + 'fzstd.js'); require(S + 'sav.js'); const R = globalThis.shinxSave, {T, V} = require('./tables.js');
+const game = k => k === 'greenJP' ? 'green' : /^(red|blue|yellow)JP$/.test(k) ? k.replace('JP', '-jp') : k.replace(/JP|KR/, ''), keys = (s, g = s.games[0]) => R.keys(s, T[V[g]]).sort(), read = (d, n = 'file.bin') => { try { return R.read(d, n); } catch (e) { return {saves: [], error: 'THREW ' + e.stack.slice(0, 200), threw: true}; } };
+const right = (s, m) => { const w = F.expect(m, T[V[game(m.kind)]]); return !!s && s.games.includes(game(m.kind)) && JSON.stringify(keys(s, game(m.kind))) === JSON.stringify(w) && s.name === m.name && s.id === 12345 && s.badges === m.badges && s.time.join() === m.time.join() && s.own.join() === m.own.join() && s.hof === m.hof; };
+const sameKeys = (s, l) => l.some(m => JSON.stringify(keys(s, game(m.kind))) === JSON.stringify(F.expect(m, T[V[game(m.kind)]])));
 
 const flat = F.cat, z = n => new Uint8Array(n), FF = n => z(n).fill(255);
 const raw = {  // whole-file shapes of plain cartridge memory
@@ -15,7 +15,7 @@ const raw = {  // whole-file shapes of plain cartridge memory
 const state = {mGBA: m => F.mgba(m), 'mGBA PNG': m => F.png(['gbAs', F.zlib.deflateSync(F.mgba(m))]), 'mGBA PNG, save data only': m => F.png(['gbAx', F.cat(F.le(2), F.le(m.d.length), F.zlib.deflateSync(m.d))]), 'RetroArch + mGBA': m => F.rastate(F.mgba(m)), 'RetroArch + mGBA, rzip': m => F.rzip(F.rastate(F.mgba(m))),
   SameBoy: m => F.sameboy(m), 'RetroArch + SameBoy': m => F.rastate(F.sameboy(m, 16)), Gambatte: m => F.gambatte(m), 'RetroArch + Gambatte': m => F.rastate(F.gambatte(m)), BGB: m => F.bgb(m), 'VBA on a Color': m => F.vba(m), 'VBA on a Game Boy': m => F.vba(m, false)};
 
-const part = process.argv[2], kinds = !part ? Object.keys(F.L).filter(k => k !== 'blue' && k !== 'silver') : part === 'rest' ? [] : [part];
+const part = process.argv[2], kinds = !part ? Object.keys(F.L).filter(k => !['blue', 'silver', 'greenJP', 'blueJP'].includes(k)) : part === 'rest' ? [] : [part];
 function trio(name, m, wrap, checked) {
   const good = wrap(m), a = read(good); ok(a.saves.length === 1 && right(a.saves[0], m), `${m.kind}, ${name}: read`, a.error || a.saves.length);
   // cut short at 12 places: refused, or everything it needs was still there
@@ -24,12 +24,12 @@ function trio(name, m, wrap, checked) {
   let wrong = 0; for (let i = 0; i < 50; i++) { const b = good.slice(), p = F.rnd(b.length); if (i < 40) b[p] ^= 1 + F.rnd(255); else b.set(F.noise(Math.min(300, b.length - p)), p); const r = read(b); if (r.threw || (checked && r.saves.some(s => !sameKeys(s, [m])))) wrong++; } ok(!wrong, `${m.kind}, ${name}: damaged${checked ? '' : ' (no crash; the format has no checksum)'}`, wrong);
   const o = {...m, d: F.noise(0x8000)}, w = read(name.startsWith('VBA') || state[name] ? wrap({...o, kind: m.kind}) : wrap(o)); ok(!w.saves.length && !!w.error, `${m.kind}, ${name}: another game's save`, w.error);
 }
-for (const k of kinds) for (const [n, w] of Object.entries(raw)) if (k === 'red' || k === 'gold' || k === 'crystal' || n.startsWith('plain')) trio(n, F.make(k, {hof: k === 'gold', ship: k === 'red'}), m => w(m.d), true);
-for (const k of ['red', 'yellow', 'gold', 'crystal'].filter(k => kinds.includes(k))) for (const [n, w] of Object.entries(state)) { if (n === 'VBA on a Game Boy' && k === 'crystal') continue; trio(n, F.make(k), w, /PNG|rzip/.test(n) || /^VBA/.test(n)); }
-const two = k => !['red', 'redJP', 'goldKR'].includes(k);
+for (const k of kinds) for (const [n, w] of Object.entries(raw)) if (k === 'red' || k === 'redJP' || k === 'gold' || k === 'crystal' || n.startsWith('plain')) trio(n, F.make(k, {hof: k === 'gold', ship: /^red/.test(k)}), m => w(m.d), true);
+for (const k of ['red', 'yellow', 'redJP', 'greenJP', 'blueJP', 'yellowJP', 'gold', 'crystal'].filter(k => kinds.includes(k) || !part && /JP/.test(k) || part === 'redJP' && /^(green|blue)JP/.test(k))) for (const [n, w] of Object.entries(state)) { if (n === 'VBA on a Game Boy' && k === 'crystal') continue; trio(n, F.make(k), w, /PNG|rzip/.test(n) || /^VBA/.test(n)); }
+const two = k => !['red', 'redJP', 'yellowJP', 'goldKR'].includes(k);
 if (part && part !== 'rest') done();
 // the cartridge's own checks, byte by byte
-for (const k of ['red', 'redJP', 'gold', 'crystal', 'goldJP', 'crystalJP', 'goldKR']) {
+for (const k of ['red', 'redJP', 'yellowJP', 'gold', 'crystal', 'goldJP', 'crystalJP', 'goldKR']) {
   const m = F.make(k), [a, b] = m.l.sum[0]; let bad = 0, backup = 0, none = 0;
   for (let i = 0; i < 400; i++) { const d = m.d.slice(), p = a + F.rnd(b - a); d[p] ^= 1 << F.rnd(8); const r = read(d); if (!r.saves.length) none++; else if (r.saves.length === 1 && r.saves[0].from === 'backup' && right(r.saves[0], m)) backup++; else bad++; }
   ok(!bad && (two(k) ? backup === 400 : none === 400), `${k}: 400 single damaged bits, ${two(k) ? 'the backup copy takes over and is named' : 'always refused'}`, {bad, backup, none});
@@ -48,6 +48,13 @@ for (const [n, d] of [['random', F.noise(70000)], ['zeros', z(400000)], ['text',
 // which game: Red or Blue, Gold or Silver come from the name or the title, never decided silently
 { const m = F.make('red'); for (const [n, h] of [['Pokemon Red.sav', 'red'], ['Pokemon - Blue Version.srm', 'blue'], ['save.dat', null], ['Pokemon Red and Blue.zip', null]]) { const s = read(m.d, n).saves[0]; ok(s.games.join() === 'red,blue' && s.hint === h, `asks Red or Blue, "${n}" suggests ${h}`); }
   const y = read(F.make('yellow').d, 'Pokemon Red.sav').saves[0]; ok(y.games.join() === 'yellow' && y.hint !== 'red', 'a wrong file name does not turn Yellow into Red'); const g = read(F.make('silver').d, 'Pokemon Silver.sa1').saves[0]; ok(g.games.join() === 'gold,silver' && g.hint === 'silver', 'Gold or Silver');
+  // the Japanese games: the region is in the layout of the save. Red, Green or Blue is not in it, only in the title that a savestate and a Goomba file carry
+  for (const [k, l, h] of [['redJP', 'red-jp,green,blue-jp', null], ['greenJP', 'red-jp,green,blue-jp', null], ['blueJP', 'red-jp,green,blue-jp', null], ['yellowJP', 'yellow-jp', null]]) { const m = F.make(k), s = read(m.d, 'save.dat').saves[0]; ok(s && s.games.join() === l && s.hint === h, `${k}: ${l}`, s && [s.games, s.hint]); }
+  for (const [n, h] of [['Pocket Monsters - Aka (Japan) (Rev 1).sav', 'red-jp'], ['Pocket Monsters - Midori (Japan).sav', 'green'], ['Pokemon Green.srm', 'green'], ['Pocket Monsters - Ao (Japan).sav', 'blue-jp'], ['Pokemon Blue.sav', 'blue-jp'], ['\u30dd\u30b1\u30c3\u30c8\u30e2\u30f3\u30b9\u7dd1.sav', 'green'], ['Pokemon Red and Green.sav', null]]) { const s = read(F.make('greenJP').d, n).saves[0]; ok(s.hint === h, `Japanese save "${n}" suggests ${h}`, s.hint); }
+  { const s = read(F.make('red').d, 'Pocket Monsters - Midori (Japan).sav').saves[0], j = read(F.make('redJP').d, 'Pokemon Yellow (USA).sav').saves[0]; ok(s.games.join() === 'red,blue' && s.hint === null, 'a US save called Midori stays a US save'); ok(j.games.join() === 'red-jp,green,blue-jp' && j.hint === null, 'a Japanese save called Yellow (USA) stays a Japanese one'); }
+  for (const k of ['redJP', 'greenJP', 'blueJP', 'yellowJP']) for (const [n, w] of [['mGBA', F.mgba], ['SameBoy', F.sameboy], ['BGB', F.bgb], ['VBA', F.vba], ['Goomba', m => F.goomba([m])]]) { const s = read(w(F.make(k)), 'x').saves[0]; ok(s && s.games.join() === game(k), `${n}: ${k} is known by its title`, s && s.games); }
+  { const s = read(F.gambatte(F.make('greenJP')), 'x').saves[0]; ok(s && s.games.join() === 'red-jp,green,blue-jp' && s.hint === null, 'Gambatte writes no title: the page asks', s && s.games); }
+  { const l = [F.make('red'), F.make('greenJP'), F.make('yellowJP')], r = read(F.zip(l.map((m, i) => [`game${i}.sav`, m.d]))); ok(r.saves.length === 3 && l.every(m => r.saves.some(s => right(s, m))), 'zip with a US and two Japanese saves'); }
   const t = read(F.mgba(F.make('silver')), 'x.ss0').saves[0]; ok(t.games.join() === 'silver' && t.from === 'state', 'a savestate knows its game by the title'); }
 // a savestate of the title screen: memory holds nothing yet, the save inside it is used
 { const m = F.make('red'), s = F.gambatte(m), at = Buffer.from(s).indexOf('wram') + 8; s.fill(0, at, at + 0x8000); const r = read(s); ok(r.saves.length === 1 && right(r.saves[0], m) && r.saves[0].from === 'save', 'savestate at the title screen: falls back to the save in it'); }

@@ -31,14 +31,14 @@ function renderOpts() {
   $('optBody').innerHTML = h.join(''); if (!info && $('optBody').querySelector('.wipe')) loadInfo().then(wipeNumbers, () => {}); else wipeNumbers();
   if (pasted) checkPaste();
 }
-const counts = l => Object.keys(SAVES).map(g => [g, l[g].filter(k => k !== 'sav').length]).filter(q => q[1]).map(q => `${SAVES[q[0]]} ${q[1]}`).join(', ');
+const counts = l => Object.keys(SAVES).map(g => [g, (l[g] || []).filter(k => k !== 'sav').length]).filter(q => q[1]).map(q => `${SAVES[q[0]]} ${q[1]}`).join(', ');
 const backup = () => { const saves = {}; for (const g of Object.keys(SAVES)) saves[g] = [...(broken && done[g] || readSave(g))].sort(); return JSON.stringify({app: 'shinxmap', v: 1, date: new Date().toISOString().slice(0, 10), saves}); };
 function readBackup(t) {
   let b; try { b = JSON.parse(t.trim()); } catch (e) { return 'Incomplete backup'; }
   if (!b || b.app !== 'shinxmap' || !b.saves || typeof b.saves !== 'object') return 'Not a shinxmap backup';
   if (b.v !== 1) return 'Backup from a newer version';
   const out = {};
-  for (const g of Object.keys(SAVES)) { const l = b.saves[g] === undefined ? [] : b.saves[g]; if (!Array.isArray(l) || !l.every(k => typeof k === 'string' && KEY.test(k))) return `${SAVES[g]} part damaged`; out[g] = l; }
+  for (const g of Object.keys(SAVES)) { if (isJP(g) && b.saves[g] === undefined) continue; const l = b.saves[g] === undefined ? [] : b.saves[g]; if (!Array.isArray(l) || !l.every(k => typeof k === 'string' && KEY.test(k))) return `${SAVES[g]} part damaged`; out[g] = l; }      // a backup from before 2.10.0 has no Japanese games: theirs stay as they are
   return out;
 }
 function checkPaste() {
@@ -92,7 +92,7 @@ $('optBody').addEventListener('click', e => {
   }
   if (b.id === 'iUndo') undoImport();
   if (b.id === 'bLoad') { pasted = pasted === null ? '' : null; said = ''; renderOpts(); (pasted === null ? $('bLoad') : $('bText')).focus(); }
-  if (b.id === 'bGo') { const n = readBackup(pasted); if (typeof n === 'string') return; for (const g of Object.keys(SAVES)) { writeSave(g, new Set(n[g])); drop(AT + g); } drop(UNDO); lastUndo = null; ats = {}; pasted = null; said = broken ? '' : 'Restored.'; refresh(); }
+  if (b.id === 'bGo') { const n = readBackup(pasted); if (typeof n === 'string') return; for (const g of Object.keys(n)) { writeSave(g, new Set(n[g])); drop(AT + g); } drop(UNDO); lastUndo = null; ats = {}; pasted = null; said = broken ? '' : 'Restored.'; refresh(); }
   if (b.className === 'wGo' && !b.disabled) { const g = b.closest('.wipe').dataset.g; writeSave(g, new Set()); drop(AT + g); ats = {}; said = broken ? '' : `${SAVES[g]} erased.`; refresh(); }
 });
 /* ---------- the five numbers on top of the list ----------
@@ -100,8 +100,14 @@ $('optBody').addEventListener('click', e => {
    Off: everything one cartridge and one save can do, a choice once. Full Completion Mode: every option of a choice, what takes trading or an event, 151 or 251 species */
 const ROAMERS = {243: 'Raikou', 244: 'Entei', 245: 'Suicune'};
 let info = null, master = null, infoing = null;
-const loadInfo = () => infoing || (infoing = Promise.all(['saves', 'comp'].map(f => readJson(`../shared/${f}.json`))).then(l => { master = l[1]; return info = l[0]; }, e => { infoing = null; throw e; }));
-const dexList = (g, full) => full ? Array.from({length: FILE[g] === 'rb' || FILE[g] === 'y' ? 151 : 251}, (_, i) => i + 1) : master.own[g];
+/* shared/jp.json (jp.py): the same for the Japanese games, again only what differs; and the lines that differ in data/tips.json */
+let tipsJP = null;
+function addJapanese(info, master, jp) {
+  const all = (to, l) => { for (const [k, q] of Object.entries(l)) to[k] = 'd' in q ? change(to[q.of], q.d) : to[q.of]; }, {from, ...of} = jp.comp;
+  all(info, jp.saves); for (const [k, l] of Object.entries(of)) all(master[k], l); Object.assign(master.from[1], from); tipsJP = jp.tips;
+}
+const loadInfo = () => infoing || (infoing = Promise.all(['saves', 'comp', 'jp'].map(f => readJson(`../shared/${f}.json`))).then(l => { addJapanese(...l); master = l[1]; return info = l[0]; }, e => { infoing = null; throw e; }));
+const dexList = (g, full) => full ? Array.from({length: isGen1(g) ? 151 : 251}, (_, i) => i + 1) : master.own[g];
 /* what Caught counts: lists of dex numbers, one of each is enough. A choice (master.one) is one list, unless another of the merged games has the species without one. Lists of two games that share a species are one: Gold's Fire Stone makes an Arcanine or a Flareon, Silver's a Ninetales or a Flareon */
 function dexGoals(games, full) {
   const l = [...new Set(games.flatMap(g => dexList(g, full)))].sort((a, b) => a - b); if (full) return l.map(i => [i]);

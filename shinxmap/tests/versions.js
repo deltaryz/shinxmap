@@ -1,16 +1,17 @@
-// One game at a time: for all six games, everything on every map is that game's, and only that game's. versions.js webkit|chromium phone|desktop [shots]
+// One game at a time: for all ten games, everything on every map is that game's, and only that game's. versions.js webkit|chromium phone|desktop [shots]
 // Expected values are worked out here from the data files and the save lists, not taken from the page's own per-game objects.
 const L = require('./lib.js'), {ok} = L, fs = require('fs'), path = require('path'), [eng = 'webkit', dev = 'phone', shots] = process.argv.slice(2);
-const FILE = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crystal: 'c'}, NAME = {red: 'Red', blue: 'Blue', yellow: 'Yellow', gold: 'Gold', silver: 'Silver', crystal: 'Crystal'};
+const {whole} = require('./tables.js'), US = {red: 'Red', blue: 'Blue', yellow: 'Yellow', gold: 'Gold', silver: 'Silver', crystal: 'Crystal'}, NAME = {...US, green: 'Green', 'red-jp': 'Red', 'blue-jp': 'Blue', 'yellow-jp': 'Yellow'};
 (async () => {
   for (const gen of ['gen1', 'gen2']) {
     const s = await L.start(eng, dev === 'phone', 1, gen + '/index.html'), p = s.page; await p.emulateMedia({reducedMotion: 'reduce'});
     const games = gen === 'gen1' ? ['red', 'blue', 'yellow'] : ['gold', 'silver', 'crystal'];
     const pick = async g => { await p.evaluate(g => document.querySelector(`#ver [data-v=${g}]`).click(), g); await p.waitForFunction(g => kanto.game.game === g, g); };
     const opts = o => p.evaluate(o => { localStorage.setItem('shinxmap.v1.options', JSON.stringify(o)); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); }, o);
-    for (const g of games) {
-      const raw = JSON.parse(fs.readFileSync(path.join(__dirname, `../site/${gen}/data/${FILE[g]}.json`)));
-      await pick(g); await opts({on: true, full: true});
+    const G4 = gen === 'gen1' ? ['red', 'green', 'blue', 'yellow'] : games;
+    for (const g of [...games, ...(gen === 'gen1' ? ['red-jp', 'green', 'blue-jp', 'yellow-jp'] : [])]) {
+      const raw = whole(g), jp = !US[g], NAME = jp ? {red: 'Red', green: 'Green', blue: 'Blue', yellow: 'Yellow', [g]: g === 'green' ? 'Green' : US[g.slice(0, -3)]} : US;
+      if (jp) { await p.evaluate(g => { setVersion(g); }, g); await p.waitForFunction(g => kanto.game.game === g, g); } else await pick(g); await opts({on: true, full: true});
       const r = await p.evaluate(([raw, g, NAME, G2]) => {
         const $$ = q => [...document.querySelectorAll('#info ' + q)], bad = [], n = {maps: 0, tables: 0, rows: 0, items: 0, trainers: 0, moves: 0, gifts: 0, goods: 0, trades: 0}, others = Object.values(NAME).filter(x => x !== NAME[g]);
         const dash = s => s.replace('-', '\u2013'), dex = raw.dex, sexless = t => t.replace(/[\u2640\u2642]/g, '').replace(/\s+/g, ' ').trim();
@@ -39,14 +40,15 @@ const FILE = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crys
         }
         return {n, bad};
       }, [raw, g, NAME, gen === 'gen2']);
-      ok(!r.bad.length && r.n.maps === Object.keys(raw.maps).length, `${NAME[g]}: every table, team, item, gift, trade and shop is that game's`, r.bad.length ? r.bad : r.n);
+      ok(!r.bad.length && r.n.maps === Object.keys(raw.maps).length, `${NAME[g]}${jp ? ' (JP)' : ''}: every table, team, item, gift, trade and shop is that game's`, r.bad.length ? r.bad : r.n);
     }
+    if (gen === 'gen1') { await p.evaluate(() => { setVersion('red'); }); await p.waitForFunction(() => kanto.game.game === 'red'); }
     // the button row
     for (const width of dev === 'phone' ? [375, 320, 500, 812] : [1280, 800]) {
       await p.setViewportSize({width, height: width > 700 ? 600 : 629}); await p.waitForTimeout(120);
       const b = await p.evaluate(() => ({l: [...document.querySelectorAll('#menuBtn,#ver button,#pal button')].map(b => { const r = b.getBoundingClientRect(); return [b.innerText.trim(), Math.round(r.left), Math.round(r.right), Math.round(r.top), b.scrollWidth > b.clientWidth]; }), w: innerWidth}));
-      ok(b.l.length === 8 && b.l.every((q, i) => q[1] >= 0 && q[2] <= b.w && !q[4] && q[3] === b.l[0][3] || i && Math.abs(q[3] - b.l[0][3]) < 3 && q[2] <= b.w && !q[4]) && b.l.every((q, i) => !i || q[1] >= b.l[i - 1][2] - 1), `${width} px: menu, three games and four colors in one row`, b.l.map(q => q[0] + ' ' + (q[2] - q[1])).join(', '));
-      ok(b.l.slice(1, 4).map(q => q[0]).join() === (width < 700 ? games.map(g => NAME[g][0]) : games.map(g => NAME[g])).join(), width < 700 ? 'one letter each' : 'full names'); if (shots) await s.shot(`versions_${eng}_${gen}_${width}`);
+      ok(b.l.length === 5 + G4.length && b.l.every((q, i) => q[1] >= 0 && q[2] <= b.w && !q[4] && q[3] === b.l[0][3] || i && Math.abs(q[3] - b.l[0][3]) < 3 && q[2] <= b.w && !q[4]) && b.l.every((q, i) => !i || q[1] >= b.l[i - 1][2] - 1), `${width} px: menu, ${G4.length} games and four colors in one row`, b.l.map(q => q[0] + ' ' + (q[2] - q[1])).join(', '));
+      ok(b.l.slice(1, 1 + G4.length).map(q => q[0]).join() === (width < 700 ? G4.map(g => NAME[g][0]) : G4.map(g => NAME[g])).join(), width < 700 ? 'one letter each' : 'full names'); if (shots) await s.shot(`versions_${eng}_${gen}_${width}`);
     }
     await p.setViewportSize(dev === 'phone' ? {width: 375, height: 629} : {width: 1280, height: 800});
     // changing the version keeps the map, the place, the zoom and the section

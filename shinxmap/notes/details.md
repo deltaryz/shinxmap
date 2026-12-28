@@ -114,8 +114,21 @@ On top of the list and in the completion pane, only with the tracker on. The lis
 - Yellow: Jessie & James are one battle per place, class ROCKET, numbers 42 to 45, drawn at Jessie. Their squares ask only for their own flag, so they are never missable.
 - Red and Blue's Super Game Boy colors indoors are those of the last town, as in Yellow.
 
+## Japanese games (2.10.0)
+Red and Green (`rg.json`), Blue (`bj.json`) and Yellow (`yj.json`), last revisions (1.1, 1.0, 1.3). `jp.py revs`: the earlier ones show the same.
+
+- `jp.py` runs the readers of the US games on Narishma's disassemblies and the ROMs. The same code on the US sources gives `rb.json` and `y.json` byte for byte. `diff()` stores what differs, `change()` in `data.js` puts it back: `-` and `+` for entries of a list, `~` for keys, `@` for places in a list.
+- A game's file is made from the text of the US file, so the US one is loaded too. `shared/jp.json` holds the same for `saves.json`, `comp.json` and three tooltips, `addJapanese()` in `options.js`.
+- Ids: `red-jp`, `green`, `blue-jp`, `yellow-jp`. The plain names always meant US and still do.
+- Bubble: `openBubble()` in `main.js`. Opens with every tap on a game and when a mouse is over one. `side` is the region used last (`kanto.region`); Green never changes it. The listeners that close it only watch, so the touch that closes it does its work. Both regions of a game are loaded when it opens.
+- Completion: Merge offers the games of the region on screen, since a US and a Japanese game cannot trade.
+- Backup: the same format with four more games. Older versions skip them. A backup without them leaves their progress alone.
+- Red and Green number the hidden items and coins wrongly: the search in `FindHiddenItemOrCoinsIndex` does not count an entry whose row fits and whose column does not. Three pairs of coins in the Game Corner share a flag, so only one of each pair can be had. Six hidden items use bit 255, which is the top bit of `wFossilItem`: one of them at a time, until a fossil is given to the lab on Cinnabar Island. No save shows them, they are ticked by hand. Seen in the running game (`emu/jp_shared.py`).
+- Colors: all four modes exist. Red and Green have SGB palettes of their own (`...@green`). On a Game Boy Color none of the four is a color game; the console picks by title: Red red, Blue blue, Green green, Yellow yellow (`GBC` in `jp.py`).
+- Names: items, moves, places and people as in the US games. Nicknames of traded Pokemon are the kana written in Latin letters.
+
 ## Save import
-`shared/sav.js` reads bytes and returns a description; it knows no DOM and never writes. It and `fzstd.js` (fzstd 0.1.1, MIT) load when the first file is chosen. The file stays in the browser. Formats go by content, not by name. The name only preselects Red or Blue, Gold or Silver.
+`shared/sav.js` reads bytes and returns a description; it knows no DOM and never writes. It and `fzstd.js` (fzstd 0.1.1, MIT) load when the first file is chosen. The file stays in the browser. Formats go by content, not by name. The name only preselects Red or Blue, Gold or Silver, and among the Japanese games Red, Green or Blue.
 
 | Format | Source | Real file read |
 |---|---|---|
@@ -134,7 +147,8 @@ On top of the list and in the completion pane, only with the tracker on. The lis
 
 Not read: 7z and RAR (unpack first), GBoy `.ggz`, GameShark files.
 
-- Languages: English, French, German, Italian and Spanish share one layout. Japanese (Gen 1, Gold/Silver, Crystal) and Korean (Gold/Silver) use the offsets of PKHeX `SAV1Offsets.cs`, `SAV2Offsets.cs`. Japanese Crystal was read from real files; the others only from made-up ones. Korean names are not shown. In a savestate of a Japanese or Korean game the save inside it is used.
+- Languages: English, French, German, Italian and Spanish share one layout. Japanese (Gen 1, Gold/Silver, Crystal) and Korean (Gold/Silver) use the offsets of PKHeX `SAV1Offsets.cs`, `SAV2Offsets.cs`. Japanese Crystal was read from real files, Japanese Red, Green, Blue and Yellow from saves the games wrote in the emulator (`emu/jp_saves.py`); the others only from made-up ones. Korean names are not shown. In a savestate of a Japanese or Korean Gen 2 game the save inside it is used.
+- Japanese Gen 1: the layout alone tells the region, whatever the file is called. Yellow is known by its starter. Red, Green and Blue write the same save: only the title in a savestate (mGBA, SameBoy, BGB, VBA) or a Goomba file tells them apart, else the page asks. Gambatte writes no title.
 - Checks: the game's own checksum, plus party, names, clock and Pokedex must make sense. Gen 2: if the main copy fails, the backup copy is used and the summary says so (not Korean). A savestate's live memory is used first; Gen 2 memory only at a known place, since it looks just like a damaged save.
 - Savestates that are not compressed have no checksum of any kind, so a flipped bit in one cannot be noticed. Gen 1's own checksum has 8 bits.
 - ROM hacks that keep the original layout pass as the original game.
@@ -160,7 +174,7 @@ On the crossing with the shortest walk between the doors of the two maps, then t
 - The map is `chunk()` at a whole-number scale with `drawMapOverlay()` on top, called with the tracker and the headbutt scores off: no ticks, no Trainer ID, no saved position, no glow.
 - Size: `exportPlan()` takes the largest scale (6 to 1) that stays within 8192 pixels a side and 9 million pixels in total on phones, 16 million on computers (iPhone Safari allows 16.7 million). If the canvas still comes out blank or gives no file, it tries again with half the area.
 - No empty strips: the map is as wide as the image. A map taller than wide gets the text at its right instead of below.
-- The game's bar is in the game's color, with `shinxmap.net` (`credit.png`, made by `../mascot/credit.py`) in a black tile at the right end, and mirrored at the left end where there is room. The logo grows in whole steps only, and the bar and the game's name are sized to it (delta). Dark lines of 2 pixels: under the bar, over it where it lies under the map, and beside the tiles. An image without the logo is still made if `credit.png` does not load.
+- The game's bar is in the game's color, with `shinxmap.net` (`credit.png`, made by `../mascot/credit.py`) in a black tile at the right end, and mirrored at the left end where there is room. The logo grows in whole steps only, and the bar and the game's name are sized to it (delta). The name has the region behind it, `RED (US)`. A bar too narrow for logo and name at one step takes the step below (`NARROW`). Dark lines of 2 pixels: under the bar, over it where it lies under the map, and beside the tiles. An image without the logo is still made if `credit.png` does not load.
 - Phones get the share sheet with the file. Without one, the image opens in `#shot`, the one place where press and hold works. Computers download it.
 
 ## Fly glitch tiles (Trainer Fly; Red, Blue, Yellow)

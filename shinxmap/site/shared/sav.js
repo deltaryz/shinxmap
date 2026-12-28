@@ -171,7 +171,8 @@ const SRAM = [
   {o: GS, lang: 'kr', mark: [0x2008, 0x2DAD], end: 0x2DAE, sum: [[[0x2009, 0x2DAB]], 0x2DAB, 16], seg: [[0x2009, 0x2016, 0x2009], [0x2053, 0x2058, 0x204D], [0x23D9, 0x23E6, 0x23D1], [0x261F, 0x271F, 0x25F7], [0x288A, 0x2900, 0x28CC], [0x2A4C, 0x2A8C, 0x2A8E]]},
 ];
 /* the same data while the game runs, counted from $D000 (pokered.sym, pokegold.sym, pokecrystal.sym). Yellow is Red one byte earlier; the search finds both. */
-const LIVE1 = {o: G1, seg: [[0x2598, 0x25A3, 0x158], [0x25A3, 0x2D2C, 0x2F7], [0x2F2C, 0x30C0, 0x163]]};
+const LIVE1 = [{o: G1, seg: [[0x2598, 0x25A3, 0x158], [0x25A3, 0x2D2C, 0x2F7], [0x2F2C, 0x30C0, 0x163]], team: 0x163, len: 11},
+  {o: G1, lang: 'jp', seg: [[0x2598, 0x259E, 0x11D], [0x25A3, 0x25F6, 0x27B], [0x2601, 0x2B33, 0x2D4], [0x2CED, 0x2CF2, 0x97D], [0x2F2C, 0x3042, 0x123]], team: 0x123, len: 6}];      // the Japanese games: names of 6 bytes instead of 11, so everything lies closer together (their ram/wram.asm)
 const LIVE2 = [{o: GS, seg: [[0x2009, 0x2D69, 0x1A1]]}, {o: CR, seg: [[0x2009, 0x2B83, 0x47B]]}];
 const reader = (d, base, L) => o => { for (const s of L.seg) if (o >= s[0] && o < s[1]) return d[base + s[2] + o - s[0]]; return undefined; };
 const kana = c => c >= 5 && c <= 0x48 || c >= 0x70 && c !== 0x7E, latin = c => c >= 0x7F && c < 0xD7 || c >= 0xE0;
@@ -236,11 +237,13 @@ function liveBases(d) {
   return out;
 }
 function findLive(d) {
-  const out = [], bases = liveBases(d), P = LIVE1.seg[2][2];
+  const out = [], bases = liveBases(d);
   for (const L of LIVE2) for (const b of bases) { const A = reader(d, b, L); if (sane(A, L, true)) out.push({d, b, L, A, live: true}); }
-  for (let p = P, e = d.length - 0xB00; p < e; p++) {
+  /* the names of a team end within their length: tells a US team from a Japanese one where both would do */
+  const named = (p, len) => { let k = 0; for (let i = 0; i < d[p] * 2; i++) { const q = p + 8 + 264 + ((i & 1) * 6 + (i >> 1)) * len; let e = 0; while (e < len && d[q + e] !== 0x50) e++; if (e && e < len) k++; } return k; };
+  for (let p = LIVE1[1].team, e = d.length - 0xA00; p < e; p++) {
     const n = d[p]; if (!n || n > 6 || d[p + 1 + n] !== 255 || d[p + 8] !== d[p + 1]) continue;
-    const A = reader(d, p - P, LIVE1); if (sane(A, LIVE1, true)) out.push({d, b: p - P, L: LIVE1, A, live: true});
+    const l = LIVE1.filter(L => p >= L.team).map(L => ({d, b: p - L.team, L, A: reader(d, p - L.team, L), live: true})).filter(h => sane(h.A, h.L, true)).sort((a, b) => named(p, b.L.len) - named(p, a.L.len)); if (l.length) out.push(l[0]);
   }
   return out;
 }
@@ -255,7 +258,7 @@ function nameOf(h) {
   const jp = L.lang === 'jp' || !raw.every(latin);
   return raw.map(c => jp ? jpMap[c] || '?' : EN[c - 0x80] || EN2[c] || (c >= 0xF6 ? String(c - 0xF6) : '?')).join('').trim();
 }
-const TITLES = [['POKEMON RED', 'red'], ['POKEMON BLUE', 'blue'], ['POKEMON YELLOW', 'yellow'], ['POKEMON_GLD', 'gold'], ['POKEMON_SLV', 'silver'], ['PM_CRYSTAL', 'crystal']];
+const TITLES = [['POKEMON RED', 'red'], ['POKEMON GREEN', 'green'], ['POKEMON BLUE', 'blue'], ['POKEMON YELLOW', 'yellow'], ['POKEMON_GLD', 'gold'], ['POKEMON_SLV', 'silver'], ['PM_CRYSTAL', 'crystal']];
 const titleOf = n => { const t = TITLES.find(q => String(n).startsWith(q[0])); return t ? t[1] : null; };
 function titleIn(d) {                                       // savestates carry the cartridge title
   const seen = new Set();
@@ -263,19 +266,22 @@ function titleIn(d) {                                       // savestates carry 
   return seen.size === 1 ? [...seen][0] : null;
 }
 const WORDS = [[/yellow|giallo|jaune|gelbe?|amarill/i, 'yellow'], [/crystal|cristal|kristall/i, 'crystal'], [/silver|argento|argent|silber|plata/i, 'silver'], [/gold|\boro\b/i, 'gold'], [/\bred\b|rosso|rouge|\brote?\b|\brojo\b/i, 'red'], [/\bblue?\b|\bblaue?\b|\bazul\b/i, 'blue']];
-const guess = n => { const w = WORDS.filter(q => q[0].test(String(n || '').replace(/[_\-.]+/g, ' '))); return w.length === 1 ? w[0][1] : null; };
+const WORDS_JP = [...WORDS, [/\bgreen\b|midori|\u7dd1/i, 'green'], [/\baka\b|\u8d64/i, 'red'], [/\bao\b|\u9752/i, 'blue'], [/pikachu|\u30d4\u30ab\u30c1\u30e5\u30a6/i, 'yellow']], JPID = {red: 'red-jp', green: 'green', blue: 'blue-jp', yellow: 'yellow-jp'};
+const guess = (n, words = WORDS) => { const w = words.filter(q => q[0].test(String(n || '').replace(/[_\-.]+/g, ' '))); return w.length === 1 ? w[0][1] : null; };
 function describe(h, img, fname) {
   const {A, L} = h, o = L.o, bit = (base, i) => !!(A(base + (i >> 3)) >> (i & 7) & 1), list = base => { const r = []; for (let i = 0; i < o.dex; i++) if (bit(base, i)) r.push(i + 1); return r; };
   let games = o.fam === 'gs' ? ['gold', 'silver'] : ['crystal'];
   if (o.fam === 'gen1') { const s = A(o.starter); games = s === 0x54 ? ['yellow'] : s === 0xB0 || s === 0xB1 || s === 0x99 ? ['red', 'blue'] : ['red', 'blue', 'yellow']; }
-  const title = [img.packed ? titleOf(img.name) : h.live || h.d.length > 0x10100 ? titleIn(h.d) : null].find(t => games.includes(t)) || null;
+  /* a Japanese save: what no file says itself is which of Red, Green and Blue it is from. Only the cartridge title in a savestate or Goomba file does, a file name is a hint */
+  const jp = o.fam === 'gen1' && L.lang === 'jp', id = g => jp ? JPID[g] : g; if (jp) games = [...games.slice(0, 1), ...(games[0] === 'red' ? ['green'] : []), ...games.slice(1)].map(id);
+  const title = [img.packed ? titleOf(img.name) : h.live || h.d.length > 0x10100 ? titleIn(h.d) : null].map(id).find(t => games.includes(t)) || null;
   const num = (p, n) => { let v = 0; for (let i = 0; i < n; i++) v = v * 256 + A(p + i); return v; };
   let badges = 0; for (let b = A(o.badge) | (o.fam === 'gen1' ? 0 : A(o.badge + 1) << 8); b; b >>= 1) badges += b & 1;
   const at = A(o.map), pos = at === undefined ? null : [o.fam === 'gen1' ? at : `${at}.${A(o.map + 1)}`, A(o.x), A(o.y)], roam = [];
   if (o.roam && A(o.roam) !== undefined) for (let i = 0; i < (o.fam === 'gs' ? 3 : 2); i++) { const p = o.roam + i * 7, s = A(p); if (s >= 243 && s <= 245 && A(p + 2) && A(p + 2) !== 255) roam.push([s, `${A(p + 2)}.${A(p + 3)}`]); }
   const own = list(o.own), seen = [...new Set([...list(o.seen), ...own])].sort((a, b) => a - b);
   return {
-    games: title ? [title] : games, hint: title || [guess(img.name), guess(fname)].find(t => games.includes(t)) || null, name: nameOf(h), id: num(o.id, 2), badges, time: [o.fam === 'gen1' ? A(o.hour) : num(o.hour, 2), Math.min(59, A(o.min))], own, seen,
+    games: title ? [title] : games, hint: title || [img.name, fname].map(n => id(guess(n, jp ? WORDS_JP : WORDS))).find(t => games.includes(t)) || null, name: nameOf(h), id: num(o.id, 2), badges, time: [o.fam === 'gen1' ? A(o.hour) : num(o.hour, 2), Math.min(59, A(o.min))], own, seen,
     from: h.live ? 'state' : L.backup || h.spare ? 'backup' : 'save', lang: L.lang || 'int', file: img.name || fname, hof: o.fam === 'gen1' ? A(o.hof) > 0 : !!(A(o.status) & 64), pos, roam,
     has(k) {                                                // does the save say this key is done? undefined: it cannot tell
       const n = +k.slice(1), base = {e: o.ev, o: o.tog, h: o.hid, c: o.coin, n: o.trade, s: o.flags}[k[0]]; if (base === undefined || A(base + (n >> 3)) === undefined) return undefined;
@@ -287,7 +293,7 @@ function describe(h, img, fname) {
 
 /* ---------- the way in ---------- */
 const SAY = {
-  none: 'No Red, Blue, Yellow, Gold, Silver or Crystal save found', empty: 'Empty file', big: 'File too large', broken: 'Damaged save or ROM hack', cut: 'Incomplete save, end missing',
+  none: 'No Red, Green, Blue, Yellow, Gold, Silver or Crystal save found', empty: 'Empty file', big: 'File too large', broken: 'Damaged save or ROM hack', cut: 'Incomplete save, end missing',
   archive: 'Unpack 7z and RAR first', locked: 'Zip has a password', rom: 'Game file, not a save', pack: 'Damaged compressed file', png: 'No savestate in this picture',
 };
 function read(d, fname = '') {

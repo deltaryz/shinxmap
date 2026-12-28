@@ -15,6 +15,7 @@ How to read it:
 | What | Where | Evidence |
 |---|---|---|
 | Does a badge in a save prove that its Gym Leader is beaten? | Save import | Only edited saves differ (C24). Leaders are not ticked from badges |
+| On a first visit the map data is downloaded twice: by the page, then by `sw.js` for its store (`no-store`, another `?v=`) | Service worker, since 2.9.0 | Node, real head script and `sw.js`, 12-27: `rb.json.gz` 84,981 bytes or `gs.json.gz` 149,532 bytes twice. `tests/twice.js` in a browser on doritobox, Gen 1: 21 files, 470,025 bytes twice. Left for the version after 2.10.0 |
 | Thin black line across the overworld on an iPhone after it slept | iOS Safari | Same edge on delta's phone around plain see-through labels on a test page, 2026-12-27: Safari darkens the last row of a see-through layer that ends within a device pixel. 2.5.22 and 2.5.23 missed that; 2.9.3 makes the layer of the top bar end on a whole pixel. Waiting for delta to confirm (B20) |
 
 ## Checks
@@ -91,6 +92,16 @@ None of these has run in a browser yet.
 | C30 | 12-27 | **Can it be reached:** every fishing, Surf, grass, Rock Smash and Headbutt table against the tiles in reach, then the games' own check for a rod and for a tree | Tiles: 4,660 checks. Rod: 8,765 looks each in Red and Blue, 7,662 Yellow, 18,066 each in Gold and Silver, 4,686 Crystal. Tree: 6,048 looks in each Gen 2 game (looks: this machine) | D42 to D44. After that 0 differ. S.S. Anne bow stays: the rod works there | `2834f95`, `25b70f4`, `tests/water_reach.py`, `emu/rods.py`, `emu/treetiles.py` |
 | C31 | 12-27 | **Lost battles:** every standing Pokemon won, lost and run from in the game, then looked for again | 14 each in Red, Blue and Yellow, 30 each in Gold and Silver, 32 in Crystal: 134 (this machine) | One wrong line (D45); all others hold | `2834f95`, `tests/emu/ends.py` |
 | C32 | 12-27 | All checks without a browser on the final data, and reading the history for this file | C14 again: 104,064 Red, 104,070 Blue, 107,264 Yellow, 177,444 Gold, 177,496 Silver, 209,339 Crystal, 879,677 values (this machine). Also `parity2` (14,393), `more_check`, `gen1_regress`, `edges_check`, `full_reach`, `mechanics_check`, `interiors_check`, `mechanics.js`, `complete.js`, `carry` | 0 differ. Reading the history found the rival labels (D46) | `25b70f4` |
+
+### 2.10.0, Japanese games
+
+| No. | Date | What against what | Coverage | Result | Source |
+|---|---|---|---|---|---|
+| C33 | 12-27 | **Japanese tables:** what the site shows of Red, Green, Blue and Yellow against the bytes of the four ROMs; the files against a new build; what the page puts together against the generator | 2,020 checks, 38,515 bytes | 0 differ | `jp.py check`, `jp_check.py`, `tests/jp_same.js` |
+| C34 | 12-27 | **Earlier Japanese revisions** against the last one | Red 1.0, Green 1.0, Yellow 1.0, 1.1, 1.2. Blue has one | The site would show the same | `jp.py revs` |
+| C35 | 12-27 | **US games unchanged by the Japanese ones:** data files, and the text of every map, export and total against 2.9.5, in Node | All maps of six games | Data the same byte for byte, text the same | `git diff`, this machine |
+| C36 | 12-27 | **Gen 1 saves:** the game saves in the emulator, the importer reads the save as 28 kinds of file, compared with the game's memory | 12 cartridges (US Red, Blue, Yellow; every Japanese revision), 336 files; 300 cut, blank or damaged ones | 336 as in memory, none in the wrong region. Red, Blue and Green ask which game for 16 of 28. All damaged ones refused. The containers were made here, not by the emulators they belong to | `tests/emu/jp_saves.py` |
+| C37 | 12-27 | **Hidden coins and items of Japanese Red and Green** that share a flag, picked up in the game | Red and Green: 3 pairs of coins, 6 items | As the page says | `tests/emu/jp_shared.py` |
 
 ## Data errors
 
@@ -198,6 +209,8 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | `carry.py` | lost, doubled or reused tick keys |
 | `sav.js`, `sav_check.py`, `gqs_check.py` (`save_fixtures.js`, `sav_dump.js`) | save formats read wrong, damaged files accepted |
 | `kid.js` | glitched, cheated or merely lived-in saves refused or ticked differently |
+| `jp_same.js` (`tables.js`) | Japanese tables put together wrong by the page |
+| `emu/jp_saves.py`, `emu/jp_shared.py` | Gen 1 saves read as the wrong game or region; hidden items whose flags are shared |
 | `gb.js` | moving tiles that differ from the ROMs' code |
 | `interiors_check.py`, `interiors_report.py` | interiors on top of each other; the report only measures |
 | `evidence.py`, `signs.py`, `signs.js` | write evidence and pictures, no pass or fail |
@@ -214,6 +227,7 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | `audit/labels.js`, `versions.js` | text that differs from the data; things of another game |
 | `reach.js`, `entrance.js`, `ways.js`, `spot.js` | doors, exits, "Show on map" and the saved position leading to the wrong place |
 | `tracker.js`, `status.js`, `comp.js`, `fate.js` | lost ticks, wrong numbers, choices and missed things |
+| `region.js` | the JP and US bubble; progress, saves, backups or links of one region ending up in the other |
 | `import.js`, `front.js` | import and its undo, import from the front page |
 | `more.js`, `all.js`, `headbutt.js`, `roam.js`, `roambtn.js`, `fruit.js` | shops, trades and marks; everything on the overworld; tree scores; roamers; tree pictures |
 | `trainer.js`, `toc.js`, `menu.js`, `history.js`, `hover.js`, `picked.js`, `tips.js` | taps and clicks, contents, list of maps, Back, tooltips |
@@ -226,7 +240,7 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | `first.js`, `size.js`, `packed.js` | slow or empty first picture, size, compressed data |
 | `pwa.js` | the installed app: server off, hanging, half changed, a new version; nothing lost in the reload, no loop. `pwa_sim.js` does the same without a browser |
 | `pan.js`, `zoomcost.js`, `changecost.js`, `menucost.js` | wrong pictures and wasted work |
-| `render.js`, `perf.js`, `animperf.js`, `insidecost.js` | measure only |
+| `render.js`, `perf.js`, `animperf.js`, `insidecost.js`, `twice.js` | measure only |
 | `look.js`, `shoot.js`, `crop.js`, `edges.js` | screenshots only |
 
 Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`, `fruit.js`, `hover.js` and `picked.js` are not part of the release run.
@@ -235,7 +249,8 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 
 | Test | What |
 |---|---|
-| `ported.js` | Expected the wrong rival labels until 2.8.1 (D46). Its vignette check fails in Chromium on phone size since 2.4.46 or earlier. In WebKit it failed now and then: 2.5.6 (4 reruns passed) and 2.5.29 |
+| `ported.js` | Expected the wrong rival labels until 2.8.1 (D46). Its vignette check fails in Chromium on phone size since 2.4.46 or earlier. In WebKit it failed now and then: 2.5.6 (4 reruns passed) and 2.5.29. Cause found 12-27: the third look came from the page's stored picture when the frame before had already been drawn. The test now has every look painted whole |
+| `size.js`, `packed.js`, `gen2.js` b | Failed by the test's own fault, corrected 12-27: `size.js` knew only the old address of the link previews (shinxmap.net since 2.8.18), `packed.js` took `manifest.json` for map data (2.9.0), `gen2.js` expected colors 36 px wide and no Start page link (2.9.1) |
 | `gen2.js` gold b | "Show on map lands on Saffron" fails when the flight is still running after 0.9 s |
 | `phone.js` | "Pan follows the finger" can fail once on a busy machine |
 | `pan.js` | Failed in 2.5.50 and 2.5.51 by the test's own fault. Corrected in `f7d7055` |
@@ -274,6 +289,10 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | Layer of the top bar ends on a whole pixel, 2.9.3 | menu, phone, zoom, roambtn, desktop (WebKit); same picture with and without it. Not the full suite |
 | Version number in Options, 2.9.4 | `pwa.js` (WebKit phone and Chromium desktop: the number shown is the new one after an update), menu, more, phone, desktop. Not the full suite |
 | More space above Progress tracker in Options, 2.9.5 | menu, phone. Not the full suite |
+| Japanese games, 2.10.0 | Full release suite on doritobox; before it `region.js` 62 each in WebKit (phone, desktop) and Chromium desktop, `pwa.js` Chromium desktop, `export.js` WebKit desktop, `tips.js` in WebKit (phone, desktop) and Chromium desktop. The bubble never on a real phone. Save files written by the emulators themselves: none. Without a browser: `sav.js`, `kid.js`, `mechanics.js`, `complete.js`, `pwa_sim.js`. New: `region.js`; changed: `versions.js`, `export.js`, `pwa.js`, `lib.js` |
+| Coins in the "choose one" lines of the Game Corner in Red (JP) and Green, 2.10.0 | `Coins` added to `nm` of `rg.json` by `jp.py`. The name check of `tips.js` run in Node over the text of every map in all ten games: no other name is unmarked. The six old Gen 2 failures were the test's own and are fixed there. `tips.js` passes in the browser |
+| Trainer Fly tiles of the Japanese games | Worked out like the US ones, not played |
+| Totals of the Japanese games | `complete.js` only; `full_reach.py` reads the US sources |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |
@@ -285,7 +304,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | Missable marks | Read from scripts, except the standing Pokemon (C31) and 45 marks of Gym trainers run in the emulator |
 | Celebi | Its event does not exist on the English cartridge; started by hand for C31 |
 | Tooltips | The 290 lines written here were not tested move by move in the game |
-| Save formats without a real file | rzip, Goomba, mGBA PNG, SameBoy, Delta; live memory of BGB and VBA; Japanese except Crystal, Korean |
+| Save formats without a real file | rzip, Goomba, mGBA PNG, SameBoy, Delta; live memory of BGB and VBA; Japanese Gold and Silver, Korean. Japanese Gen 1: the saves are real, the containers were made here |
 | Savestates against the game | The importer reads them; only cartridge saves were shown by the game |
 | Colors against real hardware | From ROM and boot ROM tables only |
 | A real iPhone | No automated test. Smooth panning and the share sheet were confirmed by hand (journal) |

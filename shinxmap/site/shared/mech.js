@@ -26,7 +26,7 @@ const sprites = new Map();
 function spriteOf(kind, m) {
   let ink;
   if (GEN2) ink = G.spr[kind === 'ball' ? 'b' : 'c'][m.nite ? 1 : 0];
-  else if (scheme === 'gbc' && FILE[G.game] === 'rb') ink = G.game === 'red' ? ['#ffffff', '#7bff31', '#000000'] : ['#ffffff', '#ff8484', '#000000'];      // the Game Boy Color's own colors for people and things
+  else if (scheme === 'gbc' && FILE[G.game] !== 'y') ink = ['#ffffff', isRed() ? '#7bff31' : G.game === 'yellow-jp' ? '#ffff00' : '#ff8484', '#000000'];      // the Game Boy Color's own colors for people and things
   else { const p = G.palettes[scheme][palKey(m)]; ink = [p[0], p[1], p[3]].map(h => '#' + h); }
   const id = kind + ink.join(); let c = sprites.get(id); if (c) return c;
   c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'), d = bytes(G.spr[kind]);

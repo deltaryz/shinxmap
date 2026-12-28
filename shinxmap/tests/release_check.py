@@ -14,7 +14,7 @@ def ok(c, what, more=''):
 sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 files = sorted(p for p in S.rglob('*') if p.is_file()); sums = dict(reversed(l.split('  ./')) for l in (X / 'SHA256SUMS').read_text().splitlines())
 ok({str(p.relative_to(S)): sha(p) for p in files} == sums, 'SHA256SUMS is exactly site/', len(files))
-sys.path.insert(0, str(X)); import pack; wrong = pack.check(S); ok(not wrong and len(list(S.rglob('*.json.gz'))) == 8, 'every .json.gz is its JSON', wrong or '')
+sys.path.insert(0, str(X)); import pack; wrong = pack.check(S); ok(not wrong and len(list(S.rglob('*.json.gz'))) == 12, 'every .json.gz is its JSON', wrong or '')
 import pwa; wrong = pwa.check(S, json.loads((X / 'build_report.json').read_text())['version']); ok(not wrong, 'pages, manifest.json and its pictures fit together', wrong or ''); ok((S / 'sw.js').is_file() and (S / 'sw.js').read_text() == pwa.worker(S, json.loads((X / 'build_report.json').read_text())['version']), 'sw.js fits the files (pwa.py)')
 import tips; lack = [n for g in (1, 2) for n in tips.shown(g) if not json.loads((S / f'gen{g}/data/tips.json').read_text()).get(n)]; ok(not lack, 'every item and move name of the page has a tooltip', lack or '')
 version = json.loads((X / 'build_report.json').read_text())['version']; pages = [S / 'index.html', S / 'gen1/index.html', S / 'gen2/index.html']
@@ -28,7 +28,7 @@ for p in pages:
     ok(all(not re.match(r'\w+:|//|/', r) and ((p.parent / r).is_file() or (p.parent / r / 'index.html').is_file()) for r in refs if r), f'{p.relative_to(S)}: every link is relative and exists', len(refs))
     icons = re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>', t); ok(len(icons) == 3 and 'favicon-32.png' in icons[0] and 'favicon-16.png' in icons[1] and 'icon-180d.png' in icons[2], '  icons')
     live = W / 'releases/live' / p.relative_to(S)
-    if live.exists(): meta = lambda t: re.findall(r'<meta (?:name="(?:description|twitter:\w+)"|property)[^>]*>', re.sub(r'\?v=[\d.]+', '', t)); ok(len(meta(t)) == 9 and meta(t) == meta(live.read_text()), '  same description and link preview as the live site')
+    if live.exists(): meta = lambda t: re.findall(r'<meta (?:name="(?:description|twitter:\w+)"|property)[^>]*>', re.sub(r'\?v=[\d.]+', '', t).replace('Red, Green, Blue', 'Red, Blue')); ok(len(meta(t)) == 9 and meta(t) == meta(live.read_text()), '  same description and link preview as the live site')
     if live.exists(): bare = lambda l: [re.sub(r'\?v=[\d.]+', '', i) for i in l]; ok(bare(icons) == bare(re.findall(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>', live.read_text())), '  same icons as the live site')
 for n in ('favicon-16.png', 'favicon-32.png', 'icon-180d.png', 'embed-256.png', 'mascot-4x.png', 'title-20x.png', 'suicune-icon-4x.png', 'suicune-icon-2-4x.png'):
     live = W / 'releases/live/shared' / n

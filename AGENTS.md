@@ -69,7 +69,7 @@ In git: `shinxmap/`, `mascot/`, `old-renderer/`, `agents/`. The others exist onl
 - Making something faster must not change how it looks. Animation runs at the display's own refresh rate.
 - Map zoom rests only on whole steps in real screen pixels: 1/16, 1/8, 1/4, 1/2, 1, 2, 3 ... In between is allowed only during a gesture or animation, and after the Fit button, which is exact on purpose (delta, 2.4.1) until the next zoom. No other scaling tricks on the maps.
 - Everything that floats over the map uses the `--drop` shadow. Dark pink-purple palette, no DejaVu or Liberation fonts.
-- Controls look raised: 3px corners, a soft gradient (`--up`) over the background color, a shallow shadow (`--lift`); chosen and pressed ones are sunk (`--in`, `--sink`). The roamer button stays a circle.
+- Controls look raised: 3px corners, a soft gradient (`--up`) over the background color, a shallow shadow (`--lift`); what is on keeps the same gradient over its own color, and only a button that is held down is sunk (`--in`, `--sink`). The roamer button stays a circle.
 - On the maps, call the player "the player", never "you". The trainer tips on the front page do say "you".
 - A new icon or picture: show delta a PNG before it goes in.
 - Do not swap in a different approach or workaround without asking delta first.

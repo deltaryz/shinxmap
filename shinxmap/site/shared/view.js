@@ -2,7 +2,8 @@
 'use strict';
 /* ---------- pixels: blocks -> chunks, at full size and shrunk by 2, 4, 8 and 16 ---------- */
 /* a Game Boy Color gives Red and Blue one palette each, picked by its boot ROM */
-const palKey = m => scheme === 'sgb' ? m.sgb : scheme === 'gbc' ? G.game === 'red' ? 'RED' : m.gbc : m.nite ? 'NITE' : 'ALL';
+/* Red and Japanese Green share their data file with another game and have palettes of their own: here, in chunkKey() and in worldKey() */
+const isRed = () => G.game === 'red' || G.game === 'red-jp', palKey = m => scheme === 'sgb' ? G.game === 'green' && G.palettes.sgb[m.sgb + '@green'] ? m.sgb + '@green' : m.sgb : scheme === 'gbc' ? isRed() ? 'RED' : m.gbc : m.nite ? 'NITE' : 'ALL';
 
 /* a palette as canvas pixels: one number per color index */
 const inks = pal => Uint32Array.from(G.palettes[scheme][pal], h => 0xff000000 | parseInt(h.substr(4, 2), 16) << 16 | parseInt(h.substr(2, 2), 16) << 8 | parseInt(h.substr(0, 2), 16));
@@ -85,7 +86,7 @@ function chunk(m, level, cx, cy, own = false) {              // own: the one mov
 }
 /* the two smallest steps of the overworld: all outdoor maps on one canvas and all interiors on another, hundreds of small ones would each need their own.
    Every map stands on a multiple of 16 map pixels, so on whole pixels here */
-const worldKey = (level, inn) => `world|${G.key}|${scheme}|${scheme === 'gbc' && G.game === 'red'}|${inn && region.d}|${level}`;
+const worldKey = (level, inn) => `world|${G.key}|${scheme}|${scheme === 'gbc' && isRed() || scheme === 'sgb' && G.game === 'green'}|${inn && region.d}|${level}`;
 function world(level, inn) {
   const key = worldKey(level, inn); let c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); return c; }
   c = document.createElement('canvas'); c.width = (inn ? region.W : G.size[0] * 32) >> level; c.height = (inn ? region.H : G.size[1] * 32) >> level;

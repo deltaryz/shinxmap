@@ -43,7 +43,7 @@ class Keys:
     def __init__(self, g):
         self.g, rom = g, g.rom
         self.ev, self.tg = consts(g, 'event_constants.asm'), consts(g, 'toggle_constants.asm')
-        self.base = {'yellow': 0xD746}.get(g.ver, 0xD747)    # wEventFlags; every header flag is checked against the constants below
+        self.base = g.cfg.get('EVENT_FLAGS') or (0xD746 if g.yellow else 0xD747)    # wEventFlags; every header flag is checked against the constants below
         # ToggleableObjectStates: map id, object id, OFF/ON, in constant order
         owner = []
         for l in (g.src / 'constants/toggle_constants.asm').read_text().split('const_def')[1].splitlines():
@@ -55,7 +55,7 @@ class Keys:
         self.toggle = {}
         for i in range(n): self.toggle.setdefault((rom[ok[0] + i * 3], rom[ok[0] + i * 3 + 1]), i)
         assert self.toggle[g.ids['CERULEAN_CITY'], 2] == self.tg['TOGGLE_CERULEAN_ROCKET'] and self.toggle[g.ids['GAME_CORNER'], 11] == self.tg['TOGGLE_GAME_CORNER_ROCKET']
-        self.hidden, self.coins = self._coords('HIDDEN_ITEM_COORDS'), self._coins()
+        self.hidden, self.coins = self._coords('HIDDEN_ITEM_COORDS'), self._coins(); self.pairs = []
 
     def _coords(self, k):
         p, i, out = self.g.cfg[k], 0, {}

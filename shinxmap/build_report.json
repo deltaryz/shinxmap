@@ -1,5 +1,5 @@
 {
- "version": "2.9.5",
+ "version": "2.10.0",
  "out_of_reach": [
   {
    "maps": "Route 4",
@@ -217,8 +217,8 @@
   "y": 223
  },
  "bytes": {
-  "rb": 332232,
-  "y": 317660
+  "rb": 332486,
+  "y": 317914
  },
  "unreached": {
   "rb": {
@@ -7197,7 +7197,7 @@
      }
     }
    ],
-   "bytes": 652351,
+   "bytes": 652541,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",
@@ -10488,7 +10488,7 @@
      }
     }
    ],
-   "bytes": 651686,
+   "bytes": 651890,
    "unreached": [
     "OLIVINE_HOUSE_BETA",
     "SAFARI_ZONE_FUCHSIA_GATE_BETA",

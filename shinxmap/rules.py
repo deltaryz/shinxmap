@@ -109,6 +109,11 @@ def add(d, gen, src, ev):
         choice([(f, [e(f'EVENT_GOT_{f.split()[0].upper()}_FOSSIL'), gifts[n]], dex(n), family(dex(n), evo)) for f, n in (('Dome Fossil', 'KABUTO'), ('Helix Fossil', 'OMANYTE'))])
         choice(one(['HITMONLEE', 'HITMONCHAN']))
         choice([(n.title(), [], None, [dex(n)]) for n in ('VAPOREON', 'JOLTEON', 'FLAREON')])      # one Eevee and no eggs
+        rows = {}                                            # two hidden coins on one flag, in Japanese Red and Green
+        for m in M:
+            for h, k in zip(m['hi'], m['hk']):
+                if (q := m.get('mi', {}).get(k)) and q[0] == 'one': rows.setdefault(q[1], []).append((h[2], [k], None, []))
+        for l in rows.values(): choice(l)
     else:
         choice(one(['Cyndaquil', 'Totodile', 'Chikorita']))
         egg = next((p for m in M for p in m.get('pm', []) if p.get('sp')), None)

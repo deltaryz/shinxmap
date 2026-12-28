@@ -5,8 +5,9 @@
 const unfolded = new Set(), folded = new Set(); let rows = [], sets = {}, mark0 = {}, paneTop = 0;
 const compBtn = () => { $('compBtn').hidden = !opts.on; };
 const sliding = () => todo.length > 0 || clearing > 0 || !$('comp').hidden && $('comp').getAnimations({subtree: true}).some(a => a.playState === 'running');
-const merged = () => GAMES.filter(g => g === G.game || opts.merge.includes(g));
-const nameList = l => l.map(g => SAVES[g]).join(', ');
+/* the games of the region on screen: a US and a Japanese game cannot trade */
+const mates = () => GAMES.filter(g => isJP(g) === isJP(G.game)), merged = () => mates().filter(g => g === G.game || opts.merge.includes(g));
+const nameList = l => l.map(shortName).join(', ');
 const filterNow = () => opts.f || (opts.hide ? 'miss' : 'all');
 
 /* ---------- opening and closing; the browser history entry has menu: 3 (nav.js) ---------- */
@@ -79,7 +80,7 @@ const dexName = i => `<i>${String(i).padStart(3, '0')}</i>${rich(master.dex[i - 
 /* [rows, rows this game cannot have, goals, rows only to be seen] */
 function species0() {
   const g = G.game, full = fullOn(), can = full ? master.ob : master.own, own = new Set(can[g]), goals = dexGoals(merged(), full), l = goals.flatMap(q => q.map(i => [i, q])), at = homes();
-  const other = i => { const has = q => q !== g && can[q].includes(i), l = GAMES.filter(has); return nameList(l.length ? l : Object.keys(SAVES).filter(has)); };
+  const other = i => { const has = q => q !== g && can[q].includes(i), l = mates().filter(has); return nameList(l.length ? l : Object.keys(SAVES).filter(q => has(q) && !isJP(q))); };
   const row = ([i, q]) => ({dex: i, goal: q.map(n => 'own' + n), of: q.length, n: dexName(i), at: at[i] || [], sub: !own.has(i) ? other(i) : at[i] ? '' : origin(i)});
   const mine = l.filter(q => own.has(q[0])).map(row), more = [], away = []; if (!full) {
     const had = new Set(goals.flat()), here = new Set(master.see[g]); for (const i of [...new Set(merged().flatMap(q => master.see[q]))].sort((a, b) => a - b)) if (!had.has(i)) here.has(i) ? more.push(seenRow(i)) : away.push({...seenRow(i), sub: nameList(merged().filter(q => master.see[q].includes(i)))});
@@ -127,7 +128,7 @@ const tallyOf = (l, dex) => [l.filter(goal => got({goal, dex}, sets)).length, l.
 function numbers() {
   const l = merged(), full = fullOn(); if (l.length === 1) return `<div class="quick">${fourHtml(four(G.game, sets[G.game]))}</div>`;
   const cell = ([a, b]) => `<td${a === b ? ' class="full"' : ''}>${a}/${b}</td>`, mons = dexGoals(l, full), any = (k, i) => l.some(g => sets[g].has(k + i));
-  return `<table><thead><tr><td></td>${['Items', 'Trainers', 'Seen', 'Caught', 'Events'].map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${l.map(g => `<tr><th scope="row">${SAVES[g]}</th>${four(g, sets[g], full).map(cell).join('')}</tr>`).join('')}<tr class="sum"><th scope="row" colspan="3">${l.map(g => SAVES[g]).join(' + ')}</th>${cell(seenTally(seenGoals(l, full), i => any('seen', i)))}${cell([mons.filter(q => q.some(i => any('own', i))).length, mons.length])}<td></td></tr></tbody></table>`;
+  return `<table><thead><tr><td></td>${['Items', 'Trainers', 'Seen', 'Caught', 'Events'].map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${l.map(g => `<tr><th scope="row">${shortName(g)}</th>${four(g, sets[g], full).map(cell).join('')}</tr>`).join('')}<tr class="sum"><th scope="row" colspan="3">${l.map(shortName).join(' + ')}</th>${cell(seenTally(seenGoals(l, full), i => any('seen', i)))}${cell([mons.filter(q => q.some(i => any('own', i))).length, mons.length])}<td></td></tr></tbody></table>`;
 }
 const letters = i => merged().filter(g => g !== G.game).map(g => { const s = sets[g], st = s.has('own' + i) ? 'caught' : s.has('seen' + i) ? 'seen' : ''; return st ? `<b class="${st}" role="img" aria-label="${SAVES[g]}: ${st}">${SAVES[g][0]}</b>` : ''; }).join('');
 const rowSig = r => r.dex ? fateOf('own' + r.dex) + fateOf('seen' + r.dex) : fateOf(r.k);
@@ -165,7 +166,7 @@ function renderPane(at) {
   if (!info) { $('compBody').innerHTML = '<p class="note" role="status">Loading</p>'; loadInfo().then(() => renderPane(paneTop), () => { if (level === 3) $('compBody').innerHTML = '<p class="warn" role="alert">List did not load</p><div class="row"><button type="button" id="cAgain">Try again</button></div>'; }); return; }
   if (!sets[g] || merged().some(q => !sets[q])) snapshot0(); else reread(); rows = [];
   const words = findNow(), hits = new Map(CATS().filter(id => words.length || unfolded.has(id)).map(id => [id, parts(category(id))])); $('compBody').classList.toggle('finding', words.length > 0);
-  $('compBody').innerHTML = `${broken ? `<p class="warn">${NOSAVE}</p>` : ''}<div class="line" role="group" aria-label="Merge"><span>Merge</span>${GAMES.map(q => `<label class="ck"><input type="checkbox" data-merge="${q}"${merged().includes(q) ? ' checked' : ''}${q === g ? ' disabled' : ''}><span>${SAVES[q]}</span></label>`).join('')}</div>
+  $('compBody').innerHTML = `${broken ? `<p class="warn">${NOSAVE}</p>` : ''}<div class="line" role="group" aria-label="Merge"><span>Merge</span>${mates().map(q => `<label class="ck"><input type="checkbox" data-merge="${q}"${merged().includes(q) ? ' checked' : ''}${q === g ? ' disabled' : ''}><span>${shortName(q)}</span></label>`).join('')}</div>
 <div id="cNum">${numbers()}</div>${sw('cFull', fullOn(), 'Full Completion Mode')}${radios(' show', 'Show', 'name="cShow"', [['all', 'All'], ['miss', 'Missing'], ['have', 'Have']].map(([v, text]) => ({v, text, on: v === filterNow()})))}
 ${CATS().map(id => { const c = category(id), on = isOpen(id); if (words.length && !hits.get(id).length) return ''; return `<section data-c="${id}"><h3><button type="button" aria-expanded="${on}"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span>${c.name}</span>${badge(c)}</button></h3><div></div></section>`; }).join('')}`;
   todo = CATS().filter(id => isOpen(id) && hits.get(id).length).flatMap(id => { const d = $('compBody').querySelector(`[data-c=${id}] > div`); return hits.get(id).map(h => [d, h]); });
@@ -187,7 +188,7 @@ $('compBody').addEventListener('change', e => {
   if (i.dataset.k) return tickBox(i);
   if (i.id === 'cFull') { setOpt({full: i.checked}); if (cur) { freeze(); redraw(); } region.dirty(); local.dirty(); redo('#cFull'); }
   if (i.name === 'cShow') { setOpt({f: i.value}); redo('input[name=cShow]:checked'); }
-  if (i.dataset.merge) { const l = [...$('compBody').querySelectorAll('[data-merge]:checked')].map(q => q.dataset.merge); setOpt({merge: [...opts.merge.filter(g => !GAMES.includes(g)), ...(l.length > 1 ? l : [])]}); redo(`[data-merge=${i.dataset.merge}]`); }
+  if (i.dataset.merge) { const l = [...$('compBody').querySelectorAll('[data-merge]:checked')].map(q => q.dataset.merge); setOpt({merge: [...opts.merge.filter(g => !mates().includes(g)), ...(l.length > 1 ? l : [])]}); redo(`[data-merge=${i.dataset.merge}]`); }
 });
 $('compBody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;

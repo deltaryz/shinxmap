@@ -43,7 +43,7 @@ MOVE1 = {
 }
 EFFECT1 = {
     'NO_ADDITIONAL_EFFECT': '', 'TWO_TO_FIVE_ATTACKS_EFFECT': '{t} attack, power {p}. Hits 2 to 5 times.', 'ATTACK_TWICE_EFFECT': '{t} attack, power {p}. Hits twice.', 'TWINEEDLE_EFFECT': '{t} attack, power {p}. Hits twice, 20% chance to poison.',
-    'BURN_SIDE_EFFECT1': '10% chance to burn.', 'BURN_SIDE_EFFECT2': '30% chance to burn.', 'FREEZE_SIDE_EFFECT1': '10% chance to freeze.', 'PARALYZE_SIDE_EFFECT1': '10% chance to paralyze.', 'PARALYZE_SIDE_EFFECT2': '30% chance to paralyze.',
+    'FREEZE_SIDE_EFFECT2': '30% chance to freeze.', 'BURN_SIDE_EFFECT1': '10% chance to burn.', 'BURN_SIDE_EFFECT2': '30% chance to burn.', 'FREEZE_SIDE_EFFECT1': '10% chance to freeze.', 'PARALYZE_SIDE_EFFECT1': '10% chance to paralyze.', 'PARALYZE_SIDE_EFFECT2': '30% chance to paralyze.',
     'POISON_SIDE_EFFECT1': '20% chance to poison.', 'POISON_SIDE_EFFECT2': '40% chance to poison.', 'FLINCH_SIDE_EFFECT1': '10% chance to make the foe flinch.', 'FLINCH_SIDE_EFFECT2': '30% chance to make the foe flinch.', 'CONFUSION_SIDE_EFFECT': '10% chance to confuse.',
     'ATTACK_DOWN_SIDE_EFFECT': '33% chance to lower Attack.', 'DEFENSE_DOWN_SIDE_EFFECT': '33% chance to lower Defense.', 'SPEED_DOWN_SIDE_EFFECT': '33% chance to lower Speed.', 'SPECIAL_DOWN_SIDE_EFFECT': '33% chance to lower Special.',
     'RECOIL_EFFECT': 'The user takes a quarter of the damage.', 'DRAIN_HP_EFFECT': 'Restores half the damage as HP.', 'JUMP_KICK_EFFECT': 'Hurts the user when it misses.', 'HYPER_BEAM_EFFECT': 'The user rests on the next turn.',
@@ -86,11 +86,14 @@ key = lambda n: re.sub('[^a-z0-9]', '', n.replace('#', 'poke').replace('é', 'e'
 bare = lambda n: re.sub(r'^([TH]M\d\d|\d+) ', '', n)      # as in main.js: a TM is its move, 20 Coins are Coins
 
 
-def gen1_moves():
+def gen1_moves(paths=P1):
     import extract      # puts the old tool on sys.path, which gen1_moves.py needs
     from gen1_moves import show
-    out = {}; mine = {key(n): t for n, t in MOVE1.items()}; texts = [(p / 'data/moves/moves.asm').read_text() for p in P1]; assert texts[0] == texts[1]
-    high = set(re.findall(r'db (\w+)', (P1[0] / 'data/battle/critical_hit_moves.asm').read_text()))
+    out = {}; mine = {key(n): t for n, t in MOVE1.items()}; texts = [re.sub(r'\n+', '\n', (p / 'data/moves/moves.asm').read_text()) for p in paths]; assert len(set(texts)) == 1
+    high = set(re.findall(r'db (\w+)', (paths[0] / 'data/battle/critical_hit_moves.asm').read_text()))
+    for p in paths:                                         # Swift: the US games ask for its effect first. In the Japanese ones that is only reached when the foe has a Substitute, so it misses as others do
+        t = (p / 'engine/battle/core.asm').read_text(); t = t[:t.index('cp SWIFT_EFFECT')].split('cp DREAM_EATER_EFFECT')[-1]; late = 'CheckTargetSubstitute' in t; assert late == (p not in P1)
+        if late: mine[key('Swift')] = '{t} attack, power {p}.'
     for n, e, p, t in re.findall(r'^\tmove (\w+),\s*(\w+),\s*(\d+), (\w+),', texts[0], re.M):
         name = show(n); d = dict(t=t.replace('_TYPE', '').capitalize(), p=p); line = mine.get(key(name)) or EFFECT1[e]
         if not line or '%' in line[:4] or e in ('RECOIL_EFFECT', 'DRAIN_HP_EFFECT', 'JUMP_KICK_EFFECT', 'HYPER_BEAM_EFFECT') and key(name) not in mine: line = '{t} attack, power {p}. ' + (line or ('Critical hits are frequent.' if n in high else ''))
@@ -177,23 +180,35 @@ def mentioned(d, gen):
     return sorted(found, key=lambda n: (-len(n), n))
 
 
+def japanese(paths, maps, no):
+    """{name: line} for the Japanese games where it is another one. Every name on their maps needs a line in the file of the US games"""
+    us, jp, have = gen1_moves(), gen1_moves(paths), json.loads((SITE / 'gen1/data/tips.json').read_text()); names = {}
+    for d in maps: names |= on_page(d)
+    names |= {bare(title(i[0])): 'completion' for g in no.values() for i in g['i']}; lack = sorted(n for n in names if n != 'No Item' and n not in have); assert not lack, lack
+    return {n: t for n, t in jp.items() if t != us[n]}
+
+
+def on_page(d):
+    out = {}; put = lambda n, w: out.setdefault(bare(title(n)), w)
+    for m in d['maps'].values():
+        for i in m['vi'] + m['hi']: put(i[2], 'item')
+        for i in m.get('xt') or []: put(i[3], 'gift')
+        for s in m.get('sh') or []: [put(q[0], 'shop') for q in s['l'] if not (len(q) > 2 and q[2])]
+        for w in m.get('wk') or []: [put(l[0], 'shop') for l in w.get('l') or []]
+        for t in m['tr']:
+            for p in [q for r in [t, *t.get('re', [])] for q in r.get('p') or []]:
+                for x in p[2]: put(x, 'move')
+                if len(p) > 3 and p[3]: put(p[3], 'held')
+    for n in d['nm']: put(n, 'sentence')
+    return out
+
+
 def shown(gen):
     """Every item and move name of the page: {name: where}"""
-    out = {}; put = lambda n, w: out.setdefault(bare(title(n)), w)
-    for f in FILES[gen]:
-        d = json.loads((SITE / f'gen{gen}/data/{f}.json').read_text())
-        for m in d['maps'].values():
-            for i in m['vi'] + m['hi']: put(i[2], 'item')
-            for i in m.get('xt') or []: put(i[3], 'gift')
-            for s in m.get('sh') or []: [put(q[0], 'shop') for q in s['l'] if not (len(q) > 2 and q[2])]
-            for w in m.get('wk') or []: [put(l[0], 'shop') for l in w.get('l') or []]
-            for t in m['tr']:
-                for p in [q for r in [t, *t.get('re', [])] for q in r.get('p') or []]:
-                    for x in p[2]: put(x, 'move')
-                    if len(p) > 3 and p[3]: put(p[3], 'held')
-        for n in d['nm']: put(n, 'sentence')
+    out = {}
+    for f in FILES[gen]: out = {**on_page(json.loads((SITE / f'gen{gen}/data/{f}.json').read_text())), **out}
     no = json.loads((SITE / 'shared/comp.json').read_text())['no']
-    for g in GAMES[gen]: [put(i[0], 'completion') for i in no[g]['i']]
+    for g in GAMES[gen]: [out.setdefault(bare(title(i[0])), 'completion') for i in no[g]['i']]
     return {n: w for n, w in out.items() if n != 'No Item'}
 
 

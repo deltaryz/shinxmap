@@ -14,7 +14,7 @@ class Walk:
         self.pairs |= {(t, b, a) for t, a, b in self.pairs}
         self.ledges = {(d, int(a, 16), int(b, 16)) for d, a, b in re.findall(r'FACING_(\w+),\s*\$(\w+), \$(\w+)', (src / 'data/tilesets/ledge_tiles.asm').read_text())}
         t = (src / 'data/tilesets/water_tilesets.asm').read_text(); self.water = {order.index(n) for n in re.findall(r'^\s*db (\w+)', t, re.M) if n in order}
-        self.noshore = {order.index(n) for n in (('SHIP_PORT', 'GYM', 'DOJO') if g.ver == 'yellow' else ('SHIP_PORT',))}      # there only $14 is water, not the shore tiles
+        self.noshore = {order.index(n) for n in (('SHIP_PORT', 'GYM', 'DOJO') if g.yellow else ('SHIP_PORT',))}      # there only $14 is water, not the shore tiles
 
     def open(self, m, p):
         c, g = self.g.cell(m, *p), self.g

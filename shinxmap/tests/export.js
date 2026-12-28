@@ -5,17 +5,18 @@ const SAMPLES = G1 ? ['Route 25', 'Route 23', 'Route 20', 'Safari Zone East', 'C
 (async () => {
   const s = await L.start(eng, dev === 'phone', 2, gen + '/index.html'), p = s.page; await p.emulateMedia({reducedMotion: 'reduce'}); const sizes = [];
   await p.evaluate(() => { localStorage.setItem('shinxmap.v1.options', JSON.stringify({on: true, hide: true, hb: true, id: {gold: 5, silver: 5, crystal: 5}})); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); });      // nothing of this may show
-  for (const g of (G1 ? ['red', 'blue', 'yellow'] : ['gold', 'silver', 'crystal']).slice(quick ? 2 : 0)) {
-    await p.evaluate(g => document.querySelector(`#ver [data-v=${g}]`).click(), g); await p.waitForFunction(g => kanto.game.game === g, g);
+  for (const g of (G1 ? quick ? ['yellow', 'green'] : ['red', 'blue', 'yellow', 'red-jp', 'green', 'blue-jp', 'yellow-jp'] : ['gold', 'silver', 'crystal'].slice(quick ? 2 : 0))) {
+    await p.evaluate(g => { setVersion(g); }, g); await p.waitForFunction(g => kanto.game.game === g, g);
     const ids = await p.evaluate(([quick, names]) => kanto.game.list.filter((m, i) => !quick || i % 6 === 0 || names.includes(m.n)).map(m => m.id), [quick, SAMPLES]), n = ids.length, sum = {maps: 0, bad: [], off: [], over: [], miss: [], extra: [], big: null, small: null};
     for (let from = 0; from < n; from += 20) {
-      const r = await p.evaluate(async ([part, area]) => {
+      const r = await p.evaluate(async ([part, area, NAMED]) => {
         const out = [], P = CanvasRenderingContext2D.prototype, real = P.fillText, squash = t => t.replace(/\s+/g, ' ').trim();
         for (const m of part.map(id => kanto.game.maps[id])) {
           const o = {n: m.n, bad: [], off: [], over: [], miss: [], extra: []}, texts = []; out.push(o);
           P.fillText = function (t, x, y) { const w = this.measureText(t).width, q = this.getTransform(), h = parseFloat(this.font.match(/([\d.]+)px/)[1]); if (this.textAlign === 'left') texts.push([t, q.a * x + q.e, q.d * (y - h * .7) + q.f, q.a * (x + w) + q.e, q.d * y + q.f]); return real.call(this, t, x, y); };
           let c, plan; try { ({c, plan} = await exportCanvas(m, area)); } catch (e) { o.bad.push(String(e)); continue; } finally { P.fillText = real; }
           for (const t of texts) if (t[1] < 0 || t[2] < 0 || t[3] > c.width + .5 || t[4] > c.height) o.off.push(t[0]);
+          if (texts.filter(t => t[0] === NAMED).length !== 1) o.bad.push('the bar does not say ' + NAMED);
           texts.sort((a, b) => a[2] - b[2]); for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length && texts[j][2] < texts[i][4]; j++) if (texts[i][1] < texts[j][3] - .5 && texts[j][1] < texts[i][3] - .5) o.over.push(texts[i][0] + ' / ' + texts[j][0]);
           const X = c.getContext('2d'); { const t = plan.unit * 8, k = [...m.n.toUpperCase()].filter(q => q !== ' ' && CODES(q) === undefined), n = Math.floor(plan.mw / t), pad = (plan.mw - n * t) >> 1; if (k.length) o.bad.push('no letter for ' + k.join()); for (const x of [pad + t, pad + (n - 2) * t]) { const d = X.getImageData(x, t, t, 3 * t).data; if (d.some(v => v < 128)) o.bad.push('name touches the frame'); } } const look = (x, y, w, h) => { const d = new Uint32Array(X.getImageData(x, y, w, h).data.buffer); return new Set(d).size; };
           { const own = m.m.filter(k => k.c.length && k.k !== 'edge' && k.d.length === 1 && k.d[0][0] === m.id), tied = plan.loops.flatMap(q => q.both ? [q.k, q.to] : [q.k]), l = m.m.filter(k => k.c.length && !own.includes(k)); if (own.length !== tied.length || own.some(k => !tied.includes(k)) || new Set(plan.loops.filter(q => q.both).map(q => q.col)).size !== Math.min(16, plan.loops.filter(q => q.both).length)) o.bad.push('teleporters without a line of their own'); const d = Math.min(2, Math.max(1, plan.s / 2)), w = m.pw * plan.s / d, h = m.ph * plan.s / d;       // a label for every exit, whole, on nothing else
@@ -23,7 +24,7 @@ const SAMPLES = G1 ? ['Route 25', 'Route 23', 'Route 20', 'Safari Zone East', 'C
           { const q = await credit(), {cy, ck: k, tiles} = plan, h = q.height * k; let off = 0;
             for (const [sx, sw, x] of tiles) { const w = sw * k, t = document.createElement('canvas'); t.width = w; t.height = h; const z = t.getContext('2d'); z.imageSmoothingEnabled = false; z.drawImage(q, sx, 0, sw, q.height, 0, 0, w, h); const a = z.getImageData(0, 0, w, h).data, b = X.getImageData(x, cy, w, h).data; if (x < plan.gx || x + w > c.width) off++;
               for (let i = 0; i < a.length; i += 4) if (a[i + 3] === 255 && (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2])) off++; }
-            const inner = plan.head - RIM * (plan.side ? 1 : 2), name = write1(X, SAVES[G.game].toUpperCase(), 0, 0, 18 * k, null, 700), room = plan.gw - (tiles.length / 2) * ((q.width + 20) * k + RIM) - name; if (k % 1 || k < 1 || inner !== 34 * k || off || room < 12 * k || ![2, 4].includes(tiles.length) || cy < plan.headY || cy + h > plan.headY + plan.head) o.bad.push(`credit: step ${k} in a bar of ${inner}, ${tiles.length} parts, ${room} left for the name, ${off} pixels off`); }      // the credit: every pixel a whole square, the same share of every bar
+            const inner = plan.head - RIM * (plan.side ? 1 : 2), name = write1(X, NAMED, 0, 0, 18 * k, null, 700), room = plan.gw - (tiles.length / 2) * ((q.width + 20) * k + RIM) - name; if (k % 1 || k < 1 || inner !== 34 * k || off || room < 12 * k || ![2, 4].includes(tiles.length) || cy < plan.headY || cy + h > plan.headY + plan.head) o.bad.push(`credit: step ${k} in a bar of ${inner}, ${tiles.length} parts, ${room} left for the name, ${off} pixels off`); }      // the credit: every pixel a whole square, the same share of every bar
           if (plan.mw !== m.pw * plan.s || !Number.isInteger(plan.s) || plan.gx + plan.gw !== c.width || (plan.side ? plan.gx !== plan.mw || plan.bar + m.ph * plan.s !== c.height : plan.mw !== c.width)) o.bad.push('an empty strip');
           if (c.width !== plan.W || c.height !== plan.H || c.width * c.height > area) o.bad.push('size');
           if (look(0, 0, plan.mw, plan.bar) < 2 || look(0, plan.bar, plan.mw, m.ph * plan.s) < 2) o.bad.push('blank');
@@ -37,13 +38,14 @@ const SAMPLES = G1 ? ['Route 25', 'Route 23', 'Route 20', 'Safari Zone East', 'C
           opts = was; const traps = q => q.replace(/ L(\d+)$/, '');
           for (const q of seen) if (q && !mine.has(q) && !mine.has(traps(q))) o.miss.push(q);
           for (const l of exportSections(m).flatMap(q => q.cells.flat())) if (l[0] === 'mon' && !seen.has(l.slice(1).join('|')) || l[0] === 'moves' && l.slice(1).some(x => !seen.has(squash(x))) || l[0] === 'dot' && !seen.has(squash(l[1]))) o.extra.push(l.join('|'));
-        } return out; }, [ids.slice(from, from + 20), dev === 'phone' ? 9e6 : 16e6]);
+        } return out; }, [ids.slice(from, from + 20), dev === 'phone' ? 9e6 : 16e6, `${g.replace('-jp', '').toUpperCase()} (${/jp$|^green$/.test(g) ? 'JP' : 'US'})`]);
       for (const o of r) { sum.maps++; for (const k of ['bad', 'off', 'over', 'miss', 'extra']) if (o[k].length) sum[k].push([o.n, ...o[k].slice(0, 4)]); if (o.size) { const a = o.size[1] * o.size[2]; sizes.push([a, g, o.n, ...o.size]); } }
     }
     ok(sum.maps === n && !sum.bad.length, `${g}: ${n} maps, an image each, not blank, not cut off`, sum.bad.slice(0, 5)); ok(!sum.off.length, `${g}: no text outside the image`, sum.off.slice(0, 5)); ok(!sum.over.length, `${g}: no text over other text`, sum.over.slice(0, 5));
     ok(!sum.miss.length, `${g}: everything the page lists is in the image`, sum.miss.slice(0, 6)); ok(!sum.extra.length, `${g}: nothing the page does not list`, sum.extra.slice(0, 6));
   }
   sizes.sort((a, b) => a[0] - b[0]); console.log('smallest', JSON.stringify(sizes[0]), 'largest', JSON.stringify(sizes[sizes.length - 1]), 'tallest', JSON.stringify(sizes.reduce((a, b) => b[5] > a[5] ? b : a)));
+  if (G1) await p.evaluate(() => setVersion('yellow'));
   // the button
   const game = G1 ? 'yellow' : 'crystal', open = n => p.evaluate(n => { const m = kanto.game.list.find(m => m.n === n); kanto.open(m.id); return m.n; }, n);
   await open(SAMPLES[0]); const said = await p.evaluate(() => { const b = document.querySelector('#png'), r = b.getBoundingClientRect(); return [b.textContent, (innerWidth < 560 ? r.width === 44 : r.width > 60) && r.height === (matchMedia("(hover:hover) and (pointer:fine) and (min-width:800px)").matches ? 30 : 44) && b.parentNode.id === 'head' && b.nextElementSibling.id === 'find' && r.left >= 0 && r.right <= innerWidth]; }); ok(said[0] === 'Export PNG' && said[1], 'one small button', said);

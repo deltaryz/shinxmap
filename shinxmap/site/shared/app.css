@@ -41,6 +41,7 @@ body.open #bar{background-color:var(--bg);overflow:hidden}
 .seg button[aria-pressed=true]{background-color:var(--yellow);color:var(--bg)}
 /* the game that is on has the color of its cartridge (delta) */
 #ver [data-v=red]{--cart:#f27a70}
+#ver [data-v=green]{--cart:#6fcf7a}
 #ver [data-v=blue]{--cart:#7ba6f7}
 #ver [data-v=yellow]{--cart:#ffd23f}
 #ver [data-v=gold]{--cart:#d9ae4e}
@@ -56,9 +57,20 @@ body.open #bar{background-color:var(--bg);overflow:hidden}
   #ver{flex:none}
   #ver b+b{display:none}
   #ver button{min-width:0;width:clamp(31px,9.6vw,44px);padding:0}
+  [data-gen="1"] #ver button{width:clamp(26px,calc(12.7vw - 14.6px),44px)}      /* four of them: 33 px on an iPhone, and one row at 320 */
   #pal{min-width:0}
   #pal button{min-width:0;padding:0 clamp(3px,1.6vw,9px);font-size:clamp(12px,3.75vw,14px)}
 }
+
+/* JP | US below the button of a Gen 1 game (delta): solid black and white with a black outline, no line between the halves. The tip is always black */
+#bub{position:fixed;z-index:31;display:flex;border:1px solid #000;border-radius:6px;box-shadow:var(--drop)}
+#bub button{width:58px;height:44px;font-weight:600;font-size:14px;color:#fff;background:linear-gradient(#222,#000)}
+#bub button[aria-pressed=true]{color:#000;background:#fff}
+#bub button:nth-of-type(1){border-radius:5px 0 0 5px}
+#bub button:nth-of-type(2){border-radius:0 5px 5px 0}
+#bub i{position:absolute;left:0;right:0;bottom:100%;height:10px;overflow:hidden;pointer-events:none}
+#bub i::before{content:'';position:absolute;left:var(--x);top:3px;width:12px;height:12px;transform:rotate(45deg);background-color:#000}
+@media (hover:hover) and (pointer:fine){#bub::after{content:'';position:absolute;left:0;right:0;bottom:100%;height:10px}}      /* a mouse does not lose it on the way down */
 
 /* ---- region and what floats over it ---- */
 #region{position:fixed;inset:0}
@@ -516,8 +528,7 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
 .fly button{padding:0 12px;border-radius:var(--r);background-color:#3b2358}
 .days{border-color:transparent;background-color:#3b2358;background-image:var(--up);box-shadow:var(--lift)}
 .days span{background-color:transparent}
-.seg button[aria-pressed=true],.days input:checked+span,#allBtn[aria-pressed=true],#roomBtn[aria-pressed=true],#roamBtn[aria-pressed=true]{background-image:var(--in)}
-.seg button[aria-pressed=true],.days input:checked+span{box-shadow:var(--sink)}
+.seg button[aria-pressed=true],.days input:checked+span,#allBtn[aria-pressed=true],#roomBtn[aria-pressed=true],#roamBtn[aria-pressed=true]{background-image:var(--up)}      /* what is on is lit from above like the rest; --in only while a button is held down (delta) */
 #search,#cFind,#optBody textarea,.wText,#oId{box-shadow:var(--sink)}
 .ck input{box-shadow:var(--sink)}
 .ck input:checked{background-image:var(--up);box-shadow:var(--lift)}

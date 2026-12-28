@@ -66,23 +66,40 @@ function setMode() {
   }
 }
 /* A JSON file of the site. The host sends files as they are, so beside each NAME.json lies a gzip copy (pack.py), unpacked here.
-   A browser that cannot unpack, or a copy that does not arrive whole, gets the plain file. asked: the answer the page's head has asked for */
-async function readJson(path, asked) {
+   A browser that cannot unpack, or a copy that does not arrive whole, gets the plain file. asked: the answer the page's head has asked for. keep: gets the text */
+async function readJson(path, asked, keep) {
+  const got = t => { const d = JSON.parse(t); if (keep) keep(t); return d; };
   if (window.DecompressionStream) try {
     const r = await (asked || fetch(`${path}.gz?v=${VERSION}`)); asked = null; if (!r.ok) throw new Error(r.status);
     const b = new Blob([await r.arrayBuffer()]), [x, y] = new Uint8Array(await b.slice(0, 2).arrayBuffer());
-    return await new Response(x === 0x1f && y === 0x8b ? b.stream().pipeThrough(new DecompressionStream('gzip')) : b).json();      // a server may have unpacked it on the way
+    return got(await new Response(x === 0x1f && y === 0x8b ? b.stream().pipeThrough(new DecompressionStream('gzip')) : b).text());      // a server may have unpacked it on the way
   } catch (e) { asked = null; }
-  const r = await (asked || fetch(`${path}?v=${VERSION}`)); if (!r.ok) throw new Error(r.status); return r.json();
+  const r = await (asked || fetch(`${path}?v=${VERSION}`)); if (!r.ok) throw new Error(r.status); return got(await r.text());
 }
-const files = {}, games = {};
-async function load(game) {
-  const f = FILE[game];
+/* What a Japanese file changes in the US one (diff() in jp.py): '-' and '+' out of a list and to its end, '~' and '-' keys of an object, '@' entries of a list by number, anything else as it is */
+function change(a, p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return p;
+  if (Array.isArray(a) && ('-' in p || '+' in p)) { const no = new Set((p['-'] || []).map(q => JSON.stringify(q))); return [...a.filter(q => !no.has(JSON.stringify(q))), ...(p['+'] || [])]; }
+  if ('~' in p || '-' in p) { const o = {...a}; for (const k of p['-'] || []) delete o[k]; for (const [k, v] of Object.entries(p['~'] || {})) o[k] = change(o[k], v); return o; }
+  return '@' in p ? a.map((v, i) => i in p['@'] ? change(v, p['@'][i]) : v) : p;
+}
+/* d: the US file, read anew; p: the Japanese one. Its games take the places of those in the US file first */
+function japanese(d, p) {
+  const now = Object.fromEntries(Object.entries(p.as).map(([g, us]) => [us, g])), name = l => { for (const q of l || []) if (now[q.v]) q.v = now[q.v]; };
+  for (const m of Object.values(d.maps)) { m.e = Object.fromEntries(Object.entries(p.as).map(([g, us]) => [g, m.e[us]])); m.gbc = p.gbc; name(m.sh); name(m.pm); }
+  name(d.ch); return change(d, p.d);
+}
+const files = {}, games = {}, texts = {};                   // texts: the US files as they came, the Japanese ones are made from them
+const fileOf = f => {
   if (!files[f]) {
-    files[f] = readJson(`data/${f}.json`, early[f]).then(prepare); early[f] = null;      // the page's head has asked for one already
+    const q = readJson(`data/${f}.json`, early[f], t => { texts[f] = t; }), of = BASE[f]; early[f] = null;      // the page's head has asked for one already
+    files[f] = (of ? Promise.all([q, fileOf(of)]).then(([p]) => japanese(JSON.parse(texts[of]), p)) : q).then(prepare);
     files[f].catch(() => { files[f] = null; });
   }
-  const d = await files[f]; return games[game] || (games[game] = only(d, game));
+  return files[f];
+};
+async function load(game) {
+  const d = await fileOf(FILE[game]); return games[game] || (games[game] = only(d, game));
 }
 
 /* ---------- words ---------- */

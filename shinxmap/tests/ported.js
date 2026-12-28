@@ -14,11 +14,11 @@ const {start, ok, done} = require('./lib');
   const want = {0: 0, 87.5: .5, 175: 1, 900: 1, 1600: 1, 1900: .5, 2199: 1 / 600};
   ok(f.set && f.a.length === 7 && f.a.every(([t, a]) => Math.abs(a - want[t]) < .01), 'focus: starts with the click, 175 ms in, held to 1600 ms, 600 ms out', f.a);
   ok(f.gone, 'focus: nothing is drawn once it is over');
-  // the vignette switch: off leaves out the dark gradient only, the white circle stays
+  // the vignette switch: off leaves out the dark gradient only, the white circle stays. ring, still = null: painted whole each time. Without it the third look came from the stored picture whenever the frame asked for above was drawn before this
   const vig = await p.evaluate(async () => {
     const v = kanto.local, proto = CanvasRenderingContext2D.prototype, grad = proto.createRadialGradient, arc = proto.arc; let g = 0, c = 0;
     proto.createRadialGradient = function (...q) { g++; return grad.apply(this, q); }; proto.arc = function (...q) { if (this.strokeStyle === '#ffffff') c++; return arc.apply(this, q); };
-    const flip = () => { const i = document.querySelector('#oVig'); i.click(); return i.checked; }, look = () => { g = c = 0; v.stop(); v.pulse = {x: 100, y: 100, t: 0}; v.draw(900); v.pulse = null; return [g, c]; };
+    const flip = () => { const i = document.querySelector('#oVig'); i.click(); return i.checked; }, look = () => { g = c = 0; v.stop(); v.ring = v.still = null; v.pulse = {x: 100, y: 100, t: 0}; v.draw(900); v.pulse = null; return [g, c]; };
     document.querySelector('#menuBtn').click(); document.querySelector('#optBtn').click(); const on = document.querySelector('#oVig').checked, a = look(), off = flip(), b = look(), kept = JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /opt/.test(k)))).vig, again = flip(), d = look();
     proto.createRadialGradient = grad; proto.arc = arc; document.querySelector('#optClose').click(); v.dirty(); return {on, a, off, b, kept, again, d};
   });

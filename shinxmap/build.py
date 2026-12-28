@@ -15,7 +15,7 @@ from rules import add as add_rules
 from tips import mentioned
 
 SITE = HERE / 'site/gen1'
-VERSION = '2.9.5'
+VERSION = '2.10.0'
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 hexc = lambda c: '%02x%02x%02x' % tuple(c)
 c5 = lambda v: hexc(A._c(v & 31, v >> 5 & 31, v >> 10 & 31))
@@ -164,12 +164,15 @@ pnames = A.load_pokemon_names()
 name_to_idx = {v.upper(): k for k, v in pnames.items() if v}
 
 
+# version -> (grass and water, Super Rod, ending of the names for the second version of a file). jp.py adds the Japanese games
+WILD = {'red': (W.WILD_BY_MAP_ID, W.SUPER_ROD_BY_MAP_ID, ''), 'blue': (W.WILD_BY_MAP_ID, W.SUPER_ROD_BY_MAP_ID, '_b'), 'yellow': (W.WILD_BY_MAP_ID_Y, W.SUPER_ROD_BY_MAP_ID_Y, '')}
+
+
 def wild(ver, m, crates):
-    y = ver == 'yellow'
+    y = ver.startswith('yellow'); land, rod, s = WILD[ver]
     only_y = m in A.YELLOW_ONLY_MAPS and not y
-    w = {} if only_y else (W.WILD_BY_MAP_ID_Y if y else W.WILD_BY_MAP_ID).get(m, {})
-    s = '_b' if ver == 'blue' else ''
-    sr = [] if only_y else (W.SUPER_ROD_BY_MAP_ID_Y if y else W.SUPER_ROD_BY_MAP_ID).get(m, [])
+    w = {} if only_y else land.get(m, {})
+    sr = [] if only_y else rod.get(m, [])
     f = lambda ps, **k: [[e['name'], e['pct'], e['level_str'], crates[name_to_idx[e['name']]]] for e in W.summarize_pairs(ps, **k)]
     wr = w.get('water_rate' + s, 0)
     return dict(g=[w.get('grass_rate' + s, 0), f(w.get('grass' + s, []))], s=[wr, f(w.get('water' + s, [])) if wr > 0 else []],
@@ -218,11 +221,11 @@ DEX = {}
 NAMES = {re.sub('[^A-Z_]', '', n.upper().replace('\u2642', '_M').replace('\u2640', '_F').replace('. ', '_').replace(' ', '_')): n for n in pnames.values() if n}
 
 
-def items(fn, g, m):
-    return [[x, y, n.replace('Double Edge', 'Double-Edge')] for y, x, n in fn(g.rom, m, cfg=g.cfg)]
+def items(l): return [[x, y, n.replace('Double Edge', 'Double-Edge')] for y, x, n in l]
 
 
-def export(key, g, versions):
+def export(key, g, versions, pals=None, write=True, keys=Keys):
+    """pals: {'sgb': ..., 'gbc': ...} of a Japanese game, and which key each map has in 'gbc' ('map')"""
     pos, size = layout(g)
     mk = {m: markers(g, m) for m in g.maps if m in g.reached}
     par = parents(g, mk)
@@ -230,7 +233,7 @@ def export(key, g, versions):
     out = dict(key=key, size=size, region={m: p for m, p in sorted(pos.items())}, maps={}, tilesets={},
                rods=dict(old=[[e['name'], e['pct'], e['level_str'], crates[versions[-1]][name_to_idx[e['name']]]] for e in W.summarize_pairs(W.OLD_ROD)],
                          good=[[e['name'], e['pct'], e['level_str'], crates[versions[-1]][name_to_idx[e['name']]]] for e in W.summarize_pairs(W.GOOD_ROD)]))
-    used, K = {}, Keys(g); X = More(g, K, NAMES); cls = {n: i for i, n in enumerate(tables(g.src, g.rom)[0])}
+    used, K = {}, keys(g); X = More(g, K, NAMES, versions); cls = {n: i for i, n in enumerate(tables(g.src, g.rom)[0])}
     party = lambda m, c, n: fix_party(g, m, c, n, A.get_trainer_party(c, n, g.ver))
     for m in mk:
         M, h = g.maps[m], g.maps[m]['hdr']
@@ -241,9 +244,9 @@ def export(key, g, versions):
             last = sorted(g.last[m])[0]
         sgb = overworld_pal(g, m, last)
         out['maps'][m] = dict(n=g.name(m), w=h['width_blocks'], h=h['height_blocks'], t=M['tsid'], b=b64(flat), sgb=sgb,
-                              gbc=overworld_pal(g, m, last) if key == 'y' else 'BLUE', up=par.get(m), m=mk[m],
+                              gbc=pals['map'] if pals else overworld_pal(g, m, last) if key == 'y' else 'BLUE', up=par.get(m), m=mk[m],
                               e={v: wild(v, m, crates[v]) for v in versions}, water=g.has_water(m),       # both without fishing where nobody can cast a rod: dry()
-                              vi=items(A.get_visible_items_for_map, g, m), hi=X.can_find(m, items(A.get_hidden_items_for_map, g, m) + X.coins(m)),
+                              vi=items(A.get_visible_items_for_map(g.rom, m, cfg=g.cfg)), hi=X.can_find(m, items(g.hidden_items(m)) + X.coins(m)),
                               tr=X.rivals(m, X.statics(m, trainers(g, m, K)), party, cls))
         o = out['maps'][m]; dry(g, m, o); o['vk'] = [K.visible(m, *i[:2]) for i in o['vi']]; o['hk'] = [K.buried(m, *i[:2]) for i in o['hi']]; X.finish(m, o)
     for t, bl in sorted(used.items()):
@@ -251,10 +254,10 @@ def export(key, g, versions):
         blk = g.rom[ts['block_defs_addr']:][:(max(bl) + 1) * 16]
         out['tilesets'][t] = dict(b=b64(blk), g=b64(g.rom[ts['gfx_addr']:][:(max(blk) + 1) * 16]))
     pal = dict(gray=dict(ALL=['ffffff', 'aaaaaa', '555555', '000000']), green=dict(ALL=['9bbc0f', '8bac0f', '306230', '0f380f']),
-               sgb=yellow_pals('SuperPalettes') if key == 'y' else {k: [hexc(c) for c in v] for k, v in A.SGB_PALETTES.items()},
-               gbc=yellow_pals('CGBBasePalettes') if key == 'y' else dict(RED=[c5(c) for c in RED_BG], BLUE=[c5(c) for c in BLUE_BG]))
+               sgb=pals['sgb'] if pals else yellow_pals('SuperPalettes') if key == 'y' else {k: [hexc(c) for c in v] for k, v in A.SGB_PALETTES.items()},
+               gbc=pals['gbc'] if pals else yellow_pals('CGBBasePalettes') if key == 'y' else dict(RED=[c5(c) for c in RED_BG], BLUE=[c5(c) for c in BLUE_BG]))
     for s, f in (('sgb', 'sgb'), ('gbc', 'gbc')):
-        need = {M[f] for M in out['maps'].values()} | {'RED'}   # Red uses its own palette on every map (palKey in view.js)
+        need = {M[f] for M in out['maps'].values()} | {'RED'}; need |= {k for k in pal[s] if '@' in k and k.split('@')[0] in need}   # Red uses its own palette on every map (palKey in view.js)
         pal[s] = {k: v for k, v in pal[s].items() if k in need}
     out['palettes'] = pal
     ks = [k for o in out['maps'].values() for k in o['vk'] + o['hk'] + o.get('xk', []) + [t['k'] for t in o['tr'] + o.get('pm', []) + o.get('td', [])]]; assert len(ks) == len(set(ks)), 'two things share a flag'
@@ -262,6 +265,7 @@ def export(key, g, versions):
     out['dex'] = {n: dexno(n) for n in sorted(seen)}; out['st'] = X.stats; report['more'][key] = X.log
     got = {(m, k) for m, o in out['maps'].items() for k in o['vk'] + o['hk'] + o.get('xk', []) + [t['k'] for t in o['tr'] + o.get('pm', [])]}; assert all((m, k) in got for m, o in out['maps'].items() for k in [*o.get('mi', {}), *o.get('cd', {})]); assert not [g.const[m] for m, d in X.data.items() if m not in mk and any(d.values())]
     add_rules(out, 1, g.src, K.ev); out['nm'] = mentioned(out, 1)
+    if not write: return out
     p = SITE / 'data' / f'{key}.json'; p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False))
     report['maps'][key] = len(mk); report['bytes'][key] = p.stat().st_size

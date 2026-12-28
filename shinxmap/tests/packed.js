@@ -8,7 +8,7 @@ const [eng = 'webkit', dev = 'phone', gen = 'gen1'] = process.argv.slice(2), SIT
   const open = async (gz, before) => {
     const ctx = await s.br.newContext({viewport: {width: 375, height: 629}}), p = await ctx.newPage(), asked = [], errors = [];
     p.on('pageerror', e => errors.push(String(e)));
-    p.on('request', q => { const m = q.url().match(/([\w-]+\.json(\.gz)?)\?v=/); if (m) asked.push(m[1]); });
+    p.on('request', q => { const m = q.url().match(/([\w-]+\.json(\.gz)?)\?v=/); if (m && m[1] !== 'manifest.json') asked.push(m[1]); });      // the manifest of the app is no map data
     if (gz) await p.route(/\.gz\?/, r => gz(r, new URL(r.request().url()).pathname.replace('/shinxmap/', '')));
     if (before) await p.addInitScript(before);
     await p.addInitScript(() => localStorage.setItem('shinxmap.v1.options', '{"on":true}'));
@@ -20,7 +20,7 @@ const [eng = 'webkit', dev = 'phone', gen = 'gen1'] = process.argv.slice(2), SIT
   };
   const names = [first, other[0], 'saves', 'comp'].map(n => n + '.json'), has = (l, n) => l.includes(n), count = (l, n) => l.filter(q => q === n).length;
   const a = await open(); ok(names.every(n => has(a.asked, n + '.gz') && !has(a.asked, n)), 'the copies are used, no plain file is asked for', a.asked);
-  ok(count(a.asked, first + '.json.gz') === 1 && a.asked[0] === first + '.json.gz', "the page's head asks for the data, once"); ok(!a.errors.length && a.got[2] === a.got[3], 'an unpacked copy is its JSON');
+  ok(count(a.asked, first + '.json.gz') === 1 && a.asked[0] === first + '.json.gz', "the page's head asks for the data, once", a.asked); ok(!a.errors.length && a.got[2] === a.got[3], 'an unpacked copy is its JSON');
   const same = r => !r.errors.length && r.got.join() === a.got.join(), plain = r => names.every(n => has(r.asked, n));
   const old = await open(null, () => { delete window.DecompressionStream; }); ok(same(old) && plain(old) && !old.asked.some(n => n.endsWith('.gz')), 'without DecompressionStream: the plain files only', old.asked);
   ok(count(old.asked, first + '.json') === 1, "and its head asks for the plain file, once");

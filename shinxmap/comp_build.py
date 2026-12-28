@@ -89,17 +89,16 @@ def origins(src, gen):
     return out
 
 
-def main():
-    D = {f: data(f) for f in FILES}; saves = json.loads((S.SITE / 'shared/saves.json').read_text()); left = json.loads((S.HERE / 'saves_report.json').read_text())['left_out_of_the_count']
-    names = [n for n, _ in sorted(D['gs']['dex'].items(), key=lambda q: q[1])]; assert len(names) == 251
+def work(D, saves, left, names, FILES=FILES, PAGE=PAGE):
+    """D: the map files, saves: saves.json, left: the list of saves_report.json"""
     out = {'dex': names, 'sp': {}, 'own': {}, 'one': {}, 'see': {}, 'two': {}, 'by': {}, 'ob': {}, 'from': {}, 'nv': {}, 'no': {}, 'f': {}}
     for f, (gen, src, games) in FILES.items():
         if D[f].get('nv'): out['nv'][f] = D[f]['nv']
         fixed, by = rules.shown(D[f], int(gen[-1]), S.ROOT / src)
-        if f in ('rb', 'gs'): out['from'][gen[-1]] = origins(S.ROOT / src, gen)
+        if gen[-1] not in out['from']: out['from'][gen[-1]] = origins(S.ROOT / src, gen)
         for g in games:
             q = [mons(D[f], m, g) for m in D[f]['maps'].values()]; sp = set().union(*(a for a, _ in q)); E = rules.evolutions(S.ROOT / src, rules.numbers(S.ROOT / src)); evo = {a: [b for _, b in l] for a, l in E.items()}; level = {a: [b for w, b in l if w != 'EVOLVE_TRADE'] for a, l in E.items()}
-            if g == 'yellow': assert 25 not in set().union(*(b for _, b in q)); evo.pop(25); level.pop(25)      # the starter refuses the Thunder Stone, and there is no wild Pikachu
+            if g.startswith('yellow'): assert 25 not in set().union(*(b for _, b in q)); evo.pop(25); level.pop(25)      # the starter refuses the Thunder Stone, and there is no wild Pikachu
             out['sp'][g] = sorted(sp); out['own'][g] = sorted(reach(sp, level, gen == 'gen2'))
             out['one'][g] = [sorted(l) for c in D[f]['ch'] if not c.get('e') and c.get('v') in (None, g) for l in zip(*(o['d'] + o['f'] for o in c['o']), strict=True)]; assert all(set(l) <= set(out['own'][g]) for l in out['one'][g]) and len(sum(out['one'][g], [])) == len(set(sum(out['one'][g], []))); out['ob'][g] = sorted(reach(sp, evo, gen == 'gen2'))
         for g in games:
@@ -140,6 +139,12 @@ def main():
                         if k == 't' and page[0] == 'gold' and any(q[0] == n for q in place[k][g]): continue      # the same trainer on another map
                         rows.setdefault((n, at, c), []).append(o)
                 out['no'][g][k] = [[n, label[at], l] + ([c] if c > 1 else []) for (n, at, c), l in sorted(rows.items(), key=lambda q: (label[q[0][1]], q[0][0]))]
+    return out
+
+
+def main():
+    D = {f: data(f) for f in FILES}; saves = json.loads((S.SITE / 'shared/saves.json').read_text()); left = json.loads((S.HERE / 'saves_report.json').read_text())['left_out_of_the_count']
+    names = [n for n, _ in sorted(D['gs']['dex'].items(), key=lambda q: q[1])]; assert len(names) == 251; out = work(D, saves, left, names)
     (S.SITE / 'shared/comp.json').write_text(json.dumps(out, separators=(',', ':'), ensure_ascii=False)); pack(S.SITE / 'shared/comp.json')
     for g in out['sp']: top = 151 if g in PAGE[0] else 251; print(g, len(out['sp'][g]), 'on maps,', len(out['own'][g]) - sum(len(l) - 1 for l in out['one'][g]), 'in one save, seen', len(out['own'][g]) + len(out['see'][g]) - sum(len(l) - n for n, l in out['two'][g]), out['two'][g], out['one'][g], 'not to be had:', [names[i - 1] for i in range(1, top + 1) if i not in set(out['ob'][g])], {k: len(v) for k, v in out['no'][g].items()})
     for f, q in out['f'].items(): print(f, {k: len(v) for k, v in q.items()})

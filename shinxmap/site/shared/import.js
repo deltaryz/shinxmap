@@ -32,7 +32,7 @@ const found = g => new Set([...shinxSave.keys(imp.s, info[FILE[g]]), 'sav']), ke
 /* who the save belongs to: [name, badges, play time], kept with the position until the game is reset */
 const facts = l => Array.isArray(l) ? `<dl>${['Trainer', 'Badges', 'Play time'].map((n, i) => [n, l[i]]).filter(q => q[1] !== '' && q[1] != null).map(q => `<div><dt>${q[0]}</dt><dd>${esc(String(q[1]))}</dd></div>`).join('')}</dl>` : '';
 function summary() {
-  const {s, g} = imp, v = g || s.games[0], gen2 = !['rb', 'y'].includes(FILE[v]), h = [];
+  const {s, g} = imp, v = g || s.games[0], gen2 = !isGen1(v), h = [];
   if (s.games.length > 1) h.push(radios('', 'Which game?', 'name="impGame"', s.games.map(q => ({v: q, on: q === g, text: SAVES[q]}))));
   h.push(`${facts([s.name, s.badges, clock(s)])}<div class="quick">${fourHtml(four(v, found(v)))}</div>`);
   if (s.from === 'backup') h.push('<p class="warn">Main copy damaged, using backup copy</p>');

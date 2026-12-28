@@ -38,9 +38,13 @@ def consts(p):
     return out
 
 
+MADE = {}                                                   # key -> map file that is not stored as such: the Japanese games (jp.py)
+def read(gen, key): return MADE.get(key) or json.loads((SITE / gen / 'data' / f'{key}.json').read_text())
+
+
 def view(gen, key):
     keys = []
-    for m in json.loads((SITE / gen / 'data' / f'{key}.json').read_text())['maps'].values():
+    for m in read(gen, key)['maps'].values():
         vi = [k for i, k in zip(m['vi'], m.get('vk') or []) if i[2] != 'NO_ITEM']      # Blue's House: Daisy and the map on the table are people to the game
         keys += vi + (m.get('hk') or []) + (m.get('xk') or []) + [t.get('k') for t in m['tr'] + m.get('pm', []) + m.get('td', [])]
         keys += [q['k'] for f in ('lk', 'ev') for q in m.get(f, []) if q.get('k')]      # locks and events (mechanics.py)
@@ -50,7 +54,7 @@ def view(gen, key):
 def things(gen, key):
     """[(key, item, where it comes from, map)], [(key, name, map)]"""
     items, trainers = {}, {}
-    for m in json.loads((SITE / gen / 'data' / f'{key}.json').read_text())['maps'].values():
+    for m in read(gen, key)['maps'].values():
         for a, b in (('vi', 'vk'), ('hi', 'hk')):
             for x, k in zip(m[a], m.get(b) or []):
                 if x[2] != 'NO_ITEM': items.setdefault(k, (x[2], a, m['n']))
@@ -94,7 +98,7 @@ def gen1(key, src):
     hof = [e(f'EVENT_BEAT_{r}_ROOM_TRAINER_0') for r in ('LORELEIS', 'BRUNOS', 'AGATHAS', 'LANCES')] + [e('EVENT_BEAT_CHAMPION_RIVAL')]
     skip = {k: 'Elite Four: cleared after every run, taken from the Hall of Fame instead' for k in hof}; assert set(skip) <= set(keys)
     skip |= {k: 'no flag' for k in keys if k[0] == 'x'}
-    ball = [] if key == 'y' else ['CHARMANDER', 'SQUIRTLE', 'BULBASAUR']; ids = dict(re.findall(r'^\s*const (\w+)\s*; \$(\w\w)', (g.src / 'constants/pokemon_constants.asm').read_text(), re.M))
+    ball = [] if key in ('y', 'yj') else ['CHARMANDER', 'SQUIRTLE', 'BULBASAUR']; ids = dict(re.findall(r'^\s*const (\w+)\s*; \$(\w\w)', (g.src / 'constants/pokemon_constants.asm').read_text(), re.M))
     starter = {f'x:OAKS_LAB:gift:{n}': [f'b{0x29C3}={int(ids[n], 16)}'] for n in ball}; assert set(starter) <= set(keys)            # wPlayerStarter
     pocket = {b for a, b in re.findall(r'dbit (\w+)\s*; (\w+)', (g.src / 'data/items/key_items.asm').read_text()) if a == 'TRUE'}; gym = {e(n) for n in GYM1}
     def why(k, name, kind):
@@ -105,6 +109,10 @@ def gen1(key, src):
     n, out = tally(items, trainers, tell, hof, why)
     dome, helix = e('EVENT_GOT_DOME_FOSSIL'), e('EVENT_GOT_HELIX_FOSSIL')
     for l in (n['i'], n['I']): l.remove(helix); l[l.index(dome)] = f'{dome}|{helix}'            # you get one of the two
+    for c in read('gen1', key)['ch']:                          # so with two hidden coins on one flag; a save tells of neither
+        k = [q for o in c['o'] for q in o['k'] if ':hidden:' in q]
+        if k:
+            for l in (n['i'], n['xi']): l[l.index(k[0])] = '|'.join(k); l.remove(k[1])
     return {'k': [k for k in keys if k not in skip], 'need': need, 'hof': hof, 'is': starter, 'n': n}, skip, out
 
 
@@ -176,13 +184,18 @@ def gen2(key, src):
     return {'k': [k for k in keys if k not in skip], 'need': need, 'hof': hof, 'is': again(src) if key == 'c' else {}, 'maps': groups, 'n': n}, skip, out
 
 
+def whole(f, key, src):
+    import mechanics
+    out, rep, left = f(key, src); more = mechanics.make(key, read(f'gen{mechanics.FILES[key][0]}', key)); out['n']['e'] = [q['k'] for i in more.d['maps'] for q in more.out.get(i, {}).get('ev', [])]
+    return out | {'or': more.proof, 'no': more.cleared, 'alt': more.alt}, rep, left
+
+
 def main():
     import sys
     sys.path.insert(0, str(HERE)); sys.path.insert(0, str(ROOT / 'old-renderer'))
-    import mechanics
     out, rep, left = {}, {}, {}
     for key, f, src in (('rb', gen1, 'pokered'), ('y', gen1, 'pokeyellow'), ('gs', gen2, 'pokegold'), ('c', gen2, 'pokecrystal')):
-        out[key], rep[key], left[key] = f(key, src); n = out[key]['n']; more = mechanics.make(key, json.loads((SITE / mechanics.FILES[key][1]).read_text())); n['e'] = [q['k'] for i in more.d['maps'] for q in more.out.get(i, {}).get('ev', [])]; out[key] |= {'or': more.proof, 'no': more.cleared, 'alt': more.alt}
+        out[key], rep[key], left[key] = whole(f, key, src); n = out[key]['n']
         why = {}
         for k, w in rep[key].items(): why.setdefault(w, []).append(k)
         print(key, len(out[key]['k']), 'keys,', len(out[key]['need']), 'with a condition; left out:', {w: len(l) for w, l in why.items()}); print('   on the site: items', len(n['i']), 'trainers', len(n['t']), '| after an import: items', len(n['I']), 'trainers', len(n['T']), '| only when ticked:', n['xi'], len(n['xt']))

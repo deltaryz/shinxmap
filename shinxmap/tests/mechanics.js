@@ -1,15 +1,16 @@
 // Locks, events, obstacles, services, prerequisites: places, links between map and text, checkboxes, totals, the order of the text, saves. Plain Node, no browser: mechanics.js
 // The lists themselves are compared with the ROMs in mechanics_check.py.
 const {page} = require('./page.js'), F = require('./save_fixtures.js'), fs = require('fs'), path = require('path');
-require('../site/shared/sav.js'); const T = JSON.parse(fs.readFileSync(path.join(__dirname, '../site/shared/saves.json')));
+require('../site/shared/sav.js'); const {T, V: FILE} = require('./tables.js');
 let fails = 0; const ok = (q, what, more) => { if (!q) fails++; console.log(q ? 'PASS' : 'FAIL', what, q ? '' : JSON.stringify(more).slice(0, 600)); };
-const LOCKS = {red: 71, blue: 71, yellow: 70, gold: 31, silver: 31, crystal: 36}, EVENTS = {red: 8, blue: 8, yellow: 9, gold: 29, silver: 29, crystal: 29}, FILE = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crystal: 'c'};
+const LOCKS = {red: 71, blue: 71, yellow: 70, 'red-jp': 71, green: 71, 'blue-jp': 71, 'yellow-jp': 70, gold: 31, silver: 31, crystal: 36}, EVENTS = {red: 8, blue: 8, yellow: 9, 'red-jp': 8, green: 8, 'blue-jp': 8, 'yellow-jp': 9, gold: 29, silver: 29, crystal: 29};
+const us = g => g === 'green' ? 'blue' : g.replace('-jp', '');      // the Japanese games have as many of these as the US ones
 const ORDER = ['pre', 'events', 'bug', 'grass', 'surf', 'fish', 'tree', 'rock', 'roam', 'trainers', 'items', 'hidden', 'locks', 'obstacles', 'service', 'shops', 'trades', 'gifts', 'overworld', 'extra', 'fruit', 'week', 'ways'];
 const HELP = `
   var html = m => { cur = m; written = {}; freeze(); renderInfo(m); return $('info').innerHTML; };
   var at = n => G.list.find(m => m.n === n); var reset = (k = []) => { writeSave(G.game, new Set(k)); };
   var sums = () => G.list.reduce((a, m) => { const t = tally(m); return [a[0] + t[0], a[1] + t[1]]; }, [0, 0]);`;
-for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow']], ['gen2', ['gold', 'silver', 'crystal']]]) {
+for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow', 'red-jp', 'green', 'blue-jp', 'yellow-jp']], ['gen2', ['gold', 'silver', 'crystal']]]) {
   const p = page(gen), run = c => p.run(c), js = c => JSON.parse(run(`JSON.stringify(${c})`)); run(HELP);
   for (const g of games) {
     p.load(g); run('setOpt({on: true, hide: false, full: false, all: true}); G.full = undefined; setMode(); reset(); ats = {}');
@@ -59,7 +60,7 @@ for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow']], ['gen2', ['gold
           for (const i of m.vi) if (!ops.some((o, j) => o.k === 'strokeRect' && o.strokeStyle === '#5a96ff' && o.a[0] > i[0] * c && o.a[0] < (i[0] + 1) * c && o.a[1] > i[1] * c && o.a[1] < (i[1] + 1) * c && j > ops.indexOf(l[l.length - 1]))) out.bad.push([m.n, 'no outline over', i]); }
         out.small += pics(look(m, .25, [])).length; if (!want.length) continue; reset(keys); if (pics(look(m, 2)).some(o => o.globalAlpha !== .3)) out.bad.push([m.n, 'not faint']); setOpt({hide: true}); freeze(); if (pics(look(m, 2)).length) out.bad.push([m.n, 'not hidden']); setOpt({hide: false}); reset(); freeze(); out.same = out.same && picOf(want[0][2], m) === picOf(want[0][2], m); }
       return out; })()`);
-    ok(balls.n === {red: 121, blue: 121, yellow: 122, gold: 142, silver: 142, crystal: 182}[g] && !balls.bad.length && !balls.small && balls.same, `${g}: ${balls.n} things lie on the maps, each with its picture`, balls);
+    ok(balls.n === {red: 121, blue: 121, yellow: 122, gold: 142, silver: 142, crystal: 182}[us(g)] && !balls.bad.length && !balls.small && balls.same, `${g}: ${balls.n} things lie on the maps, each with its picture`, balls);
     /* the same with "Show completed items" pressed: a lock without a flag has no key */
     let shown = ''; try { run(`{ setOpt({hide: true}); for (const m of G.list) { reset(mechKeys(m)); freeze(); reveal = true; const c = document.createElement('canvas').getContext('2d'); cur = m; written = {}; renderInfo(m); for (const s of [.25, 2]) drawMapOverlay({maps: [m], marks: [], x: 0, y: 0, s, w: m.pw * s, h: m.ph * s, o: {}, glow: []}, c); } }`); } catch (e) { shown = String(e); } run('setOpt({hide: false}); reveal = false; reset(); freeze()'); ok(!shown, `${g}: every map can be drawn with completed items shown again`, shown);
     /* names of items and moves in the new texts are marked, for the tooltip, on the map page and in the completion pane. Not a name: Charcoal maker, Thunder Badge */
@@ -72,9 +73,9 @@ for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow']], ['gen2', ['gold
     /* the exported image lists the same */
     const ex = js(`(() => { const bad = [], names = {pre: 'Prerequisites', events: 'Events', locks: 'Locks', obstacles: 'Obstacles', service: 'Service'}; for (const m of G.list) { const s = exportSections(m).map(q => q.title), h = html(m); for (const [k, t] of Object.entries(names)) if (s.includes(t) !== h.includes('data-s="' + k + '"')) bad.push([m.n, t]); } return bad; })()`); ok(!ex.length, `${g}: the same sections in an exported image`, ex.slice(0, 4));
     if (gen === 'gen2') { const sw = js(`G.list.filter(m => m.sw).map(m => { cur = m; opts.v = {swarm: 1}; const h = html(m), e = exportSections(m); opts.v = {}; return [m.n, h.includes('After ' + m.sw + '\\u2019s phone call'), JSON.stringify(e).includes('after ' + m.sw)]; })`); ok(sw.length === (g === 'crystal' ? 3 : 6) && sw.every(q => q[1] && q[2]), `${g}: who calls about each swarm`, sw); }
-    const pre = js(`G.list.filter(m => m.pr.length).map(m => [m.n, html(m).indexOf('data-s="pre"'), html(m).search(/data-s="(events|grass|surf|items|trainers)"/)])`); ok(pre.length === {red: 8, blue: 8, yellow: 8, gold: 19, silver: 19, crystal: 15}[g] && pre.every(q => q[1] > 0 && (q[2] < 0 || q[1] < q[2])), `${g}: prerequisites on ${pre.length} maps, above everything else`, pre);
+    const pre = js(`G.list.filter(m => m.pr.length).map(m => [m.n, html(m).indexOf('data-s="pre"'), html(m).search(/data-s="(events|grass|surf|items|trainers)"/)])`); ok(pre.length === {red: 8, blue: 8, yellow: 8, gold: 19, silver: 19, crystal: 15}[us(g)] && pre.every(q => q[1] > 0 && (q[2] < 0 || q[1] < q[2])), `${g}: prerequisites on ${pre.length} maps, above everything else`, pre);
     /* a made-up save: one flag at a time */
-    const kind = g, blank = () => { const m = F.make(kind); for (const k of Object.keys(m.bits)) for (const i of m.bits[k]) F.bit(m, k, i, false); return m; }, read = m => { F.sign(m.d, m.l); const r = globalThis.shinxSave.read(m.d).saves; if (r.length !== 1) throw new Error('save not read'); return new Set(globalThis.shinxSave.keys(r[0], T[FILE[g]])); };
+    const kind = F.kindOf(g), blank = () => { const m = F.make(kind); for (const k of Object.keys(m.bits)) for (const i of m.bits[k]) F.bit(m, k, i, false); return m; }, read = m => { F.sign(m.d, m.l); const r = globalThis.shinxSave.read(m.d).saves; if (r.length !== 1) throw new Error('save not read'); return new Set(globalThis.shinxSave.keys(r[0], T[FILE[g]])); };
     const t = T[FILE[g]], none = blank(), empty = read(none), mech = js('[...new Set(G.list.flatMap(mechKeys))]'), wrong = [];
     for (const k of mech) { if (empty.has(k) !== (k in t.no)) wrong.push([k, 'without its flag']); if (k[0] === 'x') continue; const m = blank(); F.bit(m, k[0], +k.slice(1), true); for (const q of t.need[k] || []) if (q[0] !== 'b') F.bit(m, q[0], +q.slice(1), true); if (!read(m).has(k)) wrong.push([k, 'with its flag']); }
     for (const [k, l] of Object.entries(t.or)) for (const f of l) { const m = blank(); F.bit(m, 'e', +f.slice(1), true); if (!read(m).has(k)) wrong.push([k, 'door ' + f]); }

@@ -2,7 +2,7 @@
    game's font, the map with everything on it, then a grid of its data. It shows the map, never the player: no ticks, no Trainer ID, no saved position. */
 'use strict';
 /* the looks of everything below the map. The page's own colors are in use; `plain` is the look up to 2.8.3, kept on purpose and not reachable from the page (delta): INK = LOOKS.plain */
-const TINT = {red: '#c4282d', blue: '#2a56d6', yellow: '#b58600', gold: '#a56f14', silver: '#737d98', crystal: '#0f8ea8'};      // the bar with the game's name, in both looks (delta)
+const TINT = {red: '#c4282d', green: '#1d8038', blue: '#2a56d6', yellow: '#b58600', gold: '#a56f14', silver: '#737d98', crystal: '#0f8ea8'}, tintOf = g => TINT[shortName(g).toLowerCase()];      // the bar with the game's name, in both looks (delta)
 const LOOKS = {
   purple: {name: '#8cc3ff', pct: '#a5e6a0', lv: '#f5b482', catch: '#bea5f0', head: '#ffd23f', move: '#a5d6a0', text: '#f3eaff', title: '#f3eaff', dim: '#b9a3d6', line: '#4a2e6b', bar: '#3a2157', back: '#2a1640', warn: '#ffb38a', row: 'rgba(255,255,255,.045)', shade: true, heads: 'Grotesk, Inter', weight: 400, edge: '#1b1026', tile: '#0d0a12'},
   plain: {name: '#8cc3ff', pct: '#a5e6a0', lv: '#f5b482', catch: '#bea5f0', head: '#ffc850', move: '#a0c8a0', text: '#dcdce1', title: '#d2d2dc', dim: '#a0a0af', line: '#3c3c4b', bar: '#28283a', back: '#14141e', warn: '#e6a0a0', row: null, shade: false, heads: 'Inter', weight: 500, edge: '#1b1026', tile: '#0d0a12'},
@@ -113,15 +113,15 @@ function grid(ctx, secs, w, cols, paint, top = 0) {
 const EDGE = 8192;
 function exportPlan(m, ctx, secs, area) {
   const high = (cols, w) => Math.ceil(grid(ctx, secs, w, cols, false)), sizes = [1, 2, 3, 4, 5, 6].map(c => high(c, c * 400)), tall = m.ph > m.pw, most = Math.max(4, Math.ceil(1200 / (tall ? m.ph : m.pw)));
-  const base = s => { const mw = m.pw * s, unit = clamp(Math.floor(mw / 180), 1, 6); return {s, mw, unit, bar: unit * 40}; }, bar2 = (u, lines) => barHigh(barStep(u), lines), fits = (W, H) => W <= EDGE && H <= EDGE && W * H <= area;
+  const base = s => { const mw = m.pw * s, unit = clamp(Math.floor(mw / 180), 1, 6); return {s, mw, unit, bar: unit * 40}; }, bar2 = (u, lines, cols) => barHigh(barStep(u, cols), lines), fits = (W, H) => W <= EDGE && H <= EDGE && W * H <= area;
   if (tall && secs.length) search: for (const [least, large] of [[2, 2600], [1, 1e9]]) for (let s = most; s >= least; s--) {      // first with text one can read when the whole image is on the screen, then any
-    const b = base(s), H = b.bar + m.ph * s, cap = clamp(H / 1400, 2, 4), at = sizes.map(h => { for (let k = barStep(cap); ; k--) { const u = Math.min(cap, k + .49, (H - 1 - barHigh(k, 1)) / h); if (k === 1 || barStep(u) === k) return u; } }), c = at.findIndex(u => u >= Math.max(1, H / large)); if (c < 0) continue;
-    const u = at[c], gw = Math.round((c + 1) * 400 * u), W = b.mw + gw, head = bar2(u, 1); if (head + Math.ceil(sizes[c] * u) > H || !fits(W, H)) continue;
+    const b = base(s), H = b.bar + m.ph * s, cap = clamp(H / 1400, 2, 4), at = sizes.map((h, i) => { for (let k = barStep(cap, i + 1); ; k--) { const u = Math.min(cap, k + .49, (H - 1 - barHigh(k, 1)) / h); if (k === 1 || barStep(u, i + 1) === k) return u; } }), c = at.findIndex(u => u >= Math.max(1, H / large)); if (c < 0) continue;
+    const u = at[c], gw = Math.round((c + 1) * 400 * u), W = b.mw + gw, head = bar2(u, 1, c + 1); if (head + Math.ceil(sizes[c] * u) > H || !fits(W, H)) continue;
     if (m.ph < m.pw * 2 && (sizes[c] + 36) * u < H / 4) break search;
     return {...b, W, H, cols: c + 1, u, head, side: true, gx: b.mw, gw, headY: 0};
   }
   for (let s = Math.max(4, Math.ceil(1200 / m.pw)); s > 0; s--) {
-    const b = base(s), W = b.mw, cols = W < 1200 ? Math.max(1, Math.floor(W / 400)) : Math.max(3, Math.ceil(W / 800)), u = W / cols / 400, head = bar2(u, 2), headY = b.bar + m.ph * s, H = headY + head + Math.ceil(high(cols, W / u) * u);
+    const b = base(s), W = b.mw, cols = W < 1200 ? Math.max(1, Math.floor(W / 400)) : Math.max(3, Math.ceil(W / 800)), u = W / cols / 400, head = bar2(u, 2, cols), headY = b.bar + m.ph * s, H = headY + head + Math.ceil(high(cols, W / u) * u);
     if (fits(W, H) || s === 1) return {...b, W, H, cols, u, head, side: false, gx: 0, gw: W, headY};
   }
 }
@@ -179,7 +179,9 @@ const CODES = c => c >= 'A' && c <= 'Z' ? c.charCodeAt(0) - 65 : c >= '0' && c <
 const RIM = 2;      // how thick the dark lines at the game's bar are
 /* The site's name is pixel art, so it only grows in whole steps, and the game's bar is sized to it: the logo is 26 of every 34 pixels of the bar (delta) */
 const HEAD = 30, GAP = 11;      // credit.png: the head, a gap, the name
-const barStep = u => Math.max(1, Math.round(u)), barHigh = (k, lines) => 34 * k + RIM * lines;
+const NARROW = 340;      // what the logo and the longest name, CRYSTAL (US), take of the bar at step 1. A bar with less room takes a smaller step: name, logo and bar stay in proportion
+const gameSaid = () => `${shortName(G.game)} (${isJP(G.game) ? 'JP' : 'US'})`.toUpperCase();
+const barStep = (u, cols) => { const k = Math.max(1, Math.round(u)); return k > 1 && cols * 400 * u < NARROW * k ? k - 1 : k; }, barHigh = (k, lines) => 34 * k + RIM * lines;
 async function exportCanvas(m, area) {
   await Promise.all([titleFont(), credit(), document.fonts.load(font(15, 600)), ...[500, 600, 700].map(w => document.fonts.load(F(15, w)))]);
   const c = document.createElement('canvas'); c.width = c.height = 1; const ctx = c.getContext('2d', {alpha: false}), secs = exportSections(m), p = exportPlan(m, ctx, secs, area), {W, H, s, u, unit, mw} = p;
@@ -199,9 +201,9 @@ async function exportCanvas(m, area) {
   try { opts = {...opts, on: false, hb: false}; drawLoops(v, ctx); drawMapOverlay(v, ctx); p.exits = exitLabels(v, ctx); } finally { opts = was; }
   ctx.restore(); trimChunks();
   // the game, then the grid
-  const {gx, gw, headY: y} = p, k = barStep(u), px = 18 * k, said = SAVES[G.game].toUpperCase(), wide = write1(ctx, said, 0, 0, px, null, 700), q = await credit();
+  const {gx, gw, headY: y} = p, k = barStep(u, p.cols), px = 18 * k, said = gameSaid(), wide = write1(ctx, said, 0, 0, px, null, 700), q = await credit();
   const rim = p.side ? 0 : RIM, mid = y + (p.head - RIM + rim) / 2;      // a dark line below it, and above it where it lies under the map (delta)
-  raised(ctx, gx, y + rim, gw, p.head - RIM - rim, TINT[G.game], 0); ctx.fillStyle = INK.edge; ctx.fillRect(gx, y + p.head - RIM, gw, RIM); if (rim) ctx.fillRect(gx, y, gw, rim);
+  raised(ctx, gx, y + rim, gw, p.head - RIM - rim, tintOf(G.game), 0); ctx.fillStyle = INK.edge; ctx.fillRect(gx, y + p.head - RIM, gw, RIM); if (rim) ctx.fillRect(gx, y, gw, rim);
   // the site's name in a black tile at the right end, and mirrored at the left end where the game's name still has room between them (delta)
   let from = gx, to = gx + gw; p.tiles = [];
   if (q) {
@@ -218,7 +220,7 @@ async function exportCanvas(m, area) {
 async function exportFile(m) {
   let area = matchMedia('(pointer:coarse)').matches ? 9e6 : 16e6;
   for (let i = 0; i < 4; i++, area /= 2) {
-    let r = null; try { r = await exportCanvas(m, area); const {c} = r, px = c.getContext('2d').getImageData(r.plan.mw >> 1, 1, 1, 1).data, blob = px[0] > 200 && await new Promise(f => c.toBlob(f, 'image/png')); if (blob && blob.size > 1000) return {blob, plan: r.plan, name: `shinxmap-${G.game}-${slug(m)}.png`}; }
+    let r = null; try { r = await exportCanvas(m, area); const {c} = r, px = c.getContext('2d').getImageData(r.plan.mw >> 1, 1, 1, 1).data, blob = px[0] > 200 && await new Promise(f => c.toBlob(f, 'image/png')); if (blob && blob.size > 1000) return {blob, plan: r.plan, name: `shinxmap-${G.game.replace(/^green$/, 'green-jp')}-${slug(m)}.png`}; }
     catch (e) { if (e.message === 'font') throw e; } finally { if (r) r.c.width = r.c.height = 0; }
   }
   throw new Error('no image');

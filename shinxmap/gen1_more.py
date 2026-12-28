@@ -7,6 +7,8 @@ Tables are read from the disassembly's data files, positions from data/maps/obje
   xt, xk  what people hand over, and its keys              cd  {key: condition}"""
 import re
 
+from extract import SOURCES
+
 # what people hand over besides coins, fossils and Oak's Poke Balls: flag, script, text constant of the person, name, item constant
 GIFTS = [
     ('EVENT_GOT_OAKS_PARCEL', 'ViridianMart', 'CLERK', "Oak's Parcel", 'OAKS_PARCEL'), ('EVENT_GOT_TOWN_MAP', 'BluesHouse', 'DAISY_SITTING', 'Town Map', 'TOWN_MAP'),
@@ -30,9 +32,9 @@ GIFTS = [
 
 
 class More:
-    def __init__(self, g, keys, names):
-        self.g, self.K, self.names = g, keys, names
-        self.src = g.src; self.full = g.src.parent / 'gsc/gen1' / g.src.name; self.yellow = g.ver == 'yellow'
+    def __init__(self, g, keys, names, versions):
+        self.g, self.K, self.names, self.versions = g, keys, names, versions
+        self.src = g.src; self.full = g.cfg.get('SOURCE') or g.src.parent / 'gsc/gen1' / g.src.name; self.yellow = g.yellow
         self.data = {m: dict(sh=[], td=[], pm=[], hl=[], mi={}, cd={}, xt=[], xk=[]) for m in set(g.ids.values())}
         self.log = dict(shops=[], trades=[], pokemon=[], healers=[], not_healers=[], missable=[], not_missable=[])
         self.text, self.stats = {}, {}                          # map label -> script text of all its files
@@ -78,17 +80,17 @@ class More:
         clerk = next(b for b in self.blocks('GameCorner') if re.search(r'ld a, \$10\n\s*ldh \[hMoney \+ 1\], a', b)); name = clerk.split(':')[0]; assert re.search(r'ld a, \$50\n\s*ldh \[hCoins \+ 1\], a', clerk), clerk
         self.data[self.g.ids['GAME_CORNER']]['sh'].append(dict(at=self.at('GameCorner', self.const('GameCorner', name)), t='Coins', l=[['50 Coins', 1000]])); self.log['shops'].append([name, 'GAME_CORNER', 1])
         sh = self.data[self.g.ids['GAME_CORNER_PRIZE_ROOM']]['sh']
-        for ver in (['yellow'] if self.yellow else ['red', 'blue']):
+        for ver in self.versions:
             cut = lambda s: re.sub(r'IF DEF\(_(RED|BLUE)\)(.*?)ENDC', lambda h: h[2] if h[1].lower() == ver else '', s, flags=re.S)
-            z = cut(self.rd('data/events/prizes.asm')); lv = dict(re.findall(r'^\s*db (\w+),\s*(\d+)', cut(self.rd('data/events/prize_mon_levels.asm')), re.M))
+            rd = lambda f: cut((SOURCES[ver][0] / f'data/events/{f}.asm').read_text()); z = rd('prizes'); lv = dict(re.findall(r'^\s*db (\w+),\s*(\d+)', rd('prize_mon_levels'), re.M))
             part = lambda n: re.split(r'^\w+:', z.split(f'\n{n}:', 1)[1], maxsplit=1, flags=re.M)[0]
             for i, a in enumerate(('PrizeMenuMon1', 'PrizeMenuMon2', 'PrizeMenuTMs'), 1):
                 what, cost = re.findall(r'^\s*db ([A-Z]\w+)', part(a + 'Entries'), re.M), [int(c) for c in re.findall(r'bcd2 (\d+)', part(a + 'Cost'))]; assert len(what) == len(cost) == 3, (ver, a, what, cost)
                 q = dict(at=self.at('GameCornerPrizeRoom', f'TEXT_GAMECORNERPRIZEROOM_PRIZE_VENDOR_{i}'), t='Prizes', c='coins', l=[[self.item(w), c] if w.startswith('TM_') else [self.mon(w), c, int(lv[w])] for w, c in zip(what, cost)])
-                if i < 3 and not self.yellow: q['v'] = ver
+                if i < 3 and len(self.versions) > 1: q['v'] = ver
                 if q not in sh: sh.append(q)
                 self.log['shops'].append([a, ver, 3])
-        sh.sort(key=lambda q: (q['at'], q.get('v') != 'red'))
+        sh.sort(key=lambda q: (q['at'], q.get('v') != self.versions[0]))
 
     # ---- trades
     def trades(self):
@@ -100,11 +102,11 @@ class More:
                 h = re.search(r'TRADE_FOR_(\w+)', b)
                 if not h: continue
                 assert 'predef DoInGameTradeDialogue' in self.text[lab] and 'wWhichTrade' in b; i = idx.index(h[1]); name = b.split(':')[0]; m = self.mapid(lab); assert i not in used; used.add(i)
-                x, y = self.at(lab, self.const(lab, name)); a, z, nick = rows[i]; evo = self.yellow and z == 'MACHOKE'
+                x, y = self.at(lab, self.const(lab, name)); a, z, nick = rows[i]; nick = self.g.cfg.get('NICKS', {}).get(nick, nick); evo = (self.yellow or self.g.cfg.get('TRADE_EVO')) and dict(MACHOKE='MACHAMP', HAUNTER='GENGAR', GRAVELER='GOLEM').get(z)
                 if evo: assert 'InGameTrade_CheckForTradeEvo' in (self.full / 'engine/events/in_game_trades.asm').read_text()
-                self.data[m]['td'].append(dict(x=x, y=y, k=f'n{i}', want=self.mon(a), get=self.mon(z), nick=nick, f=['Same level as the Pok\u00e9mon given', 'Random DVs and ID, OT TRAINER'] + (['Evolves into Machamp right away'] if evo else [])))
+                self.data[m]['td'].append(dict(x=x, y=y, k=f'n{i}', want=self.mon(a), get=self.mon(z), nick=nick, f=['Same level as the Pok\u00e9mon given', 'Random DVs and ID, OT TRAINER'] + ([f'Evolves into {self.mon(evo)} right away'] if evo else [])))
                 self.stats[self.mon(z)] = self.base(z); self.log['trades'].append([i, h[1], self.g.const[m], f'scripts/{lab}.asm {name}'])
-                if evo: self.data[m]['td'][-1]['evo'] = self.mon('MACHAMP'); self.stats[self.mon('MACHAMP')] = self.base('MACHAMP')
+                if evo: self.data[m]['td'][-1]['evo'] = self.mon(evo); self.stats[self.mon(evo)] = self.base(evo)
         self.log['trades_unused'] = [idx[i] for i in range(10) if i not in used]; assert len(used) == (7 if self.yellow else 9), used
 
     def base(self, c):
@@ -268,6 +270,10 @@ class More:
 
     def finish(self, m, o):
         d = self.data[m]; self.missed(m, o)
+        for p in self.K.pairs:                                  # Japanese Red and Green (jp.py)
+            if p[0][0] != m: continue
+            l = [next((k, i[2]) for k, i in zip(o['hk'], o['hi']) if (i[1], i[0]) == (y, x)) for _, y, x in p]; n = sorted({q[1] for q in l}, key=lambda q: int(q.split()[0])); assert len(l) == 2
+            for k, name in l: self.miss(m, k, 'one', 'Choose one: ' + ' or '.join(n) if len(n) > 1 else 'Choose one of two: ' + n[0], 'data/events/hidden_coins.asm with FindHiddenItemOrCoinsIndex: both have the same flag', name)
         for k in ('sh', 'td', 'pm', 'hl', 'hw', 'mi', 'cd'):
             if d.get(k): o[k] = d[k]
         if d['xt']: o['xt'], o['xk'] = d['xt'], d['xk']

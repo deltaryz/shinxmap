@@ -24,14 +24,17 @@ WATER_TILESETS = {OVERWORLD, FOREST, 5, 7, 13, SHIP_PORT, CAVERN, FACILITY, PLAT
 s8 = lambda v: v - 256 if v > 127 else v
 
 
+# version -> (disassembly, ROM). jp.py adds the Japanese games
+SOURCES = {v: (ROOT / ('pokeyellow' if v == 'yellow' else 'pokered'), ROOT / f'pokemon_{v}.gb') for v in ('red', 'blue', 'yellow')}
+
+
 class Game:
     """One ROM plus the matching disassembly."""
 
     def __init__(self, ver):
         self.ver = ver
-        self.src = ROOT / ('pokeyellow' if ver == 'yellow' else 'pokered')
-        self.rom = (ROOT / f'pokemon_{ver}.gb').read_bytes()
-        assert R.detect_rom_version(self.rom) == ver
+        self.src, rom = SOURCES[ver]; self.rom = rom.read_bytes(); self.yellow = ver.startswith('yellow')
+        assert ver.endswith('-jp') or ver == 'green' or R.detect_rom_version(self.rom) == ver      # those: check() in jp.py
         self.cfg = R.ROM_CONFIGS[ver]
         self.ids = self._map_constants()
         self.const = {v: k for k, v in self.ids.items()}
@@ -49,7 +52,7 @@ class Game:
         return ids
 
     def name(self, m):
-        if self.ver == 'yellow' and m == 0x3F:
+        if self.yellow and m == 0x3F:
             return "Cerulean Melanie's House"
         return R.MAP_NAMES[m].replace('Pokecenter', 'Pok\u00e9mon Center').replace('Pokemon', 'Pok\u00e9mon')
 
@@ -86,6 +89,8 @@ class Game:
         return dict(id=m, bank=bank, hdr=h, ts=ts, conns=conns, warps=warps, objs=objs, blocks=blocks,
                     tiles=R.expand_blocks_to_screen_tiles(rom, h, blocks, ts),
                     w=h['width_blocks'] * 2, h=h['height_blocks'] * 2, tsid=h['tileset_id'])
+
+    def hidden_items(self, m): return R.get_hidden_items_for_map(self.rom, m, cfg=self.cfg)
 
     def cell(self, m, x, y):
         """Tile id the engine uses for a 16px cell: its lower-left 8x8 tile."""

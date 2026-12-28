@@ -2,7 +2,7 @@
   "id": "shinxmap",
   "name": "shinxmap",
   "short_name": "shinxmap",
-  "description": "Interactive map browser and progress tracker for Pokémon Red, Blue, Yellow, Gold, Silver, and Crystal with save data import",
+  "description": "Interactive map browser and progress tracker for Pokémon Red, Green, Blue, Yellow, Gold, Silver, and Crystal with save data import",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

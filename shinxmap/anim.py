@@ -37,7 +37,9 @@ def picture(ts):
 
 
 # ---- Red, Blue, Yellow: UpdateMovingBgTiles in home/vcopy.asm ----
-def gen1(key, tilesets):
+def moving(key):
+    """(code of UpdateMovingBgTiles, the flower of each counter 0 to 3, the tilesets' headers)"""
+    if key not in ('rb', 'y'): import jp; return jp.moving(key)      # no symbol files for the Japanese games
     ver = dict(rb='red', y='yellow')[key]; rom = (ROOT / f'pokemon_{ver}.gb').read_bytes()
     sym = {l.split()[1]: l.split()[0].split(':') for l in gzip.open(HERE / f'sym/{ver}.sym.gz', 'rt') if len(l.split()) == 2}
     at = lambda s: (lambda b, a: a if a < 0x4000 else (b - 1) * 0x4000 + a)(*(int(v, 16) for v in sym[s]))
@@ -46,6 +48,11 @@ def gen1(key, tilesets):
     if key == 'rb':
         blue = (ROOT / 'pokemon_blue.gb').read_bytes(); assert all(q in blue for q in (b''.join(flowers), code[-40:])), 'Blue moves its tiles in another way'
         import extract; assert bytes(head[11::12]) == blue[extract.R.ROM_CONFIGS['blue']['TILESET_HEADER_OFFSET']:][:288][11::12], 'Blue moves other tilesets'
+    return code, [flowers[i] for i in (0, 0, 1, 2)], head
+
+
+def gen1(key, tilesets):
+    code, flowers, head = moving(key)
     wait, both = (q[0] for q in re.search(rb'\xfe(.)\xd8\xfe(.)\x28', code, re.S).groups()); assert both == wait + 1      # cp 20, ret c, cp 21, jr z: frames from one water to the next, one more with flowers
     water, flower = (int.from_bytes(re.search(q, code, re.S)[1], 'little') - 0x9000 >> 4 for q in (rb'\x21(..)\x0e\x10', rb'\x11(..)\x0e\x10'))
     out = {}
@@ -56,7 +63,7 @@ def gen1(key, tilesets):
         for i in range(1, 9):                               # the counter goes 1 to 7, 0: right while it is below 4, else left
             c = i & 7
             if tile: tile = bytes(map(rol if c & 4 else ror, tile)); writes[step * i - (kind - 1)] = [(water, tile, tile)]
-            if kind == 2: q = flowers[max(0, (c & 3) - 1)]; writes[step * i] = [(flower, q, q)]
+            if kind == 2: q = flowers[c & 3]; writes[step * i] = [(flower, q, q)]
         assert tile == gfx(water); out[k] = pack(step * 8, writes, [], gfx)
     return {k: v for k, v in out.items() if v}
 

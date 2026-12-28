@@ -108,7 +108,7 @@ ROUTE23 = [(136, 6, 4, 1), (119, 1, 18, 2), (105, 10, 6, 3), (96, 8, 6, 4), (85,
 
 
 def gen1(s):
-    e, ye = s.e, s.key == 'y'; door = lambda q: (*q, 2, 2)
+    e, ye = s.e, s.key in ('y', 'yj'); door = lambda q: (*q, 2, 2)
     card, ticket, bike, secret, lift = s.held('CARD_KEY', 'Silph Co 5F'), s.held('S.S. Ticket', "Bill's House"), s.held('Bicycle', 'Bike Shop'), s.held('SECRET_KEY', 'Pokémon Mansion B1F'), s.held('LIFT_KEY', 'Rocket Hideout B4F')
     lead = [s.leader(*q) for q in LEADERS1]
     # ---- locks
@@ -290,7 +290,7 @@ def sprites(key):
     import gzip
     rgb = lambda w: '#' + ''.join(f'{(w >> i & 31) * 255 // 31:02x}' for i in (0, 5, 10))
     if FILES[key][0] == 1:
-        ver = FILES[key][3][0]; rom = (ROOT / f'pokemon_{ver}.gb').read_bytes()
+        ver = {'yj': 'yellow'}.get(key) or (FILES[key][3][0] if key in ('rb', 'y') else 'red'); rom = (ROOT / f'pokemon_{ver}.gb').read_bytes()      # the pictures of the Japanese games are the same (jp.py)
         sym = gzip.open(HERE / f'sym/{ver}.sym.gz', 'rt').read(); at = lambda n: (lambda b, a: int(b, 16) * 0x4000 + int(a, 16) - 0x4000)(*re.search(rf'^(\w+):(\w+) {n}$', sym, re.M).groups())
         return {k: picture(rom, at(n)) for k, n in (('boulder', 'BoulderSprite'), ('ball', 'PokeBallSprite'), ('fossil', 'FossilSprite'), ('amber', 'OldAmberSprite'))}      # its colors are those of the map: 1 the lightest, 2 the next, 3 black (OBP0 is $d0)
     r = Rom(FILES[key][3][0]); pal = r.sym['MapObjectPals']; out = {k: picture(r.rom, r.sym[n]) for k, n in (('boulder', 'BoulderSpriteGFX'), ('rock', 'RockSpriteGFX'), ('ball', 'PokeBallSpriteGFX'))}
@@ -308,21 +308,26 @@ def make(key, d):
     return s
 
 
+def put(key, d):
+    """the lists and the pictures into one map file"""
+    from tips import mentioned
+    s = make(key, d)
+    for i, m in d['maps'].items():
+        old = {q['k'] for q in m.get('ev', [])} - {k for f in ('vk', 'hk', 'xk') for k in m.get(f) or []} - {t['k'] for f in ('tr', 'pm', 'td') for t in m.get(f) or []}; mine = {k: ['gone', t] for k, (at, t) in s.miss.items() if at == i}
+        for f in FIELDS: m.pop(f, None)
+        if mine or old & set(m.get('mi') or {}): m['mi'] = {**{k: q for k, q in (m.get('mi') or {}).items() if k not in old and k not in mine}, **mine}
+        m.update({f: s.out[i][f] for f in FIELDS if f in s.out.get(i, {})})
+        if m.get('wk'):                                     # who is a service now is not listed under the weekdays as well
+            m['wk'] = [w for w in m['wk'] if not ('haircut brother' in w['t'] or w['t'].startswith('Move tutor: ') or w['t'] in ('Bug-Catching Contest', 'New Lucky Number'))]
+            if not m['wk']: del m['wk'], m['wkr']
+    d['alt'] = s.alt; d['spr'] = sprites(key); d['nm'] = mentioned(d, FILES[key][0]); return s
+
+
 def write(check=False):
     from pack import pack
-    from tips import mentioned
     bad = []
     for key, (gen, path, _, _) in FILES.items():
-        p = SITE / path; was = p.read_text(); d = json.loads(was); s = make(key, d)
-        for i, m in d['maps'].items():
-            old = {q['k'] for q in m.get('ev', [])} - {k for f in ('vk', 'hk', 'xk') for k in m.get(f) or []} - {t['k'] for f in ('tr', 'pm', 'td') for t in m.get(f) or []}; mine = {k: ['gone', t] for k, (at, t) in s.miss.items() if at == i}
-            for f in FIELDS: m.pop(f, None)
-            if mine or old & set(m.get('mi') or {}): m['mi'] = {**{k: q for k, q in (m.get('mi') or {}).items() if k not in old and k not in mine}, **mine}
-            m.update({f: s.out[i][f] for f in FIELDS if f in s.out.get(i, {})})
-            if m.get('wk'):                                     # who is a service now is not listed under the weekdays as well
-                m['wk'] = [w for w in m['wk'] if not ('haircut brother' in w['t'] or w['t'].startswith('Move tutor: ') or w['t'] in ('Bug-Catching Contest', 'New Lucky Number'))]
-                if not m['wk']: del m['wk'], m['wkr']
-        d['alt'] = s.alt; d['spr'] = sprites(key); d['nm'] = mentioned(d, gen); now = json.dumps(d, ensure_ascii=False, separators=(',', ':'))
+        p = SITE / path; was = p.read_text(); d = json.loads(was); put(key, d); now = json.dumps(d, ensure_ascii=False, separators=(',', ':'))
         if now != was: bad.append(path); None if check else (p.write_text(now), pack(p))
     return bad
 

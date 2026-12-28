@@ -34,6 +34,7 @@ const drop = () => web.socks.forEach(s => s.destroy()), up = () => new Promise(f
   ok(await p.evaluate(() => opts.on && checks().has('sav') && checks().size > 50 && $('imp').hidden), '  a save from the front page is imported');
   for (const [gen, l] of [['gen1', ['red', 'blue', 'yellow']], ['gen2', ['gold', 'silver', 'crystal']]]) {
     if (gen === 'gen2') { await p.goto(base + 'gen2/index.html'); await game(); }
+    if (gen === 'gen1') for (const v of ['green', 'blue-jp', 'yellow-jp', 'red-jp']) { await p.evaluate(v => { setVersion(v); }, v); await p.waitForFunction(v => kanto.game.game === v && kanto.info && kanto.idle, v); ok(await p.evaluate(() => !!master.own[G.game] && G.list.length > 200), `  ${v} without the server`); if (v === 'red-jp') await p.evaluate(() => keepSide('red')); }
     for (const v of l) { await p.click(`#ver [data-v=${v}]`); await p.waitForFunction(v => kanto.game.game === v && kanto.info && kanto.idle, v); ok(await p.evaluate(async () => { const m = G.list.find(m => m.tr.length && m.out); openMap(m.id, null, true); const l = await readJson('data/tips.json'); return cur === m && $('info').querySelectorAll('section').length > 2 && Object.keys(l).length > 50 && document.fonts.check('400 12px Inter'); }), `  ${v}: a map opens, tooltips are there`); await p.click('#close'); await game(); }
   }
   const tick = () => p.evaluate(() => { const i = [...$('info').querySelectorAll('input[data-k]')].find(i => !i.checked && !i.disabled); i.click(); return i.dataset.k; });
