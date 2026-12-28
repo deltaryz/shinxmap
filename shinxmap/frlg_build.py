@@ -22,6 +22,14 @@ ODD = ('MAP_ROUTE6', FAKE)                                   # says 0, the way b
 CUT = (10, 7)                                               # where that part begins in the whole one
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 
+# what src/tileset_anims.c runs, by the routine a tileset names: the frames after which it starts over, then (first tile, tiles, one step in so many frames, frame of the first, table of pictures, steps)
+MOVES = {0x8070155: (640, (508, 4, 16, 2, 0x3a7660, 5), (416, 48, 16, 1, 0x3aa654, 8), (464, 18, 8, 0, 0x3ab874, 8)),      # flowers; water, currents and shores of land; shores of sand
+         0x80701d9: (120, (744, 8, 12, 0, 0x3abdb4, 5)),    # Celadon City, the fountain
+         0x8070251: (160, (976, 8, 10, 0, 0x3ac1e8, 4)),    # Silph Co, the fountain
+         0x80702b5: (256, (896, 8, 16, 0, 0x3ac5f8, 4)),    # Mt. Ember, steam
+         0x807031d: (240, (880, 7, 2, 0, 0x3ac7c8, 2)),     # Vermilion Gym, the doors with a current
+         0x8070381: (256, (739, 4, 16, 0, 0x3ac950, 4))}    # Celadon Gym, flowers
+
 
 class Rom:
     def __init__(self, path):
@@ -50,10 +58,19 @@ class Rom:
         assert i >= 0, 'no table of layouts'; return {n: self.ptr(i - 4 * (b - k)) for k, n in enumerate(ids) if n}
 
     def tileset(self, o):
-        """{g: tiles, 32 bytes each, two pixels to a byte, the left one in the low half; m: blocks, 8 words each: the lower layer, then the upper; p: its own palettes, 16 colors each}"""
+        """{g: tiles, 32 bytes each, two pixels to a byte, the left one in the low half; m: blocks, 8 words each: the lower layer, then the upper; p: its own palettes, 16 colors each; l: the layer type of each block, 2 bits: 0 normal, 1 covered, 2 split; an, ag: moves()}"""
         second = self.d[o + 1]; g = self.ptr(o + 4); m, end = self.ptr(o + 12), self.ptr(o + 20); n = (end - m) // 16      # what a block does lies right behind the blocks
         assert (end - m) % 16 == 0 and (0 < n <= 384 if second else n == 640), n; first, count = (7, 6) if second else (0, 7); p = self.ptr(o + 8) + 32 * first
-        return {'g': b64(self.lz77(g) if self.d[o] else self.d[g:g + (12288 if second else 20480)]), 'm': b64(self.d[m:end]), 'p': b64(self.d[p:p + 32 * count])}
+        a = self.ptr(o + 20); kind = [self.u32(a + 4 * i) >> 29 & 3 for i in range(n)]; assert 3 not in kind      # which layers a block uses, four to a byte
+        return {'g': b64(self.lz77(g) if self.d[o] else self.d[g:g + (12288 if second else 20480)]), 'm': b64(self.d[m:end]), 'p': b64(self.d[p:p + 32 * count]), 'l': b64(sum(k << 2 * j for j, k in enumerate(kind[i:i + 4])) for i in range(0, n, 4)), **self.moves(self.u32(o + 16))}
+
+    def moves(self, routine):
+        """{an: [first tile, tiles, every, first, [the picture of each step]], ag: the pictures of the first, then of the next}"""
+        if not routine: return {}
+        n, *l = MOVES[routine]; an, ag = [], b''
+        for tile, tiles, every, first, table, steps in l:
+            assert n % (every * steps) == 0 and first < every, routine; at = [self.ptr(table + 4 * i) for i in range(steps)]; pics = list(dict.fromkeys(at)); an.append([tile, tiles, every, first, [pics.index(p) for p in at]]); ag += b''.join(self.d[p:p + 32 * tiles] for p in pics)
+        return {'an': an, 'ag': b64(ag)}
 
 
 def build(rom, src, sevii, report=None):

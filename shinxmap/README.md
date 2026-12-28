@@ -1,4 +1,4 @@
-# shinxmap 2.14.0
+# shinxmap 2.15.0
 
 Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver (Japanese and US) and Crystal (US). A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -15,7 +15,7 @@ Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver 
 |---|---|
 | `site/index.html` | front page: pick a game or a save file |
 | `site/gen1/`, `site/gen2/` | one page per generation: `index.html`, `data/*.json`, their gzip copies `*.json.gz` (what the page loads; the plain ones are the fallback) and `textfont.png` (the game's letters, made by `title_font.py`) |
-| `site/gen3/frlg/` | FireRed and LeafGreen, all maps with their exits and nothing else yet, on no menu and not in the offline store: `index.html`, `frlg.js` (what differs from the shared scripts) and `data/frlg.json` (`frlg_build.py`) |
+| `site/gen3/frlg/` | FireRed and LeafGreen, all maps with their exits and moving tiles and nothing else yet, on no menu and not in the offline store: `index.html`, `frlg.js` (what differs from the shared scripts) and `data/frlg.json` (`frlg_build.py`) |
 | `site/gen1/data/tips.json`, `site/gen2/data/tips.json` | one line on every item and move, for the tooltip. Loaded when a mouse or the Tab key is first used, never on touch |
 | `site/gen1/data/rg.json`, `bj.json`, `yj.json`, `site/gen2/data/gsj.json`, `cj.json`, `site/shared/jp.json` | the Japanese games: only what differs from `rb.json`, `y.json`, `gs.json`, `c.json`, `saves.json`, `comp.json` and `tips.json`. Written by `jp.py`, put together by `change()` in `data.js` |
 | `site/shared/app.css` | the style of all three pages, one section per part of the page |
@@ -131,8 +131,10 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     python3 -I tests/ref/veekun.py FOLDER # wild tables against PokeAPI's CSV files; bulba.py: Bulbapedia, serebii.py: Serebii. Differences are questions, not errors
     python3 tests/gen3_rom.py ROM POKEFIRERED HASHES.json      # FireRed and LeafGreen: sizes, warps and neighbors of every map against the ROM, and a hash of its pixels for the next one
     node tests/gen3_pixels.js OVERWORLD.png SAFFRON.png HASHES.json      # what the page draws, every map at every step, against pictures made from the ROM by other programs. No browser, 30 seconds
+    python3 tests/gen3_anim.py ROM POKEFIRERED OUT      # its moving tiles: the ROM's own routines run frame by frame, against tileset_anims.c and the page's data; layer types of all blocks; writes OUT.json and OUT.bin for the next one. 40 seconds
+    node tests/gen3_anim.js OUT           # what the page draws of them against the ROM's video memory, a step against the whole frame, dummy sprites between the layers, switches. No browser, some minutes; `pixels`, `steps` or `cost` (what a step paints and keeps in memory) behind it: one part
     node tests/gen3_exits.js [REPORT.txt]      # every exit: its way back or the reason it has none, all maps reached from Pallet Town, nothing overlaps, names, list, lines, a tap on each. No browser
-    node tests/gen3.js webkit phone       # that page: opens, zooms, doors, elevator, ferry, search, lines and interiors on and off, offers only what it has, is nowhere on the others; also desktop, chromium
+    node tests/gen3.js webkit phone       # that page: opens, zooms, moving water, doors, elevator, ferry, search, lines and interiors on and off, offers only what it has, is nowhere on the others; also desktop, chromium
     python3 tests/edges_check.py          # also parity2, more_check, gen1_regress, fly_reach, unreachable, unreachable2
     node tests/pwa_sim.js                 # sw.js and pwa.js with a made-up browser around them; no browser, 15 seconds
     node tests/pwa.js webkit phone        # the site with its server off, hanging, half changed and on a new version; also desktop, chromium

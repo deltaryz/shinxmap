@@ -145,6 +145,16 @@ None of these has run in a browser yet.
 | C58 | 12-28 | **Maps against the ROM**, by a program that shares nothing with the build: sizes, warps with their ends, neighbors, and the pixels the page draws | 415 maps, 1,290 warps, 58,394,368 pixels at 1:1 and the four smaller steps; the 71 outdoor maps once more against the picture delta approved | 0 differ | `tests/gen3_rom.py`, `tests/gen3_pixels.js` |
 | C59 | 12-28 | **Exits among themselves:** way back or the reason for none, reach from Pallet Town and back to it, taps, lines, places | 1,148 exits, 1,221 ways with a way back, 103 with a reason, 340 interiors, 49 frames | All reached, nothing overlaps. Found on the way: marks of a closed border on the same tile as the gate door at Routes 6 and 8, now beside it | `tests/gen3_exits.js` |
 
+### FireRed and LeafGreen, moving tiles and layers, on 2.14.0
+
+| No. | Date | What against what | Coverage | Result | Source |
+|---|---|---|---|---|---|
+| C60 | 12-28 | **Moving tiles, data:** the ROM's own routines, run instruction by instruction, against `tileset_anims.c` with the repository's pictures, and against the page's data | 6 tilesets, 7 pairs of routines, 3,849 frames each | 0 differ. The game copies one tile too many of the last water picture; no map shows it | `tests/gen3_anim.py` |
+| C61 | 12-28 | **Layer types** against the ROM | 10,155 blocks of 61 tilesets | 0 differ: 4,664 normal, 5,488 covered, 3 split | `tests/gen3_anim.py` |
+| C62 | 12-28 | **Moving tiles, pixels:** the page's drawing code, in Node, against pictures from the video memory those routines leave behind; which maps move and when | Every moving block of 23 pairs of tilesets over a whole round at 1:1 (4,574 pictures); all 92 maps at five steps in 7 frames; a step on screen against the whole frame, 11 views | 0 differ, 92 maps move, 323 do not | `tests/gen3_anim.js` |
+| C63 | 12-28 | **Between the layers:** dummy sprites against the upper layer in the ROM | 3,128 places on 415 maps, a person of 16 x 32 at three steps, sprites on water and under steam | 0 differ | `tests/gen3_anim.js` |
+| C64 | 12-28 | **The still picture** and the data of 2.14.0 | C58 again; all fields but the new ones | Unchanged | `tests/gen3_rom.py`, `tests/gen3_pixels.js` |
+
 ## Data errors
 
 | No. | Games | Wrong or missing | Found by | Fixed in |
@@ -248,6 +258,7 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | `audit/gen1.py`, `audit/gen2.py` (`rom1.py`, `rom2.py`, `common.py`) | any value that differs from the ROMs; `common.py` holds the list of tables left out on purpose |
 | `parity2.py`, `more_check.py` | Gen 2 data, shops, trades, marks that differ from the asm text |
 | `gen3_rom.py`, `gen3_pixels.js` | FireRed and LeafGreen: wrong pixels, sizes, warps or neighbors, a shared function renamed without `frlg.js`, options of the other pages overwritten |
+| `gen3_anim.py`, `gen3_anim.js` | FireRed and LeafGreen: wrong frames or timing, something in front of the water painted over, a step that differs from the whole frame, sprites on the wrong side of a layer |
 | `gen3_exits.js` | FireRed and LeafGreen: an exit that leads nowhere or cannot be tapped, a map nobody gets to, interiors on top of each other |
 | `gen1_regress.py` | changes in Gen 1 data nobody asked for, since 1.0.0 |
 | `edges_check.py`, `water_reach.py` | edge markers nobody can cross; encounters and marked trees nobody can reach |
@@ -315,7 +326,8 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 
 | What | State |
 |---|---|
-| The FireRed and LeafGreen page with interiors and exits in a browser | `tests/gen3.js` was extended for them and has not run since. How smooth it is on an iPhone 12 mini is not measured |
+| The moving tiles of FireRed and LeafGreen in a browser | `tests/gen3.js` ran in WebKit and Chromium, phone and desktop, on 12-28. How smooth they are on an iPhone 12 mini is not measured, only what they paint (`gen3_anim.js cost`) |
+| The FireRed and LeafGreen page with interiors and exits in a browser | `tests/gen3.js` ran in WebKit and Chromium, phone and desktop, on 12-28. How smooth it is on an iPhone 12 mini is not measured |
 | 2.8.1 in a browser | 21 affected test runs passed (ported, export, headbutt, gen2, comp, tracker, fate, packed, versions, desktop, audit/labels); `ported.js` needed a rerun for its vignette check. Not the full suite |
 | 2.8.4 in a browser | 10 affected test runs passed, WebKit: versions, tracker, fate, mechanics, export gen2 quick, gen2 crystal a, picked phone and desktop, desktop, and a check of the 11 trainers. Not the full suite, not Chromium |
 | 2.8.5 in a browser | 13 affected test runs passed, WebKit: won gen1 phone and gen2 desktop, versions, tracker, fate, mechanics, more, comp, export quick (both), gen2 gold a, desktop, picked. `won.js` is new, `more.js` and `versions.js` were changed to look for rewards at the trainer. Not the full suite, not Chromium |
