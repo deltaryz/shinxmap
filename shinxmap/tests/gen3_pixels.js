@@ -1,7 +1,7 @@
 // FireRed and LeafGreen without a browser: the page's own drawing code gives every pixel of a picture made from the ROM by another program, at every step from 1:1 down to 1/16, and the parts of the page agree with each other.
-// node tests/gen3_pixels.js OVERWORLD.png SAFFRON.png      the whole overworld with its edge of 4 tiles (any background), and the whole of Saffron City, 66 x 55 tiles
-const fs = require('fs'), zlib = require('zlib'), {page} = require('./page.js'), {ok, done} = require('./lib_ok.js');
-if (process.argv.length < 4) { console.error('node tests/gen3_pixels.js OVERWORLD.png SAFFRON.png'); process.exit(2); }
+// node tests/gen3_pixels.js OVERWORLD.png SAFFRON.png HASHES.json      the whole overworld with its edge of 4 tiles (any background), the whole of Saffron City, 66 x 55 tiles, and what tests/gen3_rom.py wrote: a hash of every map
+const fs = require('fs'), zlib = require('zlib'), crypto = require('crypto'), {page} = require('./page.js'), {ok, done} = require('./lib_ok.js');
+if (process.argv.length < 5) { console.error('node tests/gen3_pixels.js OVERWORLD.png SAFFRON.png HASHES.json'); process.exit(2); }
 
 /* 8 bit RGB without interlacing, as Pillow writes it. One number per pixel, as on a canvas */
 function png(file) {
@@ -27,11 +27,12 @@ function canvas(w = 0, h = 0) {
   ctx.createImageData = (W, H) => ({width: W, height: H, data: new Uint8ClampedArray(W * H * 4)});
   ctx.putImageData = (img, x, y, sx = 0, sy = 0, W = img.width, H = img.height) => lay(new Uint32Array(img.data.buffer), img.width, sx, sy, W, H, x + sx, y + sy);
   ctx.drawImage = (img, ...a) => { const [sx, sy, sw, sh, x, y, W, H] = a.length === 8 ? a : [0, 0, img.width, img.height, ...a]; if (sw !== W || sh !== H) throw new Error(`scaled: ${a}`); lay(img.px, img.width, sx, sy, W, H, x, y); };
+  ctx.fillRect = (x, y, W, H) => { for (let j = Math.max(0, y); j < Math.min(h, y + H); j++) for (let i = Math.max(0, x); i < Math.min(w, x + W); i++) c.px[j * w + i] = 0xff00ff00; };      // the outlines and frames: any color of their own will do
   c.getContext = () => ctx; return c;
 }
 
-const p = page('gen3/frlg'), run = p.run, [want, city] = process.argv.slice(2).map(png); p.box({canvas});
-run(`document.createElement = () => canvas(); G = only(prepare(JSON.parse(readFile('gen3/frlg/data/frlg.json'))), 'firered'); setMode(); layRegion(opts.inside)`);
+const p = page('gen3/frlg'), run = p.run, [want, city] = process.argv.slice(2, 4).map(png); p.box({canvas});
+run(`document.createElement = () => canvas(); G = only(prepare(JSON.parse(readFile('gen3/frlg/data/frlg.json'))), 'firered'); setMode(); opts.inside = false; layRegion(false)`);
 const list = JSON.parse(run(`JSON.stringify(region.maps.map(m => ({id: m.id, c: m.c, n: m.n, rx: m.rx, ry: m.ry, pw: m.pw, ph: m.ph, slug: slug(m)})))`)), whole = run('G.list.find(m => m.part).id');
 ok(list.length === 71 && run('region.W') === want.w && run('region.H') === want.h, '71 maps, and the overworld is as large as the picture', [list.length, run('region.W'), run('region.H')]);
 
@@ -59,7 +60,23 @@ ok(new Set(list.map(m => m.slug)).size === 71 && list.every(m => run(`location.h
 
 /* the options are those of the whole site: what this page switches off stays on for the others */
 const OPTS = 'shinxmap.v1.options', all = {on: true, hide: true, roam: true, layers: true, id: {gold: 7}, merge: ['gold', 'silver'], vig: true}; p.kept.clear(); p.kept.set(OPTS, JSON.stringify(all)); run('opts = readOpts()');
-ok(!run('opts.on || opts.all || opts.inside || opts.roam'), 'tracker, layers, interiors and roamers are off here'); run('setOpt({vig: false})');
-const {vig, hd, small, ...rest} = JSON.parse(p.kept.get(OPTS)), {vig: _, ...before} = all; ok(vig === false && JSON.stringify(rest) === JSON.stringify(before), 'and changing an option here keeps what the other pages have stored', p.kept.get(OPTS));
+ok(!run('opts.on || opts.all || opts.roam'), 'tracker, layers and roamers are off here'); run('setOpt({vig: false})');
+const {lines, rooms, vig, hd, small, ...rest} = JSON.parse(p.kept.get(OPTS)), {vig: _, ...before} = all; ok(vig === false && JSON.stringify(rest) === JSON.stringify(before), 'and changing an option here keeps what the other pages have stored', p.kept.get(OPTS));
+/* every map, open: at full size against the hash of a picture made from the ROM by another program, then each step against the full size shrunk */
+{ const want = JSON.parse(fs.readFileSync(process.argv[4])), ids = JSON.parse(run('JSON.stringify(G.list.map(m => [m.id, m.c]))')), wrong = []; let all = 0;
+  for (const [id, c] of ids) {
+    run(`local.maps = [G.maps[${id}]]; local.W = local.maps[0].pw; local.H = local.maps[0].ph`); const W = run('local.W'), H = run('local.H'); let one;
+    for (const level of [0, 1, 2, 3, 4]) {
+      if (!level) {
+        const to = canvas(W, H); p.box({view: run('local'), ctx: to.getContext(), at: [W, H]}); run('Object.assign(view, {x: 0, y: 0, s: 1, d: 1, w: at[0], h: at[1]}); view.ground(ctx, 1, 0); trimChunks()'); one = {w: W, h: H, px: to.px.map(v => v >>> 0)};
+        const rgb = Buffer.alloc(W * H * 3); to.px.forEach((v, i) => { rgb[i * 3] = v; rgb[i * 3 + 1] = v >> 8; rgb[i * 3 + 2] = v >> 16; }); if (crypto.createHash('sha256').update(rgb).digest('hex') !== want[c]) wrong.push(c); all += W * H;
+      } else { const r = compare('local', shrink(one, level, -1), 1 / (1 << level), -1); if (r.bad) wrong.push(`${c} 1:${1 << level}`); }
+    }
+  }
+  ok(!wrong.length && ids.length === Object.keys(want).length, `all ${ids.length} maps, open, every pixel at every step`, wrong.length ? wrong : all + ' pixels at 1:1'); }
+/* the interiors on the overworld: the two smallest steps, one canvas for all of them, against each room drawn alone. A frame or an outline covers nothing of a room */
+{ run('layRegion(true)'); let bad = [], n = 0; for (const level of [3, 4]) { const all = run(`world(${level}, true)`), rooms = JSON.parse(run('JSON.stringify(region.maps.filter(m => !m.out).map(m => [m.id, m.rx - region.X0, m.ry - region.Y0]))'));
+    for (const [id, x, y] of rooms) { run(`local.maps = [G.maps[${id}]]`); const one = run(`chunk(G.maps[${id}], ${level}, 0, 0)`), W = one.width, H = one.height; n++; for (let j = 0, on = true; on && j < H; j++) for (let i = 0; i < W; i++) if (all.px[((y >> level) + j) * all.width + (x >> level) + i] !== one.px[j * W + i]) { bad.push([id, level]); on = false; break; } } }
+  ok(!bad.length && n === 2 * 340, 'the 340 interiors with a place are on the overworld as they are open', bad.slice(0, 5)); ok(run('region.maps.length') === 411, '  and 411 maps in all', run('region.maps.length')); run('opts.inside = false; layRegion(false)'); }
 run(`store.set('ver', 'x'); store.set('pal', 'x')`); ok([...p.kept.keys()].join() === OPTS, 'nothing else is stored', [...p.kept.keys()]);
 done();

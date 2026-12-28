@@ -1,4 +1,4 @@
-# shinxmap 2.13.3
+# shinxmap 2.14.0
 
 Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver (Japanese and US) and Crystal (US). A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -15,7 +15,7 @@ Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver 
 |---|---|
 | `site/index.html` | front page: pick a game or a save file |
 | `site/gen1/`, `site/gen2/` | one page per generation: `index.html`, `data/*.json`, their gzip copies `*.json.gz` (what the page loads; the plain ones are the fallback) and `textfont.png` (the game's letters, made by `title_font.py`) |
-| `site/gen3/frlg/` | FireRed and LeafGreen, tiles only, on no menu and not in the offline store: `index.html`, `frlg.js` (what differs from the shared scripts) and `data/frlg.json` (`frlg_build.py`) |
+| `site/gen3/frlg/` | FireRed and LeafGreen, all maps with their exits and nothing else yet, on no menu and not in the offline store: `index.html`, `frlg.js` (what differs from the shared scripts) and `data/frlg.json` (`frlg_build.py`) |
 | `site/gen1/data/tips.json`, `site/gen2/data/tips.json` | one line on every item and move, for the tooltip. Loaded when a mouse or the Tab key is first used, never on touch |
 | `site/gen1/data/rg.json`, `bj.json`, `yj.json`, `site/gen2/data/gsj.json`, `cj.json`, `site/shared/jp.json` | the Japanese games: only what differs from `rb.json`, `y.json`, `gs.json`, `c.json`, `saves.json`, `comp.json` and `tips.json`. Written by `jp.py`, put together by `change()` in `data.js` |
 | `site/shared/app.css` | the style of all three pages, one section per part of the page |
@@ -77,7 +77,10 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
     python3 comp_build.py           # after save_build.py
     python3 tips.py                 # last: the tooltips and notes/tooltips.md; exit 1 when a name has no line. `check` only compares
     python3 jp.py                   # after all of these: the Japanese games. `check` compares every table with the bytes of the seven ROMs (`jp_check.py`, `jp2_check.py`) and the files with a new build; `revs`: what the earlier revisions show differently. Some minutes each
-    python3 frlg_build.py ROM POKEFIRERED SEVII site/gen3/frlg/data/frlg.json      # FireRed and LeafGreen, from FireRed (USA) 1.0, a folder of pokefirered and the places of the Sevii groups: a second. `check` behind it only compares
+    python3 frlg_build.py ROM POKEFIRERED SEVII site/gen3/frlg/data/frlg.json      # FireRed and LeafGreen, from FireRed (USA) 1.0, the whole of pokefirered and the places of the Sevii groups: 15 seconds. `check` behind it only compares, `report` lists what is left out and why
+                                    # which maps and their names: `frlg_maps.py`; exits: `frlg_exits.py`; places of the interiors: `frlg_place.py`, `frlg_places.json`
+    python3 frlg_place.py export problem.json; python3 solve_interiors.py problem.json best.json; python3 frlg_place.py use best.json
+                                    # packs its interiors anew (4 minutes, 8 processes), after a change of maps, exits or frames; then frlg_build.py again. `check` only compares
     python3 pack.py                 # the .gz copies again, after a change by hand to a JSON file; the scripts above write their own
     python3 pack.py check           # fails when a .gz is not its JSON
 
@@ -126,8 +129,10 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     python3 -I tests/emu/jp_saves2.py     # the same for Gold and Silver (US, and both Japanese revisions) and the US Crystal, 7 cartridges; one: `"gold-jp 1.0"`
     python3 -I tests/emu/jp_shared.py red-jp      # Japanese Red and Green: hidden coins and items that share a flag, picked up in the game; also green
     python3 -I tests/ref/veekun.py FOLDER # wild tables against PokeAPI's CSV files; bulba.py: Bulbapedia, serebii.py: Serebii. Differences are questions, not errors
-    node tests/gen3_pixels.js OVERWORLD.png SAFFRON.png      # FireRed and LeafGreen: what the page draws, at every step, against pictures made from the ROM by another program. No browser, 20 seconds
-    node tests/gen3.js webkit phone       # that page: opens, zooms, offers only what it has, is nowhere on the others; also desktop, chromium
+    python3 tests/gen3_rom.py ROM POKEFIRERED HASHES.json      # FireRed and LeafGreen: sizes, warps and neighbors of every map against the ROM, and a hash of its pixels for the next one
+    node tests/gen3_pixels.js OVERWORLD.png SAFFRON.png HASHES.json      # what the page draws, every map at every step, against pictures made from the ROM by other programs. No browser, 30 seconds
+    node tests/gen3_exits.js [REPORT.txt]      # every exit: its way back or the reason it has none, all maps reached from Pallet Town, nothing overlaps, names, list, lines, a tap on each. No browser
+    node tests/gen3.js webkit phone       # that page: opens, zooms, doors, elevator, ferry, search, lines and interiors on and off, offers only what it has, is nowhere on the others; also desktop, chromium
     python3 tests/edges_check.py          # also parity2, more_check, gen1_regress, fly_reach, unreachable, unreachable2
     node tests/pwa_sim.js                 # sw.js and pwa.js with a made-up browser around them; no browser, 15 seconds
     node tests/pwa.js webkit phone        # the site with its server off, hanging, half changed and on a new version; also desktop, chromium

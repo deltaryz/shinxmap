@@ -1,11 +1,17 @@
-"""site/gen3/frlg/data/frlg.json: the outdoor maps of FireRed, tiles only. Tiles, blocks and palettes come from the ROM, map names, connections and the order of the layouts from pokefirered.
+"""site/gen3/frlg/data/frlg.json: the maps of FireRed, tiles and exits only. Tiles, blocks and palettes come from the ROM, maps, connections, warps and the order of the layouts from pokefirered.
 
-    python3 frlg_build.py ROM POKEFIRERED SEVII OUT      # ROM: FireRed (USA) 1.0. POKEFIRERED: a folder with data/ and region_map/. SEVII: places of the island groups, in tiles
+    python3 frlg_build.py ROM POKEFIRERED SEVII OUT      # ROM: FireRed (USA) 1.0. POKEFIRERED: the whole decompilation. SEVII: places of the island groups, in tiles
     python3 frlg_build.py ROM POKEFIRERED SEVII OUT check      # writes nothing, exit 1 when OUT differs
+    python3 frlg_build.py ROM POKEFIRERED SEVII OUT report      # writes nothing: what is left out, warps without a marker, borders without a way across
+
+Names: frlg_maps.py. Exits: frlg_exits.py. Places of the interiors: frlg_place.py, frlg_places.json.
 
 The format is in notes/details.md, "FireRed and LeafGreen". The ROM never goes into the site. Drawing: site/gen3/frlg/frlg.js, proof: tests/gen3_pixels.js"""
 import base64, gzip, json, struct, sys
 from pathlib import Path
+
+import frlg_exits
+import frlg_maps
 
 EDGE = 4                                                    # tiles of air around everything
 KANTO = (EDGE, EDGE + 15); SEVII_AT = (KANTO[0] + 424, EDGE + 13)
@@ -14,7 +20,6 @@ SAFARI = (KANTO[0] + 244, KANTO[1] + 334)                   # the four areas in 
 FAKE, REAL = 'MAP_SAFFRON_CITY_CONNECTION', 'MAP_SAFFRON_CITY'      # the routes lead to a part of the city with no events; the whole one does not fit between them
 ODD = ('MAP_ROUTE6', FAKE)                                   # says 0, the way back says 12. The way back fits what stands around it
 CUT = (10, 7)                                               # where that part begins in the whole one
-SPLIT = {'MAP_ROUTE21_NORTH': 'North', 'MAP_ROUTE21_SOUTH': 'South', **{f'MAP_SAFARI_ZONE_{z.upper()}': z for z in ('Center', 'East', 'North', 'West')}}      # maps the game gives one name
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 
 
@@ -51,10 +56,10 @@ class Rom:
         return {'g': b64(self.lz77(g) if self.d[o] else self.d[g:g + (12288 if second else 20480)]), 'm': b64(self.d[m:end]), 'p': b64(self.d[p:p + 32 * count])}
 
 
-def build(rom, src, sevii):
+def build(rom, src, sevii, report=None):
     R = Rom(rom); src = Path(src); read = lambda p: json.loads(Path(p).read_text())
     A = R.layouts([q.get('id') for q in read(src / 'data/layouts/layouts.json')['layouts']]); M = {m['id']: m for m in map(read, sorted((src / 'data/maps').glob('*/map.json')))}
-    called = {s['id']: s.get('name') for s in read(src / 'region_map/region_map_sections.json')['map_sections']}
+    called = {s['id']: s.get('name') for s in read(src / 'src/data/region_map/region_map_sections.json')['map_sections']}
     at = lambda m: A[M[m]['layout']]; size = lambda m: (R.u32(at(m)), R.u32(at(m) + 4)); sets = lambda m: [R.ptr(at(m) + 16), R.ptr(at(m) + 20)]
     blocks = lambda m: struct.unpack_from('<%dH' % (size(m)[0] * size(m)[1]), R.d, R.ptr(at(m) + 12))
 
@@ -80,18 +85,32 @@ def build(rom, src, sevii):
     (W, H), (w, h), whole, part = size(REAL), size(FAKE), blocks(REAL), blocks(FAKE)      # the part is not stored: the page cuts it out
     assert sets(REAL) == sets(FAKE) and all(part[y * w + x] & 0x3ff == whole[(y + CUT[1]) * W + x + CUT[0]] & 0x3ff for y in range(h) for x in range(w)); place[REAL] = place.pop(FAKE)
 
-    town = lambda k: M[k]['map_type'] == 'MAP_TYPE_TOWN'; name = lambda k: ' '.join([called[M[k]['region_map_section']].title(), *([SPLIT[k]] if k in SPLIT else [])])
-    order = sorted(place, key=lambda k: (not town(k), k)); used = sorted({t for k in order for t in sets(k)}); maps = {}
+    town = lambda k: M[k]['map_type'] == 'MAP_TYPE_TOWN'; names = frlg_maps.names(M, called); outdoor = {k for k in names if frlg_maps.outdoors(M[k])}; assert set(place) == outdoor, set(place) ^ outdoor
+    order = sorted(names, key=lambda k: (k not in place, not town(k), k)); used = sorted({t for k in order for t in sets(k)}); number = {k: i for i, k in enumerate(order)}; maps, first = {}, {}
+    out, found = frlg_exits.exits(R, src, M, A, order, names, number); par = frlg_exits.parents(out, outdoor, number)
+    if report is not None: report.update(found, left=[(M[k]['name'], w) for k, w in frlg_maps.OUT.items()], names=names)
     for i, k in enumerate(order):
-        w, h = size(k); maps[i] = {'c': k[4:], 'n': name(k), **({'town': True} if town(k) else {}), 'w': w, 'h': h, 't': [used.index(t) for t in sets(k)], 'b': b64(struct.pack('<%dH' % (w * h), *blocks(k)))}
+        w, h = size(k); look = blocks(k); same = first.setdefault((w, h, tuple(sets(k)), look), i)      # rooms that look alike are stored once
+        maps[i] = {'c': k[4:], 'n': names[k], **({'town': True} if town(k) else {}), 'w': w, 'h': h, 't': [used.index(t) for t in sets(k)], 'b': b64(struct.pack('<%dH' % (w * h), *look)) if same == i else same, 'm': out[k], **({'up': par[k]} if k in par else {})}
         if k == REAL: maps[i]['cut'] = [*CUT, *size(FAKE)]
-    names = [m['n'] for m in maps.values()]; assert len(set(names)) == len(names), 'two maps with one name'
-    return {'key': 'frlg', 'size': [max(b[1] + b[3] for b in boxes) + EDGE, max(b[2] + b[4] for b in boxes) + EDGE], 'region': {i: place[k] for i, k in enumerate(order)}, 'maps': maps, 'tilesets': [R.tileset(t) for t in used]}
+    d = {'key': 'frlg', 'size': [max(b[1] + b[3] for b in boxes) + EDGE, max(b[2] + b[4] for b in boxes) + EDGE], 'region': {str(i): place[k] for i, k in enumerate(order) if k in place}, 'maps': maps, 'tilesets': [R.tileset(t) for t in used]}
+    from frlg_place import result
+    d = json.loads(json.dumps(d)); d.update(result(d)); return d
+
+
+def save(d, out):
+    text = pack(d); out = Path(out); out.parent.mkdir(parents=True, exist_ok=True); out.write_bytes(text); out.with_name(out.name + '.gz').write_bytes(gzip.compress(text, 9, mtime=0))      # as pack.py does
+
+
+pack = lambda d: json.dumps(d, separators=(',', ':'), ensure_ascii=False).encode()
 
 
 if __name__ == '__main__':
     if len(sys.argv) not in (5, 6): sys.exit(__doc__)
-    text = json.dumps(build(*sys.argv[1:4]), separators=(',', ':')).encode(); out = Path(sys.argv[4]); z = out.with_name(out.name + '.gz')
-    if sys.argv[5:] == ['check']: same = out.is_file() and out.read_bytes() == text and z.is_file() and gzip.decompress(z.read_bytes()) == text; print('same' if same else 'DIFFERENT'); sys.exit(not same)
-    out.parent.mkdir(parents=True, exist_ok=True); out.write_bytes(text); z.write_bytes(gzip.compress(text, 9, mtime=0)); d = json.loads(text)      # as pack.py does
-    print(len(d['maps']), 'maps,', len(d['tilesets']), 'tilesets,', '%d x %d tiles,' % tuple(d['size']), out.stat().st_size, 'bytes,', z.stat().st_size, 'gzipped')
+    how, found = sys.argv[5:], {}; d = build(*sys.argv[1:4], found); out = Path(sys.argv[4]); z = out.with_name(out.name + '.gz')
+    if how == ['report']:
+        for title, l in (('left out', [f'{n}: {w}' for n, w in found['left']]), ('no way across, the mark names the house between', found['fenced']), ('markers nobody can get to', found['unreached']), ('maps nobody can get to', [n for k, n in found['names'].items() if k not in found['maps']]), ('warps on tiles that set none off, no marker', found['dormant'])): print(f'{len(l)} {title}'); [print('   ', q) for q in l]
+        sys.exit()
+    if how == ['check']: text = pack(d); same = out.is_file() and out.read_bytes() == text and z.is_file() and gzip.decompress(z.read_bytes()) == text; print('same' if same else 'DIFFERENT'); sys.exit(not same)
+    if how: sys.exit(__doc__)
+    save(d, out); print(len(d['maps']), 'maps,', len(d['region']), 'outdoors,', sum(len(m['m']) for m in d['maps'].values()), 'exits,', len(d['tilesets']), 'tilesets,', '%d x %d tiles outdoors,' % tuple(d['size']), out.stat().st_size, 'bytes,', z.stat().st_size, 'gzipped')

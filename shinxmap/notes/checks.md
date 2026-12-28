@@ -138,6 +138,13 @@ None of these has run in a browser yet.
 |---|---|---|---|---|---|
 | C54 | 12-28 | **Pixels:** the page's drawing code, in Node, against the overworld picture delta approved and the whole Saffron City, both drawn from the ROM by other programs | 71 maps, 29,995,264 pixels, and 929,280 of Saffron City; at 1:1, 1:2, 1:4, 1:8 and 1:16 | 0 differ | `tests/gen3_pixels.js` |
 
+### FireRed and LeafGreen, all maps and exits, on 2.13.2
+
+| No. | Date | What against what | Coverage | Result | Source |
+|---|---|---|---|---|---|
+| C58 | 12-28 | **Maps against the ROM**, by a program that shares nothing with the build: sizes, warps with their ends, neighbors, and the pixels the page draws | 415 maps, 1,290 warps, 58,394,368 pixels at 1:1 and the four smaller steps; the 71 outdoor maps once more against the picture delta approved | 0 differ | `tests/gen3_rom.py`, `tests/gen3_pixels.js` |
+| C59 | 12-28 | **Exits among themselves:** way back or the reason for none, reach from Pallet Town and back to it, taps, lines, places | 1,148 exits, 1,221 ways with a way back, 103 with a reason, 340 interiors, 49 frames | All reached, nothing overlaps. Found on the way: marks of a closed border on the same tile as the gate door at Routes 6 and 8, now beside it | `tests/gen3_exits.js` |
+
 ## Data errors
 
 | No. | Games | Wrong or missing | Found by | Fixed in |
@@ -240,7 +247,8 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 |---|---|
 | `audit/gen1.py`, `audit/gen2.py` (`rom1.py`, `rom2.py`, `common.py`) | any value that differs from the ROMs; `common.py` holds the list of tables left out on purpose |
 | `parity2.py`, `more_check.py` | Gen 2 data, shops, trades, marks that differ from the asm text |
-| `gen3_pixels.js` | FireRed and LeafGreen: wrong pixels, a shared function renamed without `frlg.js`, options of the other pages overwritten |
+| `gen3_rom.py`, `gen3_pixels.js` | FireRed and LeafGreen: wrong pixels, sizes, warps or neighbors, a shared function renamed without `frlg.js`, options of the other pages overwritten |
+| `gen3_exits.js` | FireRed and LeafGreen: an exit that leads nowhere or cannot be tapped, a map nobody gets to, interiors on top of each other |
 | `gen1_regress.py` | changes in Gen 1 data nobody asked for, since 1.0.0 |
 | `edges_check.py`, `water_reach.py` | edge markers nobody can cross; encounters and marked trees nobody can reach |
 | `unreachable.py`, `unreachable2.py` | maps left out although something leads there |
@@ -307,7 +315,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 
 | What | State |
 |---|---|
-| The FireRed and LeafGreen page in a browser | `tests/gen3.js` is new and has not run yet |
+| The FireRed and LeafGreen page with interiors and exits in a browser | `tests/gen3.js` was extended for them and has not run since. How smooth it is on an iPhone 12 mini is not measured |
 | 2.8.1 in a browser | 21 affected test runs passed (ported, export, headbutt, gen2, comp, tracker, fate, packed, versions, desktop, audit/labels); `ported.js` needed a rerun for its vignette check. Not the full suite |
 | 2.8.4 in a browser | 10 affected test runs passed, WebKit: versions, tracker, fate, mechanics, export gen2 quick, gen2 crystal a, picked phone and desktop, desktop, and a check of the 11 trainers. Not the full suite, not Chromium |
 | 2.8.5 in a browser | 13 affected test runs passed, WebKit: won gen1 phone and gen2 desktop, versions, tracker, fate, mechanics, more, comp, export quick (both), gen2 gold a, desktop, picked. `won.js` is new, `more.js` and `versions.js` were changed to look for rewards at the trainer. Not the full suite, not Chromium |
