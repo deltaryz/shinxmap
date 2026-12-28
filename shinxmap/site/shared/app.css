@@ -396,8 +396,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 @keyframes slide{from{transform:translateX(100%)}}
 #comp .top{flex:none;display:flex;align-items:center;padding:0 6px 0 14px}
 #comp h2{flex:1;font-size:19px}
-#comp .find{flex:none;display:flex;padding:4px 14px 6px}
-#compBody.finding>:is(.line,#cNum,.sw,.warn){display:none}      /* the hits right below the box */
+#comp .find{display:flex;padding:0 0 14px}
 #compBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 14px calc(var(--sb) + 24px)}
 #comp .line{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;min-height:46px;font-size:14px;font-weight:600}
 #comp .line>span{min-width:74px;font-weight:400;color:var(--muted)}
@@ -421,6 +420,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #comp h4{margin:14px 0 0;font-size:14px;color:var(--yellow)}
 #comp h4 button{min-height:40px;font-weight:700}
 #comp ul{list-style:none;margin:0;padding:0}
+#comp section>div:not(:empty){padding-bottom:14px}
 #comp li{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-height:44px;padding-right:8px;font-size:14px}
 #comp li:nth-child(odd){background-color:rgba(255,255,255,.045)}
 :is(.mon,.shop li,#comp li){transition:background-color .3s}

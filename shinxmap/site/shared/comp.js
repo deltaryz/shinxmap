@@ -13,7 +13,7 @@ const filterNow = () => opts.f || (opts.hide ? 'miss' : 'all');
 /* ---------- opening and closing; the browser history entry has menu: 3 (nav.js) ---------- */
 function showPane() {
   level = 3; $('comp').hidden = false; $('comp').classList.remove('leaving'); $('tip').hidden = true; $('region').inert = $('bar').inert = true; blockSheet(); region.stop(); local.stop();
-  snapshot0(); renderPane(paneTop); if (matchMedia('(hover:hover)').matches) $('cFind').focus(); else if (byKey) $('compClose').focus();
+  snapshot0(); renderPane(paneTop); if (matchMedia('(hover:hover)').matches) $('cFind').focus({preventScroll: true}); else if (byKey) $('compClose').focus();
 }
 function hidePane() {
   $('cFind').blur(); paneTop = $('compBody').scrollTop; level = 0; region.beat(); local.beat(); todo = []; $('comp').hidden = true; $('comp').classList.add('leaving'); afterFrame(clearPane); $('bar').inert = false; blockSheet(); $('region').inert = !!cur;
@@ -24,7 +24,7 @@ let clearing = 0;
 function clearPane() {
   clearTimeout(clearing); clearing = 0; if (level === 3) return;
   const t = performance.now(); let l; while ((l = $('compBody').querySelector('li')) && performance.now() - t < 4) l.parentNode.remove();
-  if (l) clearing = setTimeout(clearPane); else { $('compBody').textContent = ''; $('comp').classList.remove('leaving'); }
+  if (l) clearing = setTimeout(clearPane); else { $('cTop').textContent = $('cList').textContent = ''; $('comp').classList.remove('leaving'); }
 }
 function closePane() { hidePane(); const q = here(); if (q && q.menu) leave(1); }
 $('compBtn').onclick = () => { if (G && !level) { if ($('cFind').value) { $('cFind').value = ''; paneTop = 0; } showPane(); record(3); } };
@@ -117,8 +117,8 @@ function lostRows() {
 /* ---------- the filter box. Every word in the name of a thing and one of its maps, or the number of a species. While it is used every category with a hit is open, but for those folded by hand (`folded`) ---------- */
 const findNow = () => fold($('cFind').value).split(' ').filter(Boolean), isOpen = id => findNow().length ? !folded.has(id) : unfolded.has(id);
 const bare = h => fold(plain(h.replace(/<i>.*?<\/i>/g, '').replace(/<svg.*?aria-label="(\w+)".*?<\/svg>/g, ' $1').replace(/<[^>]*>|&#?\w+;/g, ''))).replace('pokemon center', 'pokemon center pokecenter');
-const fits = (r, words) => { if (r.dex && words.length === 1 && +words[0] === r.dex) return true; const n = bare(r.n) + (r.hid ? ' hidden ' : ' '); return (r.at.length ? r.at.map(q => q.m.n) : [r.sub || '']).some(t => { const l = n + bare(t); return words.every(w => l.includes(w)); }); };
-$('cFind').addEventListener('input', () => { folded.clear(); renderPane(0); });
+const fits = (r, words) => { if (r.dex && words.length === 1 && +words[0] === r.dex) return true; const l = bare(r.n) + (r.hid ? ' hidden ' : ' ') + (r.at.length ? '' : bare(r.sub || '')); return words.every(w => l.includes(w)); };      // not by place (delta): the list of maps does that
+$('cFind').addEventListener('input', () => { folded.clear(); renderPane($('compBody').scrollTop); });
 $('cFind').addEventListener('keydown', e => { const b = $('compBody').querySelector('li button'); if (e.key === 'Enter' && b && findNow().length && !e.isComposing) { e.preventDefault(); b.click(); } });
 $('compBody').addEventListener('touchmove', () => $('cFind').blur(), {passive: true});
 
@@ -174,12 +174,12 @@ const section = (id, c = category(id)) => `<section data-c="${id}"><h3><button t
 function renderPane(at) {
   if (level !== 3 || !G) return; const top = at >= 0 ? at : $('compBody').scrollTop, g = G.game;
   $('compTitle').textContent = SAVES[g] + ' completion';
-  if (!info) { $('compBody').innerHTML = '<p class="note" role="status">Loading</p>'; loadInfo().then(() => renderPane(paneTop), () => { if (level === 3) $('compBody').innerHTML = '<p class="warn" role="alert">List did not load</p><div class="row"><button type="button" id="cAgain">Try again</button></div>'; }); return; }
+  if (!info) { $('cTop').textContent = ''; $('cList').innerHTML = '<p class="note" role="status">Loading</p>'; loadInfo().then(() => renderPane(paneTop), () => { if (level === 3) $('cList').innerHTML = '<p class="warn" role="alert">List did not load</p><div class="row"><button type="button" id="cAgain">Try again</button></div>'; }); return; }
   if (!sets[g] || merged().some(q => !sets[q])) snapshot0(); else reread(); rows = []; missed = new Set(fates().lost);
-  const words = findNow(), cats = catsNow(), hits = new Map(cats.filter(id => words.length || unfolded.has(id)).map(id => [id, parts(category(id))])); $('compBody').classList.toggle('finding', words.length > 0);
-  $('compBody').innerHTML = `${broken ? `<p class="warn">${NOSAVE}</p>` : ''}<div class="line" role="group" aria-label="Merge"><span>Merge</span>${mates().map(q => `<label class="ck"><input type="checkbox" data-merge="${q}"${merged().includes(q) ? ' checked' : ''}${q === g ? ' disabled' : ''}><span>${shortName(q)}</span></label>`).join('')}</div>
-<div id="cNum">${numbers()}</div>${sw('cFull', fullOn(), 'Full Completion Mode')}${radios(' show', 'Show', 'name="cShow"', [['all', 'All'], ['miss', 'Missing'], ['have', 'Have']].map(([v, text]) => ({v, text, on: v === filterNow()})))}
-${cats.map(id => words.length && !hits.get(id).length ? '' : section(id)).join('')}`;
+  const words = findNow(), cats = catsNow(), hits = new Map(cats.filter(id => words.length || unfolded.has(id)).map(id => [id, parts(category(id))]));
+  $('cTop').innerHTML = `${broken ? `<p class="warn">${NOSAVE}</p>` : ''}<div class="line" role="group" aria-label="Merge"><span>Merge</span>${mates().map(q => `<label class="ck"><input type="checkbox" data-merge="${q}"${merged().includes(q) ? ' checked' : ''}${q === g ? ' disabled' : ''}><span>${shortName(q)}</span></label>`).join('')}</div>
+<div id="cNum">${numbers()}</div>${sw('cFull', fullOn(), 'Full Completion Mode')}${radios(' show', 'Show', 'name="cShow"', [['all', 'All'], ['miss', 'Missing'], ['have', 'Have']].map(([v, text]) => ({v, text, on: v === filterNow()})))}`;
+  $('cList').innerHTML = `${cats.map(id => words.length && !hits.get(id).length ? '' : section(id)).join('')}`;
   todo = cats.filter(id => isOpen(id) && hits.get(id).length).flatMap(id => { const d = $('compBody').querySelector(`[data-c=${id}] > div`); return hits.get(id).map(h => [d, h]); });
   $('cHits').textContent = words.length ? `${$('compBody').querySelectorAll('section').length} categories` : '';
   pump(() => $('compBody').scrollHeight < top + 2 * $('compBody').clientHeight); $('compBody').scrollTop = top;
@@ -188,7 +188,7 @@ function syncMissed() {                                      // it comes, goes o
   const body = $('compBody'), old = body.querySelector('[data-c=lost]'), on = catsNow().includes('lost'), {lost} = fates(), d0 = old && old.lastElementChild;
   if (!on) { if (old) { const at = old.contains(document.activeElement); todo = todo.filter(q => q[0] !== d0); old.remove(); if (at) body.querySelector('section:last-child h3 button').focus({preventScroll: true}); } return; }
   const now = new Set([...lost, ...(old ? [...missed].filter(has) : [])]); if (old && now.size === missed.size && [...now].every(k => missed.has(k))) return;
-  missed = now; if (!old) body.insertAdjacentHTML('beforeend', section('lost')); if (!isOpen('lost')) return;
+  missed = now; if (!old) $('cList').insertAdjacentHTML('beforeend', section('lost')); if (!isOpen('lost')) return;
   const d = body.querySelector('[data-c=lost] > div'), a = document.activeElement, k = d.contains(a) && a.dataset.k, top = body.scrollTop;
   todo = todo.filter(q => q[0] !== d); d.textContent = ''; todo.push(...parts(category('lost')).map(h => [d, h])); pump(() => body.scrollHeight < top + 2 * body.clientHeight); body.scrollTop = top;
   const i = k && d.querySelector(`input[data-k="${k}"]`); if (i) i.focus({preventScroll: true});

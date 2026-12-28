@@ -103,6 +103,7 @@ On top of the list and in the completion pane, only with the tracker on. The lis
 - A species on no map has a line on how to get it (`from` in `shared/comp.json`, from the games' evolution tables): "Evolves from Gloom with Leaf Stone", "Hatches from an egg of Pikachu". Without a place there is no link.
 - "Not in Red" (full mode, and for species when games are merged): species that game cannot have by catching, evolving, trading for evolution or breeding, with the games that can; and items and trainers standing on a map of another game of the page. Shop goods are not compared. Yellow has no Raichu: the starter refuses the stone and there is no wild Pikachu.
 - One flag can be two rows: the Executive in Radio Tower 5F and his Basement Key.
+- The search in the pane goes by name, number, "hidden" and, for a species on no map, how to get it. Not by place (delta): the list of maps does that.
 - The filter goes by what was done when it was set, so a ticked row stays. With "Hide completed items" it starts on Missing.
 - No `content-visibility` on the rows: WebKit left them blank.
 - `gs.json` holds both wings in Pewter City and Radio Tower 5F; the fifth field of their `xt` row names the game (`only()` in `data.js` and `comp_build.py` read it).

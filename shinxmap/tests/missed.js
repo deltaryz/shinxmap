@@ -51,7 +51,7 @@ let ended = false; process.on('exit', () => { if (!ended) { console.log('FAIL it
     // filter and search
     r = await js(async ([g, P, [a]]) => {
       await T.boot(g, [P], {hide: true}); await T.open('lost'); await T.open('t'); const miss = T.look(), own = T.row('t', a), her = T.row('lost', a); await T.show('have'); const have = T.look(); await T.show('all'); const all = T.look();
-      const at = spots()[a].find(q => q.of === 't'), name = bare(at.n).trim(), text = name.split(' ')[0] + ' ' + bare(at.m.n).trim(); await T.type(text); const hits = $('compBody').querySelectorAll(`input[data-k="${a}"]`).length, find = T.look(); await T.type(''); return {miss, own, her, have, all, hits, find, text, after: T.look()};
+      const at = spots()[a].find(q => q.of === 't'), name = bare(at.n).trim(), text = name.split(' ')[0]; await T.type(text); const hits = $('compBody').querySelectorAll(`input[data-k="${a}"]`).length, find = T.look(); await T.type(''); return {miss, own, her, have, all, hits, find, text, after: T.look()};
     }, [g, PROOF, GONE]);
     ok(same(r.miss.keys, GONE) && r.own.head === 'Missed' && r.her.head !== 'Missed', `${g}: Show Missing: the same rows, and in their own category below the rest as before`, [r.own.head, r.her.head]); ok(r.have.cats === EIGHT && r.all.cats === NINE && same(r.all.keys, GONE), '  Have: not there; All: back'); ok(r.hits === 1 && !/lost/.test(r.find.cats) && r.after.cats === NINE, '  search finds the row once', [r.text, r.find.cats]);
 
