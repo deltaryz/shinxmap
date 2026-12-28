@@ -110,7 +110,7 @@ const findNow = () => fold($('cFind').value).split(' ').filter(Boolean), isOpen 
 const bare = h => fold(plain(h.replace(/<i>.*?<\/i>/g, '').replace(/<svg.*?aria-label="(\w+)".*?<\/svg>/g, ' $1').replace(/<[^>]*>|&#?\w+;/g, ''))).replace('pokemon center', 'pokemon center pokecenter');
 const fits = (r, words) => { if (r.dex && words.length === 1 && +words[0] === r.dex) return true; const n = bare(r.n) + (r.hid ? ' hidden ' : ' '); return (r.at.length ? r.at.map(q => q.m.n) : [r.sub || '']).some(t => { const l = n + bare(t); return words.every(w => l.includes(w)); }); };
 $('cFind').addEventListener('input', () => { folded.clear(); renderPane(0); });
-$('cFind').addEventListener('keydown', e => { const b = $('compBody').querySelector('li > button'); if (e.key === 'Enter' && b && findNow().length && !e.isComposing) { e.preventDefault(); b.click(); } });
+$('cFind').addEventListener('keydown', e => { const b = $('compBody').querySelector('li button'); if (e.key === 'Enter' && b && findNow().length && !e.isComposing) { e.preventDefault(); b.click(); } });
 $('compBody').addEventListener('touchmove', () => $('cFind').blur(), {passive: true});
 
 /* ---------- what is done ---------- */
@@ -134,9 +134,9 @@ const letters = i => merged().filter(g => g !== G.game).map(g => { const s = set
 const rowSig = r => r.dex ? fateOf('own' + r.dex) + fateOf('seen' + r.dex) : fateOf(r.k);
 const rowHtml = r => { rows.push(r); return (r.head ? `<li class="one">${r.head}</li>` : '') + liHtml(r, rows.length - 1); };
 function liHtml(r, i) {
-  r.sig = rowSig(r); const by = r.goal && shutBy(mine1(r)[0]), lost = r.goal && isLost(mine1(r)[0]), state = by ? 'Blocked by ' + esc(by) : lost ? 'Missed' : '', name = plain(r.n.replace(/<i>.*?<\/i>|<\/?x-name>/g, '').replace(/<svg.*?aria-label="(\w+)".*?<\/svg>/g, ' ($1)')), text = `<span>${r.n}</span>${r.hid || r.sub || state || r.where ? `<small>${[r.where, r.hid ? 'Hidden' : '', r.sub, state].filter(Boolean).join(' \u00b7 ')}</small>` : ''}`;
+  r.sig = rowSig(r); const by = r.goal && shutBy(mine1(r)[0]), lost = r.goal && isLost(mine1(r)[0]), state = by ? 'Blocked by ' + esc(by) : lost ? 'Missed' : '', name = plain(r.n.replace(/<i>.*?<\/i>|<\/?x-name>/g, '').replace(/<svg.*?aria-label="(\w+)".*?<\/svg>/g, ' ($1)')), broken = r.hid && isBroken(r.k), small = r.hid || r.sub || state || r.where ? `<small>${[r.where, broken ? BROKEN : r.hid ? 'Hidden' : '', r.sub, state].filter(Boolean).join(' \u00b7 ')}</small>` : '', text = `<span>${r.n}</span>${broken ? '' : small}`;
   const boxes = r.only ? tick('seen' + r.dex, 'Seen ' + name, 'Seen') + '<span class="ck void" aria-hidden="true"><b></b><span>Caught</span></span>' : r.dex ? tick('seen' + r.dex, 'Seen ' + name, 'Seen') + tick('own' + r.dex, 'Caught ' + name, 'Caught') : tick(r.k, name);
-  const c = [r.goal && got(r, sets) ? 'done' : '', state ? by ? 'shut' : 'lost' : '', r.of > 1 ? 'of' : ''].filter(Boolean).join(' '); return `<li data-r="${i}"${c ? ` class="${c}"` : ''}>${r.dex ? '' : boxes}${r.at.length ? `<button type="button"${r.at.length > 1 ? ' aria-expanded="false"' : ''}>${text}</button>` : `<p>${text}</p>`}${r.dex ? `<em>${letters(r.dex)}</em>${boxes}` : ''}</li>`;
+  const c = [r.goal && got(r, sets) ? 'done' : '', state ? by ? 'shut' : 'lost' : '', r.of > 1 ? 'of' : ''].filter(Boolean).join(' '); return `<li data-r="${i}"${c ? ` class="${c}"` : ''}>${r.dex ? '' : boxes}${broken ? `<div class="broken"><button type="button">${text}</button>${small}</div>` : r.at.length ? `<button type="button"${r.at.length > 1 ? ' aria-expanded="false"' : ''}>${text}</button>` : `<p>${text}</p>`}${r.dex ? `<em>${letters(r.dex)}</em>${boxes}` : ''}</li>`;
 }
 /* A list is written in parts of some 40 rows: the first at once, more than a screen of it, the others one by one, so that nothing waits for 400 rows */
 const COUNT = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven'], PART = 40; let todo = [], pumping = 0;                // [[where, () => HTML]]

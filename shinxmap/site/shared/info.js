@@ -120,6 +120,11 @@ function extras(m, tree) {
   const names = list.map(([i, j]) => [m.xk[j], itemName(i[3])]);
   return `<section data-s="${tree ? 'fruit' : 'extra'}"><h3>${tree ? 'Trees' : 'Gifts'}</h3>${missNote(m, names)}${condNote(m, names)}${listed(list.map(q => row(...q)), h => `<div class="items xt">${h}</div>`)}</section>`;
 }
+/* the six hidden items of Red (JP) and Green that share a flag: their keys name them, as they have no number of their own (the coins that share one do not count). The link is no part of the button beside it */
+const isBroken = k => /^x:\w+:hidden:(?!COINS_)/.test(k);
+const BROKEN = 'Broken hidden item (<a href="https://bulbapedia.bulbagarden.net/wiki/Broken_hidden_items" target="_blank" rel="noopener" aria-label="Info on broken hidden items, Bulbapedia, new tab">info</a>)';
+const brokenRow = (k, html) => isBroken(k) ? `<div class="broken">${html}<small><span>${BROKEN}</span></small></div>` : html;
+const hiddenLabel = (k, n) => `${n} (${isBroken(k) ? 'broken hidden item' : 'hidden'})`;      // on the maps
 function renderInfo(m) {
   const e = m.e, h = [], key = [];
   if (m.m.some(k => k.c.length && k.k !== 'edge' && k.k !== 'hole')) key.push(['#ffd23f', 'door or warp']);
@@ -148,7 +153,7 @@ function renderInfo(m) {
   }
   }
 
-  const items = (l, ks, c) => listed(l.map((i, j) => [ks[j], item(ks[j], itemName(i[2]), `${i[0]},${i[1]}`, nm(itemName(i[2])) + mark(m, ks[j]))]), h => `<div class="items ${c}">${h}</div>`), notes = (l, ks) => missNote(m, l.map((i, j) => [ks[j], itemName(i[2])]));
+  const items = (l, ks, c) => listed(l.map((i, j) => [ks[j], brokenRow(ks[j], item(ks[j], itemName(i[2]), `${i[0]},${i[1]}`, nm(itemName(i[2])) + mark(m, ks[j])))]), h => `<div class="items ${c}">${h}</div>`), notes = (l, ks) => missNote(m, l.map((i, j) => [ks[j], itemName(i[2])]));
   if (m.tr.length) {
     h.push(`<section data-s="trainers"><h3>Trainers</h3>` + listed(m.tr.map(t => [cardKey(m, t),
       entry(cardKey(m, t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${battles(t)}</header>${missLine(markOf(m, t.k))}${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Trainer-Fly glitch tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}${condLine(m, t.k)}${wonList(m, t)}` +

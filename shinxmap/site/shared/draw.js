@@ -209,7 +209,7 @@ function thingAt(v, px, py, reach) {
     for (const q of entries(m)) at(q.x, q.y, q.k || q.el, q.label, undefined, undefined, q.b);
     for (const k of m.m) if (k.c.length && !v.near(k)) for (const c of k.c) at(c[0], c[1], 'exit' + m.m.indexOf(k), markLabel(k), undefined, k);
     m.vi.forEach((i, n) => at(i[0], i[1], m.vk[n], itemName(i[2]), itemName(i[2])));
-    m.hi.forEach((i, n) => at(i[0], i[1], m.hk[n], itemName(i[2]) + ' (hidden)', itemName(i[2])));
+    m.hi.forEach((i, n) => at(i[0], i[1], m.hk[n], hiddenLabel(m.hk[n], itemName(i[2])), itemName(i[2])));
     m.xt.forEach((i, n) => at(i[1], i[2], m.xk[n], itemName(i[3]), itemName(i[3])));
   }
   return hit;
@@ -219,7 +219,7 @@ function thingAt(v, px, py, reach) {
 function partsAt(m, cells) {
   const on = (x, y) => cells.some(c => c[0] === x && c[1] === y), out = [], add = (x, y, k, label, name) => { if (on(x, y) && !hidden(k)) out.push([label, name]); };
   for (const q of entries(m)) add(q.x, q.y, q.k, q.label);
-  m.vi.forEach((i, n) => add(i[0], i[1], m.vk[n], itemName(i[2]), itemName(i[2]))); m.hi.forEach((i, n) => add(i[0], i[1], m.hk[n], itemName(i[2]) + ' (hidden)', itemName(i[2])));
+  m.vi.forEach((i, n) => add(i[0], i[1], m.vk[n], itemName(i[2]), itemName(i[2]))); m.hi.forEach((i, n) => add(i[0], i[1], m.hk[n], hiddenLabel(m.hk[n], itemName(i[2])), itemName(i[2])));
   m.xt.forEach((i, n) => add(i[1], i[2], m.xk[n], itemName(i[3]), itemName(i[3])));
   return out;
 }

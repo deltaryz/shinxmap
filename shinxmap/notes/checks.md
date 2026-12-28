@@ -102,6 +102,7 @@ None of these has run in a browser yet.
 | C35 | 12-27 | **US games unchanged by the Japanese ones:** data files, and the text of every map, export and total against 2.9.5, in Node | All maps of six games | Data the same byte for byte, text the same | `git diff`, this machine |
 | C36 | 12-27 | **Gen 1 saves:** the game saves in the emulator, the importer reads the save as 28 kinds of file, compared with the game's memory | 12 cartridges (US Red, Blue, Yellow; every Japanese revision), 336 files; 300 cut, blank or damaged ones | 336 as in memory, none in the wrong region. Red, Blue and Green ask which game for 16 of 28. All damaged ones refused. The containers were made here, not by the emulators they belong to | `tests/emu/jp_saves.py` |
 | C37 | 12-27 | **Hidden coins and items of Japanese Red and Green** that share a flag, picked up in the game | Red and Green: 3 pairs of coins, 6 items | As the page says | `tests/emu/jp_shared.py` |
+| C38 | 12-28 | **Broken hidden items:** pages, map labels, image text and completion list of all ten games in Node, before and after | Red (JP) and Green: 6 each. The other eight games: not a character differs | As asked | `region.js` in the browser, 2.10.1 |
 
 ## Data errors
 
@@ -227,7 +228,7 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | `audit/labels.js`, `versions.js` | text that differs from the data; things of another game |
 | `reach.js`, `entrance.js`, `ways.js`, `spot.js` | doors, exits, "Show on map" and the saved position leading to the wrong place |
 | `tracker.js`, `status.js`, `comp.js`, `fate.js` | lost ticks, wrong numbers, choices and missed things |
-| `region.js` | the JP and US bubble; progress, saves, backups or links of one region ending up in the other |
+| `region.js` | the JP and US bubble; progress, saves, backups or links of one region ending up in the other; the broken hidden items: only the six, their link beside the button, 44 px, no overflow at 320 px |
 | `import.js`, `front.js` | import and its undo, import from the front page |
 | `more.js`, `all.js`, `headbutt.js`, `roam.js`, `roambtn.js`, `fruit.js` | shops, trades and marks; everything on the overworld; tree scores; roamers; tree pictures |
 | `trainer.js`, `toc.js`, `menu.js`, `history.js`, `hover.js`, `picked.js`, `tips.js` | taps and clicks, contents, list of maps, Back, tooltips |
@@ -293,6 +294,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | Coins in the "choose one" lines of the Game Corner in Red (JP) and Green, 2.10.0 | `Coins` added to `nm` of `rg.json` by `jp.py`. The name check of `tips.js` run in Node over the text of every map in all ten games: no other name is unmarked. The six old Gen 2 failures were the test's own and are fixed there. `tips.js` passes in the browser |
 | Trainer Fly tiles of the Japanese games | Worked out like the US ones, not played |
 | Totals of the Japanese games | `complete.js` only; `full_reach.py` reads the US sources |
+| Broken hidden items, 2.10.1 | `region.js` (WebKit phone and desktop, Chromium desktop), `size.js` both, `export.js` quick and `comp.js` Gen 1 WebKit phone, menu, `tips.js` Chromium desktop. Not the full suite |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |

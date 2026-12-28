@@ -133,7 +133,7 @@ let lines = null, asking = null, upFor = null;             // upFor: the name wh
 const askLines = () => { const l = asking || (asking = readJson('data/tips.json').then(d => { lines = d; }, () => { asking = null; })); return isJP(G.game) && !tipsJP ? Promise.all([l, loadInfo().catch(() => {})]) : l; };
 /* the name under the mouse; anywhere on a button or row that holds just one, that one */
 function nameAt(t) {
-  if (!t.closest || t.closest('.ck')) return null;
+  if (!t.closest || t.closest('.ck, a')) return null;
   const n = t.closest('x-name, .pk li'), b = n || t.closest('button, li'); if (n || !b) return n;
   const l = b.querySelectorAll('x-name'); return l.length === 1 ? l[0] : null;
 }

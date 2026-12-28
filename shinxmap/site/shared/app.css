@@ -224,6 +224,11 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .items button{min-height:44px;padding:6px 12px;border-radius:var(--r);border:1px solid #5688e0;background-color:#1d3a78;font-size:14px;text-align:left}
 .items button.on{outline:2px solid var(--yellow);outline-offset:2px}
 .items.hid button{border-color:#ff6b6b;background-color:#7a1622}
+.broken{position:relative;isolation:isolate;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;max-width:100%}
+.broken small{font-size:13px;color:var(--muted)}
+.items .broken small{display:flex;align-items:center;min-height:44px}
+.broken a{position:relative;z-index:1;color:var(--yellow)}
+.broken a::after{content:'';position:absolute;left:50%;bottom:50%;width:44px;height:44px;transform:translate(-50%,50%)}      /* for a finger */
 .items.won{align-items:center;margin:8px 0}
 .prize{font-size:14px;color:var(--muted)}
 .items.won button{border-color:#ff9a4d;background-color:#c25400}
@@ -320,6 +325,7 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 @media (max-width:349px){.mon{flex-wrap:wrap}.mon>:first-child{flex-basis:100%}}
 .it{display:inline-flex;align-items:center;max-width:100%}
 .it .ck{flex:none;width:36px;justify-content:center}
+.it:is(.done,.shut,.lost)+small{opacity:.5}
 .tr .ck{margin-left:auto;width:44px;justify-content:center}
 .tr .ck span{font-size:14px;font-weight:600;color:var(--text)}
 .tr .dex .ck{margin-left:0;width:auto;justify-content:flex-start}
@@ -425,12 +431,19 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #comp li>:is(button,p){flex:1;min-width:0;min-height:44px;padding:4px 0;display:flex;flex-direction:column;justify-content:center;text-align:left;font-weight:600}
 #comp li>:is(button,p):first-child{padding-left:8px}
 #comp li>button{outline-offset:-2px}
+/* the link stands below the name, so it cannot be in the button: the button reaches over the whole row, the link lies on it and its target ends with the row */
+#comp .broken{flex:1;min-width:0;min-height:44px;padding:4px 0;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:center}
+#comp .broken button{text-align:left;font-weight:600}
+#comp .broken button::after{content:'';position:absolute;inset:0}
+#comp .broken button:focus-visible{outline:none}
+#comp .broken button:focus-visible::after{outline:2px solid var(--yellow);outline-offset:-2px}
+#comp .broken a::after{bottom:-4px;transform:translate(-50%)}
 #comp li small{font-weight:400;font-size:12px;color:var(--muted)}
 #comp li i{display:inline-block;min-width:24px;margin-right:6px;font-style:normal;font-weight:400;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 #comp li>em{display:flex;gap:3px;font-style:normal}
 #comp li>em b{width:18px;border:1px solid var(--lime);border-radius:2px;font-size:11px;line-height:16px;text-align:center;color:var(--lime)}
 #comp li>em b.caught{background-color:var(--lime);color:var(--bg)}
-#comp li:is(.done,.shut,.lost)>:is(button,p){opacity:.5}
+#comp li:is(.done,.shut,.lost)>:is(button,p,.broken){opacity:.5}
 #comp li.lost small,#comp li.shut small{color:var(--text)}
 /* a choice that counts once: its label, and a line down its rows */
 #comp li.one{min-height:32px;padding:6px 8px 0;font-weight:600;font-size:13px;color:var(--muted);box-shadow:inset 3px 0 var(--edge)}
