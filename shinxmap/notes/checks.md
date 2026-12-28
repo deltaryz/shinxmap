@@ -130,6 +130,7 @@ None of these has run in a browser yet.
 | C53 | 12-28 | **Event things on the maps against 2.12.4:** Goldenrod Center, Quentin, the Day-Care in Crystal and Crystal (JP), tracker on and off, in Node | 4 states | Equal; `region.js` had expected them with the tracker on as well | `tests/region.js` |
 | C55 | 12-28 | **"Seen in N battles"** (2.13.2) in Trade required against the teams of all trainers, each battle counted once however many tiles start it | Every row of a fresh Red, Blue, Yellow, Gold and Crystal, in Node | 0 differ | script not kept |
 | C56 | 12-28 | **Browser runs for the release**, on doritobox: the whole suite on the tracker alone; after the FireRed page was merged and after the new wording only what those changes touch | 68 tests, then `comp`, `trade`, `missed`, `gen3`, `gen3_pixels`, `history`, `pwa`, `front` | All pass. The whole suite was not run again on the merged tree | `tests/last_run.txt` |
+| C57 | 12-28 | **File names of saves** (2.13.3) as they are sold in English, French, German, Spanish, Italian, Japanese and Korean, and as people and emulators change them, against the game they suggest | 52 names on made-up Red, Gold and Green (JP) saves | All as expected. Before, `Pokemon20-20Red20Version` and the French, Spanish and Italian names of several games suggested nothing | `tests/sav.js` |
 
 ### FireRed and LeafGreen, first page, on 2.12.4
 

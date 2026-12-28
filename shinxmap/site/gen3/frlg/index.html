@@ -11,18 +11,18 @@
 <meta property="og:title" content="shinxmap">
 <meta property="og:description" content="Interactive map browser for Pokémon FireRed and LeafGreen">
 <meta property="og:url" content="https://shinxmap.net/gen3/frlg/">
-<meta property="og:image" content="https://shinxmap.net/shared/embed-256.png?v=2.13.2">
+<meta property="og:image" content="https://shinxmap.net/shared/embed-256.png?v=2.13.3">
 <meta property="og:image:width" content="256">
 <meta property="og:image:height" content="256">
 <meta name="twitter:card" content="summary">
-<link rel="icon" type="image/png" sizes="32x32" href="../../shared/favicon-32.png?v=2.13.2">
-<link rel="icon" type="image/png" sizes="16x16" href="../../shared/favicon-16.png?v=2.13.2">
+<link rel="icon" type="image/png" sizes="32x32" href="../../shared/favicon-32.png?v=2.13.3">
+<link rel="icon" type="image/png" sizes="16x16" href="../../shared/favicon-16.png?v=2.13.3">
 <link rel="apple-touch-icon" href="../../shared/icon-180d.png?v=10">
-<link rel="manifest" href="../../manifest.json?v=2.13.2">
+<link rel="manifest" href="../../manifest.json?v=2.13.3">
 <meta name="apple-mobile-web-app-title" content="shinxmap">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preload" href="../../shared/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../shared/app.css?v=2.13.2">
+<link rel="stylesheet" href="../../shared/app.css?v=2.13.3">
 <style>
 /* tiles only: nothing beside or below an open map, and no word on where it is */
 .gen3 :is(#info,#where,#list span),.gen3 #pane::after,.gen3.drag::after{display:none}
@@ -32,7 +32,7 @@
 .gen3 #regionZoom{bottom:calc(var(--sb) + 14px)}
 </style>
 <script>/* ask for the map data now, next to the scripts, as readJson() in data.js would; load() takes it from here */
-window.early = {frlg: fetch(`data/frlg.json${window.DecompressionStream ? '.gz' : ''}?v=2.13.2`)}; early.frlg.catch(() => {});</script>
+window.early = {frlg: fetch(`data/frlg.json${window.DecompressionStream ? '.gz' : ''}?v=2.13.3`)}; early.frlg.catch(() => {});</script>
 </head>
 <body data-gen="2" class="gen3">
 <header id="bar">
@@ -106,21 +106,21 @@ window.early = {frlg: fetch(`data/frlg.json${window.DecompressionStream ? '.gz' 
 <div id="tip" aria-hidden="true" hidden></div>
 <div id="status" role="status">Loading the map</div>
 <noscript><p style="padding:80px 20px">This map is drawn with JavaScript. Turn it on to explore.</p></noscript>
-<script src="../../shared/pass.js?v=2.13.2"></script>
-<script src="../../shared/pwa.js?v=2.13.2"></script>
-<script src="../../shared/store.js?v=2.13.2"></script>
-<script src="../../shared/data.js?v=2.13.2"></script>
-<script src="../../shared/view.js?v=2.13.2"></script>
-<script src="../../shared/anim.js?v=2.13.2"></script>
-<script src="../../shared/draw.js?v=2.13.2"></script>
-<script src="../../shared/info.js?v=2.13.2"></script>
-<script src="../../shared/mech.js?v=2.13.2"></script>
-<script src="../../shared/nav.js?v=2.13.2"></script>
-<script src="../../shared/options.js?v=2.13.2"></script>
-<script src="../../shared/import.js?v=2.13.2"></script>
-<script src="../../shared/export.js?v=2.13.2"></script>
-<script src="../../shared/comp.js?v=2.13.2"></script>
-<script src="frlg.js?v=2.13.2"></script>
-<script src="../../shared/main.js?v=2.13.2"></script>
+<script src="../../shared/pass.js?v=2.13.3"></script>
+<script src="../../shared/pwa.js?v=2.13.3"></script>
+<script src="../../shared/store.js?v=2.13.3"></script>
+<script src="../../shared/data.js?v=2.13.3"></script>
+<script src="../../shared/view.js?v=2.13.3"></script>
+<script src="../../shared/anim.js?v=2.13.3"></script>
+<script src="../../shared/draw.js?v=2.13.3"></script>
+<script src="../../shared/info.js?v=2.13.3"></script>
+<script src="../../shared/mech.js?v=2.13.3"></script>
+<script src="../../shared/nav.js?v=2.13.3"></script>
+<script src="../../shared/options.js?v=2.13.3"></script>
+<script src="../../shared/import.js?v=2.13.3"></script>
+<script src="../../shared/export.js?v=2.13.3"></script>
+<script src="../../shared/comp.js?v=2.13.3"></script>
+<script src="frlg.js?v=2.13.3"></script>
+<script src="../../shared/main.js?v=2.13.3"></script>
 </body>
 </html>

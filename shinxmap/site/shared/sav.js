@@ -267,9 +267,12 @@ function titleIn(d) {                                       // savestates carry 
   for (let p = 0; p + 10 < d.length; p++) if (d[p] === 80 && (d[p + 1] === 79 || d[p + 1] === 77)) for (const [t, g] of TITLES) if (text(d, p, t.length) === t) seen.add(g);
   return seen.size === 1 ? [...seen][0] : null;
 }
-const WORDS = [[/yellow|giallo|jaune|gelbe?|amarill/i, 'yellow'], [/crystal|cristal|kristall/i, 'crystal'], [/silver|argento|argent|silber|plata/i, 'silver'], [/gold|\boro\b/i, 'gold'], [/\bred\b|rosso|rouge|\brote?\b|\brojo\b/i, 'red'], [/\bblue?\b|\bblaue?\b|\bazul\b/i, 'blue']];
-const WORDS_JP = [...WORDS, [/\bgreen\b|midori|\u7dd1/i, 'green'], [/\baka\b|\u8d64/i, 'red'], [/\bao\b|\u9752/i, 'blue'], [/pikachu|\u30d4\u30ab\u30c1\u30e5\u30a6/i, 'yellow'], [/\bkin\b|\u91d1/i, 'gold'], [/\bgin\b|\u9280/i, 'silver']], JPID = {red: 'red-jp', green: 'green', blue: 'blue-jp', yellow: 'yellow-jp', gold: 'gold-jp', silver: 'silver-jp', crystal: 'crystal-jp'};
-const guess = (n, words = WORDS) => { const w = words.filter(q => q[0].test(String(n || '').replace(/[_\-.]+/g, ' '))); return w.length === 1 ? w[0][1] : null; };
+/* the game a file name speaks of, in the languages the games came out in, Portuguese and Chinese: only a hint, picked beforehand. Spaces may be missing or stand there as %20 */
+const WORDS = [[/yellow|giall|jaune|gelb|amarill|amarel|pikachu|\u30d4\u30ab\u30c1\u30e5\u30a6|\ud53c\uce74\uce04|[\u9ec4\u9ec3]/, 'yellow'], [/crystal|cristal|kristal|\u30af\u30ea\u30b9\u30bf\u30eb|\u6c34\u6676|\ud06c\ub9ac\uc2a4\ud0c8/, 'crystal'], [/silver|\bargent[oe]?\b|silber|\bplata\b|\bprata\b|\beun\b|[\u9280\u94f6\uc740]/, 'silver'], [/gold|\b(?:oro?|ouro|geum)\b|[\u91d1\uae08]/, 'gold'],
+  [/\b(?:red|ross[oa]|rouge|rot(?:e[nrs]?)?|roj[oa]|vermelh[oa])\b|[\u8d64\u7ea2\u7d05]/, 'red'], [/\b(?:blue?|bleue?|blau(?:e[nrs]?)?|azul)\b|[\u9752\u84dd\u85cd]/, 'blue'], [/\b(?:green|midori|verde|verte?|gruen|grune?)\b|\u307f\u3069\u308a|[\u7dd1\u7da0\u7eff]/, 'green']];
+const WORDS_JP = [...WORDS, [/\baka\b|\u3042\u304b/, 'red'], [/\bao\b|\u3042\u304a/, 'blue'], [/\bkin\b|\u304d\u3093/, 'gold'], [/\bgin\b|\u304e\u3093/, 'silver']], JPID = {red: 'red-jp', green: 'green', blue: 'blue-jp', yellow: 'yellow-jp', gold: 'gold-jp', silver: 'silver-jp', crystal: 'crystal-jp'};
+const plainName = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^\p{L}]+/gu, ' ').replace(/version[es]?|edi(?:tion|cion|zione|cao)/g, ' ').replace(/\b(?:pokemon|pocketmonsters?|poke|pkmn)(?=[a-z])/g, ' ');
+const guess = (n, words, can) => { const s = plainName(n), l = [...new Set(words.filter(q => can(q[1]) && q[0].test(s)).map(q => q[1]))]; return l.length === 1 ? l[0] : null; };
 function describe(h, img, fname) {
   const {A, L} = h, o = L.o, bit = (base, i) => !!(A(base + (i >> 3)) >> (i & 7) & 1), list = base => { const r = []; for (let i = 0; i < o.dex; i++) if (bit(base, i)) r.push(i + 1); return r; };
   let games = o.fam === 'gs' ? ['gold', 'silver'] : ['crystal'];
@@ -283,7 +286,7 @@ function describe(h, img, fname) {
   if (o.roam && A(o.roam) !== undefined) for (let i = 0; i < (o.fam === 'gs' ? 3 : 2); i++) { const p = o.roam + i * 7, s = A(p); if (s >= 243 && s <= 245 && A(p + 2) && A(p + 2) !== 255) roam.push([s, `${A(p + 2)}.${A(p + 3)}`]); }
   const own = list(o.own), seen = [...new Set([...list(o.seen), ...own])].sort((a, b) => a - b);
   return {
-    games: title ? [title] : games, hint: title || [img.name, fname].map(n => id(guess(n, jp ? WORDS_JP : WORDS))).find(t => games.includes(t)) || null, name: nameOf(h), id: num(o.id, 2), badges, time: [o.fam === 'gen1' ? A(o.hour) : num(o.hour, 2), Math.min(59, A(o.min))], own, seen,
+    games: title ? [title] : games, hint: title || [img.name, fname].map(n => id(guess(n, jp ? WORDS_JP : WORDS, q => games.includes(id(q))))).find(t => t) || null, name: nameOf(h), id: num(o.id, 2), badges, time: [o.fam === 'gen1' ? A(o.hour) : num(o.hour, 2), Math.min(59, A(o.min))], own, seen,
     from: h.live ? 'state' : L.backup || h.spare ? 'backup' : 'save', lang: L.lang || 'int', file: img.name || fname, hof: o.fam === 'gen1' ? A(o.hof) > 0 : !!(A(o.status) & 64), pos, roam,
     has(k) {                                                // does the save say this key is done? undefined: it cannot tell
       const n = +k.slice(1), base = {e: o.ev, o: o.tog, h: o.hid, c: o.coin, n: o.trade, s: o.flags}[k[0]]; if (base === undefined || A(base + (n >> 3)) === undefined) return undefined;
