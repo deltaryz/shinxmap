@@ -131,10 +131,11 @@ def item_names(src):
     assert {'BICYCLE', 'GSBALL' if 'crystal' in src.name else 'SILVERWING', 'SQUIRTBOTTLE'} <= out, out; return out
 
 
-def again(src):
+def again(src, key):
     """Crystal counts the won phone battles per trainer: 1 after the first team again, 2 after the next one ... so n proves teams 2 to n.
-    The last team leaves the count alone, and Gold and Silver keep no count: those stay with the player."""
-    maps = json.loads((SITE / 'gen2/data/c.json').read_text())['maps'].values(); out = {}
+    The last team leaves the count alone, and Gold and Silver keep no count: those stay with the player.
+    The places are those of the English save, also for the Japanese game: site/shared/sav.js knows where its save has them."""
+    maps = read('gen2', key)['maps'].values(); out = {}
     syms = {n: int(a, 16) for a, n in re.findall(r'^\S+:(\w{4}) (w\w+)$', gzip.open(HERE / 'sym/crystal.sym.gz', 'rt').read(), re.M)}
     found = [t for m in maps for t in m['tr'] if any(q['t'] == 'Phone rematch' for q in t.get('re', []))]
     for t in found:
@@ -181,7 +182,7 @@ def gen2(key, src):
         if k[0] == 'x' and k not in ONCE: return ('shop, prize, or can be had again', False)
     ball = {f'e{ev[n]}' for n in ['EVENT_GOT_GS_BALL_FROM_GOLDENROD_POKEMON_CENTER'] if n in ev}
     n, out = tally(items, trainers, tell, hof, why, only_ticked=ball, never={'x:TRAINER_HOUSE_B1F:battle:CAL': 'one battle every day'})
-    return {'k': [k for k in keys if k not in skip], 'need': need, 'hof': hof, 'is': again(src) if key == 'c' else {}, 'maps': groups, 'n': n}, skip, out
+    return {'k': [k for k in keys if k not in skip], 'need': need, 'hof': hof, 'is': again(src, key) if key in ('c', 'cj') else {}, 'maps': groups, 'n': n}, skip, out
 
 
 def whole(f, key, src):

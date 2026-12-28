@@ -99,7 +99,7 @@ addEventListener('pageshow', () => { leaving = false; });
    A map with its own doors to the outside goes by those, unless he came through one of them. */
 let from = null;
 const outside = m => !!m.out, doorsOf = m => m.doors || (m.doors = new Set(m.m.flatMap(k => k.d.map(d => d[0])).filter(i => outside(G.maps[i]))));
-const everyCenter = m => GEN2 ? /^(POKECENTER_2F|TRADE_CENTER|COLOSSEUM|TIME_CAPSULE)$/.test(m.c) : m.id === 239 || m.id === 240;
+const everyCenter = m => GEN2 ? /^(POKECENTER_2F|TRADE_CENTER|COLOSSEUM|TIME_CAPSULE|MOBILE_(TRADE|BATTLE)_ROOM)$/.test(m.c) : m.id === 239 || m.id === 240;
 function entrance(m, f = from) {                            // [map id, x, y] or null
   if (outside(m)) return null;
   const o = f && byName(f[0]);

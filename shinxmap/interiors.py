@@ -57,7 +57,7 @@ APART = {1: [], 2: ['Goldenrod Gym', 'Olivine Gym', 'Olivine Port Passage', 'Mah
 GAP = 2                                                      # tiles between two blocks, and between the maps of one
 ROOM = 70                                                    # how far around the outdoor world a place may be looked for
 OWN = re.compile(r'Underground Path|Diglett')                # tunnels between two places are no part of the houses at their ends
-EVERY = re.compile(r'POKECENTER_2F|TRADE_CENTER|COLOSSEUM|TIME_CAPSULE')      # belong to every Pokemon Center at once, so they have no place
+EVERY = re.compile(r'POKECENTER_2F|TRADE_CENTER|COLOSSEUM|TIME_CAPSULE|MOBILE_(?:TRADE|BATTLE)_ROOM')      # belong to every Pokemon Center at once, so they have no place
 SITE = Path(__file__).resolve().parent / 'site'
 PLACES = SITE.parent / 'interiors_places.json'                # {generation: {map: [x, y]}}, every interior without a frame. APART: 'map (c)' for Crystal
 FILES = [('gen1/data/rb', None, 1), ('gen1/data/y', 'gen1/data/rb', 1), ('gen2/data/gs', None, 2), ('gen2/data/c', 'gen2/data/gs', 2)]
@@ -274,6 +274,26 @@ def layouts():
     if lost: sys.exit(f'interiors.py: no map is named {", ".join(lost)}')
     for f, first, gen in FILES:
         p = SITE / f'{f}.json'; d = json.loads(p.read_text()); done[f] = Layout(d, gen, done.get(first)); yield p, d, done[f]
+
+
+def beside(d, base, block, gone, door):
+    """(inn, frames) of a Japanese file d: as in the US file base, with one framed block more: block, its maps from left to right or from the top down, stands on the free place nearest to the door (map, x, y), and nothing else moves. gone: the maps that lose their old place"""
+    from types import SimpleNamespace as New
+    s = New(m={int(i): m for i, m in d['maps'].items()}); s.size = {i: (m['w'] * 2, m['h'] * 2) for i, m in s.m.items()}
+    out = {int(i): (p[0] * 2, p[1] * 2) for i, p in d['region'].items()}; inn = {int(i): tuple(p) for i, p in base['inn'].items() if int(i) not in gone}; frames = [tuple(b) for b in base['frames']]
+    walls = [(*p, *s.size[i]) for i, p in {**out, **inn}.items()] + frames; tag = lambda i, x, y: (x - label(s, i), y, s.size[i][0] + 2 * label(s, i), 2); names = [tag(i, *p) for i, p in inn.items()]
+    x0, y0, x1, y1 = min(q[0] for q in walls), min(q[1] for q in walls), max(q[0] + q[2] for q in walls), max(q[1] + q[3] for q in walls); best = None
+    for across in (True, False):
+        l, x, y = [], 0, 0
+        for i in block: l.append((i, x, y)); x, y = (x + s.size[i][0] + GAP, 0) if across else (0, y + s.size[i][1] + GAP)
+        w, h = max(x + s.size[i][0] for i, x, _ in l), max(y + s.size[i][1] for i, _, y in l)
+        for X in range(x0, x1 - w + 1):
+            for Y in range(y0, y1 - h + 1):
+                far = math.hypot(X + w / 2 - out[door[0]][0] - door[1], Y + h / 2 - out[door[0]][1] - door[2])
+                if best and far >= best[0] - 1e-9 or any(meets((X, Y, w, h), q, GAP) for q in walls) or any(meets(tag(i, X + x, Y + y), n) for i, x, y in l for n in names) or any(meets((X, Y, w, h), n) for n in names): continue
+                best = far, X, Y, w, h, l
+    assert best, 'no room'; _, X, Y, w, h, l = best; inn |= {i: (X + x, Y + y) for i, x, y in l}
+    return {str(i): list(inn[i]) for i in sorted(inn)}, [list(b) for b in frames] + [[X, Y, w, h]]
 
 
 def write():

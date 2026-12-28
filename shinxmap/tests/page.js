@@ -33,4 +33,4 @@ function page(gen) {
   const run = code => vm.runInContext(code, c); box.readFile = f => fs.readFileSync(path.join(SITE, f), 'utf8');
   return {run, kept, box: more => Object.assign(box, more), load(game) { run(`{ const f = FILE['${game}'], j = n => JSON.parse(readFile(n)), d = n => j('${gen}/data/' + n + '.json'); G = games['${game}'] = games['${game}'] || only(prepare(BASE[f] ? japanese(d(BASE[f]), d(f)) : d(f)), '${game}'); info = j('shared/saves.json'); master = j('shared/comp.json'); addJapanese(info, master, j('shared/jp.json')); G.full = undefined; setMode(); }`); }};
 }
-module.exports = {page, element};
+module.exports = {page, element, context};

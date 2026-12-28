@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare site/gen2/data/{gs,c,gsj}.json with the Gold, Silver and Crystal ROMs, and those of the Japanese Gold and Silver, each ROM by itself. python3 tests/audit/gen2.py [all]; exit 1 on differences"""
+"""Compare site/gen2/data/{gs,c,gsj,cj}.json with the Gold, Silver and Crystal ROMs of both regions, each ROM by itself. python3 tests/audit/gen2.py [all]; exit 1 on differences"""
 import base64
 import json
 import re
@@ -157,7 +157,7 @@ def trainers(g, d, gm, F):
 
 
 # in a script of the map, and rightly not a gift of its own on the page
-NOT_GIFT = {('LAKE_OF_RAGE', 'redscale'): "in the line below Gyarados", ('BATTLE_TOWER_1F', 'terusama'): 'the number of an item in memory: five of a random vitamin'}
+NOT_GIFT = {('LAKE_OF_RAGE', 'redscale'): "in the line below Gyarados", ('BATTLE_TOWER_1F', 'terusama'): 'the number of an item in memory: five of a random vitamin', ('DAY_CARE', 'eggticket'): 'with a Mobile Adapter only, for an egg the service sent: left out (delta)'}
 
 
 def items(g, d, gm, F):
@@ -240,12 +240,13 @@ def pokemon(g, d, gm, F):
     r = g.rom; seen = set()
     for m, M in d.items():
         here = [q for q in F[m] if q['k'] in ('givepoke', 'giveegg', 'loadwildmon') and not any(c[0] in ('checkcoins', 'moved') for c in q['c'])]
-        a = {(('wild' if q['k'] == 'loadwildmon' else 'gift'), fold(g.mon[q['a'][0]]), q['a'][1]): q for q in here if not (gm != 'crystal' and any(c[0] == 'checkver' and c[1] != gm.startswith('silver') for c in q['c']))}
+        a = {(('wild' if q['k'] == 'loadwildmon' else 'gift'), fold(g.mon[q['a'][0]]), q['a'][1]): q for q in here if not (not g.crystal and any(c[0] == 'checkver' and c[1] != gm.startswith('silver') for c in q['c']))}
         pm = [p for p in M.get('pm', []) if p.get('v') in (None, gm)]; b = {(p['t'], fold(p['n']), p['l']) for p in pm}
         if m == 'ROUTE_29': a = {k: v for k, v in a.items() if ('scene', 1) not in v['c'] and v['who'] != 'square'}                                   # the catching lesson, not a battle of the player
         for q in F[m]:                                       # given in machine code: species, level and item stand there as ld a, n
             n = g.special[q['a'][0]] if q['k'] == 'special' else ''
             if n.startswith('GiveShuckle'): p = g.sym['GiveShuckle']; z = r[p:p + 120]; lv = z.index(b'\x3e\xd5'); a['gift', 'shuckle', next(z[i + 1] for i in range(lv + 2, 60) if z[i] == 0x3E)] = q; R.eq(gm, 'overworld and gift Pokemon', 'Shuckle holds a Berry', True, any(z[i] in (0x3E, 0x36) and fold(g.item(z[i + 1])) == 'berry' for i in range(110)))
+            if n.startswith('GiveOddEgg') and g.jp: R.note(gm, 'Odd Egg', (M['n'], 'for an Egg Ticket, which the Day Care gives with a Mobile Adapter only: left out')); continue
             if n.startswith('GiveOddEgg'):
                 p = g.sym['OddEggs']; size = 59; a['gift', 'oddegg', r[p + 31]] = q; sp = [t for t in M['pm'] if t['n'] == 'Odd Egg'][0]['sp']; R.eq(gm, 'overworld and gift Pokemon', 'Odd Egg, species', sorted({fold(g.mon[r[p + i * size]]) for i in range(14)}), sorted(fold(x) for x in sp), 14)
         for x in a: R.ok(gm, 'overworld and gift Pokemon', 5)
@@ -461,11 +462,27 @@ def whole(game):
     return json.loads(subprocess.run(['node', '-e', f"process.stdout.write(JSON.stringify(require({json.dumps(str(HERE / 'tests/tables.js'))}).whole({json.dumps(game)})))"], capture_output=True, text=True, check=True).stdout)
 
 
+ROOMS = {'crystal-jp': ('GOLDENROD_POKECENTER_1F', 'POKECOM_CENTER_ADMIN_OFFICE_MOBILE')}      # two maps of the ROM on one page: hall, office
+
+
+def apart(g, d, hall, office):
+    """the page as the two maps it shows, each with its own doors: those of the ROM's list. What leads from one tile of the page to another leads to the other map"""
+    M = d[hall]; assert office not in d and any(q[0] == int(M['id']) for k in M['m'] for q in k['d']); own = {(x, y) for x, y, *_ in g.header[office]['warp']}; both = own & {(x, y) for x, y, *_ in g.header[hall]['warp']}; assert not both
+    O = {**M, 'n': M['n'] + ', office', 'id': 'office', 'c': office, **{k: {} if isinstance(v, dict) else [] for k, v in M.items() if k in ('xt', 'xk', 'sv', 'hl', 'cd', 'mi', 'pm', 'td', 'sh', 'wk', 'tr', 'vi', 'vk', 'hi', 'hk')}, 'm': []}; rest = []
+    for k in M['m']:
+        inner = [q[0] == int(M['id']) for q in k['d']]; mine = [tuple(c) in own for c in k['c']]; assert all(mine) or not any(mine)
+        if all(mine): O['m'].append(k)
+        else: rest.append({**k, 'd': [['office', *q[1:]] if i else q for q, i in zip(k['d'], inner)]})
+    d[hall] = {**M, 'm': rest}; d[office] = O
+
+
 def main():
-    for key, games in (('gs', ('gold', 'silver')), ('c', ('crystal',)), ('gsj', ('gold-jp', 'silver-jp'))):
-        if key == 'gsj' and not (HERE.parent / 'jp_src/roms').is_dir(): print('jp_src/ is not here: the Japanese games are left out'); continue
-        data = whole(games[0]) if key == 'gsj' else load(f'gen2/data/{key}.json'); d = {}
+    for key, games in (('gs', ('gold', 'silver')), ('c', ('crystal',)), ('gsj', ('gold-jp', 'silver-jp')), ('cj', ('crystal-jp',))):
+        if key in ('gsj', 'cj') and not (HERE.parent / 'jp_src/roms').is_dir(): print('jp_src/ is not here: the Japanese games are left out'); continue
+        data = whole(games[0]) if key in ('gsj', 'cj') else load(f'gen2/data/{key}.json'); d = {}
         for i, M in data['maps'].items(): M['id'] = i; d[M['c']] = M
+        for gm in games:
+            if gm in ROOMS: apart(Rom2(gm), d, *ROOMS[gm])
         for gm in games:
             g = Rom2(gm); wild(g, d, gm, data); F = {m: facts(g, m) for m in d}; trainers(g, d, gm, F); items(g, d, gm, F); shops(g, d, gm, F); pokemon(g, d, gm, F); doors(g, d, gm, F); drawing(g, d, gm, data); missable(g, d, gm, F); times(g, d, gm, F); weekdays(g, d, gm)
             R.note(gm, 'maps', 'in the ROM and not on the site: ' + ' '.join(m for m in g.maps if m not in d))

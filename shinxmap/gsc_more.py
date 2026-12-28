@@ -29,7 +29,7 @@ ONCE = {'x:MR_POKEMONS_HOUSE:item:EXP_SHARE', 'x:ELMS_LAB:item:POTION', 'x:ELMS_
 
 class More:
     def __init__(self, g, people):
-        self.g, self.people = g, people; self.ev = event_ids(g); self.crystal = g.ver == 'crystal'
+        self.g, self.people = g, people; self.ev = event_ids(g); self.crystal = g.crystal
         self.raw = {m: (g.src / f"maps/{M['label']}.asm").read_text() for m, M in g.maps.items()}
         self.data = {m: dict(sh=[], td=[], pm=[], hl=[], mi={}, cd={}) for m in g.maps}; self.drop = {m: set() for m in g.maps}
         self.log = dict(shops=[], shops_elsewhere=[], trades=[], trades_unused=[], pokemon=[], pokemon_left_out=[], healers=[], not_healers=[], missable=[], not_missable=[]); self.stats = {}
@@ -38,6 +38,7 @@ class More:
             if a == 'const': self.type[v] = b.replace('_TYPE', '').title(); v += 1
             elif a == 'const_next': v = int(b)
             elif a == 'const_skip': v += int(b or 1)
+        for m, l in g.UNUSED.items(): self.drop[m] |= l
         self.shops(); self.trades(); self.pokemon(); self.healers()
 
     # ---- helpers
@@ -145,7 +146,7 @@ class More:
             assert len(at[t]) == 1; b = '\n'.join(B[t]); c, l = re.search(r'loadwildmon (\w+), (\d+)', '\n'.join(B[re.search(r'scall (\w+)', b)[1]])).groups(); k = f"e{self.ev[re.search(r'setevent (EVENT_EXPLODING_TRAP_[0-9]+)', b)[1]]}"
             put(m, 'wild', *at[t][0], g.mon(c), int(l), k, 'Floor trap'); self.miss(m, k, 'gone', 'Disappears when defeated or caught', f'maps/TeamRocketBaseB1F.asm {t}: EVENT_EXPLODING_TRAP after the battle', c)
         m = 'MANIAS_HOUSE'; x, y, _ = self.spots(m, r'^special GiveShuckle')[0]; put(m, 'gift', x, y, 'Shuckle', self.shuckle(), f"e{self.ev['EVENT_GOT_SHUCKIE']}", 'Holds a Berry')
-        if self.crystal:
+        if self.crystal and 'special GiveOddEgg' in self.raw['DAY_CARE']:      # not in Japan: there it was handed out over the phone (jp2.py)
             m = 'DAY_CARE'; x, y, _ = self.spots(m, r'^special GiveOddEgg')[0]; sp = list(dict.fromkeys(re.findall(r'^\s*db ([A-Z]+)\n', self.rd('data/events/odd_eggs.asm').replace(' ; Species', ''), re.M))); sp = [s for s in sp if s in g.spid]; assert len(sp) == 7, sp
             put(m, 'gift', x, y, 'Odd Egg', 5, f"e{self.ev['EVENT_GOT_ODD_EGG']}", 'Egg, one at random', sp=[g.mon(s) for s in sp])
 
@@ -176,6 +177,10 @@ class More:
             for q in here:
                 t = g.script(m, q['script']) if q['type'] == 0 else ''; h = re.search(r'^checktime (\w+)\n(?:iffalse \.\w+$|iftrue \.\w+\n(?!checktime))', t, re.M)
                 if h and re.search(rf'^{what} ', t[h.end():], re.M): cd[k] = DAY[h[1]]
+        for k, w in g.ONLY.get(m, {}).items():
+            p = next((p for p in self.data[m]['pm'] if p['k'] == k), None)
+            if p: p['h'] = w                                 # its own line for such things
+            else: cd[k] = w
         if m == 'ROUTE_45' and self.crystal:                   # Kenji: other lines in the morning and at night
             assert re.search(r'checktime MORN\n\tiftrue \.Morning\n\tchecktime NITE\n\tiftrue \.Night\n(?:\t(?!end).*\n)*\tverbosegiveitem PP_UP\n', self.raw[m]); cd[f'x:{m}:item:PP_UP'] = DAY['DAY']
         if m == 'INDIGO_PLATEAU_POKECENTER_1F':

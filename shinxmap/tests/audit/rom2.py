@@ -27,15 +27,15 @@ def commands(src):
     return out
 
 
-# the twelve names of the Japanese trades by their bytes, and how the page writes them
-KANA = {bytes.fromhex(k): v for k, v in {'b7dec6b8': 'KINNIKU', '948486': 'NAOKI', '1ba61ba6': 'BURUBURU', '89ab8f': 'KONTA', '1ad8e3': 'BILLY', '08ab': 'GEN', '13ab1389': 'DONDOKO', '9e8a89': 'MISAKO', '8588808b': 'KAKEASHI', '12ab0b': 'DENJI', '42ac90e3': 'PUCCHII', '86a49e': 'KIYOMI'}.items()}
+# the names of the Japanese trades by their bytes, and how the page writes them
+KANA = {bytes.fromhex(k): v for k, v in {'b7dec6b8': 'KINNIKU', '948486': 'NAOKI', '1ba61ba6': 'BURUBURU', '89ab8f': 'KONTA', '1ad8e3': 'BILLY', '08ab': 'GEN', '13ab1389': 'DONDOKO', '9e8a89': 'MISAKO', '8588808b': 'KAKEASHI', '12ab0b': 'DENJI', '42ac90e3': 'PUCCHII', '86a49e': 'KIYOMI', '13d88c': 'DORIS', '43e3a6': 'PAUL', 'c3c2cfd9': 'TETSUMARU', 'a1d884': 'MORIO'}.items()}
 
 
 class Rom2:
-    def __init__(self, ver):
-        us = ver.replace('-jp', ''); self.ver, self.crystal, self.jp = ver, us == 'crystal', ver != us; self.src = ROOT / ('jp_src/pokesilver' if self.jp else 'gsc/pokecrystal' if self.crystal else 'gsc/pokegold')      # -jp: the last revision, 1.1
-        r = self.rom = (ROOT / (f'jp_src/roms/{us}-jp-11.gbc' if self.jp else f'gsc/pokemon_{ver}.gbc')).read_bytes(); self.sym, self.name = {}, defaultdict(list)
-        for l in (open(ROOT / f'jp_src/pokesilver-symbols/poke{us}11.sym') if self.jp else gzip.open(HERE / f'sym/{ver}.sym.gz', 'rt')):
+    def __init__(self, ver, sym=None):
+        us = ver.replace('-jp', ''); self.ver, self.crystal, self.jp = ver, us == 'crystal', ver != us; self.src = ROOT / ('gsc/pokecrystal' if self.crystal else 'jp_src/pokesilver' if self.jp else 'gsc/pokegold')      # -jp: the last revision, 1.1; Crystal has one, and the names of the US game (crystal_sym.py)
+        r = self.rom = (ROOT / (f'jp_src/roms/{us}-jp{"" if self.crystal else "-11"}.gbc' if self.jp else f'gsc/pokemon_{ver}.gbc')).read_bytes(); self.sym, self.name = {}, defaultdict(list)
+        for l in sym or (open(ROOT / f'jp_src/pokesilver-symbols/poke{us}11.sym') if self.jp and not self.crystal else gzip.open(HERE / f'sym/{ver}.sym.gz', 'rt')):
             h = re.match(r'([0-9a-f]{2,3}):([0-9a-f]{4}) (\S+)', l)
             if h and int(h[2], 16) < 0x8000: b, a = int(h[1], 16), int(h[2], 16); o = a if a < 0x4000 else b * 0x4000 + a - 0x4000; self.sym[h[3]] = o; self.name[o].append(h[3])
         S = self.sym; g = n = 0; self.maps, self.num = {}, {}
@@ -47,7 +47,8 @@ class Rom2:
         self.en = Rom2(us) if self.jp else None
         if self.jp: self.mon, self.items, self.moves, self.classes = self.en.mon, self.en.items, self.en.moves, self.en.classes      # by number: the page has the US names
         else: self.mon = [''] + [self.text(S['PokemonNames'] + i * 10, 10) for i in range(251)]; self.items = [''] + self.strings(S['ItemNames'], 255); self.moves = [''] + self.strings(S['MoveNames'], 251); self.classes = [''] + self.strings(S['TrainerClassNames'], 67 if self.crystal else 66)
-        self.tmmove = list(r[S['TMHMMoves']:][:57]); self.cmd = commands(self.src); self.header = {m: self._map(m) for m in self.maps}
+        # the Japanese Crystal has every command of the US one but farjumptext: the script table is one shorter there
+        self.tmmove = list(r[S['TMHMMoves']:][:57]); self.cmd = [c for c in commands(self.src) if not (self.jp and self.crystal and c[0] == 'farjumptext')]; self.header = {m: self._map(m) for m in self.maps}
         self.std = [self.far(S['StdScripts'] + 3 * i) for i in range(len(re.findall(r'^\s+add_stdscript', (self.src / 'engine/events/std_scripts.asm').read_text(), re.M)))]
         q = S['SpecialsPointers']; self.special = defaultdict(lambda: '?', {(o - q) // 3: n[:-7] for n, o in S.items() if n.endswith('Special') and 0 <= o - q < 3 * 256 and (o - q) % 3 == 0})
 

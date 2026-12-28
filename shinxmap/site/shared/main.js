@@ -249,7 +249,7 @@ $('ver').addEventListener('click', e => { const b = e.target.closest('button'); 
    A tap on a game shows it at once in the region used last (`side`), and the bubble opens every time. A mouse opens it by hovering, also at a game that is not on. JP or US goes straight to that game there.
    Whatever is touched, turned or typed elsewhere closes it and does what it always does: these listeners only watch */
 let bubFor = null, bubLater = 0;
-const gameAt = (v, r) => r === 'us' || !both(v) ? v : v + '-jp';      // Green came out in Japan only, of Crystal only the US game is here: no bubble, and `side` stays what it was
+const gameAt = (v, r) => r === 'us' || !both(v) ? v : v + '-jp';      // Green came out in Japan only: no bubble, and `side` stays what it was
 function closeBubble() { clearTimeout(bubLater); if (!bubFor) return; bubFor.setAttribute('aria-expanded', false); bubFor = null; $('bub').hidden = true; }
 function openBubble(b) {
   clearTimeout(bubLater); if (b !== bubFor) closeBubble(); if (!both(b.dataset.v)) return;

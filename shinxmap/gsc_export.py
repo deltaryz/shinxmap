@@ -15,7 +15,7 @@ from tips import mentioned
 b64 = lambda b: base64.b64encode(bytes(b)).decode()
 FACE = {6: 'S', 7: 'N', 8: 'W', 9: 'E', 4: 'NS', 5: 'WE'}
 WORDS = dict(Pokecenter='Pok\u00e9mon Center', Poke='Pok\u00e9', Mount='Mt', Lav='Lavender', Dept='Dept.')
-FIX = {'POKEMON_FAN_CLUB': 'Pok\u00e9mon Fan Club', 'ROUTE_10_NORTH': 'Route 10 North', 'ROUTE_10_SOUTH': 'Route 10 South', 'POKECENTER_2F': 'Pok\u00e9mon Center 2F', 'SILVER_CAVE_OUTSIDE': 'Mt Silver Outside', 'NATIONAL_PARK_BUG_CONTEST': 'National Park (Bug Contest)',
+FIX = {'POKECOM_CENTER_ADMIN_OFFICE_MOBILE': 'Communication Center Admin Office', 'POKEMON_FAN_CLUB': 'Pok\u00e9mon Fan Club', 'ROUTE_10_NORTH': 'Route 10 North', 'ROUTE_10_SOUTH': 'Route 10 South', 'POKECENTER_2F': 'Pok\u00e9mon Center 2F', 'SILVER_CAVE_OUTSIDE': 'Mt Silver Outside', 'NATIONAL_PARK_BUG_CONTEST': 'National Park (Bug Contest)',
        'LAV_RADIO_TOWER_1F': 'Lavender Radio Tower 1F', 'MR_POKEMONS_HOUSE': "Mr. Pok\u00e9mon's House", 'MR_FUJIS_HOUSE': "Mr. Fuji's House", 'MR_PSYCHICS_HOUSE': "Mr. Psychic's House", 'EARLS_POKEMON_ACADEMY': "Earl's Pok\u00e9mon Academy"}
 POSS = {'PLAYERS', 'ELMS', 'REDS', 'BLUES', 'OAKS', 'KURTS', 'BILLS', 'MANIAS', 'WILLS', 'KOGAS', 'BRUNOS', 'KARENS', 'LANCES', 'COPYCATS', 'TIMS', 'KYLES', 'EMYS', 'SEERS', 'DIGLETTS', 'DRAGONS', 'DELETERS', 'NEIGHBORS', 'WARDENS', 'GENTS', 'FAMILYS', 'SISTERS', 'TRIOS'}
 
@@ -189,7 +189,7 @@ def encounters(g, W, rm, m):
         p, rows = g.sym['ContestMons'], []
         while g.rom[p] != 0xFF: rows.append([g.species[g.rom[p + 1]], g.rom[p], f'{g.rom[p + 2]}-{g.rom[p + 3]}', g.rom[g.sym['BaseData'] + (g.rom[p + 1] - 1) * 32 + 9]]); p += 4
         e['bug'] = rows
-    if m in rm: e['roam'] = ['Raikou', 'Entei'] + ([] if g.ver == 'crystal' else ['Suicune'])
+    if m in rm: e['roam'] = ['Raikou', 'Entei'] + ([] if g.crystal else ['Suicune'])
     return e
 
 
@@ -214,7 +214,7 @@ def export(key, vers, path, report):
     ppl = {m: people(g, m) for m in g.maps}; X = More(g, ppl.get)
     if len(gs) > 1: y = More(gs[1], lambda m: people(gs[1], m)); assert (y.data, y.drop, y.stats) == (X.data, X.drop, X.stats)      # shops, trades and gifts are the same; prizes that differ say so themselves
     wild = {x.ver: x.wild() for x in gs}; outdoors = {m for m in pos}
-    ids = {m: i for i, m in enumerate(sorted(seen, key=lambda m: (m not in pos, g.maps[m]['env'] != TOWN, m)))}
+    ids = {m: i for i, m in enumerate(g.order(sorted(seen, key=lambda m: (m not in pos, g.maps[m]['env'] != TOWN, m))))}
     # each: maps and exits of the two versions are proved equal above, their tables are not
     par, todo = {}, deque((m, None) for m in pos); W2 = Walk(g); tiles = W2.flood(ex); each = {x.ver: Walk(x) if x is not g else W2 for x in gs}; gone = []; mk = {m: markers(g, m, ex, W2, tiles, outdoors) for m in seen}
     while todo:
@@ -224,7 +224,7 @@ def export(key, vers, path, report):
                 if t in pos or t in par or not k['c'] or m in LINK or k['k'] == 'script' and m in LINK: continue
                 par[t] = p or [m, *k['c'][0]]; todo.append((t, par[t]))
     out = dict(key=key, size=size, region={}, maps={}, tilesets={}, palettes=dict(gray={'ALL': ['ffffff', 'aaaaaa', '555555', '000000']}, green={'ALL': ['9bbc0f', '8bac0f', '306230', '0f380f']}, sgb={}, gbc={}),
-               vers=vers, roam={ids[m]: [ids[t] for t in v] for m, v in rm.items()}, dex={n: i for i, n in g.species.items() if 1 <= i <= 251} if isinstance(g.species, dict) else {n: i for i, n in enumerate(g.species) if 1 <= i <= 251}, inset={ids[m]: ids[h] for m, h in inset.items()}, crystal=key == 'c')
+               vers=vers, roam={ids[m]: [ids[t] for t in v] for m, v in rm.items()}, dex={n: i for i, n in g.species.items() if 1 <= i <= 251} if isinstance(g.species, dict) else {n: i for i, n in enumerate(g.species) if 1 <= i <= 251}, inset={ids[m]: ids[h] for m, h in inset.items()}, crystal=g.crystal)
     for s in ('gray', 'green'): out['palettes'][s]['NITE'] = [out['palettes'][s]['ALL'][i] for i in (1, 2, 2, 3)]
     pals = {}; used = defaultdict(set)
     def pal(kind, v):

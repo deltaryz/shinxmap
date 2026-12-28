@@ -159,6 +159,7 @@ const GS = {fam: 'gs', id: 0x2009, name: 0x200B, hour: 0x2053, min: 0x2055, sec:
 const CR = {fam: 'c', id: 0x2009, name: 0x200B, hour: 0x2052, min: 0x2054, sec: 0x2055, status: 0x23DA, badge: 0x23E5, trade: 0x24EE, ev: 0x2600, map: 0x2843, y: 0x2845, x: 0x2846, party: 0x2865, own: 0x2A27, seen: 0x2A47, dex: 251, roam: 0x2B5D, mon: 48, end: 0x2D10};
 const same = [[0, 0x8000, 0]];
 const GSJ = [[0x2009, 0x2011, 0x2009], [0x2053, 0x2058, 0x2034], [0x23D9, 0x271F, 0x23BA], [0x2868, 0x29B0, 0x281C], [0x2A4C, 0x2A8C, 0x29CE], [0x2B82, 0x2B97, 0x2AE6]];      // names of 6 bytes instead of 11, so everything lies closer together (pokegold11.sym of pokesilver-symbols)
+const CRJ = [[0x2009, 0x2011, 0x2009], [0x2052, 0x2057, 0x2034], [0x23DA, 0x2700, 0x23BC], [0x2843, 0x298D, 0x27F8], [0x2A27, 0x2A67, 0x29AA], [0x2B5D, 0x2B6B, 0x2AC2]];      // the same in Crystal, from the addresses its code reads and writes
 const SRAM = [
   {o: G1, lang: 'int', seg: same, sum: [[[0x2598, 0x3523]], 0x3523, 8]},
   {o: G1, lang: 'jp', sum: [[[0x2598, 0x3594]], 0x3594, 8], end: 0x3595, seg: [[0x2598, 0x259E, 0x2598], [0x25A3, 0x25F6, 0x259E], [0x2601, 0x2B33, 0x25F7], [0x2CED, 0x2CF2, 0x2CA0], [0x2F2C, 0x3000, 0x2ED5]]},
@@ -168,13 +169,13 @@ const SRAM = [
   {o: CR, lang: 'int', seg: same, sum: [[[0x2009, 0x2B83]], 0x2D0D, 16], mark: [0x2008, 0x2D0F]},
   {o: CR, lang: 'int', backup: true, end: 0x1F10, mark: [0x1208, 0x1F0F], sum: [[[0x1209, 0x1D83]], 0x1F0D, 16], seg: [[0x2009, 0x2B83, 0x1209]]},
   {o: GS, lang: 'jp', mark: [0x2008, 0x2D0F], end: 0x2D10, sum: [[[0x2009, 0x2C8C]], 0x2D0D, 16], seg: GSJ},
-  {o: CR, lang: 'jp', mark: [0x2008, 0x2D0F], end: 0x2D10, sum: [[[0x2009, 0x2AE3]], 0x2D0D, 16], seg: [[0x2009, 0x2011, 0x2009], [0x2052, 0x2057, 0x2034], [0x23DA, 0x2700, 0x23BC], [0x2865, 0x28E0, 0x281A], [0x2A27, 0x2A67, 0x29AA]]},
+  {o: CR, lang: 'jp', mark: [0x2008, 0x2D0F], end: 0x2D10, sum: [[[0x2009, 0x2AE3]], 0x2D0D, 16], seg: CRJ},
   {o: GS, lang: 'kr', mark: [0x2008, 0x2DAD], end: 0x2DAE, sum: [[[0x2009, 0x2DAB]], 0x2DAB, 16], seg: [[0x2009, 0x2016, 0x2009], [0x2053, 0x2058, 0x204D], [0x23D9, 0x23E6, 0x23D1], [0x261F, 0x271F, 0x25F7], [0x288A, 0x2900, 0x28CC], [0x2A4C, 0x2A8C, 0x2A8E]]},
 ];
 /* the same data while the game runs, counted from $D000 (pokered.sym, pokegold.sym, pokecrystal.sym, pokegold11.sym). Yellow is Red one byte earlier; the search finds both. */
 const LIVE1 = [{o: G1, seg: [[0x2598, 0x25A3, 0x158], [0x25A3, 0x2D2C, 0x2F7], [0x2F2C, 0x30C0, 0x163]], team: 0x163, len: 11},
   {o: G1, lang: 'jp', seg: [[0x2598, 0x259E, 0x11D], [0x25A3, 0x25F6, 0x27B], [0x2601, 0x2B33, 0x2D4], [0x2CED, 0x2CF2, 0x97D], [0x2F2C, 0x3042, 0x123]], team: 0x123, len: 6}];      // the Japanese games: names of 6 bytes instead of 11, so everything lies closer together (their ram/wram.asm)
-const LIVE2 = [{o: GS, seg: [[0x2009, 0x2D69, 0x1A1]]}, {o: GS, lang: 'jp', seg: GSJ.map(([a, b, c]) => [a, b, c - 0x2009 + 0x1B3])}, {o: CR, seg: [[0x2009, 0x2B83, 0x47B]]}];
+const LIVE2 = [{o: GS, seg: [[0x2009, 0x2D69, 0x1A1]]}, {o: GS, lang: 'jp', seg: GSJ.map(([a, b, c]) => [a, b, c - 0x2009 + 0x1B3])}, {o: CR, seg: [[0x2009, 0x2B83, 0x47B]]}, {o: CR, lang: 'jp', seg: CRJ.map(([a, b, c]) => [a, b, c - 0x2009 + 0x48C])}];
 const reader = (d, base, L) => o => { for (const s of L.seg) if (o >= s[0] && o < s[1]) return d[base + s[2] + o - s[0]]; return undefined; };
 const kana = c => c >= 5 && c <= 0x48 || c >= 0x70 && c !== 0x7E, latin = c => c >= 0x7F && c < 0xD7 || c >= 0xE0;
 
@@ -267,14 +268,14 @@ function titleIn(d) {                                       // savestates carry 
   return seen.size === 1 ? [...seen][0] : null;
 }
 const WORDS = [[/yellow|giallo|jaune|gelbe?|amarill/i, 'yellow'], [/crystal|cristal|kristall/i, 'crystal'], [/silver|argento|argent|silber|plata/i, 'silver'], [/gold|\boro\b/i, 'gold'], [/\bred\b|rosso|rouge|\brote?\b|\brojo\b/i, 'red'], [/\bblue?\b|\bblaue?\b|\bazul\b/i, 'blue']];
-const WORDS_JP = [...WORDS, [/\bgreen\b|midori|\u7dd1/i, 'green'], [/\baka\b|\u8d64/i, 'red'], [/\bao\b|\u9752/i, 'blue'], [/pikachu|\u30d4\u30ab\u30c1\u30e5\u30a6/i, 'yellow'], [/\bkin\b|\u91d1/i, 'gold'], [/\bgin\b|\u9280/i, 'silver']], JPID = {red: 'red-jp', green: 'green', blue: 'blue-jp', yellow: 'yellow-jp', gold: 'gold-jp', silver: 'silver-jp'};
+const WORDS_JP = [...WORDS, [/\bgreen\b|midori|\u7dd1/i, 'green'], [/\baka\b|\u8d64/i, 'red'], [/\bao\b|\u9752/i, 'blue'], [/pikachu|\u30d4\u30ab\u30c1\u30e5\u30a6/i, 'yellow'], [/\bkin\b|\u91d1/i, 'gold'], [/\bgin\b|\u9280/i, 'silver']], JPID = {red: 'red-jp', green: 'green', blue: 'blue-jp', yellow: 'yellow-jp', gold: 'gold-jp', silver: 'silver-jp', crystal: 'crystal-jp'};
 const guess = (n, words = WORDS) => { const w = words.filter(q => q[0].test(String(n || '').replace(/[_\-.]+/g, ' '))); return w.length === 1 ? w[0][1] : null; };
 function describe(h, img, fname) {
   const {A, L} = h, o = L.o, bit = (base, i) => !!(A(base + (i >> 3)) >> (i & 7) & 1), list = base => { const r = []; for (let i = 0; i < o.dex; i++) if (bit(base, i)) r.push(i + 1); return r; };
   let games = o.fam === 'gs' ? ['gold', 'silver'] : ['crystal'];
   if (o.fam === 'gen1') { const s = A(o.starter); games = s === 0x54 ? ['yellow'] : s === 0xB0 || s === 0xB1 || s === 0x99 ? ['red', 'blue'] : ['red', 'blue', 'yellow']; }
   /* a Japanese save: what no file says itself is which of Red, Green and Blue, or of Gold and Silver, it is from. Only the cartridge title in a savestate or Goomba file does, a file name is a hint */
-  const jp = o.fam !== 'c' && L.lang === 'jp', id = g => jp ? JPID[g] : g; if (jp) games = [...games.slice(0, 1), ...(games[0] === 'red' ? ['green'] : []), ...games.slice(1)].map(id);
+  const jp = L.lang === 'jp', id = g => jp ? JPID[g] : g; if (jp) games = [...games.slice(0, 1), ...(games[0] === 'red' ? ['green'] : []), ...games.slice(1)].map(id);
   const title = [img.packed ? titleOf(img.name) : h.live || h.d.length > 0x10100 ? titleIn(h.d) : null].map(id).find(t => games.includes(t)) || null;
   const num = (p, n) => { let v = 0; for (let i = 0; i < n; i++) v = v * 256 + A(p + i); return v; };
   let badges = 0; for (let b = A(o.badge) | (o.fam === 'gen1' ? 0 : A(o.badge + 1) << 8); b; b >>= 1) badges += b & 1;

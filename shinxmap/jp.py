@@ -300,9 +300,9 @@ def files():
         p = diff(b, d); assert patch(b, p) == d; made[f'gen{gen}/data/{key}.json'] = text({**head, 'd': p})
         s = lined(us[base], saves[key]); p = diff(us[base], s); assert p is GONE or patch(us[base], p) == s; more['saves'][key] = {'of': base, **({} if p is GONE else {'d': p})}
     for k, v in comp.items():                                # dex: the names, the same. from: how a species that stands on no map is had, for those only these games need
-        if k in ('dex', 'nv'): assert not v; continue
+        if k == 'dex': assert not v; continue
         if k == 'from': assert all(C[k]['1'].get(n, q) == q for n, q in v['1'].items()) and all(C[k]['2'].get(n) == q for n, q in v['2'].items()); more['comp'][k] = {n: q for n, q in v['1'].items() if n not in C[k]['1']}; continue
-        of = {f: b for f, (b, _) in all_.items()} if k == 'f' else us_of; more['comp'][k] = {}
+        of = {f: b for f, (b, _) in all_.items()} if k in ('f', 'nv') else us_of; more['comp'][k] = {}
         for g, q in v.items(): q = lined(C[k][of[g]], q); p = diff(C[k][of[g]], q); more['comp'][k][g] = {'of': of[g], **({} if p is GONE else {'d': p})}; assert p is GONE or patch(C[k][of[g]], p) == q
     more['tips'] = {1: tips.japanese([extract.SOURCES[v][0] for v in VERS], out.values(), {g: comp['no'][g] for g in VERS}), 2: tips.japanese2(out2.values(), {g: comp['no'][g] for g in jp2.VERS})}; made['shared/jp.json'] = text(more); return made
 

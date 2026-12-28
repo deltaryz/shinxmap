@@ -69,7 +69,7 @@ def weekdays(g, people):
     for m, days, time, text, who, blk, how, item in ROWS:
         raw = (g.src / f"maps/{g.maps[m]['label']}.asm").read_text()
         if f'\n{who}:' not in raw:
-            assert g.ver != 'crystal' and 'tutor' in text, (m, who); continue
+            assert not g.crystal and 'tutor' in text, (m, who); continue
         if blk:
             b = _block(raw, blk); assert 'VAR_WEEKDAY' in b, blk; d = _days(b); used |= {(m, blk), (m, who)}
             assert set(days) == (d if how == '=' else set(range(7)) - d), (m, blk, d)
@@ -87,7 +87,7 @@ def weekdays(g, people):
             if text == 'Herb shop': r['l'] = _shop(g, 'MartUnderground')
             if 'haircut' in text: assert re.search(rf'HAIRCUT_PRICE\s+EQU {text[-3:]}\b', raw)
         out.setdefault(m, []).append(r); log.append((m, text, who))
-    if g.ver == 'crystal':                                   # numbers whose phone call on one weekday always ends in a rematch
+    if g.crystal:                                   # numbers whose phone call on one weekday always ends in a rematch
         for f in sorted((g.src / 'engine/phone/scripts').glob('*.asm')):
             t = f.read_text(); h = re.search(r'gettrainername STRING_BUFFER_3, (\w+), (\w+)', t)
             q = re.search(r'\t+iftrue \.\w+\n(?:\t.*\n)*?\treadvar VAR_WEEKDAY\n\tifnotequal (\w+), \.\w+\n\tchecktime (\w+)\n\tiftrue (\w+)', t)

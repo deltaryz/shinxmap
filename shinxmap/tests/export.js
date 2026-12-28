@@ -5,7 +5,7 @@ const SAMPLES = G1 ? ['Route 25', 'Route 23', 'Route 20', 'Safari Zone East', 'C
 (async () => {
   const s = await L.start(eng, dev === 'phone', 2, gen + '/index.html'), p = s.page; await p.emulateMedia({reducedMotion: 'reduce'}); const sizes = [];
   await p.evaluate(() => { localStorage.setItem('shinxmap.v1.options', JSON.stringify({on: true, hide: true, hb: true, id: {gold: 5, silver: 5, crystal: 5}})); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); });      // nothing of this may show
-  for (const g of (G1 ? quick ? ['yellow', 'green'] : ['red', 'blue', 'yellow', 'red-jp', 'green', 'blue-jp', 'yellow-jp'] : quick ? ['crystal', 'gold-jp'] : ['gold', 'silver', 'crystal', 'gold-jp', 'silver-jp'])) {
+  for (const g of (G1 ? quick ? ['yellow', 'green'] : ['red', 'blue', 'yellow', 'red-jp', 'green', 'blue-jp', 'yellow-jp'] : quick ? ['crystal', 'crystal-jp'] : ['gold', 'silver', 'crystal', 'gold-jp', 'silver-jp', 'crystal-jp'])) {
     await p.evaluate(g => { setVersion(g); }, g); await p.waitForFunction(g => kanto.game.game === g, g);
     const ids = await p.evaluate(([quick, names]) => kanto.game.list.filter((m, i) => !quick || i % 6 === 0 || names.includes(m.n)).map(m => m.id), [quick, SAMPLES]), n = ids.length, sum = {maps: 0, bad: [], off: [], over: [], miss: [], extra: [], big: null, small: null};
     for (let from = 0; from < n; from += 20) {

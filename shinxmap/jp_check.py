@@ -131,8 +131,8 @@ def code(ver):
 def main():
     out, saves, comp = jp.full()
     for v in jp.VERS: tables(v); code(v)
-    if jp2_check.main(): bad.append(('Gold and Silver, see above',))
-    two = jp2_check.jp2.full(); out, saves = {**out, **two[0]}, {**saves, **two[1]}; comp = {k: {**v, **two[2][k]} if v else v for k, v in comp.items()}
+    if jp2_check.main(): bad.append(('Gold, Silver and Crystal, see above',))
+    two = jp2_check.jp2.full(); out, saves = {**out, **two[0]}, {**saves, **two[1]}; comp = {k: v and {**v, **two[2][k]} or two[2][k] for k, v in comp.items()}
     for l in jp.write(True): ok(False, l)
     with tempfile.NamedTemporaryFile('w', suffix='.json') as f:      # and what the page's own code makes of the files
         f.write(json.dumps(dict(maps=jp.plain(out), saves=jp.plain(saves), comp=jp.plain(comp)))); f.flush()

@@ -182,7 +182,7 @@ MAIL = "Gone once Kenya's mail is lost"
 
 
 def gen2(s):
-    e, cr = s.e, s.key == 'c'; door = lambda x, y: (x, y, 2, 2)
+    e, cr = s.e, s.key in ('c', 'cj'); door = lambda x, y: (x, y, 2, 2)
     gyms = dict(FALKNER='VIOLET', BUGSY='AZALEA', WHITNEY='GOLDENROD', MORTY='ECRUTEAK', JASMINE='OLIVINE', CHUCK='CIANWOOD', PRYCE='MAHOGANY', CLAIR='BLACKTHORN')
     lead = {n: s.leader(g + ('_GYM_1F' if n == 'CLAIR' else '_GYM'), n) for n, g in gyms.items()}
     ticket, bike, clair = s.held('S.S.Ticket', 'ELMS_LAB'), s.held('Bicycle', 'GOLDENROD_BIKE_SHOP'), lead['CLAIR']
@@ -256,7 +256,7 @@ def gen2(s):
     s.serve('LAKE_OF_RAGE_MAGIKARP_HOUSE', 'Fishing Guru', 'Measures Magikarp, prize for a new record', (2, 3), x='After Team Rocket is driven out of Mahogany Town')
     s.serve('GOLDENROD_UNDERGROUND', 'Older haircut brother', '¥500', (7, 14), d=[2, 4, 6]); s.serve('GOLDENROD_UNDERGROUND', 'Younger haircut brother', '¥300', (7, 15), d=[0, 3, 5])
     if cr:
-        s.serve('BATTLE_TOWER_1F', 'Battle Tower', '7 battles in a row with 3 Pokémon, prize is 5 of HP Up, Protein, Iron, Carbos or Calcium', (7, 6))
+        if s.key == 'c': s.serve('BATTLE_TOWER_1F', 'Battle Tower', '7 battles in a row with 3 Pokémon, prize is 5 of HP Up, Protein, Iron, Carbos or Calcium', (7, 6))      # in Japan its door opens with the Mobile Adapter only
         s.serve('RADIO_TOWER_2F', "Buena's Password", '1 point a night for the right password, Blue Card needed', (14, 5), h0='18:00 to 23:59')
         s.serve('POKE_SEERS_HOUSE', 'Poké Seer', 'Tells where and when a Pokémon was caught', (2, 3))
         s.serve('GOLDENROD_CITY', 'Move tutor', 'Flamethrower, Thunderbolt or Ice Beam, 4000 coins', (12, 22), d=[3, 6], x='After the Hall of Fame, with the Coin Case')

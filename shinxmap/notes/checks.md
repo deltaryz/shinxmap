@@ -114,6 +114,17 @@ None of these has run in a browser yet.
 | C42 | 12-28 | **Nothing else changed:** a full US build; text of every map and export and the totals against 2.10.1, in Node | US data of six games; text of ten games | US data the same byte for byte, text the same. Blue (JP) and Yellow (JP) only as in D49 | this machine |
 | C43 | 12-28 | **Gen 2 saves:** the game saves in the emulator, the importer reads the save as 27 or 28 kinds of file, compared with the game's memory | 7 cartridges (US Gold, Silver, Crystal; Gold and Silver (JP) 1.0 and 1.1) | All as in memory after B27, none in the wrong region. Gold and Silver ask which game for 16 of 28. The containers were made here, not by the emulators | `tests/emu/jp_saves2.py` |
 
+### Japanese Crystal, on 2.11.0
+
+| No. | Date | What against what | Coverage | Result | Source |
+|---|---|---|---|---|---|
+| C44 | 12-28 | **Japanese Crystal, tables, scripts and code** against the bytes of the ROM and against the US game; the files against a new build; what the page puts together against the generator | 7,251 checks: 388 maps, 2,392 scripts, 981 routines (65,922 bytes), 110 of them different and read | 0 differ from the ROM. Every difference to the US game is on the list in `details.md` | `jp.py check`, `jp2_check.py`, `crystal_sym.py check` |
+| C45 | 12-28 | **Second reader:** every value against the ROM, by code apart from the generator | 204,042 values | 0 differ | `tests/audit/gen2.py` |
+| C46 | 12-28 | **Nothing else changed:** a full US build; page text, export text and totals of the other twelve games against 2.11.0, in Node | 26,880 texts, tracker, Full Completion Mode and ticks on and off | US data the same byte for byte, `gsj.json` too. Text the same but for the Not in lists of Gold and Silver (JP), which name Crystal (JP) now | this machine |
+| C47 | 12-28 | **Japanese Crystal saves:** the game saves in the emulator, the importer reads the save as 30 kinds of file, compared with the game's memory; the cartridge goes on from that save | 1 cartridge | All as in memory, all as Crystal (JP). The containers were made here, not by the emulators | `tests/emu/jp_saves2.py crystal-jp` |
+| C48 | 12-28 | **Missed in the completion pane** against the lists of `rules.py` in the data: fresh page, each choice, a tick and its undo, ticks in the category, filter, search, import and undo, another tab, change of game and region | All thirteen games, by hand and from a save, both modes. In Node with a document (jsdom), no layout | Every key that can be missed is one row in one category; the number is that of the rows. A choice never appears | `tests/missed.js node` |
+| C49 | 12-28 | **Communication Center and office on one page:** the second reader takes the page apart into the two maps of the ROM again and compares blocks, doors and people of both | 204,042 values, as many as with two pages (C45) | 0 differ. The other data files are the same byte for byte | `tests/audit/gen2.py crystal-jp`, `mechanics.js` |
+
 ## Data errors
 
 | No. | Games | Wrong or missing | Found by | Fixed in |
@@ -311,6 +322,9 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | Broken hidden items, 2.10.1 | `region.js` (WebKit phone and desktop, Chromium desktop), `size.js` both, `export.js` quick and `comp.js` Gen 1 WebKit phone, menu, `tips.js` Chromium desktop. Not the full suite |
 | Sight in Gold and Silver, tile of arrival in Silver | Never in the emulator, only against the ROM tables |
 | Gold and Silver (JP), 2.11.0 | Full release suite on doritobox: 63 of 64; `export.js` Gen 2 quick failed because the test left Gold (JP) on and then expected Crystal. Test fixed, run again and passed. Also `region.js` (Chromium desktop) and `export.js` Gen 2, all maps of five games (Chromium desktop). The bubble in Gen 2 never tested on a real phone |
+| Crystal (JP) and Missed, 2.12.0 | Full release suite on doritobox: 66 of 66. Also Chromium desktop: `missed.js` both generations, `region.js`. The bubble on Crystal never tested on a real phone |
+| Crystal (JP) | Never in a browser yet: `region.js`, `versions.js`, `export.js`, `pwa.js`, `tips.js`, `size.js`. Without a browser: `sav.js`, `kid.js`, `mechanics.js`, `complete.js`, `pwa_sim.js`. In the emulator only the saves. The mobile rooms were read, not entered; what the Mobile Adapter opens cannot be played |
+| Missed in the completion pane | Never in a browser yet: `missed.js`, `comp.js`, `fate.js`. How it looks, touch, scrolling |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |
 | Story fights | Teams from the ROM only. 10 in Crystal could not be reached at all; Jessie & James never fought |
@@ -321,7 +335,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | Missable marks | Read from scripts, except the standing Pokemon (C31) and 45 marks of Gym trainers run in the emulator |
 | Celebi | Its event does not exist on the English cartridge; started by hand for C31 |
 | Tooltips | The 290 lines written here were not tested move by move in the game |
-| Save formats without a real file | rzip, Goomba, mGBA PNG, SameBoy, Delta; live memory of BGB and VBA; Japanese Gold and Silver, Korean. Japanese Gen 1: the saves are real, the containers were made here |
+| Save formats without a real file | rzip, Goomba, mGBA PNG, SameBoy, Delta; live memory of BGB and VBA; Japanese Gold, Silver and Crystal, Korean. Japanese Gen 1: the saves are real, the containers were made here |
 | Savestates against the game | The importer reads them; only cartridge saves were shown by the game |
 | Colors against real hardware | From ROM and boot ROM tables only |
 | A real iPhone | No automated test. Smooth panning and the share sheet were confirmed by hand (journal) |

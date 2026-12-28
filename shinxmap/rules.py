@@ -130,7 +130,11 @@ def add(d, gen, src, ev):
 
     # ---- no single cartridge
     nv = []
-    if any(m.get('c') == 'GOLDENROD_POKECENTER_1F' and 'e832' in m['xk'] for m in M):
+    adapter = [k for m in M for k, t in (m.get('cd') or {}).items() if t == 'Mobile Adapter only']      # Japanese Crystal (jp2.py)
+    if adapter:
+        t = (src / 'maps/GoldenrodPokecenter1F.asm').read_text(); assert e('EVENT_GOT_GS_BALL_FROM_GOLDENROD_POKEMON_CENTER') == 'e832' and t.count('BATTLETOWERACTION_GSBALL') == 2 and 'EON_MAIL' not in t
+        nv = ['e832', 'x:AZALEA_TOWN:item:GS_BALL', 'x:ILEX_FOREST:static:CELEBI', *adapter]; assert set(nv) <= have, nv
+    elif any(m.get('c') == 'GOLDENROD_POKECENTER_1F' and 'e832' in m['xk'] for m in M):
         assert e('EVENT_GOT_GS_BALL_FROM_GOLDENROD_POKEMON_CENTER') == 'e832' and 'GS_BALL_AVAILABLE' in (src / 'maps/GoldenrodPokecenter1F.asm').read_text() and 'takeitem EON_MAIL' in (src / 'maps/GoldenrodPokecenter1F.asm').read_text()
         nv = ['e832', 'x:AZALEA_TOWN:item:GS_BALL', 'x:ILEX_FOREST:static:CELEBI', 'x:GOLDENROD_POKECENTER_1F:item:REVIVE', 'x:GOLDENROD_POKECENTER_1F:item:EON_MAIL']      # the mobile event of Japan; Eon Mail is a Mystery Gift
         nv = [k for k in nv if k in have]; assert len(nv) == 5, nv

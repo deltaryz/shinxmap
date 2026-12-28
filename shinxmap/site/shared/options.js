@@ -126,10 +126,11 @@ function seenGoals(games, full) {
 const seenTally = (goals, saw) => goals.reduce(([a, b], [l, n]) => [a + Math.min(n, l.filter(saw).length), b + n], [0, 0]);
 /* a category of master.f: key items, HMs, story items. Off: without what takes an event */
 const itemsOf = (f, id, full) => full ? master.f[f][id] : master.f[f][id].filter(k => !(master.nv[f] || []).includes(k));
+const trainersOf = (f, full) => full ? info[f].n.t : info[f].n.t.filter(k => !(master.nv[f] || []).includes(k));      // one in Japan battles only with the Mobile Adapter
 const itemList = (g, full) => { const f = FILE[g], n = info[f].n.i; return [...new Set([...(full ? n.flatMap(k => k.split('|')) : n), ...['key', 'hm', 'out'].flatMap(id => itemsOf(f, id, full))])]; };
 const share = (l, c) => [l.filter(k => k.split('|').some(q => c.has(q))).length, l.length];
 function four(g, c, full = fullOn()) {                      // [[done, all] for items, trainers, seen, caught, events]
-  return [share(itemList(g, full), c), share(info[FILE[g]].n.t, c), seenTally(seenGoals([g], full), i => c.has('seen' + i)), share(dexGoals([g], full).map(q => q.map(i => 'own' + i).join('|')), c)].concat([[info[FILE[g]].n.e.filter(k => c.has(k) || altOn(k, c, info[FILE[g]].alt)).length, info[FILE[g]].n.e.length]]);
+  return [share(itemList(g, full), c), share(trainersOf(FILE[g], full), c), seenTally(seenGoals([g], full), i => c.has('seen' + i)), share(dexGoals([g], full).map(q => q.map(i => 'own' + i).join('|')), c)].concat([[info[FILE[g]].n.e.filter(k => c.has(k) || altOn(k, c, info[FILE[g]].alt)).length, info[FILE[g]].n.e.length]]);
 }
 const fourHtml = l => l.map(([a, b], i) => `<div${a === b ? ' class="all4"' : ''}><b>${a}/${b}</b> <span>${['Items', 'Trainers', 'Seen', 'Caught', 'Events'][i]}</span></div>`).join('');
 function quick() {

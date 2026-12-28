@@ -31,7 +31,7 @@ class Gsc(Rom):
         self.species = [''] + [self._sp(self.text(S['PokemonNames'] + i * 10, 10)) for i in range(251)]
         self.moves = [''] + [cap(t) for t in self.names('MoveNames', 251)]
         self.items = [''] + [cap(t).replace('Poke ', 'Pok\u00e9 ') for t in self.names('ItemNames', 256)]
-        self.classes = [''] + [cap(t) for t in self.names('TrainerClassNames', 66 if self.ver != 'crystal' else 67)]
+        self.classes = [''] + [cap(t) for t in self.names('TrainerClassNames', 66 if not self.crystal else 67)]
     TRADE = dict(size=32, nick=(3, 11), dv=14, item=16, id=17, ot=(19, 11), sex=30)      # struct of a trade; the name fields: place, length
     def trade(self, n): return self.sym['NPCTrades'] + n * self.TRADE['size']
 
@@ -168,7 +168,7 @@ class Gsc(Rom):
                 sets = [self._tree(n)] if key == 'rock' else self._tree2(n)
                 if sets and sets[0]: W[m][key] = sets
         return W
-    def _live(self, n): return 0 < n < (6 if self.ver == 'crystal' else 4) + (2 if self.ver == 'crystal' else 0)
+    def _live(self, n): return 0 < n < (6 if self.crystal else 4) + (2 if self.crystal else 0)
     def _table(self, p):
         rows = []
         while self.rom[p] != 0xFF: rows.append((self.rom[p + 1], self.rom[p + 2], self.rom[p])); p += 3

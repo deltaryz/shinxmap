@@ -41,7 +41,7 @@ def lz(rom, p):
 
 class Rom:
     def __init__(self, ver):
-        self.ver = ver; self.src, rom, sha, sym = SOURCES[ver]
+        self.ver, self.crystal = ver, US(ver) == 'crystal'; self.src, rom, sha, sym = SOURCES[ver]
         self.rom = rom.read_bytes()
         assert hashlib.sha1(self.rom).hexdigest() == sha
         self.sym, self.at = {}, defaultdict(list)

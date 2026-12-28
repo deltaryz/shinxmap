@@ -24,6 +24,7 @@ function tilePixels(t) {
    Not: the Nuggets on Routes 24 and 25 (given before that battle), Clair's TM24 (Dragon's Den first), what comes after a phone call */
 const REWARDS = new Set(GEN2 ? ['e8', 'e9', 'e10', 'e11', 'e12', 'e13', 'e14', 'e20', 'e97', 'e112', 'e120', 'e121', 'e220', 'e221', 'e1395'] : ['e80', 'e118', 'e190', 'e358', 'e424', 'e600', 'e664', 'e864', 'o6', 'o7']);
 const wonFrom = (m, t) => [...m.xt.map((i, j) => ({k: m.xk[j], n: i[3], x: i[1], y: i[2], by: i.by})), ...m.pm.map((p, i) => ({...p, i, mon: true}))].filter(q => q.by === t);
+const numbered = m => m.tr.forEach((t, i) => { t.id = i + 1; for (const q of t.also || []) q.id = t.id; });
 function prepare(d) {
   for (const m of Object.values(d.maps)) { for (const k of ['sh', 'td', 'pm', 'hl', 'xt', 'xk', 'lk', 'ev', 'ob', 'sv', 'pr', 'pi']) m[k] = m[k] || []; m.mi = m.mi || {}; m.cd = m.cd || {}; m.rp = m.rp || []; }
   for (const m of Object.values(d.maps)) if (m.vk) { const ok = m.vi.map(i => i[2] !== 'NO_ITEM'); m.vk = m.vk.filter((_, i) => ok[i]); m.vi = m.vi.filter((_, i) => ok[i]); }   // Blue's House: Daisy and the map on the table
@@ -34,7 +35,7 @@ function prepare(d) {
     m.pw = m.w * 32; m.ph = m.h * 32;
     /* one battle that several tiles start (the rival, Lance, grunts in Team Rocket's base) is one trainer with one number on all of them (delta). Twins stay two: two people, each with a team in an order of their own */
     m.tr = m.tr.filter((t, i) => { const a = t.k && m.tr.slice(0, i).find(q => q.k === t.k && !(t.s && q.s) && JSON.stringify([q.p, q.re]) === JSON.stringify([t.p, t.re])); if (a) (a.also = a.also || []).push(t); return !a; });
-    m.tr.forEach((t, i) => { t.id = i + 1; for (const q of t.also || []) q.id = t.id; });
+    numbered(m);
     const from = (x, y, k) => REWARDS.has(k) && m.tr.find(t => [t, ...(t.also || [])].some(q => q.x === x && q.y === y));
     for (const [j, i] of m.xt.entries()) { const t = from(i[1], i[2], m.xk[j]); if (t) i.by = t; } for (const p of m.pm) { const t = from(p.x, p.y, p.k); if (t) p.by = t; }
     for (const k of m.m) k.from = m.id;
@@ -61,8 +62,8 @@ function setMode() {
   const full = !opts.on || fullOn(); if (!G || G.full === full) return; G.full = full; G.spots = G.homes = fate = null;
   for (const m of G.list) {
     m.spots = m.keys = m.fk = m.ok = m.pk = m.sk = null; if (!G.nv) continue;
-    const a = m.every || (m.every = {pm: m.pm, xt: m.xt, xk: m.xk, mi: m.mi}), ok = k => full || !G.nv.includes(k);
-    m.pm = a.pm.filter(p => ok(p.k)); m.xt = a.xt.filter((_, i) => ok(a.xk[i])); m.xk = a.xk.filter(ok); m.mi = Object.fromEntries(Object.entries(a.mi).filter(q => ok(q[0])));
+    const a = m.every || (m.every = {tr: m.tr, pm: m.pm, xt: m.xt, xk: m.xk, mi: m.mi}), ok = k => full || !G.nv.includes(k);
+    m.tr = a.tr.filter(t => ok(t.k)); if (m.tr.length < a.tr.length || full) numbered(m); m.pm = a.pm.filter(p => ok(p.k)); m.xt = a.xt.filter((_, i) => ok(a.xk[i])); m.xk = a.xk.filter(ok); m.mi = Object.fromEntries(Object.entries(a.mi).filter(q => ok(q[0])));
   }
 }
 /* A JSON file of the site. The host sends files as they are, so beside each NAME.json lies a gzip copy (pack.py), unpacked here.

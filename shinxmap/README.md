@@ -1,4 +1,4 @@
-# shinxmap 2.11.0
+# shinxmap 2.12.0
 
 Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver (Japanese and US) and Crystal (US). A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -16,7 +16,7 @@ Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver 
 | `site/index.html` | front page: pick a game or a save file |
 | `site/gen1/`, `site/gen2/` | one page per generation: `index.html`, `data/*.json`, their gzip copies `*.json.gz` (what the page loads; the plain ones are the fallback) and `textfont.png` (the game's letters, made by `title_font.py`) |
 | `site/gen1/data/tips.json`, `site/gen2/data/tips.json` | one line on every item and move, for the tooltip. Loaded when a mouse or the Tab key is first used, never on touch |
-| `site/gen1/data/rg.json`, `bj.json`, `yj.json`, `site/gen2/data/gsj.json`, `site/shared/jp.json` | the Japanese games: only what differs from `rb.json`, `y.json`, `gs.json`, `saves.json`, `comp.json` and `tips.json`. Written by `jp.py`, put together by `change()` in `data.js` |
+| `site/gen1/data/rg.json`, `bj.json`, `yj.json`, `site/gen2/data/gsj.json`, `cj.json`, `site/shared/jp.json` | the Japanese games: only what differs from `rb.json`, `y.json`, `gs.json`, `c.json`, `saves.json`, `comp.json` and `tips.json`. Written by `jp.py`, put together by `change()` in `data.js` |
 | `site/shared/app.css` | the style of all three pages, one section per part of the page |
 | `site/shared/*.js` | the page script, see below |
 | `site/sw.js` | the service worker: offline use and updates. Written by `pwa.py` from `sw.template.js` |
@@ -49,7 +49,7 @@ The page script is thirteen plain files that share one global scope and load in 
 ## From the ROM to the page
 `build.py` (Gen 1) and `gsc_export.py` (Gen 2) write one JSON per pair of games: `rb`, `y`, `gs`, `c`. `only(file, game)` in `data.js` makes the data of one game from it, and nothing after that asks for a version. `save_build.py` writes `shared/saves.json`, the table between save bytes and checked keys. `comp_build.py` writes `shared/comp.json`: species per game, on its maps, within reach of one save and only to be seen, how those on no map are had, what each version lacks, HMs, key items and story items. `rules.py`, used by all of them, holds the choices (also which stones a save gets only once), what shows that something was missed, and what needs an event or a second cartridge.
 
-The Japanese games go through the same code: `jp.py` gives it their disassemblies and ROMs in place of the US ones and stores the differences to the US files; `jp2.py` is its Gen 2 part. `notes/details.md`, "Japanese games".
+The Japanese games go through the same code: `jp.py` gives it their disassemblies and ROMs in place of the US ones and stores the differences to the US files; `jp2.py` is its Gen 2 part. `crystal_sym.py` makes the symbol file of the Japanese Crystal, which has no disassembly. `notes/details.md`, "Japanese games".
 
 ### Inputs for a data build
 None of these are in git (`../.gitignore`). They go in the repo root, the folder above this one, except `sym/`:
@@ -58,7 +58,7 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
 - pret disassemblies: `pokered/`, `pokeyellow/`, `gsc/pokegold/`, `gsc/pokecrystal/`; the same Gen 1 ones once more, complete, in `gsc/gen1/pokered/` and `gsc/gen1/pokeyellow/`
 - `jp_src/`: `pokegreen/`, `pokeblue/`, `pokeyellow-jp/`, `pokesilver/` (Narishma's disassemblies, commits in `COMMITS.txt`), `pokesilver-symbols/` and `roms/`, the Japanese ROMs. Read as text and bytes, never part of the site
 - `pokered_ref/`: `item_constants.asm`, `map_constants.asm`, `move_constants.asm`, `pokemon_constants.asm` and `tileset_constants.asm` from pokered's `constants/`
-- `shinxmap/sym/`: `red`, `yellow`, `gold`, `silver` and `crystal` `.sym.gz`, the gzipped symbol files of those disassemblies
+- `shinxmap/sym/`: `red`, `yellow`, `gold`, `silver` and `crystal` `.sym.gz`, the gzipped symbol files of those disassemblies; `crystal-jp.sym.gz` from `crystal_sym.py`
 
 `../old-renderer/` is in git: the build imports its ROM reader and takes the fonts from it.
 
@@ -75,7 +75,7 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
     python3 save_build.py           # after build.py
     python3 comp_build.py           # after save_build.py
     python3 tips.py                 # last: the tooltips and notes/tooltips.md; exit 1 when a name has no line. `check` only compares
-    python3 jp.py                   # after all of these: the Japanese games. `check` compares every table with the bytes of the six ROMs (`jp_check.py`, `jp2_check.py`) and the files with a new build; `revs`: what the earlier revisions show differently. Some minutes each
+    python3 jp.py                   # after all of these: the Japanese games. `check` compares every table with the bytes of the seven ROMs (`jp_check.py`, `jp2_check.py`) and the files with a new build; `revs`: what the earlier revisions show differently. Some minutes each
     python3 pack.py                 # the .gz copies again, after a change by hand to a JSON file; the scripts above write their own
     python3 pack.py check           # fails when a .gz is not its JSON
 
@@ -107,6 +107,7 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     python3 tests/audit/gen2.py           # the same for Gold, Silver and Crystal, `gold-jp` and `silver-jp`; one game: `gold-jp`
     python3 tests/full_reach.py           # Full Completion Mode off: the most one save can have, per game and for every way to choose, worked out from the decompilations
     node tests/fate.js webkit phone gen1  # choices, blocked and missed things, every way to choose gives N/N (add shots: screenshots)
+    node tests/missed.js webkit phone gen1  # Missed in the completion pane, all games (add shots: screenshots). `node tests/missed.js node gen1`: without a browser, needs jsdom 22 on NODE_PATH (tests/dom.js), some minutes
     python3 tests/carry.py OLD_SITE       # a full save of an older version stays full, no key lost or counted twice
     node tests/region.js webkit phone     # Japanese and US games: the bubble, progress, saves, backups and links apart, in both generations; also desktop, chromium
     node tests/tips.js chromium desktop   # tooltips: a line for every name in all twelve games, place, clicks, Tab; phone: nothing on touch

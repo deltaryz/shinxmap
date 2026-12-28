@@ -3,14 +3,14 @@
 const {page} = require('./page.js'), F = require('./save_fixtures.js'), fs = require('fs'), path = require('path');
 require('../site/shared/sav.js'); const {T, V: FILE} = require('./tables.js');
 let fails = 0; const ok = (q, what, more) => { if (!q) fails++; console.log(q ? 'PASS' : 'FAIL', what, q ? '' : JSON.stringify(more).slice(0, 600)); };
-const LOCKS = {red: 71, blue: 71, yellow: 70, 'red-jp': 71, green: 71, 'blue-jp': 71, 'yellow-jp': 70, gold: 31, silver: 31, crystal: 36, 'gold-jp': 31, 'silver-jp': 31}, EVENTS = {red: 8, blue: 8, yellow: 9, 'red-jp': 8, green: 8, 'blue-jp': 8, 'yellow-jp': 9, gold: 29, silver: 29, crystal: 29, 'gold-jp': 29, 'silver-jp': 29};
+const LOCKS = {red: 71, blue: 71, yellow: 70, 'red-jp': 71, green: 71, 'blue-jp': 71, 'yellow-jp': 70, gold: 31, silver: 31, crystal: 36, 'gold-jp': 31, 'silver-jp': 31, 'crystal-jp': 36}, EVENTS = {red: 8, blue: 8, yellow: 9, 'red-jp': 8, green: 8, 'blue-jp': 8, 'yellow-jp': 9, gold: 29, silver: 29, crystal: 29, 'gold-jp': 29, 'silver-jp': 29, 'crystal-jp': 29};
 const us = g => g === 'green' ? 'blue' : g.replace('-jp', '');      // the Japanese games have as many of these as the US ones
 const ORDER = ['pre', 'events', 'bug', 'grass', 'surf', 'fish', 'tree', 'rock', 'roam', 'trainers', 'items', 'hidden', 'locks', 'obstacles', 'service', 'shops', 'trades', 'gifts', 'overworld', 'extra', 'fruit', 'week', 'ways'];
 const HELP = `
   var html = m => { cur = m; written = {}; freeze(); renderInfo(m); return $('info').innerHTML; };
   var at = n => G.list.find(m => m.n === n); var reset = (k = []) => { writeSave(G.game, new Set(k)); };
   var sums = () => G.list.reduce((a, m) => { const t = tally(m); return [a[0] + t[0], a[1] + t[1]]; }, [0, 0]);`;
-for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow', 'red-jp', 'green', 'blue-jp', 'yellow-jp']], ['gen2', ['gold', 'silver', 'crystal', 'gold-jp', 'silver-jp']]]) {
+for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow', 'red-jp', 'green', 'blue-jp', 'yellow-jp']], ['gen2', ['gold', 'silver', 'crystal', 'gold-jp', 'silver-jp', 'crystal-jp']]]) {
   const p = page(gen), run = c => p.run(c), js = c => JSON.parse(run(`JSON.stringify(${c})`)); run(HELP);
   for (const g of games) {
     p.load(g); run('setOpt({on: true, hide: false, full: false, all: true}); G.full = undefined; setMode(); reset(); ats = {}');
@@ -72,7 +72,7 @@ for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow', 'red-jp', 'green'
     const ink = js(`(() => { const bad = new Set(), was = scheme; for (const q of Object.keys(G.palettes)) { scheme = q; for (const m of G.list) for (const o of [...m.ob.map(o => o.t), ...m.pi.map(q => q[2]), ...(m.vi.length ? ['ball'] : [])]) if (G.spr[o]) for (const f of spriteOf(o, m).ctx.ops) if (!/^#[0-9a-f]{6}$/i.test(f.fillStyle)) bad.add(q + ' ' + f.fillStyle); } scheme = was; return [Object.keys(G.palettes).length, ...bad]; })()`); ok(ink.length === 1 && ink[0] > 0, `${g}: boulders, rocks and items have real colors in all ${ink[0]} color schemes`, ink);
     /* the exported image lists the same */
     const ex = js(`(() => { const bad = [], names = {pre: 'Prerequisites', events: 'Events', locks: 'Locks', obstacles: 'Obstacles', service: 'Service'}; for (const m of G.list) { const s = exportSections(m).map(q => q.title), h = html(m); for (const [k, t] of Object.entries(names)) if (s.includes(t) !== h.includes('data-s="' + k + '"')) bad.push([m.n, t]); } return bad; })()`); ok(!ex.length, `${g}: the same sections in an exported image`, ex.slice(0, 4));
-    if (gen === 'gen2') { const sw = js(`G.list.filter(m => m.sw).map(m => { cur = m; opts.v = {swarm: 1}; const h = html(m), e = exportSections(m); opts.v = {}; return [m.n, h.includes('After ' + m.sw + '\\u2019s phone call'), JSON.stringify(e).includes('after ' + m.sw)]; })`); ok(sw.length === (g === 'crystal' ? 3 : 6) && sw.every(q => q[1] && q[2]), `${g}: who calls about each swarm`, sw); }
+    if (gen === 'gen2') { const sw = js(`G.list.filter(m => m.sw).map(m => { cur = m; opts.v = {swarm: 1}; const h = html(m), e = exportSections(m); opts.v = {}; return [m.n, h.includes('After ' + m.sw + '\\u2019s phone call'), JSON.stringify(e).includes('after ' + m.sw)]; })`); ok(sw.length === (us(g) === 'crystal' ? 3 : 6) && sw.every(q => q[1] && q[2]), `${g}: who calls about each swarm`, sw); }
     const pre = js(`G.list.filter(m => m.pr.length).map(m => [m.n, html(m).indexOf('data-s="pre"'), html(m).search(/data-s="(events|grass|surf|items|trainers)"/)])`); ok(pre.length === {red: 8, blue: 8, yellow: 8, gold: 19, silver: 19, crystal: 15}[us(g)] && pre.every(q => q[1] > 0 && (q[2] < 0 || q[1] < q[2])), `${g}: prerequisites on ${pre.length} maps, above everything else`, pre);
     /* a made-up save: one flag at a time */
     const kind = F.kindOf(g), blank = () => { const m = F.make(kind); for (const k of Object.keys(m.bits)) for (const i of m.bits[k]) F.bit(m, k, i, false); return m; }, read = m => { F.sign(m.d, m.l); const r = globalThis.shinxSave.read(m.d).saves; if (r.length !== 1) throw new Error('save not read'); return new Set(globalThis.shinxSave.keys(r[0], T[FILE[g]])); };
@@ -83,5 +83,11 @@ for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow', 'red-jp', 'green'
     ok(!wrong.length, `${g}: ${mech.length} keys from a save, flag by flag, ${Object.values(t.or).flat().length} doors that prove their key, ${Object.keys(t.no).length} flags that go off`, wrong);
     ok(mech.every(k => run('KEY').test(k)), `${g}: a backup keeps every new key`);
   }
+}
+{ // Japanese Crystal: the Communication Center and its office, two maps of the game on one page; a save made in either stands on its own tile of it
+  const p = page('gen2'); p.load('crystal-jp'); p.run(HELP); const r = JSON.parse(p.run(`JSON.stringify((() => {
+    const z = G.list.filter(m => /Communication|Admin Office/.test(m.n)), m = z[0]; opts = {...opts, on: true, spot: true}; const at = (n, x, y) => { ats[G.game] = {p: [n, x, y], r: []}; const s = savedSpot(); return s && [s[0].n, s[1], s[2]].join(); };
+    return {names: z.map(m => m.n), doors: m.m.filter(k => k.d[0][0] === m.id).map(k => k.c.join(' ') + '>' + k.d[0].slice(1)), out: m.m.filter(k => k.d[0][0] !== m.id).map(k => G.maps[k.d[0][0]].n), hall: at('11.20', 7, 8), office: at('11.21', 3, 28), lead: G.list.filter(q => q !== m && q.m.some(k => k.d.some(d => d[0] === m.id))).map(q => q.n), gone: Object.values(info[G.key].maps).filter(c => /ADMIN/.test(c)).length, all: G.list.length}; })())`));
+  const C = 'Goldenrod Pok\u00e9mon Communication Center'; ok(r.names.join() === C && r.doors.join('|') === '0,6>0,31|0,31 1,31>0,6' && r.out.join() === 'Goldenrod City,Pok\u00e9mon Center 2F' && r.lead.includes('Goldenrod City') && !r.gone && r.all === 374, 'crystal-jp: the Communication Center and its office are one page, a door within it on each side', r); ok(r.hall === C + ',7,8' && r.office === C + ',3,28', '  a save made in the office stands there', r);
 }
 console.log(fails ? `${fails} failed` : 'all passed'); process.exit(fails ? 1 : 0);

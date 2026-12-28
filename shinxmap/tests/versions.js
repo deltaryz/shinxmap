@@ -1,7 +1,7 @@
 // One game at a time: for all twelve games, everything on every map is that game's, and only that game's. versions.js webkit|chromium phone|desktop [shots]
 // Expected values are worked out here from the data files and the save lists, not taken from the page's own per-game objects.
 const L = require('./lib.js'), {ok} = L, fs = require('fs'), path = require('path'), [eng = 'webkit', dev = 'phone', shots] = process.argv.slice(2);
-const {whole} = require('./tables.js'), US = {red: 'Red', blue: 'Blue', yellow: 'Yellow', gold: 'Gold', silver: 'Silver', crystal: 'Crystal'}, NAME = {...US, green: 'Green', 'red-jp': 'Red', 'blue-jp': 'Blue', 'yellow-jp': 'Yellow', 'gold-jp': 'Gold', 'silver-jp': 'Silver'};
+const {whole} = require('./tables.js'), US = {red: 'Red', blue: 'Blue', yellow: 'Yellow', gold: 'Gold', silver: 'Silver', crystal: 'Crystal'}, NAME = {...US, green: 'Green', 'red-jp': 'Red', 'blue-jp': 'Blue', 'yellow-jp': 'Yellow', 'gold-jp': 'Gold', 'silver-jp': 'Silver', 'crystal-jp': 'Crystal'};
 (async () => {
   for (const gen of ['gen1', 'gen2']) {
     const s = await L.start(eng, dev === 'phone', 1, gen + '/index.html'), p = s.page; await p.emulateMedia({reducedMotion: 'reduce'});
@@ -9,7 +9,7 @@ const {whole} = require('./tables.js'), US = {red: 'Red', blue: 'Blue', yellow: 
     const pick = async g => { await p.evaluate(g => document.querySelector(`#ver [data-v=${g}]`).click(), g); await p.waitForFunction(g => kanto.game.game === g, g); };
     const opts = o => p.evaluate(o => { localStorage.setItem('shinxmap.v1.options', JSON.stringify(o)); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); }, o);
     const G4 = gen === 'gen1' ? ['red', 'green', 'blue', 'yellow'] : games;
-    for (const g of [...games, ...(gen === 'gen1' ? ['red-jp', 'green', 'blue-jp', 'yellow-jp'] : ['gold-jp', 'silver-jp'])]) {
+    for (const g of [...games, ...(gen === 'gen1' ? ['red-jp', 'green', 'blue-jp', 'yellow-jp'] : ['gold-jp', 'silver-jp', 'crystal-jp'])]) {
       const raw = whole(g), jp = !US[g], NAME = !jp ? US : gen === 'gen2' ? {...US, [g]: US[g.slice(0, -3)]} : {red: 'Red', green: 'Green', blue: 'Blue', yellow: 'Yellow', [g]: g === 'green' ? 'Green' : US[g.slice(0, -3)]};
       if (jp) { await p.evaluate(g => { setVersion(g); }, g); await p.waitForFunction(g => kanto.game.game === g, g); } else await pick(g); await opts({on: true, full: true});
       const r = await p.evaluate(([raw, g, NAME, G2]) => {

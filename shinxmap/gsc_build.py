@@ -7,12 +7,14 @@ from gsc_rom import lz, TOWN, ROUTE, INDOOR, CAVE, ENV5, GATE, DUNGEON
 
 WHY = {'INDIGO_PLATEAU_POKECENTER_1F': 'Teleport, any time', 'ROUTE_35_NATIONAL_PARK_GATE': 'Bug-Catching Contest', 'ROUTE_36_NATIONAL_PARK_GATE': 'Bug-Catching Contest',
        **dict.fromkeys(('OLIVINE_PORT', 'VERMILION_PORT', 'FAST_SHIP_1F'), 'S.S. Aqua'), 'BATTLE_TOWER_BATTLE_ROOM': 'After the battles'}
-LINK = {'TRADE_CENTER', 'COLOSSEUM', 'TIME_CAPSULE'}
+LINK = {'TRADE_CENTER', 'COLOSSEUM', 'TIME_CAPSULE', 'MOBILE_TRADE_ROOM', 'MOBILE_BATTLE_ROOM'}      # the last two: Japanese Crystal only, in the US game a wall stands there
 rgb = lambda v: tuple(((v >> s & 31) << 3 | (v >> s & 31) >> 2) for s in (0, 5, 10))
 hexc = lambda v: '%02x%02x%02x' % rgb(v)
 
 
 class Build(Gsc):
+    ONLY, UNUSED = {}, {}                                   # {map: {key: what it takes}}, {map: {keys left out}}: Japanese Crystal
+    def order(self, l): return l                               # the numbers of the maps; jp2.py keeps those of the US file
     # -- collision
     def coll(self, m, x, y):
         M = self.maps[m]
@@ -75,7 +77,7 @@ class Build(Gsc):
         """(key, gfx, palette number per tile id) with this map group's roof tiles in place."""
         M = self.maps[m]; ts, r, S = M['tileset'], self.rom, self.sym; t = S['Tilesets'] + ts * 15
         g = bytearray(lz(r, self.far(t))); key = str(ts)
-        roofed = (1, 2, 4) if self.ver == 'crystal' else (1, 2)
+        roofed = (1, 2, 4) if self.crystal else (1, 2)
         n = r[S['MapGroupRoofs'] + M['group']]
         if ts in roofed and n != 255: g[0xA0:0xA0 + 144] = r[S['Roofs'] + n * 144:][:144]; key += f'r{n}'
         pm = self.ptr(S['TilesetJohtoPalMap'] // 0x4000, t + 13)
@@ -83,7 +85,7 @@ class Build(Gsc):
     def time(self, m): return {0: 1, 1: 1, 2: 2, 3: 0, 4: 2}[self.maps[m]['pal']]      # dark caves: lit with Flash, which is the night set
     def gbc(self, m):
         M, S, r = self.maps[m], self.sym, self.rom; env, t = M['env'], self.time(m); sp = None
-        if self.ver == 'crystal':
+        if self.crystal:
             sp = {0x15: 'PokeComPalette', 0x16: 'BattleTowerInsidePalette', 0x05: 'HousePalette', 0x1B: 'RadioTowerPalette', 0x0D: 'MansionPalette1'}.get(M['tileset'])
             if M['tileset'] == 0x1D and env != INDOOR: sp = 'IcePathPalette'
         rd = lambda a, n: [self.w(a + i * 2) for i in range(n)]

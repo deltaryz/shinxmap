@@ -99,6 +99,7 @@ On top of the list and in the completion pane, only with the tracker on. The lis
 - An open map counts species, seen and caught apart (delta): `mine()` is what can be caught there (wild, gifts, trades, prizes, overworld), `sights()` adds the teams. A species counts once however often it is there. Of a choice one is enough, of a rival's teams as many as the shortest has; Full Completion Mode counts each. The number on a map's label adds items, trainers, caught and events, not seen.
 - Merged: Seen and Caught are the union, over the species of all chosen games. Trainers and items get one line of numbers per game and are not combined. A letter behind a species is another merged game that has seen (outline) or caught (filled) it; the checkboxes are the game on screen.
 - Categories: Pokemon, gifts/trades/overworld Pokemon (in no total of the menu), map items, key items, HMs, story items, trainers, events, in both modes. Items in the menu is the sum of the four item categories.
+- Missed (delta): below Events, only while `fates().lost` holds something, with their number and in no total. Its rows are those of the other categories, species first, then by map; they stay in their own category too. Not there under Have; a search finds them in their own category only. `syncMissed()` writes it after each tick without touching what is above it. A row ticked in it stays until the list is written again, the category goes with the last one. Every key in `ms` has one row in one category (`tests/missed.js`). At most by hand / from a save: Red, Green and Blue 101 / 106, Yellow 100 / 105, Gold and Silver 95 / 91, Crystal 97 / 95, the same in the Japanese games.
 - A species on no map has a line on how to get it (`from` in `shared/comp.json`, from the games' evolution tables): "Evolves from Gloom with Leaf Stone", "Hatches from an egg of Pikachu". Without a place there is no link.
 - "Not in Red" (full mode, and for species when games are merged): species that game cannot have by catching, evolving, trading for evolution or breeding, with the games that can; and items and trainers standing on a map of another game of the page. Shop goods are not compared. Yellow has no Raichu: the starter refuses the stone and there is no wild Pikachu.
 - One flag can be two rows: the Executive in Radio Tower 5F and his Basement Key.
@@ -142,13 +143,33 @@ Different in the game and not on the site: 9 boxes of 30 (the Lucky Number looks
 
 Saves: the Japanese Gold and Silver layout is a table of shifted pieces (`GSJ` in `sav.js`), position and roamers included. A cartridge save does not say Gold or Silver, a savestate does.
 
-### Crystal, still to do
-Crystal is US only and has no bubble: `both()` in `store.js` asks whether there is a `<game>-jp`. Everything else is made for it. What it needs:
-- Data: a version `crystal-jp` with its file (`cj`, against `c`) in `jp2.py`, `SOURCES`, sprite and rock tables beside those of `gold-jp`; then `SAVES`, `FILE` and `BASE` in `store.js`, the list of early files, `aria-controls` and `aria-expanded` in `gen2/index.html`.
-- Its Goldenrod City, Pokémon Center 2F and the four word rooms of the Ruins of Alph have other blocks than the US game (measured: 248 of 254 `.blk` are the same). Those of `pokecrystal-mobile` equal the ROM for the first two. The mobile rooms the US game leaves out can be entered there, so `unreachable2.py`, collision, edge markers and `reach` have to look again.
-- Compare tiles, wild tables, trainers and trades as `jp2_check.py` does; do not assume it equals the Japanese Gold and Silver.
-- Saves: `sav.js` finds a Japanese Crystal save and gives it to the US Crystal, as before 2.10. Only the pieces up to the Pokedex are known; position, roamers and live memory are missing. It should then go to `crystal-jp` alone.
-- Totals in `complete.js`, `mechanics.js`, `versions.js`; `region.js` holds that Crystal has no bubble.
+### Crystal
+`cj.json` against `c.json`, id `crystal-jp`, one revision, Game Boy Color only. Its item, trainer and event keys are those of US Crystal.
+
+What the pages show differently from US Crystal:
+
+| Where | Japanese game |
+|---|---|
+| Goldenrod City | Goldenrod Pokémon Communication Center (16 x 16 blocks) in place of the Pokémon Center: other blocks, door and underground entrance |
+| Communication Center | nurse at 7,7; stairs 0,15; door to the admin office 0,6, on the other side 0,31 and 1,31; GS Ball at 6,15, "Event only"; no Eon Mail and Revive (Mystery Gift in the US game) |
+| Pokémon Center 2F | other blocks, two more doors: Mobile Trade Room and Mobile Battle Room, both new maps |
+| Ilex Forest | Celebi "Event only" |
+| Ruins of Alph, four word rooms | other words, so other blocks and tiles |
+| Day Care | no Odd Egg. The Egg Ticket and the egg came from the mobile service |
+| Battle Tower Outside | the door is marked "Mobile Adapter only", the Battle Tower is not among the services |
+| Route 45 | Camper Quentin battles only with the Mobile Adapter: in Full Completion Mode, with that line |
+| Route 13 | PokéFan Alex: Magikarp L58 instead of Seaking L29, as in Gold and Silver (JP) |
+| Trades | seven nicknames and trainers, the kana in Latin letters |
+
+Wild Pokemon, fishing, trees, items, shops, roamers: the same. A few tiles are drawn differently.
+
+- The ROM is the authority. No disassembly of it exists; `pokecrystal-mobile` is a translation back into the US game. `crystal_sym.py` finds the places of the US symbols in the ROM (`sym/crystal-jp.sym.gz`), `OWN` in `jp2.py` names the maps read from `pokecrystal-mobile` and lays them on the ROM. `jp2_check.py` compares both with the ROM and holds the list of routines that differ and were read (`READ`).
+- Left out on purpose (delta): Trade Corner, News Machine, phone service, Egg Ticket, what the Battle Tower gives.
+- The Communication Center and its admin office are two maps of the ROM with the same blocks, tileset and palettes, each with the other room in it where nobody can enter it. They are one page (delta): `join()` in `jp2.py` stops when the pictures differ or the office holds more than doors. The door between them is a warp of the page to itself, like the pads in Saffron Gym: a mark on both sides, no exit. `11.21` in `saves.json` names the Center, so a save made in the office stands on its tile.
+- The Communication Center stands in the nearest free place south of Goldenrod City (`beside()` in `interiors.py`); no other interior moved.
+- Totals with Full Completion Mode off as in US Crystal, but 378 trainers, not 379 (Quentin). GS Ball and Celebi count only with it on, as in the US game.
+- The Not in lists of Gold (JP) and Silver (JP) in Full Completion Mode now name Crystal (JP) too, and Merge offers it. Nothing else changed there.
+- Saves: `CRJ` in `sav.js`, position, roamers and savestates included. A Japanese Crystal save goes to `crystal-jp` alone. What was imported into US Crystal before stays there. The cartridge has 64 KB of save memory; the importer reads the first half, the second is for the Mobile Adapter.
 
 ## Save import
 `shared/sav.js` reads bytes and returns a description; it knows no DOM and never writes. It and `fzstd.js` (fzstd 0.1.1, MIT) load when the first file is chosen. The file stays in the browser. Formats go by content, not by name. The name only preselects Red or Blue, Gold or Silver, and among the Japanese games Red, Green or Blue, Gold or Silver.
@@ -170,7 +191,7 @@ Crystal is US only and has no bubble: `both()` in `store.js` asks whether there 
 
 Not read: 7z and RAR (unpack first), GBoy `.ggz`, GameShark files.
 
-- Languages: English, French, German, Italian and Spanish share one layout. Japanese (Gen 1, Gold/Silver, Crystal) and Korean (Gold/Silver) use the offsets of PKHeX `SAV1Offsets.cs`, `SAV2Offsets.cs`. Japanese Crystal was read from real files, Japanese Red, Green, Blue and Yellow from saves the games wrote in the emulator (`emu/jp_saves.py`); the others only from made-up ones. Korean names are not shown. In a savestate of a Japanese or Korean Gen 2 game the save inside it is used.
+- Languages: English, French, German, Italian and Spanish share one layout. Japanese (Gen 1, Gold/Silver, Crystal) and Korean (Gold/Silver) use the offsets of PKHeX `SAV1Offsets.cs`, `SAV2Offsets.cs`. Japanese Crystal was read from real files, Japanese Red, Green, Blue and Yellow from saves the games wrote in the emulator (`emu/jp_saves.py`); the others only from made-up ones. Korean names are not shown. In a savestate of a Korean game the save inside it is used.
 - Japanese Gen 1: the layout alone tells the region, whatever the file is called. Yellow is known by its starter. Red, Green and Blue write the same save: only the title in a savestate (mGBA, SameBoy, BGB, VBA) or a Goomba file tells them apart, else the page asks. Gambatte writes no title.
 - Checks: the game's own checksum, plus party, names, clock and Pokedex must make sense. Gen 2: if the main copy fails, the backup copy is used and the summary says so (not Korean). A savestate's live memory is used first; Gen 2 memory only at a known place, since it looks just like a damaged save.
 - Savestates that are not compressed have no checksum of any kind, so a flipped bit in one cannot be noticed. Gen 1's own checksum has 8 bits.
@@ -319,7 +340,7 @@ From 1100 px wide, 560 px high and landscape: map left, data right. The media qu
 ## Layout
 - Kanto's own connections disagree by one block between Celadon City and Route 7, so that one join is one block (32 px) off. Nothing overlaps.
 - Dashed boxes are outdoor maps with no direct connection, placed near their entrance: Ruins of Alph, National Park, Olivine Port, Vermilion Port, Mt Moon Square, Tin Tower Roof, Battle Tower Outside (Crystal).
-- Left out, with the reason per map from `tests/unreachable2.py`: 13 of 368 in GS, 16 of 388 in Crystal. They are unused beta maps and Crystal's Japan-only mobile rooms.
+- Left out, with the reason per map from `tests/unreachable2.py`: 13 of 368 in GS, 16 of 388 in Crystal. They are unused beta maps and Crystal's Japan-only mobile rooms. Crystal (JP) has those rooms and leaves out 13.
 
 ## Roamers
 16 routes. A move picks a neighbour, or 1 time in 8n (n neighbours) any of the 16. A walk (not a jump) never picks `wRoamMons_LastMap`, the map the player was on 2 maps ago; the hint says so. The hint gives 1 in 8n for the tapped route. That is the base chance: when the route from 2 maps ago is one of the neighbours, the game rolls again and a jump gets likelier (certain on Route 39, which has one neighbour). A jump never lands on the map the player is on. Checked row by row against `data/wild/roammon_maps.asm`.

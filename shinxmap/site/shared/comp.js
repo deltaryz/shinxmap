@@ -96,14 +96,23 @@ const keyRows = (l, of = 'i') => l.flatMap(k => k.split('|').map(keyRow(k.split(
 const special = () => G.list.flatMap(m => goals(m, [...m.pm, ...m.td].map(p => p.k)));
 function category(id) {                                     // {name, goals for the count, groups: [heading, rows, map]}
   const n = info[G.key].n, full = fullOn(), f = id => itemsOf(G.key, id, full);
+  if (id === 'lost') return {name: 'Missed', n: fates().lost.size, groups: lostRows};
   if (id === 'mon') { const [a, b, count, more] = species0(); return {name: 'Pok\u00e9mon', count, groups: () => [['', a], ['Only seen', more], ['Not in ' + SAVES[G.game], b]]}; }
   if (id === 'pm') { const l = special(); return {name: 'Gift, trade and overworld Pok\u00e9mon', count: l, groups: () => byMap(l.flatMap(q => q.map(keyRow(q, 'pm'))))}; }
   if (id === 'ev') return {name: 'Events', count: n.e.map(k => [k]), groups: () => byMap(keyRows(n.e, 'ev'))};
-  const [name, list, lack] = {i: ['Map items', full ? n.i.flatMap(k => k.split('|')) : n.i, 'i'], key: ['Key items', f('key')], hm: ['HMs', f('hm')], out: ['Story items', f('out')], t: ['Trainers', n.t, 't']}[id];
+  const [name, list, lack] = {i: ['Map items', full ? n.i.flatMap(k => k.split('|')) : n.i, 'i'], key: ['Key items', f('key')], hm: ['HMs', f('hm')], out: ['Story items', f('out')], t: ['Trainers', trainersOf(G.key, full), 't']}[id];
   return {name, count: list.map(k => k.split('|')), groups: () => lack ? [...byMap(keyRows(list, lack)), ...(full ? [['Not in ' + SAVES[G.game], master.no[G.game][lack].map(([n, m, l, c]) => ({n: `${lack === 'i' ? nm(itemName(n)) : rich(n)}${c ? ` \u00d7${c}` : ''}`, sub: `${esc(m)} \u00b7 ${nameList(l)}`, at: []}))]] : [])] : [['', keyRows(list).map(r => ({...r, sub: r.at.length === 1 ? esc(r.at[0].m.n) : ''}))]]};
 }
 const byMap = l => { const by = new Map(); for (const r of l) { const m = r.at[0].m; if (!by.has(m)) by.set(m, []); by.get(m).push(r); } return [...by].sort((a, b) => byName2(a[0], b[0])).map(([m, q]) => [m.n, q, m]); };
 const CATS = () => ['mon', 'pm', 'i', 'key', 'hm', 'out', 't', 'ev'];
+/* "Missed" (delta): what fates().lost marks, from all of them together, last in the list and in no total. There only while something is missed; not under Have, nor among hits, where its rows stand in their own category.
+   A row ticked in it stays, as elsewhere, until it is written again: `missed` is what was in it then. With nothing missed any more it goes at once */
+let missed = new Set();
+const catsNow = () => [...CATS(), ...(fates().lost.size && filterNow() !== 'have' && !findNow().length ? ['lost'] : [])];
+function lostRows() {
+  const of = id => category(id).groups().flatMap(q => q[1]).filter(r => r.goal && missed.has(mine1(r)[0]));
+  return [['', of('mon')], ...byMap(['pm', 'i', 'key', 'hm', 'out', 't', 'ev'].flatMap(of).map(r => r.at.length === 1 && r.sub === esc(r.at[0].m.n) ? {...r, sub: ''} : r))];
+}
 
 /* ---------- the filter box. Every word in the name of a thing and one of its maps, or the number of a species. While it is used every category with a hit is open, but for those folded by hand (`folded`) ---------- */
 const findNow = () => fold($('cFind').value).split(' ').filter(Boolean), isOpen = id => findNow().length ? !folded.has(id) : unfolded.has(id);
@@ -143,6 +152,7 @@ const COUNT = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven'], PART = 4
 function parts(c) {
   const f = filterNow(), words = findNow(), out = [[]], groups = c.groups(), end = {lost: [], shut: []}; let n = 0;
   const show = (r, m) => {
+    if (c.n) return true;
     if (words.length && !fits(r, words)) return false;
     if (f === 'all') return true; if (f === 'have') return !!r.goal && got({goal: mine1(r), dex: r.dex}, mark0);
     if (r.goal && got(r, mark0)) return false; const o = over1(r); if (o) end[o].push({...r, where: m ? esc(m.n) : ''}); return !o;      // Missing: what cannot be had any more stands below the rest
@@ -159,23 +169,33 @@ function pump(more) {                                       // write one part, t
   do { const [d, html] = todo.shift(); d.insertAdjacentHTML('beforeend', html()); } while (todo.length && more && more());
   if (todo.length) pumping = setTimeout(pump, 0);
 }
-const badge = c => { const [a, b] = tallyOf(c.count, c.name === 'Pok\u00e9mon'); return `<em${a === b ? ' class="all"' : ''}>${a}/${b}</em>`; };
+const badge = c => { if (c.n) return `<em>${c.n}</em>`; const [a, b] = tallyOf(c.count, c.name === 'Pok\u00e9mon'); return `<em${a === b ? ' class="all"' : ''}>${a}/${b}</em>`; };
+const section = (id, c = category(id)) => `<section data-c="${id}"><h3><button type="button" aria-expanded="${isOpen(id)}"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span>${c.name}</span>${badge(c)}</button></h3><div></div></section>`;
 function renderPane(at) {
   if (level !== 3 || !G) return; const top = at >= 0 ? at : $('compBody').scrollTop, g = G.game;
   $('compTitle').textContent = SAVES[g] + ' completion';
   if (!info) { $('compBody').innerHTML = '<p class="note" role="status">Loading</p>'; loadInfo().then(() => renderPane(paneTop), () => { if (level === 3) $('compBody').innerHTML = '<p class="warn" role="alert">List did not load</p><div class="row"><button type="button" id="cAgain">Try again</button></div>'; }); return; }
-  if (!sets[g] || merged().some(q => !sets[q])) snapshot0(); else reread(); rows = [];
-  const words = findNow(), hits = new Map(CATS().filter(id => words.length || unfolded.has(id)).map(id => [id, parts(category(id))])); $('compBody').classList.toggle('finding', words.length > 0);
+  if (!sets[g] || merged().some(q => !sets[q])) snapshot0(); else reread(); rows = []; missed = new Set(fates().lost);
+  const words = findNow(), cats = catsNow(), hits = new Map(cats.filter(id => words.length || unfolded.has(id)).map(id => [id, parts(category(id))])); $('compBody').classList.toggle('finding', words.length > 0);
   $('compBody').innerHTML = `${broken ? `<p class="warn">${NOSAVE}</p>` : ''}<div class="line" role="group" aria-label="Merge"><span>Merge</span>${mates().map(q => `<label class="ck"><input type="checkbox" data-merge="${q}"${merged().includes(q) ? ' checked' : ''}${q === g ? ' disabled' : ''}><span>${shortName(q)}</span></label>`).join('')}</div>
 <div id="cNum">${numbers()}</div>${sw('cFull', fullOn(), 'Full Completion Mode')}${radios(' show', 'Show', 'name="cShow"', [['all', 'All'], ['miss', 'Missing'], ['have', 'Have']].map(([v, text]) => ({v, text, on: v === filterNow()})))}
-${CATS().map(id => { const c = category(id), on = isOpen(id); if (words.length && !hits.get(id).length) return ''; return `<section data-c="${id}"><h3><button type="button" aria-expanded="${on}"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span>${c.name}</span>${badge(c)}</button></h3><div></div></section>`; }).join('')}`;
-  todo = CATS().filter(id => isOpen(id) && hits.get(id).length).flatMap(id => { const d = $('compBody').querySelector(`[data-c=${id}] > div`); return hits.get(id).map(h => [d, h]); });
+${cats.map(id => words.length && !hits.get(id).length ? '' : section(id)).join('')}`;
+  todo = cats.filter(id => isOpen(id) && hits.get(id).length).flatMap(id => { const d = $('compBody').querySelector(`[data-c=${id}] > div`); return hits.get(id).map(h => [d, h]); });
   $('cHits').textContent = words.length ? `${$('compBody').querySelectorAll('section').length} categories` : '';
   pump(() => $('compBody').scrollHeight < top + 2 * $('compBody').clientHeight); $('compBody').scrollTop = top;
 }
+function syncMissed() {                                      // it comes, goes or has other rows; those above it are not touched
+  const body = $('compBody'), old = body.querySelector('[data-c=lost]'), on = catsNow().includes('lost'), {lost} = fates(), d0 = old && old.lastElementChild;
+  if (!on) { if (old) { const at = old.contains(document.activeElement); todo = todo.filter(q => q[0] !== d0); old.remove(); if (at) body.querySelector('section:last-child h3 button').focus({preventScroll: true}); } return; }
+  const now = new Set([...lost, ...(old ? [...missed].filter(has) : [])]); if (old && now.size === missed.size && [...now].every(k => missed.has(k))) return;
+  missed = now; if (!old) body.insertAdjacentHTML('beforeend', section('lost')); if (!isOpen('lost')) return;
+  const d = body.querySelector('[data-c=lost] > div'), a = document.activeElement, k = d.contains(a) && a.dataset.k, top = body.scrollTop;
+  todo = todo.filter(q => q[0] !== d); d.textContent = ''; todo.push(...parts(category('lost')).map(h => [d, h])); pump(() => body.scrollHeight < top + 2 * body.clientHeight); body.scrollTop = top;
+  const i = k && d.querySelector(`input[data-k="${k}"]`); if (i) i.focus({preventScroll: true});
+}
 function syncPane() {                                       // after a tick here or in another tab: same rows, new state
   if (!info || !$('cNum')) return; reread(); const others = merged().length > 1;
-  $('cNum').innerHTML = numbers(); for (const s of $('compBody').querySelectorAll('section')) s.querySelector('h3 em').outerHTML = badge(category(s.dataset.c));
+  syncMissed(); $('cNum').innerHTML = numbers(); for (const s of $('compBody').querySelectorAll('section')) s.querySelector('h3 em').outerHTML = badge(category(s.dataset.c));
   for (const i of $('compBody').querySelectorAll('input[data-k]')) { i.checked = has(i.dataset.k); i.disabled = implied(i.dataset.k); }
   for (const l of $('compBody').querySelectorAll('li[data-r]')) {
     const r = rows[l.dataset.r]; if (r.goal && rowSig(r) !== r.sig) { const a = document.activeElement, k = l.contains(a) && a.dataset.k; l.outerHTML = liHtml(r, l.dataset.r); if (k) $('compBody').querySelector(`li[data-r="${l.dataset.r}"] input[data-k="${k}"]`).focus({preventScroll: true}); continue; }
@@ -199,6 +219,7 @@ $('compBody').addEventListener('click', e => {
   if (!li) {                                                // a category
     const id = s.dataset.c, on = !isOpen(id); if (findNow().length) on ? folded.delete(id) : folded.add(id); else on ? unfolded.add(id) : unfolded.delete(id); b.setAttribute('aria-expanded', on);
     const d = s.lastElementChild; todo = todo.filter(q => q[0] !== d); d.textContent = '';
+    if (id === 'lost') missed = new Set(fates().lost);
     if (on) { todo.unshift(...parts(category(id)).map(h => [d, h])); pump(); } else s.scrollIntoView({block: 'nearest'}); return;
   }
   const at = rows[li.dataset.r].at; if (at.length === 1) return pickSpot(at[0]);
