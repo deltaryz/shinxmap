@@ -1,4 +1,4 @@
-# shinxmap 2.12.4
+# shinxmap 2.13.2
 
 Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver (Japanese and US) and Crystal (US). A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -15,6 +15,7 @@ Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver 
 |---|---|
 | `site/index.html` | front page: pick a game or a save file |
 | `site/gen1/`, `site/gen2/` | one page per generation: `index.html`, `data/*.json`, their gzip copies `*.json.gz` (what the page loads; the plain ones are the fallback) and `textfont.png` (the game's letters, made by `title_font.py`) |
+| `site/gen3/frlg/` | FireRed and LeafGreen, tiles only, on no menu and not in the offline store: `index.html`, `frlg.js` (what differs from the shared scripts) and `data/frlg.json` (`frlg_build.py`) |
 | `site/gen1/data/tips.json`, `site/gen2/data/tips.json` | one line on every item and move, for the tooltip. Loaded when a mouse or the Tab key is first used, never on touch |
 | `site/gen1/data/rg.json`, `bj.json`, `yj.json`, `site/gen2/data/gsj.json`, `cj.json`, `site/shared/jp.json` | the Japanese games: only what differs from `rb.json`, `y.json`, `gs.json`, `c.json`, `saves.json`, `comp.json` and `tips.json`. Written by `jp.py`, put together by `change()` in `data.js` |
 | `site/shared/app.css` | the style of all three pages, one section per part of the page |
@@ -44,10 +45,10 @@ The page script is thirteen plain files that share one global scope and load in 
 | `comp.js` | the completion pane |
 | `main.js` | ticking, the tooltip, buttons on top, resizing, start |
 
-`sav.js` and `fzstd.js` load with the first save file, `pass.js` hands a file from the front page to a game page, `pwa.js` registers `sw.js` and picks the moment a new version takes over (all three pages).
+`gen3/frlg/frlg.js` loads before `main.js`, on its own page only. `sav.js` and `fzstd.js` load with the first save file, `pass.js` hands a file from the front page to a game page, `pwa.js` registers `sw.js` and picks the moment a new version takes over (all three pages).
 
 ## From the ROM to the page
-`build.py` (Gen 1) and `gsc_export.py` (Gen 2) write one JSON per pair of games: `rb`, `y`, `gs`, `c`. `only(file, game)` in `data.js` makes the data of one game from it, and nothing after that asks for a version. `save_build.py` writes `shared/saves.json`, the table between save bytes and checked keys. `comp_build.py` writes `shared/comp.json`: species per game, on its maps, within reach of one save and only to be seen, how those on no map are had, what each version lacks, HMs, key items and story items. `rules.py`, used by all of them, holds the choices (also which stones a save gets only once), what shows that something was missed, and what needs an event or a second cartridge.
+`build.py` (Gen 1) and `gsc_export.py` (Gen 2) write one JSON per pair of games: `rb`, `y`, `gs`, `c`. `only(file, game)` in `data.js` makes the data of one game from it, and nothing after that asks for a version. `save_build.py` writes `shared/saves.json`, the table between save bytes and checked keys. `comp_build.py` writes `shared/comp.json`: species per game, on its maps, within reach of one save, by trading, the choices among them, how those on no map are had, HMs, key items and story items. `rules.py`, used by all of them, holds the choices (also which stones a save gets only once), what shows that something was missed, and what needs an event or a second cartridge.
 
 The Japanese games go through the same code: `jp.py` gives it their disassemblies and ROMs in place of the US ones and stores the differences to the US files; `jp2.py` is its Gen 2 part. `crystal_sym.py` makes the symbol file of the Japanese Crystal, which has no disassembly. `notes/details.md`, "Japanese games".
 
@@ -76,6 +77,7 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
     python3 comp_build.py           # after save_build.py
     python3 tips.py                 # last: the tooltips and notes/tooltips.md; exit 1 when a name has no line. `check` only compares
     python3 jp.py                   # after all of these: the Japanese games. `check` compares every table with the bytes of the seven ROMs (`jp_check.py`, `jp2_check.py`) and the files with a new build; `revs`: what the earlier revisions show differently. Some minutes each
+    python3 frlg_build.py ROM POKEFIRERED SEVII site/gen3/frlg/data/frlg.json      # FireRed and LeafGreen, from FireRed (USA) 1.0, a folder of pokefirered and the places of the Sevii groups: a second. `check` behind it only compares
     python3 pack.py                 # the .gz copies again, after a change by hand to a JSON file; the scripts above write their own
     python3 pack.py check           # fails when a .gz is not its JSON
 
@@ -101,13 +103,14 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/sav.js                     # every save format, good and damaged; 3 minutes
     node tests/mechanics.js               # locks, events, obstacles, services, prerequisites on every map of all twelve games, their ticks, totals and saves. No browser (tests/page.js)
     python3 tests/mechanics_check.py      # their places and flags against the six ROMs; no script clears the flag of an event again
-    node tests/complete.js                # Full Completion Mode off: 100% in every number with every way to choose, events included, by hand and from a save. No browser
+    node tests/complete.js                # 100% in every number one save can fill, with every way to choose, events included, by hand and from a save; Seen and Caught with the traded species too. No browser
     python3 tests/signs.py                # their signs on real maps into notes/mechanics_png/. No browser, needs matplotlib and fonttools
     python3 tests/audit/gen1.py           # every value of Red, Blue and Yellow against the three ROMs, exit 1 when one differs (add all: every line)
     python3 tests/audit/gen2.py           # the same for Gold, Silver and Crystal, `gold-jp` and `silver-jp`; one game: `gold-jp`
-    python3 tests/full_reach.py           # Full Completion Mode off: the most one save can have, per game and for every way to choose, worked out from the decompilations
+    python3 tests/full_reach.py           # the most one save can have, per game and for every way to choose, worked out from the decompilations
     node tests/fate.js webkit phone gen1  # choices, blocked and missed things, every way to choose gives N/N (add shots: screenshots)
     node tests/missed.js webkit phone gen1  # Missed in the completion pane, all games (add shots: screenshots). `node tests/missed.js node gen1`: without a browser, needs jsdom 22 on NODE_PATH (tests/dom.js), some minutes
+    node tests/trade.js webkit phone gen1 # Trade required, Unobtainable, Merge in the pane, all games (add shots: screenshots). `trade.js node`: the counts of every pair, three and four games, plain Node; `trade.js dom gen1`: the pane without a browser, needs jsdom 22 on NODE_PATH
     python3 tests/carry.py OLD_SITE       # a full save of an older version stays full, no key lost or counted twice
     node tests/region.js webkit phone     # Japanese and US games: the bubble, progress, saves, backups and links apart, in both generations; also desktop, chromium
     node tests/tips.js chromium desktop   # tooltips: a line for every name in all twelve games, place, clicks, Tab; phone: nothing on touch
@@ -123,6 +126,8 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     python3 -I tests/emu/jp_saves2.py     # the same for Gold and Silver (US, and both Japanese revisions) and the US Crystal, 7 cartridges; one: `"gold-jp 1.0"`
     python3 -I tests/emu/jp_shared.py red-jp      # Japanese Red and Green: hidden coins and items that share a flag, picked up in the game; also green
     python3 -I tests/ref/veekun.py FOLDER # wild tables against PokeAPI's CSV files; bulba.py: Bulbapedia, serebii.py: Serebii. Differences are questions, not errors
+    node tests/gen3_pixels.js OVERWORLD.png SAFFRON.png      # FireRed and LeafGreen: what the page draws, at every step, against pictures made from the ROM by another program. No browser, 20 seconds
+    node tests/gen3.js webkit phone       # that page: opens, zooms, offers only what it has, is nowhere on the others; also desktop, chromium
     python3 tests/edges_check.py          # also parity2, more_check, gen1_regress, fly_reach, unreachable, unreachable2
     node tests/pwa_sim.js                 # sw.js and pwa.js with a made-up browser around them; no browser, 15 seconds
     node tests/pwa.js webkit phone        # the site with its server off, hanging, half changed and on a new version; also desktop, chromium
@@ -134,6 +139,6 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
 Each test says at its top what it checks and which arguments it takes. `suite.js` writes `tests/last_run.txt`.
 
 ## Release
-1. Set the version in `build.py`, `store.js`, this file and `?v=` in the three `index.html`.
+1. Set the version in `build.py`, `store.js`, this file and `?v=` in the four `index.html`.
 2. `python3 pwa.py site VERSION`, again after any later change to a file in `site/`. Run the tests, then write `SHA256SUMS`.
 3. Commit on `main`. Wendy publishes and commits `live`.

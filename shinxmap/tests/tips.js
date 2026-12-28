@@ -31,7 +31,7 @@ const US = {Blizzard: 'Ice attack, power 120. 10% chance to freeze.', Swift: 'No
       await p.evaluate(g => { setVersion(g); }, g); await p.waitForFunction(g => kanto.game.game === g, g); await p.evaluate(() => loadInfo());      // the Japanese lines come with it
       { const jp = gen === 'gen1' && /-jp$|^green$/.test(g), d = await p.evaluate(() => Object.fromEntries(Object.keys(lines).filter(n => lineOf(n) !== lines[n]).map(n => [n, lineOf(n)]))); ok(JSON.stringify(Object.entries(d).sort()) === JSON.stringify(jp ? Object.entries(JP) : []), `${g}: ${jp ? 'Blizzard and Swift have lines of their own, all others are those of the US games' : 'the lines of the US games'}`, d); }
       const r = await p.evaluate(() => {
-        setOpt({on: true, full: true}); const lack = new Set(), seen = new Set(), raw = [], many = [];
+        setOpt({on: true}); const lack = new Set(), seen = new Set(), raw = [], many = [];
         const look = box => { for (const n of box.querySelectorAll('x-name, .pk li')) { const k = n.textContent.replace(/^([TH]M\d\d|\d+) /, ''); seen.add(k); if (!lineOf(k)) lack.add(k); } };
         // events, locks, obstacles and services are no items: an unmarked name in them is found in the next step
         // a name of the list anywhere in an open map that is not marked: only words that are something else may be left
@@ -41,7 +41,7 @@ const US = {Blizzard: 'Ice attack, power 120. 10% chance to freeze.', Swift: 'No
           const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT); for (let t; (t = w.nextNode());) { const h = t.textContent.match(any); if (h && !t.parentNode.closest('x-name, .pk li, .key, .toc, .to, .tr header b, .ty, .fly, .shop header button')) raw.push(`${h[0]}: ${t.textContent}`); }
           for (const n of box.querySelectorAll('.items:not(.ow, .ev, .lk, .ob, .sv) button, .shop li:not(:has(.dex)), .pk em')) if (!n.querySelector('x-name') && !/ L\d+$/.test(n.textContent)) many.push(n.textContent);      // Tyrogue L10: a Pokémon, no item
         }
-        return loadInfo().then(() => { const box = document.createElement('div'); snapshot0(); for (const c of CATS()) { rows = []; box.innerHTML = parts(category(c)).map(f => f()).join(''); look(box); if (['i', 'key', 'hm'].includes(c)) for (const l of box.querySelectorAll('li')) if (!l.querySelector('x-name')) many.push(l.textContent); } return {lack: [...lack], n: seen.size, raw: [...new Set(raw)], many: [...new Set(many)]}; });
+        return loadInfo().then(() => { const box = document.createElement('div'); snapshot0(); for (const c of CATS()) { rows = []; box.innerHTML = parts(category(c)).map(f => f()).join(''); look(box); /* not the heading of a choice, "One of two" */ if (['i', 'key', 'hm'].includes(c)) for (const l of box.querySelectorAll('li[data-r]')) if (!l.querySelector('x-name')) many.push(l.textContent); } return {lack: [...lack], n: seen.size, raw: [...new Set(raw)], many: [...new Set(many)]}; });
       });
       ok(!r.lack.length && r.n > 150, `${g}: every item and move name has a line`, r.lack.length ? r.lack : r.n);
       const odd = r.raw.filter(t => !/^Magnet: (→ )?Magnet Train|^Charcoal: (→ )?Charcoal maker |^Thunder: Thunder Badge$|^Rage: (→ )?Trainers at the Lake of Rage, |^Barrier: Barrier( \d)?$/.test(t)); ok(!odd.length, `${g}: no name stands unmarked in the text`, odd.slice(0, 12));
@@ -73,7 +73,7 @@ const US = {Blizzard: 'Ice attack, power 120. 10% chance to freeze.', Swift: 'No
     { const q = await p.evaluate(() => [document.activeElement.textContent, (document.activeElement.querySelector('x-name') || {}).textContent]), t = await tip(); ok(q[1] ? !!t : false, `${gen}: Tab shows it for the button in focus`, [q[0], t && t.text]); if (shots) await s.shot(`tips_${eng}_${gen}_focus`); }
     await p.keyboard.press('Escape'); await p.sleep(100); ok(!await tip(), `${gen}: Escape puts it away`);
     // the completion pane
-    await p.evaluate(() => { setOpt({on: true, full: true}); refresh(); showPane(); }); await p.waitForTimeout(500); await p.click('[data-c=i] h3 button'); await p.waitForTimeout(400);
+    await p.evaluate(() => { setOpt({on: true}); refresh(); showPane(); }); await p.waitForTimeout(500); await p.click('[data-c=i] h3 button'); await p.waitForTimeout(400);
     { const [b, t] = await over(p.locator('[data-c=i] li button').nth(2)); ok(good(b, t), `${gen}: completion pane`, t && t.text); if (shots) await s.shot(`tips_${eng}_${gen}_pane`); ok((await p.locator('[data-c=i] li input').first().getAttribute('aria-label')).indexOf('<') < 0, `${gen}: the checkbox names are plain text`); }
     // the map label is still the same tooltip
     await p.evaluate(() => closePane()); await p.evaluate(() => { if (kanto.current) closeSheet(); }); await p.waitForTimeout(500);

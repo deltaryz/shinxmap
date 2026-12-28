@@ -16,7 +16,7 @@ This file is what the code does not tell you. The rest:
 ## What it does
 - Overworld of the region with every interior beside it, connections, moving tiles, four color schemes. A button each hides the interiors and the signs. Roamer paths in Gen 2.
 - An open map: encounters, trainers with teams and lines of sight, items, hidden items, gifts, overworld Pokemon, shops, trades, exits, events, locks, obstacles, services, prerequisites, weekday entries, headbutt trees by trainer ID, missable marks. Export as PNG. Tooltips on items and moves, mouse and Tab only.
-- Tracker per game, completion pane with merging and Full Completion Mode, import of saves, savestates and zip files, backup and restore.
+- Tracker per game, completion pane with merging, Trade required and Unobtainable, import of saves, savestates and zip files, backup and restore.
 
 ## Folders
 In git: `shinxmap/`, `mascot/`, `old-renderer/`, `agents/`. The others exist only in the workspace; a build needs the ROMs and disassemblies listed in `shinxmap/README.md`, "Inputs for a data build".
@@ -34,6 +34,7 @@ In git: `shinxmap/`, `mascot/`, `old-renderer/`, `agents/`. The others exist onl
 - Read `git log` before you start: another worker or delta may have changed the same file.
 - The host does not serve index.html for subfolders: link to `gen1/index.html`, not `gen1/`.
 - Every change to a js, css or image file needs a new `?v=` in all three html files.
+- The scripts of a page share one scope: a second function of the same name silently replaces the first. `NODE_PATH=... node tests/back.js gen1` and `release_check.py` find it.
 - After any change in `site/`, run `python3 pwa.py site VERSION`: with a wrong checksum in `sw.js` no browser stores that version, so nothing works offline and no update takes over.
 
 ## Traps in the code
@@ -62,7 +63,7 @@ In git: `shinxmap/`, `mascot/`, `old-renderer/`, `agents/`. The others exist onl
 - Boxes, rows and tables line up with the edge of the heading above them.
 - One game at a time: the map only shows what is in the selected version (Red, Blue, Yellow, Gold, Silver, Crystal). What a version lacks is listed only in the completion pane, and merging games happens only there.
 - The count beside a map name is everything on it: items, hidden items, gifts, trainers, events, every species. Locks, rematches, shop goods and daily things do not count.
-- Totals without Full Completion Mode: everything one cartridge and one save can do, without a second player: also evolving, breeding, HMs, key items and story items. Seen also counts what is only shown: trainers' teams, the rival, Pokedex entries on signs. 100% is always possible; a choice (starters, fossils, what gets the only Fire Stone) counts once. With it (switch in the completion pane, off by default) they cover everything. Only the switch changes the mode, never an import, undo or reset, and switching changes no tick.
+- Totals: items, trainers and events are everything one cartridge and one save can do; Seen and Caught are out of 150 and 249, as the games' own diploma asks, without Mew and Celebi. A choice (starters, fossils, what gets the only Fire Stone) counts once. In the completion pane Pokémon has the species a save gets alone, Trade required the others, also the options not taken, and Unobtainable what no intended play gives, in no total. Merged games trade with each other and have one pick each. No mode and no switch.
 - Section order: prerequisites, events, Pokemon categories, Roaming last of them, trainers, items, hidden items, locks, obstacles, service, shops, trades, gifts, the rest, exits.
 - A map opened from an exit or an entry opens zoomed in on it; a tap on open ground shows the whole map. What was clicked last keeps a thick yellow outline with a soft glow.
 - Never light up every line of a town at once.

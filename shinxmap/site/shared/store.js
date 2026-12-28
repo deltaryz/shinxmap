@@ -2,7 +2,7 @@
    These files are plain scripts that share one global scope and load in this order: store, data, view, anim, draw, info, mech, nav, options, import, export, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
-const VERSION = '2.12.4', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.13.2', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? 14e6 : 64e6;   // 56 MB of canvases for iPhone Safari, 256 MB on a computer: rebuilding them while panning is slow
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -17,7 +17,7 @@ const store = {
 };
 
 /* ---------- options and progress, shared by both pages ----------
-   shinxmap.v1.options       {on, hide, hb, roam, spot, world, small: low buttons on a phone, details: moving tiles on the overworld and on an open map, rooms: the button for the interiors, null until it is used, id: {game: trainer ID}}; full: Full Completion Mode, only the switch sets it; merge: [games]; f: filter of the pane; until 2.3.0 also pick: {file: game}, and id by file
+   shinxmap.v1.options       {on, hide, hb, roam, spot, world, small: low buttons on a phone, details: moving tiles on the overworld and on an open map, rooms: the button for the interiors, null until it is used, id: {game: trainer ID}}; merge: [games]; f: filter of the pane; until 2.3.0 also pick: {file: game}, and id by file; until 2.13.2 also full, which is ignored
    A game without a region in its name is the US one; the Japanese ones are red-jp, green, blue-jp, yellow-jp, gold-jp, silver-jp and crystal-jp. kanto.region and gen2.region: us or jp, the one used last on that page (main.js)
    shinxmap.v1.save.<game>   {"k": [keys]}; keys name bits of the game's own save (README), seen25 and own25 are dex numbers; sav: a save file was imported
    shinxmap.v1.at.<game>     {p: [map, x, y], r: [[species, map]]} from that file.   shinxmap.v1.undo: what the last import changed */
@@ -40,7 +40,7 @@ function readOpts() {
   const o = parse(OPTS, v => v && typeof v === 'object') || {};
   /* layers: everything on the map, on until it is switched off by hand (delta). Until 2.4.43 only `all`, whose false was also written when nobody had touched the button */
   const layers = typeof o.layers === 'boolean' ? o.layers : o.all === true ? true : null;
-  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, vig: o.vig !== false, lines: o.lines !== false, world: o.world !== false, details: o.details !== false, hd: !!o.hd, small: !!o.small, layers, all: layers !== false, rooms: typeof o.rooms === 'boolean' ? o.rooms : null, inside: typeof o.rooms === 'boolean' ? o.rooms : INSIDE, full: o.full === true, merge: Array.isArray(o.merge) ? o.merge.filter(g => SAVES[g]) : [], f: ['all', 'miss', 'have'].includes(o.f) ? o.f : null, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
+  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, vig: o.vig !== false, lines: o.lines !== false, world: o.world !== false, details: o.details !== false, hd: !!o.hd, small: !!o.small, layers, all: layers !== false, rooms: typeof o.rooms === 'boolean' ? o.rooms : null, inside: typeof o.rooms === 'boolean' ? o.rooms : INSIDE, merge: Array.isArray(o.merge) ? o.merge.filter(g => SAVES[g]) : [], f: ['all', 'miss', 'have'].includes(o.f) ? o.f : null, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
 }
 const done = {};                                            // game -> Set of keys
 let opts = readOpts();
@@ -49,8 +49,6 @@ const sizes = () => document.documentElement.classList.toggle('low', opts.small 
 function readSave(g) { fate = null; const v = parse(SAVE + g, v => v && Array.isArray(v.k)); return done[g] = v ? new Set(v.k.filter(k => typeof k === 'string' && KEY.test(k))) : broken && done[g] || new Set(); }
 const writeSave = (g, set) => { fate = null; done[g] = set; return put(SAVE + g, JSON.stringify({k: [...set].sort()})); };
 const setOpt = o => { opts = {...(broken ? opts : readOpts()), ...o}; put(OPTS, JSON.stringify(opts)); setMode(); sizes(); };
-/* Full Completion Mode. Off: everything one cartridge and one save can do, a choice counts once. On: everything in the game */
-const fullOn = () => opts.full;
 const checks = () => done[G.game] || readSave(G.game);      // the game on screen is the tracked game
 const all = (k, set) => k.split('|').every(q => set.has(q) || altOn(q, set));  // a row can stand for several keys
 const has = k => opts.on && !!k && all(k, checks());
@@ -91,16 +89,17 @@ const markSig = m => fates().sig + '|' + Object.keys(m.mi).filter(has).join();  
 const back2 = k => opts.on && opts.hide && reveal && isGone(k) && has(k);   // brought back by "Show completed items"
 const LIME = '#b6f23c', FLY = '#00e5ff';
 const placed = m => m.keys || (m.keys = [...new Set([...(m.vk || []), ...(m.hk || []), ...m.xk, ...[...m.tr, ...m.pm, ...m.td].map(t => t.k)].filter(Boolean))]);
-/* key of a choice -> the choice, while it counts once */
-const choiceOf = k => { if (G.full) return undefined; if (!G.sets) { G.sets = new Map(); (G.ch || []).forEach((c, i) => { for (const o of c.o) for (const q of o.k) G.sets.set(q, 'choice' + i); }); } return G.sets.get(k); };
-/* what a map counts: things you do once (choose one of several: one thing, in Full Completion Mode each), without what comes back daily or weekly (m.rp) and without shops */
-const goals = (m, l) => Object.values(l.filter(k => k && !m.rp.includes(k)).reduce((o, k) => { const g = choiceOf(k) || k; if (!(o[g] = o[g] || []).includes(k)) o[g].push(k); return o; }, {}));
+/* key of a choice -> the choice, which counts once */
+const choiceOf = k => { if (!G.sets) { G.sets = new Map(); (G.ch || []).forEach((c, i) => { for (const o of c.o) for (const q of o.k) G.sets.set(q, 'choice' + i); }); } return G.sets.get(k); };
+/* what a map counts: things you do once (choose one of several: one thing), without what comes back daily or weekly (m.rp), without shops and without what is Unobtainable */
+const never = k => isBroken(k) || !!G.nv && G.nv.includes(k);
+const goals = (m, l) => Object.values(l.filter(k => k && !m.rp.includes(k) && !never(k)).reduce((o, k) => { const g = choiceOf(k) || k; if (!(o[g] = o[g] || []).includes(k)) o[g].push(k); return o; }, {}));
 const fights = m => m.fk || (m.fk = goals(m, [...m.tr, ...m.pm.filter(p => p.t === 'battle')].map(t => t.k)));
 const things = m => m.ok || (m.ok = goals(m, [...(m.vk || []), ...(m.hk || []), ...m.xk]));                    // items, hidden items, gifts
-/* Pokemon count by species, however often they are on the map (delta). Of a choice, and of what an egg can hatch into, one is enough; in Full Completion Mode each counts. [groups, each a list of what one way gives; free: what everyone gets] */
+/* Pokemon count by species, however often they are on the map (delta). Of a choice, and of what an egg can hatch into, one is enough. [groups, each a list of what one way gives; free: what everyone gets] */
 function kinds(m) {
   const one = {}, free = new Set(monsOf(m, false)), add = (g, l) => (one[g] = one[g] || []).push(l);
-  for (const p of [...m.pm.filter(p => p.t !== 'battle').map(p => [p.k, p.sp || [p.n]]), ...m.td.map(t => [t.k, [t.get, t.evo]])]) { const l = p[1].map(dexOf).filter(Boolean), g = choiceOf(p[0]); if (!G.full && g) add(g, l); else if (!G.full && l.length > 1 && m.pm.some(q => q.k === p[0] && q.sp)) l.forEach(i => add(p[0], [i])); else l.forEach(i => free.add(i)); }
+  for (const p of [...m.pm.filter(p => p.t !== 'battle' && !never(p.k)).map(p => [p.k, p.sp || [p.n]]), ...m.td.map(t => [t.k, [t.get, t.evo]])]) { const l = p[1].map(dexOf).filter(Boolean), g = choiceOf(p[0]); if (g) add(g, l); else if (l.length > 1 && m.pm.some(q => q.k === p[0] && q.sp)) l.forEach(i => add(p[0], [i])); else l.forEach(i => free.add(i)); }
   for (const q of m.sh) for (const r of q.l) if (r[2]) free.add(dexOf(r[0]));
   free.delete(undefined); return [Object.values(one), free];
 }
@@ -110,7 +109,7 @@ const EVERY = ['Phone rematch', 'The second grunt'];         // teams that all c
 function sights(m) {
   if (m.sk) return m.sk; const [one, free] = kinds(m), ways = [...one], team = p => (p || []).map(q => teamDex(q[0])).filter(Boolean);
   for (const p of m.pm) if (p.t === 'battle') free.add(dexOf(p.n));
-  for (const t of m.tr) { const l = [t.p, ...(t.re || []).map(q => q.p)].map(team); if (G.full || l.length === 1 || EVERY.includes(t.re[0].t)) l.flat().forEach(i => free.add(i)); else ways.push(l); }
+  for (const t of m.tr) { if (never(t.k)) continue; const l = [t.p, ...(t.re || []).map(q => q.p)].map(team); if (l.length === 1 || EVERY.includes(t.re[0].t)) l.flat().forEach(i => free.add(i)); else ways.push(l); }
   free.delete(undefined); const some1 = new Set(ways.flat(2).filter(i => !free.has(i)));
   for (const w of ways) for (const i of w[0]) if (w.every(l => l.includes(i))) { free.add(i); some1.delete(i); }
   let need = 0; if (some1.size) { let all = [[]]; for (const w of ways) all = all.flatMap(a => w.map(l => [...a, l])); const apart = all.filter(a => new Set(a.map(l => l.join())).size === a.length), n = (apart.length ? apart : all).map(a => new Set(a.flat().filter(i => some1.has(i))).size); need = Math.min(...n); }      // a rival never has the player's own starter

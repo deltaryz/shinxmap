@@ -2,7 +2,7 @@
 
 Something that makes something else appear, change or become available. Written by `python3 mechanics.py events` from the lists in `mechanics.py`; `tests/mechanics_check.py` looks up each flag in the ROMs. The save import reads the flag named here (number in brackets).
 
-All events of a game can be done in one save, together with everything that counts while Full Completion Mode is off, and none shuts out another. Some close other things (S.S. Anne leaves, Team Rocket leaves Silph Co): what is closed has the missable mark and has to be done before.
+All events of a game can be done in one save, together with everything else that counts but what takes a trade, and none shuts out another. Some close other things (S.S. Anne leaves, Team Rocket leaves Silph Co): what is closed has the missable mark and has to be done before.
 "Can it be missed": can its flag become impossible to set for good. No game clears one of these flags after the event, or sets one again that counts when cleared. `tests/mechanics_check.py` looks for that, `node tests/complete.js` ticks everything and expects 100%.
 
 Kenya, Gold, Silver and Crystal: the man on Route 31 takes any Pokémon whose mail has the guard's text (`CheckPokeMail`). The guard gives it once. The text is lost when the mail is put into the Pack or deleted in the PC, or goes with a traded Pokémon. The player cannot write it again: its line break comes after 15 letters, that of a written mail after 16. TM50 Nightmare and the HP Up are lost with it, so the event stays, and all three have the mark.

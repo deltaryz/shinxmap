@@ -218,7 +218,7 @@ async function setVersion(key) {
   }
   clearTimeout(slow); if (wanted !== key) return;
   $('status').textContent = '';
-  const first = !G, at = cur && sectionAt(); G = d; setMode(); store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
+  const first = !G, at = cur && sectionAt(); G = d; fate = null; setMode(); store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
   if (opts.on) loadInfo().then(() => { if (level === 1) quick(); region.dirty(); local.dirty(); }, () => {});
   if (first) { readSave(G.game); if (GEN2 && opts.roam) setRoam(true, true); }
   if (level === 2) renderOpts(); if (level === 3) renderPane(); limitSchemes();
@@ -354,4 +354,4 @@ if (shinxPass.waiting()) ready.then(() => shinxPass.take()).then(l => { if (l.le
 /* for the tests: the moving tiles stop at frame n, 0 is the still picture; null: they go on. They are no part of `idle` below, since they never end and no drawing waits for them */
 function hold(n) { beats.held = n; for (const v of [region, local]) if (n && v.mv && v.flows()) v.tick(0); else v.dirty(true); }
 /* read-only handle for the acceptance tests. idle: nothing moves, nothing waits to be drawn, and the guard against ghost clicks is over */
-window.kanto = {hold, get idle() { return !!G && ![region, local].some(v => v.anim || v.easing || v.q || v.pts.size) && !leaving && !behind && !pending && !unveiling && !sliding() && performance.now() - tapped > 160; }, four: () => info && four(G.game, checks()), get info() { return info; }, savedSpot, get master() { return master; }, fullOn, VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }, get opts() { return opts; }, get level() { return level; }, get wide() { return wide.matches; }, checks: () => [...checks()], scroller, treeTier, hidden, myId, open: id => { from = null; show(id, null, null); }};
+window.kanto = {hold, get idle() { return !!G && ![region, local].some(v => v.anim || v.easing || v.q || v.pts.size) && !leaving && !behind && !pending && !unveiling && !sliding() && performance.now() - tapped > 160; }, four: () => info && four(G.game, checks()), get info() { return info; }, savedSpot, get master() { return master; }, VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }, get opts() { return opts; }, get level() { return level; }, get wide() { return wide.matches; }, checks: () => [...checks()], scroller, treeTier, hidden, myId, open: id => { from = null; show(id, null, null); }};

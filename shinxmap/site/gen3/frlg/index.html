@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1026">
+<meta name="format-detection" content="telephone=no">
+<title>shinxmap</title>
+<meta name="description" content="Interactive map browser for Pokémon FireRed and LeafGreen">
+<meta property="og:type" content="website">
+<meta property="og:title" content="shinxmap">
+<meta property="og:description" content="Interactive map browser for Pokémon FireRed and LeafGreen">
+<meta property="og:url" content="https://shinxmap.net/gen3/frlg/">
+<meta property="og:image" content="https://shinxmap.net/shared/embed-256.png?v=2.13.2">
+<meta property="og:image:width" content="256">
+<meta property="og:image:height" content="256">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/png" sizes="32x32" href="../../shared/favicon-32.png?v=2.13.2">
+<link rel="icon" type="image/png" sizes="16x16" href="../../shared/favicon-16.png?v=2.13.2">
+<link rel="apple-touch-icon" href="../../shared/icon-180d.png?v=10">
+<link rel="manifest" href="../../manifest.json?v=2.13.2">
+<meta name="apple-mobile-web-app-title" content="shinxmap">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="../../shared/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../shared/app.css?v=2.13.2">
+<style>
+/* tiles only: nothing beside or below an open map, and no word on where it is */
+.gen3 :is(#info,#where,#list span),.gen3 #pane::after,.gen3.drag::after{display:none}
+.gen3 #body{display:block;overflow:hidden}
+.gen3 #pane{height:100%;border:0}
+.gen3 #mapZoom{right:calc(var(--sr) + 8px);bottom:calc(var(--sb) + 8px)}
+.gen3 #regionZoom{bottom:calc(var(--sb) + 14px)}
+</style>
+<script>/* ask for the map data now, next to the scripts, as readJson() in data.js would; load() takes it from here */
+window.early = {frlg: fetch(`data/frlg.json${window.DecompressionStream ? '.gz' : ''}?v=2.13.2`)}; early.frlg.catch(() => {});</script>
+</head>
+<body data-gen="2" class="gen3">
+<header id="bar">
+  <button type="button" id="menuBtn" aria-label="List of all maps and options" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</header>
+
+<main id="region">
+  <h1 class="sr">Kanto and Sevii Islands map</h1>
+  <canvas id="regionCanvas" tabindex="0" role="application" aria-label="Kanto and Sevii Islands map. Arrow keys pan, plus and minus zoom, Enter opens the map in the middle."></canvas>
+  <div class="zoom" id="regionZoom">
+    <button type="button" data-z="in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" data-z="out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button type="button" data-z="fit" aria-label="Show whole region"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+</main>
+
+<div id="scrim" hidden></div>
+<section id="sheet" role="dialog" aria-modal="true" aria-labelledby="title" hidden>
+  <div id="head">
+    <button type="button" id="back" class="icon" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="names"><h2 id="title" tabindex="-1"></h2><p id="where"></p></div>
+    <button type="button" id="find">Show on map</button>
+    <button type="button" id="close" class="icon" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="body">
+    <div id="pane">
+      <canvas id="mapCanvas"></canvas>
+      <div class="zoom small" id="mapZoom">
+        <button type="button" data-z="in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button type="button" data-z="out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button type="button" data-z="fit" aria-label="Show whole map"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      </div>
+    </div>
+    <div id="info"></div>
+  </div>
+</section>
+
+<div id="chooser" role="dialog" aria-modal="true" aria-labelledby="chooserTitle" hidden>
+  <div class="card">
+    <h3 id="chooserTitle"></h3><p id="chooserNote"></p><div id="chooserList"></div>
+    <button type="button" id="chooserCancel">Cancel</button>
+  </div>
+</div>
+<div id="menu" role="dialog" aria-modal="true" aria-label="All maps and options" hidden>
+  <div class="drawer">
+    <div id="listView">
+    <div id="quick" role="group" hidden></div>
+    <div class="top" style="justify-content:flex-end">
+      <button type="button" id="menuClose" class="icon" aria-label="Close list"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <button type="button" id="optBtn"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg>Options</button>
+    <a id="home" href="../../index.html"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Start page</a>
+    <input id="search" type="search" placeholder="Filter maps" aria-label="Filter maps" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    <p id="count" class="sr" role="status"></p>
+    <div id="list"></div>
+    </div>
+    <div id="optView" hidden>
+      <div class="top"><button type="button" id="optBack" class="icon" aria-label="Back to the list"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Options</h2><span id="version"></span><button type="button" id="optClose" class="icon" aria-label="Close options"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div id="optBody"></div>
+    </div>
+  </div>
+</div>
+<!-- the shared scripts look for these. Nothing on this page needs them yet -->
+<div hidden>
+  <div id="ver"></div><div id="pal"></div><div id="bub" hidden></div><button type="button" id="compBtn" hidden></button>
+  <button type="button" id="roomBtn"></button><button type="button" id="allBtn"></button><button type="button" id="roamBtn"></button><div id="roamBox" hidden><p id="roamNow"></p><p id="roamSay"></p></div>
+  <label id="hTrack"><input type="checkbox"></label><input type="checkbox" id="oTrack"><button type="button" id="png"></button>
+  <div id="comp" hidden><button type="button" id="compClose"></button><div id="compBody"><div id="cTop"></div><input id="cFind"><div id="cList"></div></div><p id="cHits"></p></div>
+  <div id="shot" hidden></div><div id="imp" hidden></div>
+</div>
+<div id="tip" aria-hidden="true" hidden></div>
+<div id="status" role="status">Loading the map</div>
+<noscript><p style="padding:80px 20px">This map is drawn with JavaScript. Turn it on to explore.</p></noscript>
+<script src="../../shared/pass.js?v=2.13.2"></script>
+<script src="../../shared/pwa.js?v=2.13.2"></script>
+<script src="../../shared/store.js?v=2.13.2"></script>
+<script src="../../shared/data.js?v=2.13.2"></script>
+<script src="../../shared/view.js?v=2.13.2"></script>
+<script src="../../shared/anim.js?v=2.13.2"></script>
+<script src="../../shared/draw.js?v=2.13.2"></script>
+<script src="../../shared/info.js?v=2.13.2"></script>
+<script src="../../shared/mech.js?v=2.13.2"></script>
+<script src="../../shared/nav.js?v=2.13.2"></script>
+<script src="../../shared/options.js?v=2.13.2"></script>
+<script src="../../shared/import.js?v=2.13.2"></script>
+<script src="../../shared/export.js?v=2.13.2"></script>
+<script src="../../shared/comp.js?v=2.13.2"></script>
+<script src="frlg.js?v=2.13.2"></script>
+<script src="../../shared/main.js?v=2.13.2"></script>
+</body>
+</html>

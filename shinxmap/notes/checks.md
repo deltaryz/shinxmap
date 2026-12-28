@@ -124,6 +124,18 @@ None of these has run in a browser yet.
 | C47 | 12-28 | **Japanese Crystal saves:** the game saves in the emulator, the importer reads the save as 30 kinds of file, compared with the game's memory; the cartridge goes on from that save | 1 cartridge | All as in memory, all as Crystal (JP). The containers were made here, not by the emulators | `tests/emu/jp_saves2.py crystal-jp` |
 | C48 | 12-28 | **Missed in the completion pane** against the lists of `rules.py` in the data: fresh page, each choice, a tick and its undo, ticks in the category, filter, search, import and undo, another tab, change of game and region | All thirteen games, by hand and from a save, both modes. In Node with a document (jsdom), no layout | Every key that can be missed is one row in one category; the number is that of the rows. A choice never appears | `tests/missed.js node` |
 | C49 | 12-28 | **Communication Center and office on one page:** the second reader takes the page apart into the two maps of the ROM again and compares blocks, doors and people of both | 204,042 values, as many as with two pages (C45) | 0 differ. The other data files are the same byte for byte | `tests/audit/gen2.py crystal-jp`, `mechanics.js` |
+| C50 | 12-28 | **Merged games:** Pokémon and Trade required of every pair, all three and all four games against what each way to choose gives, by key and by species caught, also with everything traded to and fro | 23 sets of both regions, every way or some 4,000 of them | Fresh: Red + Blue 146 and 0, Red + Yellow and Blue + Yellow 146 and 3, all three 150 and 0; Gold + Silver 225 and 17, with Crystal 227 and 19, all three 232 and 17 | `tests/trade.js node` |
+| C51 | 12-28 | **Trade required and Unobtainable in the pane:** place, numbers, a choice made and taken back, filter, search, fossils, merge, an old `full` | All thirteen games; the choices in Red, Gold and Silver. In Node with a document (jsdom), no layout | Each species in one category, nothing Unobtainable in another number. Number of each map against 2.12.4: the same but for the six maps with a broken item, one less each | `tests/trade.js dom`, `complete.js` |
+| C52 | 12-28 | **Maps against 2.12.4:** text of each map page, marks, exported text, keys and count, tracker on and off, in Node | All thirteen games, 52,108 values | The same, but for the count of the six maps with a broken item in Red (JP) and Green, one less each | `tests/page.js` on both versions, script not kept |
+| C53 | 12-28 | **Event things on the maps against 2.12.4:** Goldenrod Center, Quentin, the Day-Care in Crystal and Crystal (JP), tracker on and off, in Node | 4 states | Equal; `region.js` had expected them with the tracker on as well | `tests/region.js` |
+| C55 | 12-28 | **"Seen in N battles"** (2.13.2) in Trade required against the teams of all trainers, each battle counted once however many tiles start it | Every row of a fresh Red, Blue, Yellow, Gold and Crystal, in Node | 0 differ | script not kept |
+| C56 | 12-28 | **Browser runs for the release**, on doritobox: the whole suite on the tracker alone; after the FireRed page was merged and after the new wording only what those changes touch | 68 tests, then `comp`, `trade`, `missed`, `gen3`, `gen3_pixels`, `history`, `pwa`, `front` | All pass. The whole suite was not run again on the merged tree | `tests/last_run.txt` |
+
+### FireRed and LeafGreen, first page, on 2.12.4
+
+| No. | Date | What against what | Coverage | Result | Source |
+|---|---|---|---|---|---|
+| C54 | 12-28 | **Pixels:** the page's drawing code, in Node, against the overworld picture delta approved and the whole Saffron City, both drawn from the ROM by other programs | 71 maps, 29,995,264 pixels, and 929,280 of Saffron City; at 1:1, 1:2, 1:4, 1:8 and 1:16 | 0 differ | `tests/gen3_pixels.js` |
 
 ## Data errors
 
@@ -213,6 +225,9 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | B26 | Boulders 4 px off their tile | reported | 2.6.1, `08e982e` |
 | B27 | SameBoy savestate of Gold or Silver in RetroArch: the save inside was read, not the memory of the moment | C43 | with Gold and Silver (JP) |
 | B28 | Japanese Gold, Silver or Crystal save whose main copy is gone altogether: read from the backup copy without the line that says so | `kid.js` | with Gold and Silver (JP) |
+| B29 | Script error in the completion pane with games merged, one of them with two options of the same choice caught (a starter traded over) | `comp.js`, full suite | before release of Trade required |
+| B30 | Rows moved to Trade required at each tick, so a second finger could miss its box | `comp.js`, full suite | before release of Trade required; they move when the ticking pauses |
+| B31 | After Back, X or Escape the page and the browser's history no longer agreed: the back gesture skipped or repeated maps. The part of B30's fix in `comp.js` was a function `settle()`, and the one of that name in `nav.js` was gone with it | `history.js`, `phone.js`, full suite on WebKit | before release of Trade required; renamed `moveRows()`. `back.js` and `release_check.py` now look for such pairs |
 
 `517cc38` (2.5.49) also undid the page files of the second audit's first fix in git by mistake. `34d9304` put them back before anything was published.
 
@@ -224,6 +239,7 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 |---|---|
 | `audit/gen1.py`, `audit/gen2.py` (`rom1.py`, `rom2.py`, `common.py`) | any value that differs from the ROMs; `common.py` holds the list of tables left out on purpose |
 | `parity2.py`, `more_check.py` | Gen 2 data, shops, trades, marks that differ from the asm text |
+| `gen3_pixels.js` | FireRed and LeafGreen: wrong pixels, a shared function renamed without `frlg.js`, options of the other pages overwritten |
 | `gen1_regress.py` | changes in Gen 1 data nobody asked for, since 1.0.0 |
 | `edges_check.py`, `water_reach.py` | edge markers nobody can cross; encounters and marked trees nobody can reach |
 | `unreachable.py`, `unreachable2.py` | maps left out although something leads there |
@@ -231,6 +247,7 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | `headbutt_rom.py` | writes the game's own tree scores for `headbutt.js` |
 | `mechanics_check.py`, `mechanics.js` | locks, events, obstacles, services in the wrong place or with the wrong flag; their ticks, totals, saves |
 | `full_reach.py`, `complete.js` | totals one save cannot reach |
+| `trade.js node` | merged games: a species under Trade required that one of them gives, or the other way round |
 | `carry.py` | lost, doubled or reused tick keys |
 | `sav.js`, `sav_check.py`, `gqs_check.py` (`save_fixtures.js`, `sav_dump.js`) | save formats read wrong, damaged files accepted |
 | `kid.js` | glitched, cheated or merely lived-in saves refused or ticked differently |
@@ -252,6 +269,7 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | `audit/labels.js`, `versions.js` | text that differs from the data; things of another game |
 | `reach.js`, `entrance.js`, `ways.js`, `spot.js` | doors, exits, "Show on map" and the saved position leading to the wrong place |
 | `tracker.js`, `status.js`, `comp.js`, `fate.js` | lost ticks, wrong numbers, choices and missed things |
+| `trade.js` | a species in two categories or none, something Unobtainable in a total, a choice that does not move |
 | `region.js` | the JP and US bubble; progress, saves, backups or links of one region ending up in the other; the broken hidden items: only the six, their link beside the button, 44 px, no overflow at 320 px |
 | `import.js`, `front.js` | import and its undo, import from the front page |
 | `more.js`, `all.js`, `headbutt.js`, `roam.js`, `roambtn.js`, `fruit.js` | shops, trades and marks; everything on the overworld; tree scores; roamers; tree pictures |
@@ -263,6 +281,7 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | `interiors.js`, `anim.js`, `pixels2.js` with `pixels2.py` | interiors and their lines, moving tiles, map pixels |
 | `same.js` | a build that looks or reads different from an older one |
 | `first.js`, `size.js`, `packed.js` | slow or empty first picture, size, compressed data |
+| `back.js` | the browser's back button after the page's own Back, X and Escape, in Node with jsdom; that no function is in two scripts |
 | `pwa.js` | the installed app: server off, hanging, half changed, a new version; nothing lost in the reload, no loop. `pwa_sim.js` does the same without a browser |
 | `pan.js`, `zoomcost.js`, `changecost.js`, `menucost.js` | wrong pictures and wasted work |
 | `render.js`, `perf.js`, `animperf.js`, `insidecost.js`, `twice.js` | measure only |
@@ -287,6 +306,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 
 | What | State |
 |---|---|
+| The FireRed and LeafGreen page in a browser | `tests/gen3.js` is new and has not run yet |
 | 2.8.1 in a browser | 21 affected test runs passed (ported, export, headbutt, gen2, comp, tracker, fate, packed, versions, desktop, audit/labels); `ported.js` needed a rerun for its vignette check. Not the full suite |
 | 2.8.4 in a browser | 10 affected test runs passed, WebKit: versions, tracker, fate, mechanics, export gen2 quick, gen2 crystal a, picked phone and desktop, desktop, and a check of the 11 trainers. Not the full suite, not Chromium |
 | 2.8.5 in a browser | 13 affected test runs passed, WebKit: won gen1 phone and gen2 desktop, versions, tracker, fate, mechanics, more, comp, export quick (both), gen2 gold a, desktop, picked. `won.js` is new, `more.js` and `versions.js` were changed to look for rewards at the trainer. Not the full suite, not Chromium |
@@ -325,6 +345,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 | Crystal (JP) and Missed, 2.12.0 | Full release suite on doritobox: 66 of 66. Also Chromium desktop: `missed.js` both generations, `region.js`. The bubble on Crystal never tested on a real phone |
 | Filter box and gap under open lists, 2.12.4 | Not the full suite. On doritobox, final code: `comp.js` WebKit phone both generations and Chromium desktop Gen 1, `missed.js` WebKit phone Gen 1; the gap measured at 14 px in all eight lists of Red. On the build before the gap: `comp.js` Chromium desktop Gen 2, `missed.js` WebKit phone Gen 2, `region.js` WebKit phone; earlier builds of the box: `menucost.js`, `history.js`, `menu.js`, `size.js` |
 | Crystal (JP) | Never in a browser yet: `region.js`, `versions.js`, `export.js`, `pwa.js`, `tips.js`, `size.js`. Without a browser: `sav.js`, `kid.js`, `mechanics.js`, `complete.js`, `pwa_sim.js`. In the emulator only the saves. The mobile rooms were read, not entered; what the Mobile Adapter opens cannot be played |
+| Trade required and Unobtainable | Full suite on doritobox, second run: 56 of 68. The history was broken (B31), `region.js` and `missed.js` expected the wrong thing. After these fixes not in a browser yet: the whole suite |
 | Missed in the completion pane | Never in a browser yet: `missed.js`, `comp.js`, `fate.js`. How it looks, touch, scrolling |
 | Gifts in Gen 2 | 24 of 133 in Gold, 6 in Crystal, none in Silver in the emulator |
 | Wild Pokemon, fishing, trees in Gen 2 | Emulator: only the places where a guide disagreed. The rest: ROM tables and PokeAPI |

@@ -7,7 +7,7 @@ const told = s => { const l = G.nm || []; return l.length ? s.split(G.nmx || (G.
 const mon = e => `<div${opts.on ? cls('own' + dexOf(e[0]), 'mon') : ' class="mon"'}><div><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><br><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small></div>${dexCheck(e[0])}</div>`;
 /* checkboxes. With the tracker off all of these return nothing. */
 const cls = (k, c = '') => { const l = [c, has(k) ? 'done' : fateOf(k), back2(k) ? 'was' : ''].filter(Boolean).join(' '); return ` data-row="${k}"${l ? ` class="${l}"` : ''}`; };
-const tick = (k, name, text = '') => !opts.on || !k ? '' : `<label class="ck"><input type="checkbox" data-k="${esc(k)}"${fateOf(k) ? ` class="${fateOf(k)}"` : ''} aria-label="${esc(name + fateSay(k))}"${has(k) ? ' checked' : ''}${implied(k) ? ' disabled' : ''}>${text ? `<span>${text}</span>` : ''}</label>`;
+const tick = (k, name, text = '', fate = fateOf(k)) => !opts.on || !k ? '' : `<label class="ck"><input type="checkbox" data-k="${esc(k)}"${fate ? ` class="${fate}"` : ''} aria-label="${esc(name + (fate ? fateSay(k) : ''))}"${has(k) ? ' checked' : ''}${implied(k) ? ' disabled' : ''}>${text ? `<span>${text}</span>` : ''}</label>`;
 const fateSay = k => shutBy(k) ? ', blocked by ' + shutBy(k) : isLost(k) ? ', missed' : '';
 const dexCheck = n => { const i = dexOf(n), s = plain(species(n)); return opts.on && i ? `<div class="dex">${tick('seen' + i, 'Seen ' + s, 'Seen')}${tick('own' + i, 'Caught ' + s, 'Caught')}</div>` : ''; };
 const allDone = n => `<p class="note all">All done (${n})</p>`;

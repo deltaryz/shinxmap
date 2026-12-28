@@ -180,17 +180,17 @@ def mentioned(d, gen):
     return sorted(found, key=lambda n: (-len(n), n))
 
 
-def japanese(paths, maps, no):
+def japanese(paths, maps):
     """{name: line} for the Japanese games where it is another one. Every name on their maps needs a line in the file of the US games"""
     us, jp, have = gen1_moves(), gen1_moves(paths), json.loads((SITE / 'gen1/data/tips.json').read_text()); names = {}
     for d in maps: names |= on_page(d)
-    names |= {bare(title(i[0])): 'completion' for g in no.values() for i in g['i']}; lack = sorted(n for n in names if n != 'No Item' and n not in have); assert not lack, lack
+    lack = sorted(n for n in names if n != 'No Item' and n not in have); assert not lack, lack
     return {n: t for n, t in jp.items() if t != us[n]}
 
 
-def japanese2(maps, no):
+def japanese2(maps):
     """the same for the Japanese games of Gen 2: no line is another one, since the numbers in the code and the tables they rest on are the same (jp2_check.py). Every name needs its line"""
-    have = json.loads((SITE / 'gen2/data/tips.json').read_text()); names = {n for d in maps for n in on_page(d)} | {bare(title(i[0])) for g in no.values() for i in g['i']}; lack = sorted(n for n in names if n != 'No Item' and n not in have); assert not lack, lack
+    have = json.loads((SITE / 'gen2/data/tips.json').read_text()); names = {n for d in maps for n in on_page(d)}; lack = sorted(n for n in names if n != 'No Item' and n not in have); assert not lack, lack
     return {}
 
 
@@ -213,8 +213,6 @@ def shown(gen):
     """Every item and move name of the page: {name: where}"""
     out = {}
     for f in FILES[gen]: out = {**on_page(json.loads((SITE / f'gen{gen}/data/{f}.json').read_text())), **out}
-    no = json.loads((SITE / 'shared/comp.json').read_text())['no']
-    for g in GAMES[gen]: [out.setdefault(bare(title(i[0])), 'completion') for i in no[g]['i']]
     return {n: w for n, w in out.items() if n != 'No Item'}
 
 

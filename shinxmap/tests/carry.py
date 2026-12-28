@@ -31,7 +31,7 @@ for f in ('rb', 'y', 'gs', 'c'):
     for l in (an['n']['i'], an['k']): l[:] = [k for k in l if k not in GONE.get(f, ())]
     a = {k: v for k, v in a.items() if k not in GONE.get(f, ())}
     full = lambda n, f: list(dict.fromkeys(n['n']['i'] + f['key'] + f['hm'] + f['out'])); old, new = set(flat(full(an, af))), set(flat(full(bn, bf)))
-    more = {b[k][0][0] for k in new - old}; ok(not old - new and more <= NEW.get(f, set()), f'{f}: Full Completion Mode counts what it counted', f'{len(full(an, af))} -> {len(full(bn, bf))} {sorted(more)}')
+    more = {b[k][0][0] for k in new - old}; ok(not old - new and more <= NEW.get(f, set()), f'{f}: everything an older version counted has its key', f'{len(full(an, af))} -> {len(full(bn, bf))} {sorted(more)}')
     ok(set(an['n']['t']) == set(bn['n']['t']), f'{f}: the same trainers', len(bn['n']['t']))
     ok(not set(an['n']['i']) - set(bn['n']['i']), f'{f}: map-only leaves nothing out that it counted', f"{len(an['n']['i'])} -> {len(bn['n']['i'])}")
     every = bn['n']['i'] + bf['key'] + bf['hm'] + bf['out']; ok(len(every) == len(set(every)), f'{f}: nothing is counted twice')

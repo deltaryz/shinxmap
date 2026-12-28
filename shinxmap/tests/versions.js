@@ -11,7 +11,8 @@ const {whole} = require('./tables.js'), US = {red: 'Red', blue: 'Blue', yellow: 
     const G4 = gen === 'gen1' ? ['red', 'green', 'blue', 'yellow'] : games;
     for (const g of [...games, ...(gen === 'gen1' ? ['red-jp', 'green', 'blue-jp', 'yellow-jp'] : ['gold-jp', 'silver-jp', 'crystal-jp'])]) {
       const raw = whole(g), jp = !US[g], NAME = !jp ? US : gen === 'gen2' ? {...US, [g]: US[g.slice(0, -3)]} : {red: 'Red', green: 'Green', blue: 'Blue', yellow: 'Yellow', [g]: g === 'green' ? 'Green' : US[g.slice(0, -3)]};
-      if (jp) { await p.evaluate(g => { setVersion(g); }, g); await p.waitForFunction(g => kanto.game.game === g, g); } else await pick(g); await opts({on: true, full: true});
+      if (jp) { await p.evaluate(g => { setVersion(g); }, g); await p.waitForFunction(g => kanto.game.game === g, g); } else await pick(g); await opts({on: true});
+      for (const m of Object.values(raw.maps)) { const ok = k => !(raw.nv || []).includes(k); m.xt = (m.xt || []).filter((_, i) => ok(m.xk[i])); m.xk = (m.xk || []).filter(ok); for (const q of ['tr', 'pm']) m[q] = (m[q] || []).filter(t => ok(t.k)); }      // Unobtainable: on no map with the tracker on
       const r = await p.evaluate(([raw, g, NAME, G2]) => {
         const $$ = q => [...document.querySelectorAll('#info ' + q)], bad = [], n = {maps: 0, tables: 0, rows: 0, items: 0, trainers: 0, moves: 0, gifts: 0, goods: 0, trades: 0}, others = Object.values(NAME).filter(x => x !== NAME[g]);
         const dash = s => s.replace('-', '\u2013'), dex = raw.dex, sexless = t => t.replace(/[\u2640\u2642]/g, '').replace(/\s+/g, ' ').trim();

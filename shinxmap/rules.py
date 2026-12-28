@@ -5,12 +5,12 @@
       option  {n: name, k: [keys of the thing itself], d: [species it gives], f: [species it becomes], s: [species of the other options the player still sees]}
       f only where the evolutions are lost with it; an option without d is a species something evolves into: the one Eevee of Gen 1, the stones a save gets once (single() below)
       e: 1  the game picks (Odd Egg) and every one can be had another way: counts once, locks nothing
-  nv  [keys] no single English cartridge gives: Full Completion Mode only
+  nv  [keys] no single English cartridge gives: Unobtainable in the completion pane, in no total
   ms  [{p: [proof, ...], k: [keys], s?, h?}]. One proof ticked and a key of k not: that one is missed. A proof is "key" or "key&key", own>1 is two species caught
       s: 1  only with an imported save: the proof is the battle itself, and a player who ticks it by hand may be about to tick Caught
       h: 1  only without one: a save does not tell whether these were done
 
-tests/full_reach.py proves the off list reachable with every choice."""
+tests/full_reach.py proves the Pokemon category reachable with every choice."""
 import re
 
 SELF = ('Disappears after the battle', 'Disappears when defeated')      # the mark is about the battle itself: nothing else proves it lost

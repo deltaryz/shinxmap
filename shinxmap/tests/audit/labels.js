@@ -8,8 +8,9 @@ const FILE = {red: 'rb', blue: 'rb', yellow: 'y', gold: 'gs', silver: 'gs', crys
     const s = await L.start(eng, false, 1, gen + '/index.html'), p = s.page; await p.emulateMedia({reducedMotion: 'reduce'});
     for (const g of Object.keys(FILE).filter(g => (gen === 'gen2') === ['gold', 'silver', 'crystal'].includes(g))) {
       const raw = JSON.parse(fs.readFileSync(path.join(__dirname, `../../site/${gen}/data/${FILE[g]}.json`)));
+      for (const m of Object.values(raw.maps)) { const ok = k => !(raw.nv || []).includes(k); m.xt = (m.xt || []).filter((_, i) => ok(m.xk[i])); m.xk = (m.xk || []).filter(ok); for (const q of ['tr', 'pm']) m[q] = (m[q] || []).filter(t => ok(t.k)); }      // Unobtainable: on no map with the tracker on
       await p.evaluate(g => document.querySelector(`#ver [data-v=${g}]`).click(), g); await p.waitForFunction(g => kanto.game.game === g, g);
-      await p.evaluate(() => { localStorage.setItem('shinxmap.v1.options', '{"on":true,"full":true,"layers":false}'); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); });
+      await p.evaluate(() => { localStorage.setItem('shinxmap.v1.options', '{"on":true,"layers":false}'); dispatchEvent(new StorageEvent('storage', {key: 'shinxmap.v1.options'})); });
       const r = await p.evaluate(([raw, g, G2]) => {
         const bad = [], n = {maps: 0, legend: 0, sections: 0, counts: 0, checkboxes: 0, names: 0, notes: 0, ways: 0}, said = {}, info = document.querySelector('#info'), $$ = q => [...info.querySelectorAll(q)];
         const say = (t, m) => { t = t.replace(/\s+/g, ' ').trim(); if (t) (said[t] = said[t] || new Set()).add(m.n); };

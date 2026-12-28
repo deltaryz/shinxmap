@@ -8,9 +8,9 @@ import hashlib, json, re, struct, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-OUT = re.compile(r'sw\.js|SHA256SUMS|screenshots/.*|shared/embed-.*|(.*/)?\..*')      # not stored: itself, and pictures only shops and link previews show
+OUT = re.compile(r'sw\.js|SHA256SUMS|screenshots/.*|shared/embed-.*|gen3/.*|(.*/)?\..*')      # not stored: itself, pictures only shops and link previews show, and Gen 3 as long as no page leads there: it needs a network
 KINDS = ('html', 'js', 'css', 'json', 'gz', 'png', 'woff2')      # a file the host does not send would keep every version from arriving
-PAGES = ('index.html', 'gen1/index.html', 'gen2/index.html')
+PAGES = ('index.html', 'gen1/index.html', 'gen2/index.html', 'gen3/frlg/index.html')      # these have to be of one version
 
 
 def worker(site, version):

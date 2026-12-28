@@ -304,7 +304,7 @@ def files():
         if k == 'from': assert all(C[k]['1'].get(n, q) == q for n, q in v['1'].items()) and all(C[k]['2'].get(n) == q for n, q in v['2'].items()); more['comp'][k] = {n: q for n, q in v['1'].items() if n not in C[k]['1']}; continue
         of = {f: b for f, (b, _) in all_.items()} if k in ('f', 'nv') else us_of; more['comp'][k] = {}
         for g, q in v.items(): q = lined(C[k][of[g]], q); p = diff(C[k][of[g]], q); more['comp'][k][g] = {'of': of[g], **({} if p is GONE else {'d': p})}; assert p is GONE or patch(C[k][of[g]], p) == q
-    more['tips'] = {1: tips.japanese([extract.SOURCES[v][0] for v in VERS], out.values(), {g: comp['no'][g] for g in VERS}), 2: tips.japanese2(out2.values(), {g: comp['no'][g] for g in jp2.VERS})}; made['shared/jp.json'] = text(more); return made
+    more['tips'] = {1: tips.japanese([extract.SOURCES[v][0] for v in VERS], out.values()), 2: tips.japanese2(out2.values())}; made['shared/jp.json'] = text(more); return made
 
 
 def write(check=False):

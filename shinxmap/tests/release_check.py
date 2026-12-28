@@ -14,10 +14,11 @@ def ok(c, what, more=''):
 sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 files = sorted(p for p in S.rglob('*') if p.is_file()); sums = dict(reversed(l.split('  ./')) for l in (X / 'SHA256SUMS').read_text().splitlines())
 ok({str(p.relative_to(S)): sha(p) for p in files} == sums, 'SHA256SUMS is exactly site/', len(files))
-sys.path.insert(0, str(X)); import pack; wrong = pack.check(S); ok(not wrong and len(list(S.rglob('*.json.gz'))) == 14, 'every .json.gz is its JSON', wrong or '')
+sys.path.insert(0, str(X)); import pack; wrong = pack.check(S); ok(not wrong and len(list(S.rglob('*.json.gz'))) == 15, 'every .json.gz is its JSON', wrong or '')
 import pwa; wrong = pwa.check(S, json.loads((X / 'build_report.json').read_text())['version']); ok(not wrong, 'pages, manifest.json and its pictures fit together', wrong or ''); ok((S / 'sw.js').is_file() and (S / 'sw.js').read_text() == pwa.worker(S, json.loads((X / 'build_report.json').read_text())['version']), 'sw.js fits the files (pwa.py)')
+two = subprocess.run(['node', '-e', f'const {{clash}} = require({json.dumps(str(X / "tests/page.js"))}); console.log(JSON.stringify([...clash("gen1"), ...clash("gen2")]))'], capture_output=True, text=True, check=True).stdout.strip(); ok(two == '[]', 'no function is in two scripts of a page', two)
 import tips; lack = [n for g in (1, 2) for n in tips.shown(g) if not json.loads((S / f'gen{g}/data/tips.json').read_text()).get(n)]; ok(not lack, 'every item and move name of the page has a tooltip', lack or '')
-version = json.loads((X / 'build_report.json').read_text())['version']; pages = [S / 'index.html', S / 'gen1/index.html', S / 'gen2/index.html']
+version = json.loads((X / 'build_report.json').read_text())['version']; pages = [S / 'index.html', S / 'gen1/index.html', S / 'gen2/index.html', S / 'gen3/frlg/index.html']
 stamps = {v for p in pages for v in re.findall(r'\?v=(\d+\.[\d.]+)', p.read_text())} | set(re.findall(r"const VERSION = '([\d.]+)'", (S / 'shared/store.js').read_text())) | set(re.findall(r"^VERSION = '([\d.]+)'", (X / 'build.py').read_text(), re.M)) | set(re.findall(r'^# shinxmap ([\d.]+)', (X / 'README.md').read_text()))
 ok(stamps == {version}, 'one version everywhere', version)
 OUT = [f'<a href="{u}">' for u in ('https://github.com/deltaryz/shinxmap', 'https://deltaryz.com')]      # the line at the bottom of the front page: the only two links in the pages that leave the site. A third is written by info.js (BROKEN), size.js knows it

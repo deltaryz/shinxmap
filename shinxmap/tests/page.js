@@ -1,5 +1,5 @@
 // The page's own scripts in plain Node, without a browser: for tests of what they work out and write, not of layout or touch.
-// page('gen1') -> {run(code), load(game)}. Elements are stand-ins that keep what is set on them; a canvas writes down what is drawn on it (ctx.ops).
+// page('gen1') -> {run(code), load(game)}; page('gen3/frlg') has no load(). Elements are stand-ins that keep what is set on them; a canvas writes down what is drawn on it (ctx.ops).
 const vm = require('vm'), fs = require('fs'), path = require('path'), SITE = process.env.SITE || path.join(__dirname, '../site');
 class Path2D { constructor(d) { this.d = d; this.ops = []; } rect(...a) { this.ops.push(['rect', ...a]); } }
 const STATE = ['globalAlpha', 'fillStyle', 'strokeStyle', 'lineWidth', 'font', 'textAlign', 'textBaseline', 'lineCap', 'lineJoin'];
@@ -22,15 +22,20 @@ function element(id = '') {
   const none = new Map(); e.querySelector = q => { if (!none.has(q)) none.set(q, element()); return none.get(q); }; e.querySelectorAll = () => []; Object.defineProperty(e, 'firstElementChild', {get: () => null}); Object.defineProperty(e, 'lastElementChild', {get: () => null}); return e;
 }
 function page(gen) {
-  const ids = new Map(), kept = new Map(), html = fs.readFileSync(path.join(SITE, gen, 'index.html'), 'utf8'), files = [...html.matchAll(/<script src="\.\.\/shared\/([\w-]+\.js)/g)].map(q => q[1]).filter(f => !['pass.js', 'pwa.js'].includes(f));
-  const doc = Object.assign(element(), {body: Object.assign(element(), {dataset: {gen: gen.slice(-1)}}), documentElement: element(), head: element(), getElementById: id => { if (!ids.has(id)) ids.set(id, element(id)); return ids.get(id); }, createElement: () => element(), createTextNode: t => t, fonts: {ready: new Promise(() => {}), load: () => new Promise(() => {}), addEventListener() {}}, activeElement: null});
+  const ids = new Map(), kept = new Map(), html = fs.readFileSync(path.join(SITE, gen, 'index.html'), 'utf8'), files = [...html.matchAll(/<script src="([\w./-]+\.js)/g)].map(q => path.join(SITE, gen, q[1])).filter(f => !/(pass|pwa)\.js$/.test(f));
+  const doc = Object.assign(element(), {body: Object.assign(element(), {dataset: {gen: /<body data-gen="(\d)"/.exec(html)[1]}}), documentElement: element(), head: element(), getElementById: id => { if (!ids.has(id)) ids.set(id, element(id)); return ids.get(id); }, createElement: () => element(), createTextNode: t => t, fonts: {ready: new Promise(() => {}), load: () => new Promise(() => {}), addEventListener() {}}, activeElement: null});
   doc.getElementById('ver').children = [...html.split('id="ver"')[1].split('</div>')[0].matchAll(/data-v="(\w+)"/g)].map(q => Object.assign(element(), {dataset: {v: q[1]}}));
   const box = {document: doc, console, Path2D, performance, URL, URLSearchParams, TextEncoder, TextDecoder, Blob, Uint8Array, atob, btoa, Intl, structuredClone, location: {href: 'http://x/' + gen + '/', search: '', hash: '', pathname: '/' + gen + '/', origin: 'http://x'}, history: {state: null, pushState() {}, replaceState() {}, back() {}, go() {}}, navigator: {userAgent: 'node', maxTouchPoints: 0},
     localStorage: {getItem: k => kept.has(k) ? kept.get(k) : null, setItem: (k, v) => { kept.set(k, String(v)); }, removeItem: k => { kept.delete(k); }}, matchMedia: () => ({matches: false, addEventListener() {}, addListener() {}}), ImageData: class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } },
     ResizeObserver: class { observe() {} disconnect() {} }, IntersectionObserver: class { observe() {} disconnect() {} }, MutationObserver: class { observe() {} disconnect() {} }, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, queueMicrotask, addEventListener() {}, removeEventListener() {}, dispatchEvent() {},
     innerWidth: 400, innerHeight: 700, devicePixelRatio: 1, scrollTo() {}, getComputedStyle: () => ({getPropertyValue: () => ''}), Image: class {}, early: {}, shinxApp: {back: () => null, hush() {}}, shinxPass: {waiting: () => false, take: async () => []}, fetch: () => new Promise(() => {}), screen: {width: 400, height: 700}};
-  box.window = box.self = box.globalThis = box; const c = vm.createContext(box); vm.runInContext(files.map(f => fs.readFileSync(path.join(SITE, 'shared', f), 'utf8')).join('\n;\n'), c, {filename: gen + '.js'});
+  box.window = box.self = box.globalThis = box; const c = vm.createContext(box); vm.runInContext(files.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n'), c, {filename: gen + '.js'});
   const run = code => vm.runInContext(code, c); box.readFile = f => fs.readFileSync(path.join(SITE, f), 'utf8');
-  return {run, kept, box: more => Object.assign(box, more), load(game) { run(`{ const f = FILE['${game}'], j = n => JSON.parse(readFile(n)), d = n => j('${gen}/data/' + n + '.json'); G = games['${game}'] = games['${game}'] || only(prepare(BASE[f] ? japanese(d(BASE[f]), d(f)) : d(f)), '${game}'); info = j('shared/saves.json'); master = j('shared/comp.json'); addJapanese(info, master, j('shared/jp.json')); G.full = undefined; setMode(); }`); }};
+  return {run, kept, box: more => Object.assign(box, more), load(game) { run(`{ const f = FILE['${game}'], j = n => JSON.parse(readFile(n)), d = n => j('${gen}/data/' + n + '.json'); G = games['${game}'] = games['${game}'] || only(prepare(BASE[f] ? japanese(d(BASE[f]), d(f)) : d(f)), '${game}'); info = j('shared/saves.json'); master = j('shared/comp.json'); addJapanese(info, master, j('shared/jp.json')); G.whole = undefined; setMode(); }`); }};
 }
-module.exports = {page, element, context};
+/* the scripts of a page share one scope: a function of the same name in a later one silently replaces the first. -> [[name, file, file]]. pass.js and pwa.js keep theirs to themselves */
+function clash(gen, site = SITE) {
+  const by = {}; for (const [, f] of fs.readFileSync(path.join(site, gen, 'index.html'), 'utf8').matchAll(/<script src="\.\.\/shared\/([\w-]+\.js)/g)) if (!['pass.js', 'pwa.js'].includes(f)) for (const [, n] of fs.readFileSync(path.join(site, 'shared', f), 'utf8').matchAll(/^(?:async )?function\*? *([\w$]+)/gm)) (by[n] = by[n] || []).push(f);
+  return Object.entries(by).filter(q => q[1].length > 1).map(([n, l]) => [n, ...l]);
+}
+module.exports = {page, element, context, clash};

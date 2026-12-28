@@ -7,7 +7,7 @@ exports.PAGES = ['index.html', 'gen1/index.html', 'gen2/index.html'];
 exports.copy = (version = exports.FIRST, change = {}) => {
   const d = path.join(TMP, `${version}-${Object.keys(change).length}`); if (fs.existsSync(d)) return d; fs.cpSync(SITE, d, {recursive: true});
   const edit = (f, how) => fs.writeFileSync(path.join(d, f), how(fs.readFileSync(path.join(d, f), 'utf8')));
-  if (version !== exports.FIRST) for (const f of [...exports.PAGES, 'shared/store.js']) edit(f, t => t.replaceAll(exports.FIRST, version));
+  if (version !== exports.FIRST) for (const f of [...exports.PAGES, 'gen3/frlg/index.html', 'shared/store.js']) edit(f, t => t.replaceAll(exports.FIRST, version));
   for (const [f, how] of Object.entries(change)) edit(f, how);
   if (version !== exports.FIRST || Object.keys(change).length) execFileSync('python3', [path.join(__dirname, '../pwa.py'), d, version]); return d;
 };

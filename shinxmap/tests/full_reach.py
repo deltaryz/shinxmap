@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Full Completion Mode off = everything one cartridge and one save can do: python3 tests/full_reach.py
+"""What one cartridge and one save can do, the category Pokemon of the completion pane and the items: python3 tests/full_reach.py
 
 For every game and every way to choose (starter, fossil, dojo, the one Eevee of Gen 1, which Pokemon gets a stone that comes once): the species one save ends up with, by wild
 Pokemon, prizes, gifts, trades with the game's own people, evolution without a link cable and, in Gen 2, eggs. That set has to hold exactly one species of every goal, so the total
-is the most a save can have and every way reaches it. Seen: the same with what trainers, the rival and (Gen 1, read from the ROMs) the Pokedex entries on signs and the PC show;
-its total is the fewest any way to choose shows, and every way reaches it. How often a stone can be had is counted here from the scripts. Also: nothing in the list needs another cartridge or an event,
-and the full list lacks nothing the off list has. Reads site/ and the decompilations; shares no code with rules.py and comp_build.py."""
+is the most a save can have and every way reaches it; every other species but Mew and Celebi is by trade only. How often a stone can be had is counted here from the scripts. Also: nothing in the list needs another cartridge or an event,
+and the lists lack nothing the maps have. Several games together: tests/trade.js. Reads site/ and the decompilations; shares no code with rules.py and comp_build.py."""
 import gzip
 import itertools
 import json
@@ -16,7 +15,6 @@ from pathlib import Path
 X = Path(__file__).resolve().parents[1]; S = X / 'site'; R = X.parent; bad = 0
 SRC = {'rb': 'pokered', 'y': 'pokeyellow', 'gs': 'gsc/pokegold', 'c': 'gsc/pokecrystal'}; GAMES = {'red': 'rb', 'blue': 'rb', 'yellow': 'y', 'gold': 'gs', 'silver': 'gs', 'crystal': 'c'}
 TOTAL = {'red': (124, 213), 'blue': (124, 213), 'yellow': (129, 218), 'gold': (199, 305), 'silver': (199, 305), 'crystal': (206, 355)}      # species, items
-SEEN = {'red': 145, 'blue': 145, 'yellow': 146, 'gold': 236, 'silver': 235, 'crystal': 238}
 WAYS = {'red': 3 * 2 * 2 * 3, 'blue': 3 * 2 * 2 * 3, 'yellow': 2 * 2 * 3, 'gold': 3 * 2 * 4 * 3 * 2, 'silver': 3 * 2 * 4 * 3 * 2, 'crystal': 3}
 MANY = 999; STONES = ('FIRE_STONE', 'WATER_STONE', 'LEAF_STONE', 'THUNDER_STONE', 'MOON_STONE', 'SUN_STONE')
 ALONE = {'c': {'e832', 'x:AZALEA_TOWN:item:GS_BALL', 'x:ILEX_FOREST:static:CELEBI', 'x:GOLDENROD_POKECENTER_1F:item:EON_MAIL', 'x:GOLDENROD_POKECENTER_1F:item:REVIVE'}}      # no English cartridge by itself
@@ -109,7 +107,7 @@ for game, f in GAMES.items():
     if 'rods' in d and any(m.get('water') for m in M): walk(d['rods'])
     pm = [p for m in M for p in mine(m.get('pm'))]; wild = again | {num(p['n']) for p in pm if p['t'] == 'wild' and p['k'] not in nv}; trades = [t for m in M for t in m.get('td') or []]
     sets = mine(d['ch']); keyed = {k: (i, j) for i, c in enumerate(sets) for j, o in enumerate(c['o']) for k in o['k']}; counted = [i for i, c in enumerate(sets) if c['o'][0]['d'] and not c.get('e')]
-    own, one = comp['own'][game], comp['one'][game]; goals = [[i] for i in own if not any(i in l for l in one)] + one
+    own, one = comp['own'][game], [sorted(l) for c in comp['ch'][game] for l in zip(*(o[1] for o in c), strict=True)]; goals = [[i] for i in own if not any(i in l for l in one)] + one
     if game == 'yellow': assert 25 not in wild; E = [e for e in E if e[0] != 25]              # the starter refuses the stone
     E = [e for e in E if e[1] != 'EVOLVE_TRADE']; stones = supply(f); none = barren(f) if eggs else set(); parent = {b: a for a, *_, b in E}
 
@@ -134,38 +132,21 @@ for game, f in GAMES.items():
     fork = {a for a, *_ in E if a not in steady and a in full and len([1 for e in E if e[0] == a]) > 1}      # one of its kind, no eggs, several ways to evolve
     for a in fork: assert all(e[1] == 'EVOLVE_ITEM' for e in E if e[0] == a); limits.append([e[3] for e in E if e[0] == a])
     limited = {b for l in limits for b in l}; assert len(limited) == sum(map(len, limits)); n = 0; short = []; seen = set()
-    # what one sees without having it
-    folk = [(m, t) for m in M for t in m['tr']]; team = lambda q: {num(p[0]) for p in q.get('p') or []}; line = lambda i: {i, i + 1, i + 2}; rival, plain = {}, set(); foes = foe(f) if eggs else {}
-    for m, t in folk:
-        for j, q in enumerate([t, *t.get('re', [])]):
-            word = (t.get('th') if j == 0 else q['t']) or ''; own_ = re.match(r'Player chose (\w+)', word)
-            if own_: rival.setdefault(num(own_[1]), set()).update(team(q))
-            elif t['c'] == 'Rival' and eggs: [rival.setdefault(a, set()).update(team(q)) for a, b in foes.items() if team(q) & line(b)]; assert len([b for b in foes.values() if team(q) & line(b)]) == 1, q
-            elif word.startswith('His Eevee is'): plain |= team(q) - {134, 135, 136}
-            elif m['n'] == 'Trainer House B1F' and j == 0: assert 'cp CAL2\n\tjr z, .cal2' in (R / SRC[f] / 'engine/battle/read_trainer_party.asm').read_text() and team(q) == {153, 156, 159}      # another player's team
-            else: plain |= team(q)
-    zoo = {}
-    if not eggs:
-        q = dexed(game); fossils = q.pop('FuchsiaCityFossilSignText'); q.pop('SilphCo11FPorygonText', None); assert fossils == {138, 140} and q['BillsHousePokemonList'] == {133, 134, 135, 136} and len(q) == 9, q
-        plain |= set().union(*q.values()); zoo = {138: {140}, 140: {138}}
-    see, two = comp['see'][game], comp['two'][game]; every = set(own) | set(see); part = {i for _, l in two for i in l}; shown, few = set(), []
     for pick in itertools.product(*(range(len(sets[i]['o'])) for i in counted), *limits):
-        take = dict(zip(counted, pick)); turn = set(pick[len(counted):]); n += 1; got = grow(first(take), lambda a, s, b: b not in limited or b in turn); seen |= got; first_ = {sets[i]['o'][j]['d'][0] for i, j in take.items()}; saw = got | plain | set().union(*(rival.get(i, set()) | zoo.get(i, set()) for i in first_)); shown |= saw
-        few.append(len(every - part) + sum(min(k, len(set(l) & saw)) for k, l in two) if every - part <= saw else -1); room = [len(set(l) & saw) - k for k, l in two]; tight = [min(a, b) for a, b in zip(tight, room)] if n > 1 else room
+        take = dict(zip(counted, pick)); turn = set(pick[len(counted):]); n += 1; got = grow(first(take), lambda a, s, b: b not in limited or b in turn); seen |= got
         short += [(pick, [comp['dex'][i - 1] for i in g], len(set(g) & got)) for g in goals if len(set(g) & got) != 1] + ([(pick, 'not counted', [comp['dex'][i - 1] for i in got - set(own)])] if got - set(own) else [])
         assert len(got) == len(goals) or short, (game, len(got), len(goals))
     ok(not short and n == WAYS[game] and seen == set(own), f'{game}: one save has {len(goals)} species, exactly one of every goal, with each of the {n} ways to choose', short[:4] or f"{len(comp['sp'][game])} species on the maps, {len(own)} with every option")
     ok(len(goals) == TOTAL[game][0], f'{game}: the total of Caught', len(goals))
-    ok(set(few) == {SEEN[game]} == {len(every - part) + sum(k for k, _ in two)} and not any(tight) and shown == every and not set(own) & set(see), f'{game}: one save sees {SEEN[game]} species, with each of the {n} ways to choose', (sorted(set(few)), tight, [comp['dex'][i - 1] for i in shown ^ every]))
+    dex = {i for i in range(1, 152 if not eggs else 252)} - {151, 251}; ok(set(own) <= dex and [[[o['k'], o['d'] + o['f']] for o in c['o']] for c in sets if not c.get('e') and c['o'][0]['d'] + c['o'][0]['f']] == comp['ch'][game], f'{game}: {len(dex - set(own))} species by trade only, the choices are those of the map file')
     print('note', f'{game}: stones in one save', {s: 'any number' if k >= MANY else k for s, k in stones.items()}, 'shared by', [[comp['dex'][b - 1] for b in l] for l in limits])
     marked = sorted(sorted(o['f'][0] for o in c['o']) for c in sets if not c['o'][0]['d']); ok(marked == sorted(map(sorted, limits)), f'{game}: each of these is a choice in the map file', len(marked))
-    print('note', f'{game}: only seen', len(see), [comp['dex'][i - 1] for i in see])
     if eggs: ok(all({q for o in c['o'] for q in o['d']} <= grow(wild | lone, lambda *_: False) for c in sets if c.get('e')), f'{game}: everything in the Odd Egg can be bred')
     ok(not stuck, f'{game}: every trade can be done alone, with a Pokemon that can be had again', stuck or len(trades))
     n0 = saves[f]['n']; off = {k for q in n0['i'] for k in q.split('|')}; pairs = [q.split('|') for q in n0['i'] if '|' in q]; ks = set(keyed)
     ok(nv == ALONE.get(f, set()) and not nv & off and not nv & set(n0['t']) and not {151, 251} & set(own), f'{game}: nothing that needs an event or a second cartridge', len(nv))
     ok(all(len({keyed[k][0] for k in q}) == 1 and len(q) == len(sets[keyed[q[0]][0]]['o']) for q in pairs) and not (off - {k for q in pairs for k in q}) & ks and not ks & set(n0['t']), f'{game}: a choice among the items counts once', pairs)
-    full = off | {k for l in comp['f'][f].values() for k in l}; ok(set(comp['sp'][game]) <= set(own) <= set(comp['ob'][game]) and set(n0['I'] + n0['xi']) <= full | {q for q in n0['i']}, f'{game}: the full list has everything', f'{len(n0["i"])} items, full {len(full)}')
+    full = off | {k for l in comp['f'][f].values() for k in l}; ok(set(comp['sp'][game]) <= set(own) <= set(comp['ob'][game]) and set(n0['I'] + n0['xi']) <= full | {q for q in n0['i']}, f'{game}: the lists have everything', f'{len(n0["i"])} items, {len(full)} with every option and what is Unobtainable')
     more = [k for l in comp['f'][f].values() for k in l if k not in nv]; at = {k for m in M for x, k in [*zip(m['vi'], m.get('vk') or []), *zip(m['hi'], m.get('hk') or []), *((x, k) for x, k in zip(m.get('xt') or [], m.get('xk') or []) if len(x) < 5 or x[4] in (None, game))]}
     ok(set(more) <= at and not set(more) & (off | ks) and len(more) == len(set(more)) and len(n0['i']) + len(more) == TOTAL[game][1] and comp['nv'].get(f, []) == d.get('nv', []), f'{game}: key items, HMs and story items: each on a map of this game, none belongs to a choice or needs an event', f"{len(n0['i'])} + {len(more)} = {len(n0['i']) + len(more)} items")
     ok({k for m in M for k, q in (m.get('mi') or {}).items() if q[0] == 'one'} == ks, f'{game}: every mark "choose one" belongs to a choice', len(ks))

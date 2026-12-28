@@ -97,7 +97,7 @@ $('optBody').addEventListener('click', e => {
 });
 /* ---------- the five numbers on top of the list ----------
    shared/saves.json (save_build.py) names the items and trainers, shared/comp.json (comp_build.py) the species and what no map holds.
-   Off: everything one cartridge and one save can do, a choice once. Full Completion Mode: every option of a choice, what takes trading or an event, 151 or 251 species */
+   Items, trainers, events: everything one cartridge and one save can do, a choice once. Seen and Caught: the 150 or 249 species the games' own diploma asks for */
 const ROAMERS = {243: 'Raikou', 244: 'Entei', 245: 'Suicune'};
 let info = null, master = null, infoing = null;
 /* shared/jp.json (jp.py): the same for the Japanese games, again only what differs; and the lines that differ in data/tips.json of this page */
@@ -107,30 +107,44 @@ function addJapanese(info, master, jp) {
   all(info, jp.saves); for (const [k, l] of Object.entries(of)) all(master[k], l); Object.assign(master.from[1], from); tipsJP = jp.tips[GEN2 ? 2 : 1];
 }
 const loadInfo = () => infoing || (infoing = Promise.all(['saves', 'comp', 'jp'].map(f => readJson(`../shared/${f}.json`))).then(l => { addJapanese(...l); master = l[1]; return info = l[0]; }, e => { infoing = null; throw e; }));
-const dexList = (g, full) => full ? Array.from({length: isGen1(g) ? 151 : 251}, (_, i) => i + 1) : master.own[g];
-/* what Caught counts: lists of dex numbers, one of each is enough. A choice (master.one) is one list, unless another of the merged games has the species without one. Lists of two games that share a species are one: Gold's Fire Stone makes an Arcanine or a Flareon, Silver's a Ninetales or a Flareon */
-function dexGoals(games, full) {
-  const l = [...new Set(games.flatMap(g => dexList(g, full)))].sort((a, b) => a - b); if (full) return l.map(i => [i]);
-  const free = new Set(games.flatMap(g => master.own[g].filter(i => !master.one[g].some(s => s.includes(i))))), used = new Set(), out = []; let sets = [];
-  for (const s of games.flatMap(g => master.one[g])) { const mine = s.filter(i => !free.has(i)), same = sets.filter(q => q.some(i => mine.includes(i))); sets = [...sets.filter(q => !same.includes(q)), [...new Set([...same.flat(), ...mine])].sort((a, b) => a - b)]; }
-  for (const i of l) { if (used.has(i)) continue; const q = free.has(i) ? [i] : sets.find(s => s.includes(i)); q.forEach(n => used.add(n)); out.push(q); }
-  return out;
+/* Mew and Celebi are not in the games' own check for the diploma */
+const LEFT = [151, 251], maxDex = g => isGen1(g) ? 151 : 251, dexList = g => Array.from({length: maxDex(g)}, (_, i) => i + 1).filter(i => !LEFT.includes(i));
+/* which options of a choice (master.ch) a save may have taken, by their first species: the one whose own key is ticked, else those of which a species is caught, else none.
+   Caught two: one came by trade, and no save says which. The one that was there before stays first (`firstOf`, until the page is closed), so that no tick moves another row */
+const firstOf = new Map();
+function takenOf(g, o, c) {
+  const q = o.find(q => q[0].some(k => c.has(k))), l = (q ? [q] : o.filter(q => q[1].some(i => c.has('own' + i)))).map(q => q[1][0]), id = g + o[0][1][0], was = firstOf.get(id);
+  if (l.includes(was)) l.sort((a, b) => (b === was) - (a === was)); firstOf.set(id, l[0]); return l;
 }
-/* what Seen counts: [[dex numbers], how many of them]. Off: also what is only shown (master.see); of the stages of a choice as many as every way to choose shows (master.two), all of them when another of the merged games shows them anyway */
-function seenGoals(games, full) {
-  if (full) return dexGoals(games, true).map(l => [l, 1]);
-  const all = g => [...master.own[g], ...master.see[g]], free = new Set(games.flatMap(g => all(g).filter(i => !master.two[g].some(q => q[1].includes(i))))), sets = new Map();
-  for (const [n, l] of games.flatMap(g => master.two[g])) { const mine = l.filter(i => !free.has(i)), k = mine.join(), need = n - l.length + mine.length; if (need > 0) sets.set(k, [mine, Math.max(need, sets.has(k) ? sets.get(k)[1] : 0)]); }
-  return [...[...free].map(i => [[i], 1]), ...sets.values()];
+/* what these games give without anybody else: [[dex numbers], how many of them]. ticks: game -> its Set of keys. Several games trade with each other (delta): then with what evolves when traded, and with one pick each.
+   A choice nobody has made yet is one list for each stage; of a choice with every pick used only the options taken are here, each by itself, as is all of it when the picks are enough.
+   Choices of two games that share an option are one: Gold's Fire Stone makes an Arcanine or a Flareon, Silver's a Ninetales or a Flareon. An option without a key is a species the one Eevee or the one stone makes: no choice where one of the games has such stones without end (Crystal) */
+function dexGoals(games, ticks = {}) {
+  const from = games.length > 1 ? master.ob : master.own, any = o => o.every(q => !q[0].length), endless = games.some(g => !master.ch[g].some(any)), free = new Set(), out = []; let pools = [];
+  for (const g of games) {
+    const c = ticks[g] || new Set(), part = new Set(master.ch[g].flatMap(o => o.flatMap(q => q[1]))); for (const i of from[g]) if (!part.has(i)) free.add(i);
+    for (const o of master.ch[g]) {
+      if (any(o) && endless) { for (const i of o.flatMap(q => q[1])) free.add(i); continue; }
+      const j = takenOf(g, o, c), p = {o: new Map(o.map(q => [q[1][0], q[1]])), of: j.length ? [j] : [], left: j.length ? 0 : 1}, same = pools.filter(q => [...q.o.keys()].some(i => p.o.has(i)));
+      for (const q of same) { for (const [i, l] of q.o) p.o.set(i, l); p.of.push(...q.of); p.left += q.left; } pools = [...pools.filter(q => !same.includes(q)), p];
+    }
+  }
+  for (const p of pools) {                                  // more than one caught: some of them were traded over. Each game then took another one, as far as that is possible
+    const set = p.of.reduce((l, of) => l.flatMap(s => of.map(i => new Set([...s, i]))), [new Set()]).sort((a, b) => b.size - a.size)[0], rest = [...p.o.values()].filter(l => !free.has(l[0])), took = rest.filter(l => set.has(l[0])), n = took.length + p.left;
+    if (!p.left || n >= rest.length) for (const i of (p.left ? rest : took).flat()) free.add(i); else for (const s of rest[0].keys()) out.push([rest.map(l => l[s]).sort((a, b) => a - b), n]);
+  }
+  return [...[...free].map(i => [[i], 1]), ...out].sort((a, b) => a[0][0] - b[0][0]);
 }
-const seenTally = (goals, saw) => goals.reduce(([a, b], [l, n]) => [a + Math.min(n, l.filter(saw).length), b + n], [0, 0]);
-/* a category of master.f: key items, HMs, story items. Off: without what takes an event */
-const itemsOf = (f, id, full) => full ? master.f[f][id] : master.f[f][id].filter(k => !(master.nv[f] || []).includes(k));
-const trainersOf = (f, full) => full ? info[f].n.t : info[f].n.t.filter(k => !(master.nv[f] || []).includes(k));      // one in Japan battles only with the Mobile Adapter
-const itemList = (g, full) => { const f = FILE[g], n = info[f].n.i; return [...new Set([...(full ? n.flatMap(k => k.split('|')) : n), ...['key', 'hm', 'out'].flatMap(id => itemsOf(f, id, full))])]; };
+/* the others: they take somebody outside these games */
+const tradeDex = (games, ticks) => { const l = new Set(dexGoals(games, ticks).flatMap(q => q[0])); return dexList(games[0]).filter(i => !l.has(i)); };
+/* a category of master.f: key items, HMs, story items. Not: what no intended play gives, an event, the Mobile Adapter, a broken hidden item. That stands under Unobtainable, in no total */
+const neverIn = (f, k) => isBroken(k) || (master.nv[f] || []).includes(k), countable = f => k => !neverIn(f, k);
+const itemsOf = (f, id) => master.f[f][id].filter(countable(f)), mapItems = f => info[f].n.i.filter(countable(f)), trainersOf = f => info[f].n.t.filter(countable(f));
+const itemList = g => { const f = FILE[g]; return [...new Set([...mapItems(f), ...['key', 'hm', 'out'].flatMap(id => itemsOf(f, id))])]; };
 const share = (l, c) => [l.filter(k => k.split('|').some(q => c.has(q))).length, l.length];
-function four(g, c, full = fullOn()) {                      // [[done, all] for items, trainers, seen, caught, events]
-  return [share(itemList(g, full), c), share(trainersOf(FILE[g], full), c), seenTally(seenGoals([g], full), i => c.has('seen' + i)), share(dexGoals([g], full).map(q => q.map(i => 'own' + i).join('|')), c)].concat([[info[FILE[g]].n.e.filter(k => c.has(k) || altOn(k, c, info[FILE[g]].alt)).length, info[FILE[g]].n.e.length]]);
+const dexTally = (g, w, ...sets) => { const l = dexList(g); return [l.filter(i => sets.some(c => c.has(w + i))).length, l.length]; };
+function four(g, c) {                                       // [[done, all] for items, trainers, seen, caught, events]
+  const {n, alt} = info[FILE[g]]; return [share(itemList(g), c), share(trainersOf(FILE[g]), c), dexTally(g, 'seen', c), dexTally(g, 'own', c), [n.e.filter(k => c.has(k) || altOn(k, c, alt)).length, n.e.length]];
 }
 const fourHtml = l => l.map(([a, b], i) => `<div${a === b ? ' class="all4"' : ''}><b>${a}/${b}</b> <span>${['Items', 'Trainers', 'Seen', 'Caught', 'Events'][i]}</span></div>`).join('');
 function quick() {

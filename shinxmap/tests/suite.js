@@ -4,7 +4,7 @@
 const {spawn} = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const gens = (n, a = '') => ['gen1', 'gen2'].map(g => `${n} webkit phone ${g}${a}`);
 const RELEASE = [...gens('zoom', ' 3'), 'history webkit phone', 'reach yellow webkit', 'reach gold webkit', 'reach crystal webkit', 'reach red webkit', 'gen2 webkit phone gold a', 'gen2 webkit phone crystal a', 'gen2 webkit phone gold b', 'gen2 webkit phone crystal b',
-  'phone webkit', 'menu webkit phone', 'versions webkit phone', 'region webkit phone', 'region webkit desktop', ...gens('more'), ...gens('import'), ...gens('toc'), ...gens('tracker'), 'status webkit gen1', 'status webkit gen2', ...gens('comp'), ...gens('fate'), ...gens('missed'), ...gens('anim'), ...gens('entrance'), 'trainer webkit phone', ...gens('all'), ...gens('interiors'), ...gens('ported'), ...gens('export', ' quick'), 'roambtn webkit', 'roam webkit', 'headbutt webkit phone',
+  'phone webkit', 'menu webkit phone', 'versions webkit phone', 'region webkit phone', 'region webkit desktop', ...gens('more'), ...gens('import'), ...gens('toc'), ...gens('tracker'), 'status webkit gen1', 'status webkit gen2', ...gens('comp'), ...gens('fate'), ...gens('missed'), ...gens('trade'), ...gens('anim'), ...gens('entrance'), 'trainer webkit phone', ...gens('all'), ...gens('interiors'), ...gens('ported'), ...gens('export', ' quick'), 'roambtn webkit', 'roam webkit', 'headbutt webkit phone',
   'spot webkit', 'fit webkit', ...gens('zoomcost', ' all'), ...gens('changecost', ' all'), ...gens('menucost'), 'front webkit phone', 'pwa webkit phone', 'first webkit', ...gens('packed'), 'size gen1/index.html', 'size gen2/index.html', 'desktop chromium', 'tips webkit phone', 'tips chromium desktop'];
 const swap = (l, a, b) => l.filter(q => a.test(q)).map(q => q.replace(a, b));
 const FULL = [...new Set([...RELEASE, 'zoom webkit phone gen2 3 hd', 'zoom webkit desktop gen2 2', 'wide webkit gen1', 'wide webkit gen2', ...swap(RELEASE, /webkit phone(?=( gen\d)?( 3)?( (gold|crystal) [ab])?$)/, 'webkit desktop').map(q => q.replace(/ 3$/, '')),
@@ -24,7 +24,7 @@ if (require.main === module) (async () => {
       const kid = spawn(process.execPath, [path.join(__dirname, name + '.js'), ...rest], {env: {...process.env, SITE: site, BROWSER_WS: open[eng].wsEndpoint()}});
       kid.stdout.on('data', d => out += d); kid.stderr.on('data', d => out += d); const stop = setTimeout(() => kid.kill('SIGKILL'), 400000), code = await new Promise(r => kid.on('close', r)); clearTimeout(stop);
       const n = k => out.split('\n').filter(l => l.startsWith(k)).length, line = `${name}.js ${rest.join(' ')} | exit ${code} | ${Math.round((Date.now() - t) / 1000)}s | pass ${n('PASS')} | fail ${n('FAIL')}`;
-      done.push(line); console.log(line); if (code !== 0) { bad++; console.log(out.split('\n').filter(l => l && !/^PASS|^Skipping/.test(l)).slice(-6).map(l => '    ' + l.slice(0, 700)).join('\n')); await open[eng].close().catch(() => {}); delete open[eng]; }
+      done.push(line); console.log(line); if (code !== 0) { bad++; console.log(out.split('\n').filter(l => l && !/^PASS|^Skipping/.test(l)).slice(-20).map(l => '    ' + l.slice(0, 700)).join('\n')); await open[eng].close().catch(() => {}); delete open[eng]; }
     }
     for (const b of Object.values(open)) await b.close().catch(() => {});
   };

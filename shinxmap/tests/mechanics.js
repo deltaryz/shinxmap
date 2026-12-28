@@ -13,7 +13,7 @@ const HELP = `
 for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow', 'red-jp', 'green', 'blue-jp', 'yellow-jp']], ['gen2', ['gold', 'silver', 'crystal', 'gold-jp', 'silver-jp', 'crystal-jp']]]) {
   const p = page(gen), run = c => p.run(c), js = c => JSON.parse(run(`JSON.stringify(${c})`)); run(HELP);
   for (const g of games) {
-    p.load(g); run('setOpt({on: true, hide: false, full: false, all: true}); G.full = undefined; setMode(); reset(); ats = {}');
+    p.load(g); run('setOpt({on: true, hide: false, all: true}); reset(); ats = {}');
     const n = js('[G.list.reduce((a, m) => a + m.lk.length, 0), G.list.reduce((a, m) => a + m.ev.length, 0)]'); ok(n[0] === LOCKS[g] && n[1] === EVENTS[g], `${g}: ${n[0]} locks, ${n[1]} events`, n);
     /* every map, written as the page writes it */
     const bad = js(`(() => { const bad = [], order = ${JSON.stringify(ORDER)}; for (const m of G.list) {
