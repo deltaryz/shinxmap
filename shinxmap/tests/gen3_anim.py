@@ -191,6 +191,8 @@ def unpack(o):
             else: d.append(R[o]); o += 1
     return bytes(d[:n])
 nib = lambda b: np.stack([np.frombuffer(bytes(b), np.uint8) & 15, np.frombuffer(bytes(b), np.uint8) >> 4], -1).reshape(-1, 8, 8)
+second = {m['c']: np.frombuffer(base64.b64decode(m['alt']['b']), np.uint16)[1::2] & 1023 for m in M.values() if 'alt' in m and 't' not in m['alt']}      # maps with two states: blocks that are not in the layout. That they are the right ones: gen3_states.py
+added = lambda l: [second[c] for c in l if c in second]
 raws = {}; blob, index, still, go, pics = bytearray(), {}, [], [], 0
 for (a, b), l in of.items():
     for t, n in ((a, 640), (b, 384)):
@@ -198,7 +200,7 @@ for (a, b), l in of.items():
     vram = nib(raws[a] + raws[b]).copy(); color = np.zeros((16, 16), np.uint32)
     for p in range(13):
         for c in range(16): v = u16(at((a if p < 7 else b) + 8) + 32 * p + 2 * c); q = [(q << 3 | q >> 2) for q in (v & 31, v >> 5 & 31, v >> 10 & 31)]; color[p, c] = 0xff000000 | q[2] << 16 | q[1] << 8 | q[0]
-    grid = {c: np.frombuffer(R, np.uint16, u32(lay[c]) * u32(lay[c] + 4), at(lay[c] + 12)) & 1023 for c in l}; used = np.unique(np.concatenate(list(grid.values()))); word = {int(m): [u16((at(a + 12) + 16 * m if m < 640 else at(b + 12) + 16 * (m - 640)) + 2 * q) for q in range(8)] for m in map(int, used)}
+    grid = {c: np.frombuffer(R, np.uint16, u32(lay[c]) * u32(lay[c] + 4), at(lay[c] + 12)) & 1023 for c in l}; used = np.unique(np.concatenate([*grid.values(), *added(l)])); word = {int(m): [u16((at(a + 12) + 16 * m if m < 640 else at(b + 12) + 16 * (m - 640)) + 2 * q) for q in range(8)] for m in map(int, used)}
     frames = done[u32(a + 16), u32(b + 16)]; hot = {(d - RAM) // 32 + i for got in frames[:1930] for _, d, n in got for i in range(n // 32)}; look = {m: w for m, w in word.items() if any(e & 1023 in hot for e in w)}
     def layer(w, qs):
         pic = np.zeros((16, 16), np.uint32); 
@@ -227,7 +229,7 @@ print('     indoors: ' + ', '.join(sorted(m['n'] for m in M.values() if m['c'] i
 # ---- 4: what a sprite has under it and over it, for all blocks of the maps: the layers as DrawMetatile() of field_camera.c hands them to the three backgrounds
 over = {}
 for (a, b), l in of.items():
-    color = [[u16(at((a if p < 7 else b) + 8) + 32 * p + 2 * c) for c in range(16)] for p in range(13)]; vram = nib(raws[a] + raws[b]); used = {int(q) & 1023 for c in l for q in np.unique(np.frombuffer(R, np.uint16, u32(lay[c]) * u32(lay[c] + 4), at(lay[c] + 12)))}; d = over['%x,%x' % (a, b)] = {}
+    color = [[u16(at((a if p < 7 else b) + 8) + 32 * p + 2 * c) for c in range(16)] for p in range(13)]; vram = nib(raws[a] + raws[b]); used = {int(q) & 1023 for c in l for q in np.unique(np.frombuffer(R, np.uint16, u32(lay[c]) * u32(lay[c] + 4), at(lay[c] + 12)))} | {int(q) for v in added(l) for q in v}; d = over['%x,%x' % (a, b)] = {}
     for m in used:
         kind = u32(at((a if m < 640 else b) + 20) + 4 * (m if m < 640 else m - 640)) >> 29 & 3
         if kind == 1: continue                              # covered: both layers lie under a sprite

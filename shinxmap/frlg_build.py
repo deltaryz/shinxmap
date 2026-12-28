@@ -4,7 +4,7 @@
     python3 frlg_build.py ROM POKEFIRERED SEVII OUT check      # writes nothing, exit 1 when OUT differs
     python3 frlg_build.py ROM POKEFIRERED SEVII OUT report      # writes nothing: what is left out, warps without a marker, borders without a way across
 
-Names: frlg_maps.py. Exits: frlg_exits.py. Places of the interiors: frlg_place.py, frlg_places.json.
+Names: frlg_maps.py. Exits: frlg_exits.py. Maps with two states: frlg_states.py. Places of the interiors: frlg_place.py, frlg_places.json.
 
 The format is in notes/details.md, "FireRed and LeafGreen". The ROM never goes into the site. Drawing: site/gen3/frlg/frlg.js, proof: tests/gen3_pixels.js"""
 import base64, gzip, json, struct, sys
@@ -12,6 +12,7 @@ from pathlib import Path
 
 import frlg_exits
 import frlg_maps
+import frlg_states
 
 EDGE = 4                                                    # tiles of air around everything
 KANTO = (EDGE, EDGE + 15); SEVII_AT = (KANTO[0] + 424, EDGE + 13)
@@ -103,13 +104,16 @@ def build(rom, src, sevii, report=None):
     assert sets(REAL) == sets(FAKE) and all(part[y * w + x] & 0x3ff == whole[(y + CUT[1]) * W + x + CUT[0]] & 0x3ff for y in range(h) for x in range(w)); place[REAL] = place.pop(FAKE)
 
     town = lambda k: M[k]['map_type'] == 'MAP_TYPE_TOWN'; names = frlg_maps.names(M, called); outdoor = {k for k in names if frlg_maps.outdoors(M[k])}; assert set(place) == outdoor, set(place) ^ outdoor
-    order = sorted(names, key=lambda k: (k not in place, not town(k), k)); used = sorted({t for k in order for t in sets(k)}); number = {k: i for i, k in enumerate(order)}; maps, first = {}, {}
+    order = sorted(names, key=lambda k: (k not in place, not town(k), k)); used = sorted({t for k in order for t in sets(k)}); S = frlg_states.States(R, src, M, A); states = {k: S.looks(k) for k in order}; used += sorted({t for l in states.values() for t in l[-1][3]} - {*used}); number = {k: i for i, k in enumerate(order)}; maps, first = {}, {}
     out, found = frlg_exits.exits(R, src, M, A, order, names, number); par = frlg_exits.parents(out, outdoor, number)
+    for k, l in states.items():
+        if len(l) > 1: S.mark(k, out[k], l, frlg_exits.SETS_OFF)
     if report is not None: report.update(found, left=[(M[k]['name'], w) for k, w in frlg_maps.OUT.items()], names=names)
     for i, k in enumerate(order):
-        w, h = size(k); look = blocks(k); same = first.setdefault((w, h, tuple(sets(k)), look), i)      # rooms that look alike are stored once
+        w, h = size(k); l = states[k]; look = tuple(l[0][2]); same = first.setdefault((w, h, tuple(sets(k)), look), i)      # rooms that look alike are stored once
         maps[i] = {'c': k[4:], 'n': names[k], **({'town': True} if town(k) else {}), 'w': w, 'h': h, 't': [used.index(t) for t in sets(k)], 'b': b64(struct.pack('<%dH' % (w * h), *look)) if same == i else same, 'm': out[k], **({'up': par[k]} if k in par else {})}
         if k == REAL: maps[i]['cut'] = [*CUT, *size(FAKE)]
+        if len(l) > 1: d = S.differ(l); maps[i]['alt'] = {'b': b64(struct.pack('<%dH' % len(d), *d)), **({'t': [used.index(t) for t in l[1][3]]} if l[1][3] != l[0][3] else {})}      # the other state: only the blocks that differ
     d = {'key': 'frlg', 'size': [max(b[1] + b[3] for b in boxes) + EDGE, max(b[2] + b[4] for b in boxes) + EDGE], 'region': {str(i): place[k] for i, k in enumerate(order) if k in place}, 'maps': maps, 'tilesets': [R.tileset(t) for t in used]}
     from frlg_place import result
     d = json.loads(json.dumps(d)); d.update(result(d)); return d
@@ -130,4 +134,4 @@ if __name__ == '__main__':
         sys.exit()
     if how == ['check']: text = pack(d); same = out.is_file() and out.read_bytes() == text and z.is_file() and gzip.decompress(z.read_bytes()) == text; print('same' if same else 'DIFFERENT'); sys.exit(not same)
     if how: sys.exit(__doc__)
-    save(d, out); print(len(d['maps']), 'maps,', len(d['region']), 'outdoors,', sum(len(m['m']) for m in d['maps'].values()), 'exits,', len(d['tilesets']), 'tilesets,', '%d x %d tiles outdoors,' % tuple(d['size']), out.stat().st_size, 'bytes,', z.stat().st_size, 'gzipped')
+    save(d, out); print(len(d['maps']), 'maps,', len(d['region']), 'outdoors,', sum(len(m['m']) for m in d['maps'].values()), 'exits,', sum('alt' in m for m in d['maps'].values()), 'maps with two states,', len(d['tilesets']), 'tilesets,', '%d x %d tiles outdoors,' % tuple(d['size']), out.stat().st_size, 'bytes,', z.stat().st_size, 'gzipped')

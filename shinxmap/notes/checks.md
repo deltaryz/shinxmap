@@ -155,6 +155,16 @@ None of these has run in a browser yet.
 | C63 | 12-28 | **Between the layers:** dummy sprites against the upper layer in the ROM | 3,128 places on 415 maps, a person of 16 x 32 at three steps, sprites on water and under steam | 0 differ | `tests/gen3_anim.js` |
 | C64 | 12-28 | **The still picture** and the data of 2.14.0 | C58 again; all fields but the new ones | Unchanged | `tests/gen3_rom.py`, `tests/gen3_pixels.js` |
 
+### FireRed and LeafGreen, maps with two states, on 2.15.0
+
+| No. | Date | What against what | Coverage | Result | Source |
+|---|---|---|---|---|---|
+| C65 | 12-28 | **Which maps can change:** every script of every map read from the ROM as bytes; those that run when a map is loaded run with a new game's flags and with every answer to their questions; those that change something later followed on every way. By a program that shares nothing with the build | 24,946 commands of 425 maps, all 533 `setmetatile` and 4 `setmaplayoutindex` found and run, as many as in the source; 415 maps loaded 4,631 times; the 27 calls of the C function that sets blocks, counted in ROM and source | 44 maps have two states; the first is that of a new game, the second one the ROM has, with all that lasts. The others have one, or change for a moment: the counters of 19 Pokémon Centers 2F, of the Joyful Game Corner and of the Trainer Tower Lobby | `tests/gen3_states.py` |
+| C66 | 12-28 | **Pixels of both states**, the page's drawing code in Node against the ROM; there and back again | 44 maps, both states, 1:1 to 1:16; the overworld from 1:8 on after swaps in place against a new picture | 0 differ. In Five Isle Meadow both states look the same: the door does not change its look when it opens | `tests/gen3_states.js` |
+| C67 | 12-28 | **Exits and lines** of both states, what is stored, nonsense in the storage | 11 exits in one state only, each against the behavior of its tile in the ROM; all 1,148 exits in the states that have them | As in 2.15.0, and gone in the other state | `tests/gen3_states.py`, `.js`, `gen3_exits.js` |
+| C68 | 12-28 | **Moving tiles** in the second states | C62 again with all 44 maps in the second state, the blocks that are in no layout of the first states added to the pictures from the ROM | 0 differ. Vermilion Gym stands still with its beams off, 91 maps move | `tests/gen3_anim.py`, `ALT=1 tests/gen3_anim.js` |
+| C69 | 12-28 | **What did not change:** data of 2.15.0; still and moving pixels | All fields but `b` of 17 maps, `alt` and `on`; C54, C58, C59, C62 and C63 again | Equal. The 17 maps show another state than in 2.15.0 before the button is used, that of a new game | `gen3_rom.py`, `gen3_pixels.js`, `gen3_anim.js` |
+
 ## Data errors
 
 | No. | Games | Wrong or missing | Found by | Fixed in |
@@ -259,6 +269,7 @@ D42 to D44 took no species' last place away and changed no total of the menu. Th
 | `parity2.py`, `more_check.py` | Gen 2 data, shops, trades, marks that differ from the asm text |
 | `gen3_rom.py`, `gen3_pixels.js` | FireRed and LeafGreen: wrong pixels, sizes, warps or neighbors, a shared function renamed without `frlg.js`, options of the other pages overwritten |
 | `gen3_anim.py`, `gen3_anim.js` | FireRed and LeafGreen: wrong frames or timing, something in front of the water painted over, a step that differs from the whole frame, sprites on the wrong side of a layer |
+| `gen3_states.py`, `gen3_states.js` | FireRed and LeafGreen: a map that can change without a button, a wrong block in one of its two states, a swap that leaves something of the other one on the overworld or among the exits |
 | `gen3_exits.js` | FireRed and LeafGreen: an exit that leads nowhere or cannot be tapped, a map nobody gets to, interiors on top of each other |
 | `gen1_regress.py` | changes in Gen 1 data nobody asked for, since 1.0.0 |
 | `edges_check.py`, `water_reach.py` | edge markers nobody can cross; encounters and marked trees nobody can reach |
@@ -326,6 +337,7 @@ Last full release run: 61 of 61 at 2.8.0 (`128d3a1`, `last_run.txt`). `ways.js`,
 
 | What | State |
 |---|---|
+| "Show alternate map" in a browser | `tests/gen3.js` has the checks (place on phone and desktop, keyboard, there and back, overworld, loading again); ran in WebKit and Chromium, phone and desktop, on 12-28 |
 | The moving tiles of FireRed and LeafGreen in a browser | `tests/gen3.js` ran in WebKit and Chromium, phone and desktop, on 12-28. How smooth they are on an iPhone 12 mini is not measured, only what they paint (`gen3_anim.js cost`) |
 | The FireRed and LeafGreen page with interiors and exits in a browser | `tests/gen3.js` ran in WebKit and Chromium, phone and desktop, on 12-28. How smooth it is on an iPhone 12 mini is not measured |
 | 2.8.1 in a browser | 21 affected test runs passed (ported, export, headbutt, gen2, comp, tracker, fate, packed, versions, desktop, audit/labels); `ported.js` needed a rerun for its vignette check. Not the full suite |

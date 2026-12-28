@@ -1,6 +1,8 @@
 // FireRed and LeafGreen without a browser: every exit, every place and every line of the page's own data and code. What the ROM says about them: gen3_rom.py
 // node tests/gen3_exits.js [REPORT.txt]      REPORT.txt: every exit without a way back, with its reason
 const fs = require('fs'), {page} = require('./page.js'), {ok, done} = require('./lib_ok.js'), p = page('gen3/frlg'), {run} = p, get = q => JSON.parse(run(`JSON.stringify(${q})`));
+/* some exits are there in one of the two states of a map only (gen3_states.js): each map in the state that has them all, which is the second, but for the current on Seafoam Islands B3F */
+{ const maps = JSON.parse(fs.readFileSync(require('path').join(process.env.SITE || __dirname + '/../site', 'gen3/frlg/data/frlg.json'))).maps; p.kept.set('shinxmap.v1.alt.frlg', JSON.stringify(Object.fromEntries(Object.values(maps).filter(m => m.alt).map(m => [m.c, m.m.some(k => k.on === 0) ? 0 : 1])))); }
 run(`G = only(prepare(JSON.parse(readFile('gen3/frlg/data/frlg.json'))), 'firered'); setMode(); opts.inside = true; layRegion(true)`);
 const M = new Map(get('G.list.map(m => ({id: m.id, c: m.c, n: m.n, w: m.w, h: m.h, out: m.out, up: m.up, m: m.m, at: m.rx === undefined ? null : m.part ? [m.part.rx / 16, m.part.ry / 16, m.part.w, m.part.h] : [m.rx / 16, m.ry / 16, m.w, m.h], slug: slug(m), where: whereIs(m.id)}))').map(m => [m.id, m])), all = [...M.values()], by = c => all.find(m => m.c === c);
 const exits = all.flatMap(m => m.m.map(k => ({m, k}))), kinds = {}; for (const {k} of exits) kinds[k.k] = (kinds[k.k] || 0) + 1; const ROOMS = all.filter(m => !m.at);

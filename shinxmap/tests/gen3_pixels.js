@@ -64,15 +64,19 @@ ok(!run('opts.on || opts.all || opts.roam'), 'tracker, layers and roamers are of
 const {lines, rooms, vig, world, details, hd, small, ...rest} = JSON.parse(p.kept.get(OPTS)), {vig: _, ...before} = all; ok(vig === false && JSON.stringify(rest) === JSON.stringify(before), 'and changing an option here keeps what the other pages have stored', p.kept.get(OPTS));
 /* every map, open: at full size against the hash of a picture made from the ROM by another program, then each step against the full size shrunk */
 { const want = JSON.parse(fs.readFileSync(process.argv[4])), ids = JSON.parse(run('JSON.stringify(G.list.map(m => [m.id, m.c]))')), wrong = []; let all = 0;
-  for (const [id, c] of ids) {
+  const same = run(`G.list.filter(m => m.looks).map(m => m.id)`), hit = {};      // maps with two states: one of the two is the bare layout of the ROM, and gen3_states.js has both
+  for (const [id, c, again] of [...ids.map(q => [...q, false]), ...ids.filter(q => same.includes(q[0])).map(q => [...q, true])]) {
+    if (again) { run(`openMap(${id}, null, true); $('altBtn').onclick()`); }
     run(`local.maps = [G.maps[${id}]]; local.W = local.maps[0].pw; local.H = local.maps[0].ph`); const W = run('local.W'), H = run('local.H'); let one;
     for (const level of [0, 1, 2, 3, 4]) {
       if (!level) {
         const to = canvas(W, H); p.box({view: run('local'), ctx: to.getContext(), at: [W, H]}); run('Object.assign(view, {x: 0, y: 0, s: 1, d: 1, w: at[0], h: at[1]}); view.ground(ctx, 1, 0); trimChunks()'); one = {w: W, h: H, px: to.px.map(v => v >>> 0)};
-        const rgb = Buffer.alloc(W * H * 3); to.px.forEach((v, i) => { rgb[i * 3] = v; rgb[i * 3 + 1] = v >> 8; rgb[i * 3 + 2] = v >> 16; }); if (crypto.createHash('sha256').update(rgb).digest('hex') !== want[c]) wrong.push(c); all += W * H;
+        const rgb = Buffer.alloc(W * H * 3); to.px.forEach((v, i) => { rgb[i * 3] = v; rgb[i * 3 + 1] = v >> 8; rgb[i * 3 + 2] = v >> 16; }); const right = crypto.createHash('sha256').update(rgb).digest('hex') === want[c]; if (same.includes(id)) hit[c] = (hit[c] || 0) + right; else if (!right) wrong.push(c); all += W * H;
       } else { const r = compare('local', shrink(one, level, -1), 1 / (1 << level), -1); if (r.bad) wrong.push(`${c} 1:${1 << level}`); }
     }
   }
+  for (const [c, n] of Object.entries(hit)) if (!n) wrong.push(c + ': neither state');
+  run(`localStorage.removeItem('shinxmap.v1.alt.frlg')`);
   ok(!wrong.length && ids.length === Object.keys(want).length, `all ${ids.length} maps, open, every pixel at every step`, wrong.length ? wrong : all + ' pixels at 1:1'); }
 /* the interiors on the overworld: the two smallest steps, one canvas for all of them, against each room drawn alone. A frame or an outline covers nothing of a room */
 { run('layRegion(true)'); let bad = [], n = 0; for (const level of [3, 4]) { const all = run(`world(${level}, true)`), rooms = JSON.parse(run('JSON.stringify(region.maps.filter(m => !m.out).map(m => [m.id, m.rx - region.X0, m.ry - region.Y0]))'));

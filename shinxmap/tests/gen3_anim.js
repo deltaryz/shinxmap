@@ -1,5 +1,5 @@
 // FireRed and LeafGreen: the moving tiles as the page's own code draws them, and the place for sprites between the layers, against pictures tests/gen3_anim.py made from the ROM's video memory. No browser.
-// python3 tests/gen3_anim.py ROM POKEFIRERED OUT; node tests/gen3_anim.js OUT [pixels|steps|cost]      all of it, some minutes, or one part. pixels: every picture against the ROM; steps: steps on screen, sprites, switches; cost: what a step paints and what it keeps in memory
+// python3 tests/gen3_anim.py ROM POKEFIRERED OUT; node tests/gen3_anim.js OUT [pixels|steps|cost]      ALT=1: with the second state of the maps that have two      all of it, some minutes, or one part. pixels: every picture against the ROM; steps: steps on screen, sprites, switches; cost: what a step paints and what it keeps in memory
 const fs = require('fs'), {page, context} = require('./page.js'), {ok, done} = require('./lib_ok.js'), [OUT, only] = process.argv.slice(2);
 if (!OUT) { console.error('node tests/gen3_anim.js OUT [pixels|steps|cost]'); process.exit(2); }
 const R = JSON.parse(fs.readFileSync(OUT + '.json')), raw = fs.readFileSync(OUT + '.bin'), pics = new Uint32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), CELL = 16, CHUNK = 512;
@@ -22,9 +22,11 @@ function canvas(w = 0, h = 0) {
   c.getContext = (_, o) => { if (o && o.alpha === false) c.solid = true; return ctx; }; return c;
 }
 const p = page('gen3/frlg'), run = p.run; p.box({canvas});
+if (process.env.ALT) p.kept.set('shinxmap.v1.alt.frlg', JSON.stringify(Object.fromEntries(Object.values(JSON.parse(fs.readFileSync((process.env.SITE || __dirname + '/../site') + '/gen3/frlg/data/frlg.json')).maps).filter(m => m.alt).map(m => [m.c, 1]))));      // each map in its second state
 run(`document.createElement = () => canvas(); G = only(prepare(JSON.parse(readFile('gen3/frlg/data/frlg.json'))), 'firered'); setMode(); opts.inside = true; layRegion(true); opts.world = opts.details = true`);
 const list = run('G.list'), byC = Object.fromEntries(list.map(m => [m.c, m])), page_ = {motion: run('motion'), moving: run('movingChunk'), chunk: run('chunk'), trim: run('trimChunks')}, region = run('region'), local = run('local'), beats = run('beats'), opts = run('opts');
 views.push(region, local);
+if (process.env.ALT) { const l = list.filter(m => m.blk.some(v => (R.blocks[R.pair[m.c]] || {})[v & 1023])).map(m => m.c), gone = R.moves.filter(c => !l.includes(c)); ok(l.length === 91 && gone.join() === 'VERMILION_CITY_GYM', 'second states: 91 maps have moving blocks, Vermilion Gym with its beams off has none', gone); R.moves = l; }
 const hold = (v, W, H, d = 1) => { v.c = canvas(W, H); v.c.window = true; v.ctx = v.c.getContext('2d'); v.w = W / d; v.h = H / d; v.d = d; v.aside = v.small = v.spare = undefined; };
 const open = m => { local.maps = [m]; run('cur = local.maps[0]'); Object.assign(local, {X0: 0, Y0: 0, W: m.pw, H: m.ph, hover: null, press: null}); local.o.hidden = null; }, shut = () => { run('cur = null'); };
 const at = (l, f) => { let i = 0; while (i + 1 < l.length && l[i + 1][0] <= f) i++; return l[i][1]; }, same = (a, b) => { if (a.length !== b.length) return -2; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return i; return -1; };
@@ -48,16 +50,16 @@ if (does('pixels') || does('steps')) {
   };
   const shrink = (px, w, h, level) => { const f = 1 << level, W = w >> level, H = h >> level, out = new Uint32Array(W * H), half = f * f >> 1; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let r = 0, g = 0, b = 0; for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) { const c = px[(y * f + j) * w + x * f + i]; r += c & 255; g += c >> 8 & 255; b += c >> 16 & 255; } out[y * W + x] = (0xff000000 | (b + half) >> 2 * level << 16 | (g + half) >> 2 * level << 8 | (r + half) >> 2 * level) >>> 0; } return out; };
   const differs = (m, level, f, px) => { const M = page_.motion(m, level), W = m.pw >> level; for (let cy = 0; (cy * CHUNK << level) < m.ph; cy++) for (let cx = 0; (cx * CHUNK << level) < m.pw; cx++) { const c = page_.moving(m, M, level, cx, cy, f); for (let y = 0; y < c.height; y++) for (let x = 0, a = y * c.width, b = (cy * CHUNK + y) * W + cx * CHUNK; x < c.width; x++) if (c.dots[a + x] !== px[b + x]) return [m.n, level, f, cx * CHUNK + x, cy * CHUNK + y]; } return null; };
-  if (does('pixels')) { const bad = [], pairs = {}, names = []; let frames = 0, n = 0; for (const c of R.moves) (pairs[R.pair[c]] = pairs[R.pair[c]] || []).push(byC[c]);
+  if (does('pixels')) { const bad = [], pairs = {}, names = []; let frames = 0, n = 0, shown = 0; for (const c of R.moves) (pairs[R.pair[c]] = pairs[R.pair[c]] || []).push(byC[c]);
     for (const [key, l] of Object.entries(pairs)) {       // few and small maps that together have every moving block of the pair
-      const left = new Set(Object.keys(R.blocks[key]).map(Number)), has = new Map(l.map(m => [m, new Set(m.blk.map(v => v & 1023))]));
+      const has = new Map(l.map(m => [m, new Set(m.blk.map(v => v & 1023))])), left = new Set(Object.keys(R.blocks[key]).map(Number).filter(b => l.some(m => has.get(m).has(b)))); shown += left.size;      // some are in one state of a map only: the current of the Seafoam Islands, the calm water after it
       while (left.size) {
         const m = l.map(m => [[...has.get(m)].filter(b => left.has(b)).length / (m.w * m.h) ** .5, m]).sort((a, b) => b[0] - a[0])[0][1]; has.get(m).forEach(b => left.delete(b)); names.push(m.n);
         const M = page_.motion(m, 0), used = [...has.get(m)].filter(b => R.blocks[key][b]), when = [...new Set(used.flatMap(b => R.blocks[key][b][2].map(q => q[0])))].filter(f => f <= M.K.n + 64).sort((a, b) => a - b);
         for (const f of when) { const d = differs(m, 0, f, want(m, f)); frames++; n += m.pw * m.ph; if (d) { bad.push(d); break; } } page_.trim();
       }
     }
-    ok(!bad.length && Object.keys(pairs).length === 23, `every moving block of ${Object.keys(pairs).length} pairs of tilesets on ${names.length} maps, each step of a whole round one after the other, every pixel`, bad.length ? bad.slice(0, 4) : `${frames} pictures, ${n} pixels`); }
+    ok(!bad.length && Object.keys(pairs).length === (process.env.ALT ? 22 : 23), `every moving block of ${Object.keys(pairs).length} pairs of tilesets on ${names.length} maps, each step of a whole round one after the other, every pixel`, bad.length ? bad.slice(0, 4) : `${shown} blocks, ${frames} pictures, ${n} pixels`); }
   if (does('pixels')) { const bad = []; let n = 0; for (const c of R.moves) { const m = byC[c]; for (const f of [1, 2, 8, 97, 411, 1283, 0]) { const px = want(m, f); for (const level of [0, 1, 2, 3, 4]) { const d = differs(m, level, f, level ? shrink(px, m.pw, m.ph, level) : px); n++; if (d) bad.push(d); } } page_.trim(); }
     ok(!bad.length, `all ${R.moves.length} maps that move, at 1:1 to 1:16, in 7 frames in any order, back to the still picture`, bad.length ? bad.slice(0, 4) : n + ' pictures'); }
 

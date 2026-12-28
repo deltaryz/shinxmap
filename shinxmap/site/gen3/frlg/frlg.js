@@ -1,4 +1,4 @@
-/* shinxmap, FireRed and LeafGreen: loaded after the shared scripts and before main.js, by this page only. So far tiles, moving ones included, and exits.
+/* shinxmap, FireRed and LeafGreen: loaded after the shared scripts and before main.js, by this page only. So far tiles, moving ones included, exits, and the second state of a map.
    The shared scripts draw Game Boy tiles and count, tick and import. This file puts its own functions in the place of theirs, by name: a function that is renamed in ../../shared/ has to be renamed here (tests/gen3_pixels.js finds out).
    The page is written as a Gen 2 page (data-gen="2"): maps go by name (`c`), and towns are marked in the data. The data: frlg_build.py, notes/details.md.
    An exit marked `far` is a ferry, or a story that takes the player far away. */
@@ -20,6 +20,7 @@ prepare = d => {
   for (const [id, [x, y]] of [...Object.entries(d.inn), ...Object.entries(d.region)]) Object.assign(d.maps[id], {rx: x * CELL, ry: y * CELL, out: id in d.region});
   for (const m of d.list) {
     for (const k of m.m) k.from = m.id;
+    if (m.alt) twoLooks(m);
     if (m.cut) {                                            // Saffron City: the overworld has room for a part of it only. The whole one lies behind it, so its exits are where they belong; a tap on the part opens the whole
       const [x, y, w, h] = m.cut; m.part = {...m, w, h, pw: w * CELL, ph: h * CELL, blk: Uint16Array.from({length: w * h}, (_, n) => m.blk[(y + n / w | 0) * m.w + x + n % w])}; m.rx -= x * CELL; m.ry -= y * CELL;
     }
@@ -90,7 +91,7 @@ const step = (a, f) => { const u = f - ((f - a.first) % a.every + a.every) % a.e
 const picture = (a, s, t) => [a.pics, a.from + (a.order[s - 1] * a.count + t - a.tile) * 32];
 const mover = (sets, t) => { for (const {an} of sets) for (const a of an) if (t >= a.tile && t < a.tile + a.count) return a; return null; };
 /* what moves on the maps with this pair of tilesets. size: tiles of 8 pixels in a cell, 2 for the step 1/16. n: frames of a round. list: the kinds, w x h cells each, with their pictures and which one shows in each frame of the first round and of every later one;
-   reach: so many blocks are needed side by side; spot: the kinds of a block, by the tile where they begin; spots: spread() */
+   reach: so many blocks are needed side by side; spot: the kinds of a block, by the tile where they begin; spots: spread(), by the blocks of a map, so a map with two looks has both */
 kindsOf = (m, size) => {
   const id = m.t.join() + '|' + size; if (setOff.has(id)) return setOff.get(id); const sets = setsOf(m), an = sets.flatMap(t => t.an); if (!an.length) { setOff.set(id, null); return null; }
   const n = an.map(a => a.every * a.order.length).reduce((a, b) => a / dived(a, b) * b), per = 2 / size, list = [], known = new Map(), clocks = [], shows = new Map(), who = new Int8Array(1024).fill(-1); an.forEach((a, i) => who.fill(i, a.tile, a.tile + a.count));
@@ -110,7 +111,7 @@ kindsOf = (m, size) => {
     known.set(key, q); return q;
   };
   const kinds = new Map(), kind = (key, w, h, make) => { let k = kinds.get(key); if (k === undefined) kinds.set(key, k = list.push({w, h, reach: [1, 1], ...make()}) - 1); return k; };
-  const K = {n, size, per, list, spot: new Int16Array(4096).fill(-1), spots: new Map()}, maps = G.list.filter(q => q.t[0] === m.t[0] && q.t[1] === m.t[1]), seen = new Uint8Array(1024); for (const q of maps) for (const v of q.blk) seen[v & 1023] = 1;
+  const K = {n, size, per, list, spot: new Int16Array(4096).fill(-1), spots: new Map()}, maps = G.list.flatMap(q => [...(q.looks || [q]), ...(q.part ? [q.part] : [])].filter(l => l.t[0] === m.t[0] && l.t[1] === m.t[1]).map(l => ({w: q.w, h: q.h, ...l}))), seen = new Uint8Array(1024); for (const q of maps) for (const v of q.blk) seen[v & 1023] = 1;
   for (let b = 0; b < 1024; b++) if (seen[b]) {
     const e = [0, 1, 2, 3].map(q => [entry(sets, b, q), entry(sets, b, q + 4)]); if (!e.some(q => who[q[0] & 1023] >= 0 || who[q[1] & 1023] >= 0)) continue;
     if (size === 2) { const q = make(2, e); if (q) K.spot[b * 4] = kind(e.join('|'), 1, 1, () => q); }
@@ -122,7 +123,7 @@ kindsOf = (m, size) => {
       }
     }
   }
-  for (const q of maps) { spread(q, K); if (q.part) spread(q.part, K); } setOff.set(id, K); return K;
+  for (const q of maps) spread(q, K); setOff.set(id, K); return K;
 };
 /* where they are on a map: rectangles of one kind as anim.js wants them, [kind, x, y, w, h] in cells, by square of 512 map pixels */
 function spread(m, K) {
@@ -135,15 +136,15 @@ function spread(m, K) {
     const X = x * per + (c & 1), Y = y * per + (c >> 1), to = (Y / S | 0) * 1024 + (X / S | 0); let l = squares.get(to); if (!l) squares.set(to, l = []); used.add(k);
     l.push([k, X, Y, q.w * w, q.h * h]); if (w > q.reach[0]) q.reach[0] = w; if (h > q.reach[1]) q.reach[1] = h;
   }
-  if (!used.size) return K.spots.set(m, null); const {n} = K, lines = [...new Set([...used].map(k => list[k].at))], turn = new Uint16Array(2 * n); for (let f = 1; f < 2 * n; f++) turn[f] = turn[f - 1] + (lines.some(l => l[f] !== l[f - 1]) ? 1 : 0);
-  K.spots.set(m, {K, squares, turn: f => turn[round(n, f)], next: f => { for (let d = 1; d <= n; d++) if (turn[round(n, f + d)] !== turn[round(n, f)]) return d; return Infinity; }});
+  if (!used.size) return K.spots.set(blk, null); const {n} = K, lines = [...new Set([...used].map(k => list[k].at))], turn = new Uint16Array(2 * n); for (let f = 1; f < 2 * n; f++) turn[f] = turn[f - 1] + (lines.some(l => l[f] !== l[f - 1]) ? 1 : 0);
+  K.spots.set(blk, {K, squares, turn: f => turn[round(n, f)], next: f => { for (let d = 1; d <= n; d++) if (turn[round(n, f + d)] !== turn[round(n, f)]) return d; return Infinity; }});
 }
 /* all pairs one by one while the overworld lies still: the first look at a new town takes some milliseconds, and a drag must not wait for them */
 const warm = () => {
   if (!opts.world || calm.matches) return; const m = G.list.find(m => !setOff.has(m.t.join() + '|1')); if (!m) return;
   const busy = document.hidden || region.pts.size || region.anim || region.easing; if (!busy) kindsOf(m, 1); setTimeout(warm, busy ? 500 : 50);
 };
-motion = (m, level) => { const K = kindsOf(m, level > 3 ? 2 : 1); return K && K.spots.get(m) || null; };
+motion = (m, level) => { const K = kindsOf(m, level > 3 ? 2 : 1); return K && K.spots.get(m.blk) || null; };
 /* every picture of every kind, repeated over as much as one copy may have to fill, at this step. Kept with the chunks */
 tileSheet = (m, K, level) => {
   const key = sheetKey(m, K, level); let c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); return c; }
@@ -160,6 +161,38 @@ tileSheet = (m, K, level) => {
   }));
   ctx.putImageData(img, 0, 0); c.at = at; c.px = px; chunks.set(key, c); chunkPx += wide * c.height; return c;
 };
+
+/* ---------- a map with two looks: a door shut and open, a barrier, a current ----------
+   `alt` in the data is the other look: the blocks that differ, and its tilesets if they are others. An exit with `on` is there in that look only, 0 or 1. looks[0] is the map as a new game has it; which one a map wears now is `look`,
+   and its t, blk and m are that look's, so all the drawing code sees a map like any other. Nothing below knows FireRed.
+   What was chosen with the button is kept, {name of the map: look}, and is what the overworld shows too */
+const PICKS = 'shinxmap.v1.alt.frlg', picksNow = () => plainObj(parse(PICKS, q => q && typeof q === 'object'));
+/* the look of a map nobody has used the button on. A new game: always the first. The import of a save decides here, by the flags of that save, and empties PICKS */
+const firstLook = m => 0;
+const lookOf = (m, l) => l[m.c] === 0 || l[m.c] === 1 ? l[m.c] : firstLook(m);
+function wear(m, i) { m.look = i; Object.assign(m, m.looks[i]); m.doors = m.self = null; }      // doors, self: worked out from the exits by nav.js and draw.js
+function twoLooks(m) {
+  const blk = m.blk.slice(), d = words(m.alt.b); for (let i = 0; i < d.length; i += 2) blk[d[i]] = d[i + 1];
+  m.looks = [m, {t: m.alt.t || m.t, blk}].map(({t, blk}, i) => ({t, blk, m: m.m.filter(k => (k.on ?? i) === i)})); wear(m, lookOf(m, atStart ??= picksNow()));
+}
+let atStart = null;                                            // while the data is read
+/* the other look, on both canvases. Only what shows this map is made again: its own pieces when they are next drawn, its place on the small pictures of the whole overworld at once */
+function changeLook(m, i) {
+  const old = chunkKey(m, '', '', '').slice(0, -2); wear(m, i); G.lines = G.near = null; for (const q of G.between.get(m.id) || []) cuts.delete(q);
+  for (const [k, c] of chunks) {
+    if (k.startsWith(old) || !region.inside && !m.out && k.startsWith('world|')) { chunkPx -= c.width * c.height; c.width = c.height = 0; chunks.delete(k); }
+    else if (k.startsWith('world|') && m.rx !== undefined) {
+      const q = k.split('|'), level = +q[5], inn = q[4] !== 'false', w = m.pw >> level, h = m.ph >> level; if (inn !== !m.out) continue;
+      const ctx = c.getContext('2d'), img = ctx.createImageData(w, h); put2(m, level, 0, 0, m.w, m.h, new Uint32Array(img.data.buffer), 0, w); ctx.putImageData(img, m.rx - (inn ? region.X0 : 0) >> level, m.ry - (inn ? region.Y0 : 0) >> level);      // the outlines lie around it
+    }
+  }
+  for (const v of [region, local]) v.hover = v.press = null; $('tip').hidden = true;
+  if (cur === m) { local.marks = m.m.filter(k => k.c.length); altBtn(); local.dirty(); }
+  if (covered()) region.stale = true; else region.dirty();  // behind an open map on a phone it is drawn when that closes
+}
+const altBtn = () => { $('altBox').hidden = !cur.looks; $('altBtn').setAttribute('aria-pressed', cur.look === 1); };
+$('altBtn').onclick = () => { const m = cur; if (!m || !m.looks) return; const i = 1 - m.look; put(PICKS, JSON.stringify({...picksNow(), [m.c]: i})); changeLook(m, i); };
+addEventListener('storage', e => { if (!G || e.key !== null && e.key !== PICKS) return; const l = picksNow(); for (const m of G.list) if (m.looks && m.look !== lookOf(m, l)) changeLook(m, lookOf(m, l)); });      // another tab
 
 /* ---------- between the layers: items and people ----------
    G.between: the id of a map -> its sprites, each drawn over the ones before it. {x, y: its upper left corner in pixels of the map, w, h, px: Uint32Array of canvas colors, 0 where one sees through; high: nothing covers it}.
@@ -198,6 +231,7 @@ const {things} = View.prototype; View.prototype.things = function (ctx) { if (G.
 
 /* ---------- exits ---------- */
 /* the lines that are always there leave out the far ways, except the ferry from Vermilion City: 21 ferries between the islands lie across everything. Under the mouse they are shown */
+const pairsOf = linesOf; linesOf = () => { if (!G.lines) G.lines = pairsOf().filter(([, , , , k, back]) => back || !k.d.some(([id, x, y]) => { const {looks, look} = G.maps[id]; return looks && looks[1 - look].m.some(q => q.on !== undefined && q.c.some(c => c[0] === x && c[1] === y)); })); return G.lines; };      // no line to a door that is not there now
 const inside = drawInside; drawInside = (v, ctx) => {
   const all = linesOf(), port = G.port ??= G.list.find(m => m.c === 'VERMILION_CITY').id;
   G.lines = G.near ??= all.filter(([, , , , k, back]) => !k.far || k.from === port || !!back && back.from === port); try { inside(v, ctx); } finally { G.lines = all; }
@@ -205,7 +239,7 @@ const inside = drawInside; drawInside = (v, ctx) => {
 /* the rooms of the Cable Club belong to every Pokemon Center: no place on the overworld, and no door of their own */
 const club = m => !m.out && !m.up, every = 'In every Pok\u00e9mon Center', rows = menuRows, open = show;
 menuRows = () => { if (!G.rows) for (const r of rows()) if (club(r.m)) { r.el.querySelector('span').textContent = every; r.text = fold(r.m.n + ' ' + every); } return G.rows; };
-show = (id, ...a) => { open(id, ...a); if (club(cur)) $('where').textContent = every; };
+show = (id, ...a) => { open(id, ...a); altBtn(); if (club(cur)) $('where').textContent = every; };
 
 /* ---------- an open map is only its picture with its exits: no text beside or below it, so it has the whole window ---------- */
 renderInfo = m => { if (m.out) $('find').hidden = false; };      // the whole Saffron City is not what stands on the overworld
