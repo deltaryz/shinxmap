@@ -43,7 +43,7 @@ module.exports = function setup() {
   const placeBox = (m, f, s) => { const g = {...f, s}, [x0, y0, x1, y1] = share(m, g), px = size(m, s, f.d), w = wide(said(m, s), px), h = px + 5, cx = clip((x0 + x1) / 2, w / 2 + 2, f.w - w / 2 - 2), y = y0 + (m.out ? clip((m.ph * s - h) / 2, 0, 6) : 0); return x1 - x0 < 14 || y1 - y0 < 8 ? null : [cx - w / 2, y, cx + w / 2, y + h]; };
   const at = (f, s) => ({...f, s, x: f.x + f.w / 2 / f.s - f.w / 2 / s, y: f.y + (f.top + (f.h - f.top) / 2) * (1 / f.s - 1 / s)});      // the same view at a step, around its middle
 
-  const winning = (v, g, s) => { const on = new Map(); for (const m of v.maps.slice().sort((a, b) => isTown(b) - isTown(a) || a.id - b.id)) { const box = placeBox(m, g, s); if (box && room(m, s, g.d) && ![...on.values()].some(q => hits(box, q))) on.set(m, box); } return on; };      // towns first, then in their order, none over another
+  const winning = (v, g, s, air) => { const on = new Map(); for (const m of v.maps.slice().sort((a, b) => isTown(b) - isTown(a) || a.id - b.id)) { const box = placeBox(m, g, s); if (box && room(m, s, g.d) && ![...on.values()].some(q => hits(box, q, air))) on.set(m, box); } return on; };      // towns first, then in their order, none over another
 
   /* o: {calm: with reduced motion} -> {bad: [[rule, frame, ...]], numbers} */
   window.judge = (v, l, o = {}) => {
@@ -67,7 +67,7 @@ module.exports = function setup() {
       }
       /* which one gives way to another is decided when a step is reached, and holds until the next */
       const winners = {}; if (region && opts.names) for (const m of v.maps) if (!living(b.names['p' + m.id]) && placeBox(m, b, b.s) && !near(b, s => room(m, s, b.d), false)) {
-        const other = (b.fingers || b.to !== null ? levels : [...levels, b.s]).some(k => !(winners[k] ||= winning(v, at(b, k), k)).has(m)); if (!other && !(a && !living(a.names['p' + m.id]) && (!placeBox(m, a, a.s) || i < l.length - 1 && steps(a).some(s => levels.includes(s))))) log('a place is missing', i, m.n, b.s * TILE);
+        const other = (b.fingers || b.to !== null ? levels : [...levels, b.s]).some(k => (winners[k] ||= [-.05, .05].map(air => winning(v, at(b, k), k, air))).some(w => !w.has(m))); if (!other && !(a && !living(a.names['p' + m.id]) && (!placeBox(m, a, a.s) || i < l.length - 1 && steps(a).some(s => levels.includes(s))))) log('a place is missing', i, m.n, b.s * TILE);
       }
       for (const [key, q] of labels) {
         n.followed++; if (!near(b, s => TILE * s >= from[q.kind] - 1e-6, true)) log('stays too long', i, q.text, b.s * TILE);

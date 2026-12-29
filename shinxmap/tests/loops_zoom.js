@@ -91,3 +91,22 @@ exports.film = async (old, one) => {
     ok(counts[0] === counts[1], '  the same frames on the way on the fast and the slow machine', counts[0] === counts[1] ? undefined : counts);
   }
 };
+/* the drag of labelzoom.js right after its zooms, let go at many speeds: each glide ends elsewhere and brings other names together at the edge. Nothing here looks at the real clock, neither for frames and events nor for what a frame may spend, so every run has the same frames; one glide is filmed twice to show it, once its names have been arranged */
+const PACES = [...Array(24).keys()].map(i => 1 + i), CAUGHT = [7, 10.5, 12];      // ms between two events of the finger; CAUGHT: those that showed B40, and two where a name touches another by a hundredth of a pixel
+exports.glide = async (old, one) => {
+  const Z = require('./labelzoom.js'), site = old && old !== '-' ? old : NEW;
+  for (const [gen, games] of Object.entries(GAMES)) for (const g of one ? games.filter(q => q === one) : [games[gen === 'gen2' ? 2 : 0]]) for (const [win, W, H, D, mouse] of [['phone', 375, 629, 3, false], ['desktop', 1280, 800, 1, true]]) {
+    const {run, G, p} = stage(site, gen, g, D, mouse), errors = []; let t = 1e4, told = 0, off = 0; const later = f => setTimeout(() => { try { f(t += 1000 / 60); } catch (e) { errors.push(String(e)); } }, 0);      // all with the same delay: they come in the order they were asked for
+    const Ev = class { constructor(type, o) { Object.assign(this, o, {type, button: 0, offsetX: o.clientX, offsetY: o.clientY, timeStamp: told += 7}); } preventDefault() {} };
+    const box = p.box({performance: {now: () => t += .02}, requestAnimationFrame: later, setTimeout: later, clearTimeout, PointerEvent: Ev, WheelEvent: Ev}), v = run('region'); for (const q of [v, run('local')]) { q.q = false; q.c.getBoundingClientRect = () => ({left: 0, top: 0}); } box.kanto = {region: v, local: run('local')}; run('cur = null'); run(`(${Z.setup})()`);
+    /* look(): rounded, the last digits of a sum depend on where the zooms before began */
+    const all = none(), rest = async () => { do await new Promise(f => setTimeout(f, 0)); while (v.q); }, look = l => JSON.stringify(l.map(f => [f.x, f.y, f.s, Object.values(f.names).flat().map(q => [q.text, q.a, q.box])]), (k, n) => typeof n === 'number' ? Math.round(n * 1e4) : n), print = require('crypto').createHash('sha256'); let glides = 0, still = 0, twice = null;
+    for (const name of Z.PLACES[gen]) { const m = G.list.find(m => m.n === name && m.out);
+      for (const [i, pace] of [7, 7, ...CAUGHT, ...PACES].entries()) for (const step of [1000 / 60, 90]) {
+        v.w = 0; v.resize(W, H); v.stop(); v.easing = v.pulse = v.tags = v.fades = v.slides = null; v.center(m.rx + m.pw / 2, m.ry + m.ph / 2, (mouse ? 1 : 2) / v.d); await rest();
+        for (const way of Z.WAYS) { if (i > CAUGHT.length + 1 && way !== 'drag') continue; const l = await box.film(v, way, step, pace), r = add(all, `${name}, ${way}, ${pace} ms from event to event, a frame every ${Math.round(step)}`, box.judge(v, l)); print.update(look(l)); if (way !== 'drag') continue; glides++; if (r.frames < 15) still++;
+          if (step < 20 && (i === 1 || i === 2)) { if (i === 2) { if (look(l) !== twice) off++; } else twice = look(l); } }
+      } }
+    ok(!all.wrong && all.slid > 100 && !still, `${g}, ${win}: ${glides} drags let go at ${new Set([...CAUGHT, ...PACES]).size} speeds, ${all.frames} frames: every name by the rules`, all.wrong ? show(all) : [all.slid, still]); ok(!off, '  the same frames when filmed again; all of them, to compare runs: ' + print.digest('hex').slice(0, 12), off || undefined); ok(!errors.length, '  no script errors', errors.length ? [errors.length, errors[0]] : undefined);
+  }
+};

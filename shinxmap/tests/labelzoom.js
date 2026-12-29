@@ -11,11 +11,11 @@ const title = (which, name, way, [step, quick]) => `${name}, ${which === 'local'
 const good = (r, step) => r.followed > 0 && (r.drag ? !r.room || r.frames > 15 : !r.room || r.zoomed && r.between >= Math.max(2, Math.floor(140 / step) - 1)) && !r.wrong && (!r.across || r.crossed > 0);
 /* runs in the page, after the one of fades.js */
 function setup() {
-  const real = window.requestAnimationFrame.bind(window), rest = t => new Promise(f => setTimeout(f, t)); let line = null, clock = 0, step = 0;      // line: who waits for the next frame while filming
+  const real = window.requestAnimationFrame.bind(window), rest = t => new Promise(f => setTimeout(f, t)); let line = null, clock = 0, step = 0, told = 0, pace = 7;      // line: who waits for the next frame while filming. told, pace: the time a finger's events say, and how much later each is: how far the map glides on after a drag depends on nothing else, so that is the same on every machine too
   window.requestAnimationFrame = f => line ? line.push(f) : real(f);
   /* the next frame; an error in it goes to the page's errors, as it would by itself. Then timers and events have their turn */
   const raf = async () => { if (!line) return new Promise(f => real(f)); const l = line; line = []; clock += step; for (const f of l) try { f(clock); } catch (e) { setTimeout(() => { throw e; }, 0); } await rest(0); };
-  const finger = (v, t, i, x, y) => { const b = v.c.getBoundingClientRect(); v.c.dispatchEvent(new PointerEvent(t, {bubbles: true, cancelable: true, pointerId: 50 + i, pointerType: 'touch', isPrimary: !i, clientX: b.left + x, clientY: b.top + y})); };
+  const finger = (v, t, i, x, y) => { const b = v.c.getBoundingClientRect(), e = new PointerEvent(t, {bubbles: true, cancelable: true, pointerId: 50 + i, pointerType: 'touch', isPrimary: !i, clientX: b.left + x, clientY: b.top + y}); if (line) Object.defineProperty(e, 'timeStamp', {value: told += pace}); v.c.dispatchEvent(e); };
   const ways = {
     'button in': async v => v.button('in'), 'button out': async v => v.button('out'),
     'wheel in': async v => { const b = v.c.getBoundingClientRect(); v.c.dispatchEvent(new WheelEvent('wheel', {bubbles: true, cancelable: true, deltaY: -120, ctrlKey: true, clientX: b.left + v.w * .4, clientY: b.top + v.h * .5})); },
@@ -24,10 +24,10 @@ function setup() {
   for (const [name, from, to] of [['pinch in', 80, 165], ['pinch out', 165, 80]]) ways[name] = async v => { const at = (t, d) => { finger(v, t, 0, v.w / 2 - d / 2, v.h / 2); finger(v, t, 1, v.w / 2 + d / 2, v.h / 2); }; at('pointerdown', from); for (let i = 1; i <= 16; i++) { at('pointermove', from + (to - from) * i / 16); await raf(); } at('pointerup', to); };
   ways['pinch that trembles'] = async v => { const D = 150, s0 = v.s, at = (t, s) => { const d = D * s / s0; finger(v, t, 0, v.w / 2 - d / 2, v.h / 2); finger(v, t, 1, v.w / 2 + d / 2, v.h / 2); }; at('pointerdown', s0); for (let i = 1; i <= 26; i++) { at('pointermove', i < 7 ? s0 * (6 / 16 / s0) ** (i / 6) : 6 / 16 * (1 + .03 * [1, -1, .4, -.7, 0][i % 5])); await raf(); } at('pointerup', s0); };
   ways.drag = async v => { const x = v.w * .7, y = v.h * .7, by = i => [x - i * v.w / 60, y - i * v.h / 70]; finger(v, 'pointerdown', 0, x, y); for (let i = 1; i <= 26; i++) { finger(v, 'pointermove', 0, ...by(i)); await raf(); } finger(v, 'pointerup', 0, ...by(26)); };
-  /* one zoom: its frames [what seen() gives, with ms], from the one before to the last after it. ms: from frame to frame; 0: as the browser gives them, for the times */
-  window.film = async (v, way, ms = 1000 / 60) => {
+  /* one zoom: its frames [what seen() gives, with ms], from the one before to the last after it. ms: from frame to frame; 0: as the browser gives them, for the times. apart: ms between two events of a finger, the less the faster the glide */
+  window.film = async (v, way, ms = 1000 / 60, apart = 7) => {
     while (v.q) await rest(5);                              // a frame asked for before comes by the browser's clock
-    const out = [], busy = () => v.q || v.anim || v.easing || v.pts.size; step = ms; if (ms) { line = []; clock = performance.now(); v.turn = null; }      // turn: the wheel counts real time between two turns, and these come sooner
+    const out = [], busy = () => v.q || v.anim || v.easing || v.pts.size; step = ms; pace = apart; if (ms) { line = []; clock = performance.now(); v.turn = null; }      // turn: the wheel counts real time between two turns, and these come sooner
     const own = Object.getOwnPropertyDescriptor(performance, 'now'); let asked = 0; if (ms) Object.defineProperty(performance, 'now', {configurable: true, writable: true, value: () => clock + (asked += .02)});
     v.draw = function (now, ...a) { let took = 0; const f = seen(this, now, () => { const t = performance.now(); View.prototype.draw.call(this, now, ...a); took = performance.now() - t; }); out.push({...f, ms: took, now}); };
     try {

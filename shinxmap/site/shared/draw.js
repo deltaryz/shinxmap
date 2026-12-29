@@ -430,7 +430,7 @@ function slideNames(v, words, places, top, keep) {
   for (const o of all) { const e = was.get(o.is), air = e && (e.way === null || e.off > 6) ? 5 : 1; (names.some(n => hits(o.a, n.a, air)) ? under : rest).push(o); }
   if (keep) v.slides = {of: G, by}; if (!under.length) return words;
   const c = CELL * v.s, nr = new Map([...was.keys()].map((k, i) => [k, i])), rank = o => { const e = was.get(o.is); return e && e.way !== null ? nr.get(o.is) : 1e6; }, taken = [], drop = new Set(), tiles = q => q.b || [q.at[0] - c / 2, q.at[1] - c / 2, q.at[0] + c / 2, q.at[1] + c / 2];
-  const signs = [...words.things.map(q => ({a: tiles(q), is: q.key})), ...v.maps.filter(m => inWindow(v, m)).flatMap(m => m.m.filter(k => k.c.length && v.shows(k)).map(k => ({a: markBox(k, (m.rx - v.x) * v.s, (m.ry - v.y) * v.s, v.s), is: k})))];
+  const signs = [...words.things.map(q => ({a: tiles(q), is: '#' + q.key})), ...v.maps.filter(m => inWindow(v, m)).flatMap(m => m.m.filter(k => k.c.length && v.shows(k)).map(k => ({a: markBox(k, (m.rx - v.x) * v.s, (m.ry - v.y) * v.s, v.s), is: k.c})))];      // a sign is something else to lie against than the name of the same exit or thing
   const inside = (a, [x, y]) => y < 0 ? a[1] >= top : y > 0 ? a[3] <= v.h : x < 0 ? a[0] >= 0 : a[2] <= v.w;
   const go = (o, a, way, dir, slid, stop) => { const {q} = o, b = tiles(q), x = dir[0] * slid, y = dir[1] * slid, far = apart(a, b) > 1.5; o.a = a; Object.assign(q, {slid: [x, y], stop: {way, is: stop}, far}); if (q.a) Object.assign(q, {a, X: q.X + x, Y: q.Y + y}); else Object.assign(q, {x: q.x + x, y: q.y + y, tile: b}); };
   under.sort((a, b) => rank(a) - rank(b));      // those that have a place keep it, sort() leaves equals in their order

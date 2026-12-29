@@ -1,4 +1,4 @@
-# shinxmap 2.17.13
+# shinxmap 2.17.18
 
 Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver (Japanese and US) and Crystal (US). A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -143,6 +143,7 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/loops.js zoom [SITE [GAME]]  # every frame of a zoom by the rules in fades.js: names fade in 160 ms, have one size per zoom step, take its places when it is reached, none is missing or jumps; reduced motion. Alone on the machine, or its times mean nothing. No browser, 1 to 2 minutes a game; `-` as SITE: this one
     node tests/loops.js slide [SITE [GAME]]  # the same rules for names that slide out from under the name of a place: at rest at every step, dragged, under a trembling finger, in a pinch. No browser, a minute
     node tests/loops.js film [SITE [GAME]]  # labelzoom.js, the browser's test of the same, on a stand-in page: a fast and a slow machine. No browser, 1 to 2 minutes a game
+    node tests/loops.js glide [SITE [GAME]]  # its drag right after the zooms, let go at 25 speeds, on a clock of its own: the same frames in every run. No browser, some minutes
     node tests/labelzoom.js webkit phone gen1 [cost]  # the same on a real page with real events, a drag and reduced motion too, or what the frames cost; also gen2, gen3/frlg, desktop, chromium
     node tests/loops.js pixels OLD_SITE   # images and pixels against an older build, moving tiles under lines and names; `cost OLD_SITE`: what a frame costs. No browser, needs @napi-rs/canvas on NODE_PATH, some minutes
     node tests/labels.js webkit phone gen1       # the buttons at several sizes, lines, names and layers on and off, taps, moving tiles; also gen2, gen3/frlg, desktop, chromium

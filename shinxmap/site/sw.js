@@ -1,7 +1,7 @@
 /* shinxmap: keeps one whole version of the site in this browser. Written by pwa.py from sw.template.js, do not edit.
    A version is stored under a name of its own and only used once every file has arrived with the right checksum, so a broken or mixed download never replaces one that works. shared/pwa.js decides when a new version takes over. */
 'use strict';
-const VERSION = '2.17.13', BUILD = '52d2b973f48f';
+const VERSION = '2.17.18', BUILD = '7bb28cce014e';
 const PAGES = ['index.html', 'gen1/index.html', 'gen2/index.html'], PATIENCE = 3000;      // ms a page may take before the stored one is shown
 const FILES = {
   'gen1/data/bj.json': 'bf1358acdfa76c61f7866a54939aa76febf0d6a5e88f2075c138636e67eb6857',
@@ -16,7 +16,7 @@ const FILES = {
   'gen1/data/y.json.gz': '062d5c9f9a73b85b58b68fe27e2639aaf6f83772d8c16e26feacb1c321eddd79',
   'gen1/data/yj.json': '2d50bb6bf794c190104cfc0a912c68b58f80223625010c38e146dfaa07d094b0',
   'gen1/data/yj.json.gz': 'fe8d57780d9870c9c3465c4a0373c4d163e12396550e93eb28ccc47f8e0b8630',
-  'gen1/index.html': '39edb6c4acbcd995a49e3c21ea5c2131685eb94b6635fe0ebfc4d48942c34bce',
+  'gen1/index.html': '6d00d71fbb47f1c9104639cad7fc5c75eedda2c5b5b035232e5e6270963f344e',
   'gen1/textfont.png': 'cbf06268b45c35c10821820e043da5843e784d67adcc78a91fe6dabfa944428d',
   'gen2/data/c.json': 'bbb6152a4dd203eb9b51387161ba1b65b2dca5d23e2897ffcc353b12be50e2a2',
   'gen2/data/c.json.gz': '4e2f9d54356037ea31e523f84e1f0ad5e28c330ebec870883574d6bb284249b2',
@@ -28,18 +28,18 @@ const FILES = {
   'gen2/data/gsj.json.gz': 'c96cd30c825e73b8ce23fc574521ad95711886127ed8aab3e5aac975c79b8e42',
   'gen2/data/tips.json': '9ffd590802578b2370d3fe089198b4456db75d32e991d573a715054d8fb8ff0d',
   'gen2/data/tips.json.gz': '4010de97f965e6647fab4a8e839458f3cea0b972def171a652773cfbb9a6cff6',
-  'gen2/index.html': '0bffc561f1d99eb95ae0e8acb58ddc5008f861d4d56c9da9446d93ccea9f6a62',
+  'gen2/index.html': '91f5725279688f70617f88508159e177d7b187e024a1f5df4ec7b58c2e1ed90a',
   'gen2/textfont.png': '094f5d6cb33f0ea1dc32b9775da90195be3978ea40a13d096ede6b02bf11ebe0',
-  'index.html': '6bc6e3dda3f408d475614cf4582603647970a7d0c6eaaff9e85c23ea1b464366',
+  'index.html': 'a8ce993821aef3e3e5b5e549a151405000139d182b4eac28fc6fdf0772563a80',
   'manifest.json': 'd6bad71d0150dad29e5322c050e0ba8edc25fc75d4cf1a249db6bd7fc656cb20',
   'shared/anim.js': 'b9c8c8f6091feb6d0ef5640e00843d60f6e1faca5b948b5eb5f410a75558ed97',
-  'shared/app.css': 'd1ba1a3045f8bf74aa43e442511dd0008fbb0ff50a89d33b8e7705fcc43bfb41',
+  'shared/app.css': '1bf5a07307525004fc879b0fe9715c96d7d54a3efec843dd6a41fd45af63f7f7',
   'shared/comp.js': 'c01baed3cf83bf598a7265265c29f612ad6a1838b120500602ba302d64799438',
   'shared/comp.json': '6c91345a48121d7ac91a0573137b9eac3f992ac733c2af8553455e62b0910c90',
   'shared/comp.json.gz': '168976d425de080833329266569c85790f6e2c9d70c117d7a654c29cf9665e29',
   'shared/credit.png': 'dabc64e205845e54b0710d8ef414284911fe10ab4f4bc52639a61fa5f9295aec',
   'shared/data.js': 'c9774110f1881c0984a1c6fc822041f3707c1e56e9f22a4462bd6864915213f0',
-  'shared/draw.js': 'e3ece5952535ea15fa266799a66c3e1c3edaa60fa9b31a143ea11ce6d3e75568',
+  'shared/draw.js': '4c6a00dcd246f27ac946d0e894e5ad237537595af365edf2ec48f68338ca4ee9',
   'shared/export.js': 'b4ab33dd4f32516885b9c9d87a5202176108efa9b9754c947ddaf8c452aa2a64',
   'shared/favicon-16.png': '036bbfc78ba1f86bd0c7719fb30ea8ab16841726fb2a868c1c31b5079b6ebf9d',
   'shared/favicon-32.png': 'a84e71ca47dea229931a4e9d12139e8b39916ac030232b7f08f6b32d879a1aba',
@@ -64,7 +64,7 @@ const FILES = {
   'shared/sav.js': 'c6705960668ba7cb33fa053b9e11f542225ffc2859790830722ad2cb6aed29fc',
   'shared/saves.json': '5ba35e1b866431ab00e62226e7049f00401ded9872c7c5787c3055cc941ad9e2',
   'shared/saves.json.gz': 'f11cca880837570656920462f949dbe5ba156c7a3679f5707ab88aa556bdba8b',
-  'shared/store.js': 'ad4e049c815d7b62df0b68244c123fbec556abccc7135b04f9e074425c97d798',
+  'shared/store.js': 'c4b0a5e692e665d227352af0635ef133076cafb394acdac4311b2256007ab216',
   'shared/suicune-icon-2-4x.png': '60fbc7cc7eaf726a97df500fbdbdb28409db062f448ef3fe94deccd23d57d974',
   'shared/suicune-icon-4x.png': '3c27fbff844a60bc98a797bc06ef72b3cddad453b22f99395c514d1b2c873b35',
   'shared/title-20x.png': '3603136b0bf12886bb7cf04e797e331cb5edbbf44a787741c59c07838afc60e8',

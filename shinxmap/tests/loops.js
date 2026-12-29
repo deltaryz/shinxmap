@@ -5,6 +5,7 @@
 // node tests/loops.js zoom [SITE [GAME]]       every frame of a zoom by buttons, wheel and pinch against the rules in fades.js: crossfades of 160 ms, one size for each step, none missing, none jumps, reduced motion; `-` as SITE: this one. An older build shows what was wrong with it
 // node tests/loops.js slide [SITE [GAME]]      names under the name of a place, by the same rules: at rest at every step, dragged, under a trembling finger, in a pinch
 // node tests/loops.js film [SITE [GAME]]       labelzoom.js, the test for the browser, without one: its own code on a stand-in page, on a fast and a slow machine
+// node tests/loops.js glide [SITE [GAME]]      its drag right after the zooms, let go at 25 speeds, on a clock of its own: the same frames in every run
 // node tests/loops.js pixels OLD_SITE [all] real pixels (needs @napi-rs/canvas on NODE_PATH; GEN=gen2 before it: one page only, GAME=gold: the images and open maps of one game, GAME=world: the overworld only. All of a page at once takes up to 3 GB of memory): images, the overworld, and the open map without what is new equal those of an older build; moving tiles under lines and names: a step on screen is the frame painted whole
 // node tests/loops.js cost [OLD_SITE]       what a frame and a step of the moving tiles cost on the maps with the most, before and after. Skia on this machine, no phone times
 const path = require('path'), fs = require('fs'), {ok, done} = require('./lib_ok.js'), [part = 'data', old, all] = process.argv.slice(2), NEW = process.env.SITE || path.join(__dirname, '../site');
@@ -201,6 +202,6 @@ async function dots(old, only) {
 
 module.exports = {start, GAMES, own, NEW};
 if (require.main === module) (async () => {
-  if (part === 'data') await data(); else if (part === 'names') await names(old); else if (part === 'taps') await taps(old, all); else if (part === 'dots') await dots(old, all); else if (['zoom', 'slide', 'film'].includes(part)) await require('./loops_zoom.js')[part](old, all); else await require('./loops_px.js')[part](old, all);
+  if (part === 'data') await data(); else if (part === 'names') await names(old); else if (part === 'taps') await taps(old, all); else if (part === 'dots') await dots(old, all); else if (['zoom', 'slide', 'film', 'glide'].includes(part)) await require('./loops_zoom.js')[part](old, all); else await require('./loops_px.js')[part](old, all);
   done();
 })().catch(e => { console.log('FAIL', e); process.exit(1); });
