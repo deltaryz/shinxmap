@@ -15,9 +15,10 @@ const region = new View($('regionCanvas'), {
 });
 let paged = 0;                                              // when the wheel last moved the text: a map that slides under the pointer meanwhile does not zoom
 $('sheet').addEventListener('wheel', e => { if (e.target !== $('mapCanvas')) paged = performance.now(); }, {passive: true, capture: true});
+let strip = 0;                                              // CSS pixels below an open map for the buttons, in layoutPane()
 const local = new View($('mapCanvas'), {
-  max: 5, pageWheel: () => { if (wide.matches) return false; const t = performance.now(), on = t - paged < 250; if (on) paged = t; return on || local.locked(); }, hidden: () => !cur,
-  moved: v => { v.c.style.touchAction = !wide.matches && v.H * v.s <= v.h + 1 ? 'pan-y' : 'none'; const no = v.locked(); if ($('mapZoom').hidden !== no) $('mapZoom').hidden = no; },   // short maps let the page scroll
+  max: 5, pad: () => [0, 0, strip, 0], pageWheel: () => { if (wide.matches) return false; const t = performance.now(), on = t - paged < 250; if (on) paged = t; return on || local.locked(); }, hidden: () => !cur,
+  moved: v => { v.c.style.touchAction = !wide.matches && v.H * v.s <= v.h - strip + 1 ? 'pan-y' : 'none'; const no = v.locked(); if ($('mapZoom').hidden !== no) $('mapZoom').hidden = no; },   // short maps let the page scroll
   tap: h => h.mark ? follow(h.mark, false) : h.entry ? (showEntry(h.entry), pick(h.x, h.y)) : showThing(h),
   miss: () => { light(null); pick(); }, over: v => throb(v),
 });
@@ -141,8 +142,8 @@ function show(id, arrive, saved, spot) {
   backLabel();
   local.stop(); local.pts.clear(); local.hover = local.press = local.pulse = null;
   local.t0 = performance.now(); local.f = 0;                 // its tiles begin to move from the still picture, as on entering it in the game
-  local.picked = null; local.maps = [m]; local.marks = m.m.filter(k => k.c.length); local.W = m.pw; local.H = m.ph;
-  freeze(); renderInfo(m); layoutPane();
+  onlyMap = false; local.picked = null; local.maps = [m]; local.marks = m.m.filter(k => k.c.length); local.W = m.pw; local.H = m.ph;
+  labelBtns(); freeze(); renderInfo(m); layoutPane();
   if (saved && saved.v) local.center(...saved.v);
   else {
     const at = arrive && arrive[1] !== null, s = at ? 1.5 : startScale();      // close to the exit or thing that was clicked, as from the text; all of the map after a click on the ground (delta)
@@ -210,11 +211,13 @@ $('search').addEventListener('keydown', e => { const b = $('list').firstElementC
 $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickMap(+b.dataset.map); });
 $('list').addEventListener('touchmove', () => $('search').blur(), {passive: true});
 
+/* the row of buttons has a strip of its own below the map, or it would lie over doors: most rooms have theirs in the middle of the last row, and a lift has no other. A map larger than the window goes on under it. In the wide layout and on a phone on its side (460 px, as in app.css) there is room beside them */
+const stripNow = () => wide.matches || document.documentElement.clientHeight <= 460 ? 0 : $('mapRow').offsetHeight + 8;
 function layoutPane() {
-  if (!cur) return;
+  if (!cur) return; strip = stripNow();
   if (wide.matches) { $('mapCanvas').style.height = $('body').clientHeight + 'px'; return local.resize($('pane').clientWidth, $('body').clientHeight); }
   const w = $('body').clientWidth, room = $('body').clientHeight, s = Math.min(3.5, w / cur.pw);
-  const h = Math.round(clamp(Math.max(cur.ph * s, Math.min(cur.ph * 1.375, room * .5)), 170, room * .56));
+  const h = Math.round(clamp(Math.max(cur.ph * s, Math.min(cur.ph * 1.375, room * .5)), 170, room * .56)) + strip;
   $('mapCanvas').style.height = h + 'px'; local.resize(w, h);
 }
 function closeSheet() {

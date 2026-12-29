@@ -1,5 +1,5 @@
 // Zooming stays smooth: zoomcost.js webkit|chromium phone|desktop gen1|gen2 [all]    (SITE=folder for another build; all: with everything shown on the overworld)
-// The first frame after a press already moves, no frame is drawn twice, the chunks of the next step are ready beforehand, the end is the picture drawn from nothing, memory stays within its limit.
+// The first frame after a press already moves, no frame is drawn twice (but for names that still change over, 160 ms), the chunks of the next step are ready beforehand, the end is the picture drawn from nothing, memory stays within its limit.
 const L = require('./lib.js'), {ok} = L, [eng, dev, gen, all] = process.argv.slice(2);
 (async () => {
   const s = await L.start(eng, dev === 'phone', 3, gen + '/index.html'), p = s.page;
@@ -9,8 +9,8 @@ const L = require('./lib.js'), {ok} = L, [eng, dev, gen, all] = process.argv.sli
     const forget = () => { region.dropTiles(); for (const c of chunks.values()) c.width = c.height = 0; chunks.clear(); chunkPx = 0; };
     const settled = async v => { while (v.anim || v.easing || v.q) await rest(20); await rest(200); for (let i = 0, n = -1, calm = 0; i < 40 && calm < 3; i++) { calm = n === chunks.size ? calm + 1 : 0; n = chunks.size; await rest(80); } };      // until nothing is built any more
     const zoom = async (v, name, go) => {
-      await settled(v); const seen = [[v.x, v.y, v.s].join()], had = new Set(chunks.keys()), real = v.draw; let late = 0; v.draw = function (now) { for (const q of chunks.keys()) had.add(q); real.call(this, now); late += [...chunks.keys()].filter(q => !q.startsWith('tile|') && !had.has(q)).length; for (const q of chunks.keys()) had.add(q); seen.push([this.x, this.y, this.s].join()); };
-      go(); while (v.anim || v.easing || v.q) await rest(10); delete v.draw; const twice = seen.filter((q, i) => i && q === seen[i - 1]).length;
+      await settled(v); const seen = [[v.x, v.y, v.s].join()], fades = [false], had = new Set(chunks.keys()), real = v.draw; let late = 0; v.draw = function (now) { fades.push(!!this.fading); for (const q of chunks.keys()) had.add(q); real.call(this, now); late += [...chunks.keys()].filter(q => !q.startsWith('tile|') && !had.has(q)).length; for (const q of chunks.keys()) had.add(q); seen.push([this.x, this.y, this.s].join()); };
+      go(); while (v.anim || v.easing || v.q) await rest(10); delete v.draw; const twice = seen.filter((q, i) => i && q === seen[i - 1] && !fades[i]).length;
       v.pulse = null; v.dirty(); await settled(v); const [x, y, k] = [v.x, v.y, v.s], a = (v.dropTiles(), v.draw(0), look(v)); forget();      // painted directly both times: soft edges of tiles may differ, tests/all.js looks after those
       v.draw(0); const b = look(v); out.push([name, seen.length - 1, twice, late, a === b && x === v.x && y === v.y && k === v.s, chunkPx <= CACHE_PX]);
     };

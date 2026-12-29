@@ -61,7 +61,7 @@ ok(new Set(list.map(m => m.slug)).size === 71 && list.every(m => run(`location.h
 /* the options are those of the whole site: what this page switches off stays on for the others */
 const OPTS = 'shinxmap.v1.options', all = {on: true, hide: true, roam: true, layers: true, id: {gold: 7}, merge: ['gold', 'silver'], vig: true}; p.kept.clear(); p.kept.set(OPTS, JSON.stringify(all)); run('opts = readOpts()');
 ok(!run('opts.on || opts.all || opts.roam'), 'tracker, layers and roamers are off here'); run('setOpt({vig: false})');
-const {lines, rooms, vig, world, details, hd, small, ...rest} = JSON.parse(p.kept.get(OPTS)), {vig: _, ...before} = all; ok(vig === false && JSON.stringify(rest) === JSON.stringify(before), 'and changing an option here keeps what the other pages have stored', p.kept.get(OPTS));
+const {lines, labels, names, rooms, vig, world, details, hd, small, ...rest} = JSON.parse(p.kept.get(OPTS)), {vig: _, ...before} = all; ok(vig === false && JSON.stringify(rest) === JSON.stringify(before), 'and changing an option here keeps what the other pages have stored', p.kept.get(OPTS));
 /* every map, open: at full size against the hash of a picture made from the ROM by another program, then each step against the full size shrunk */
 { const want = JSON.parse(fs.readFileSync(process.argv[4])), ids = JSON.parse(run('JSON.stringify(G.list.map(m => [m.id, m.c]))')), wrong = []; let all = 0;
   const same = run(`G.list.filter(m => m.looks).map(m => m.id)`), hit = {};      // maps with two states: one of the two is the bare layout of the ROM, and gen3_states.js has both

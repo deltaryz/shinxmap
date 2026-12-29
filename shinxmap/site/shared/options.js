@@ -15,7 +15,6 @@ function renderOpts() {
     h.push(sw('oTree', opts.hb, 'Headbutt scores'));
     if (opts.hb) h.push(`<div class="sub"><label class="id">Trainer ID<input id="oId" type="text" inputmode="numeric" maxlength="5" placeholder="0 to 65535" value="${myId() === null ? '' : myId()}"></label><p id="idBad" class="warn" role="status"></p></div>`);
   }
-  h.push(sw('oLines', opts.lines, 'Show connections'));
   h.push(sw('oVig', opts.vig, 'Selection vignette'));
   h.push(sw('oWorld', opts.world, 'Animate world map'));
   h.push(sw('oDetails', opts.details, 'Animate map details screen'));
@@ -56,7 +55,6 @@ $('optBody').addEventListener('change', e => {
   else if (id === 'oVig') setOpt({vig: i.checked});
   else if (id === 'oWorld') { setOpt({world: i.checked}); region.dirty(); }
   else if (id === 'oDetails') { setOpt({details: i.checked}); local.dirty(); }
-  else if (id === 'oLines') { setOpt({lines: i.checked}); refresh(); }
   else if (id === 'oHide') { setOpt({hide: i.checked}); refresh(); }
   else if (id === 'oTree') { setOpt({hb: i.checked}); refresh(); if (i.checked && myId() === null) $('oId').focus(); return; }
   else if (id === 'oSpot') { setOpt({spot: i.checked}); refresh(); }

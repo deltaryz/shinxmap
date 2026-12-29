@@ -138,10 +138,11 @@ Object.assign(View.prototype, {
   over(ctx, hot, k = this.d, plain = false) {
     const v = Object.assign(Object.create(this), {glow: []}); [ctx.lineJoin, ctx.lineCap] = this.pen;
     if (this.stamps && !plain) for (const [i, j] of this.stamps) ctx.drawImage(this.tile(i, j), i * TILE - this.hold.X, j * TILE - this.hold.Y);
-    ctx.setTransform(k, 0, 0, k, 0, 0); if (!this.stamps || plain) v.things(ctx); if (hot) drawHot(v, ctx, hot); if (this.o.region) drawNames(v, ctx);
+    ctx.setTransform(k, 0, 0, k, 0, 0); if ((!this.stamps || plain) && this.dressed()) v.things(ctx); if (hot) drawHot(v, ctx, hot); if (this.o.region) drawNames(v, ctx);
   },
   /* the spots inside this rectangle of the window that have something over them */
   covered(x, y, w, h, hot) {
+    if (!this.dressed()) return [];
     let q = this.mask; const W = Math.ceil(this.c.width / FINE), H = Math.ceil(this.c.height / FINE);
     if (!q) {
       const e = this.small = this.small || document.createElement('canvas').getContext('2d', {willReadFrequently: true}); e.canvas.width = W; e.canvas.height = H; this.over(e, hot, this.d / FINE, true);

@@ -7,8 +7,8 @@ const L = require('./lib.js'), {ok} = L, [eng = 'webkit', dev = 'phone', gen = '
   const far = () => p.evaluate(() => { window.farOut = () => { const [x, y] = region.mid(), [t, r, b, l] = region.pad(), s = region.s, all = region.W * s <= region.w - l - r + .5 && region.H * s <= region.h - t - b + .5; return {ok: all && Math.abs(s - Math.min(region.floor(), region.fitScale())) < 1e-9 && Math.hypot(x - region.X0 - region.W / 2, y - region.Y0 - region.H / 2) * s < 1, all, s, floor: region.floor(), fit: region.fitScale(), x, y}; }; return farOut(); });
   const f0 = await far(); ok(f0.ok, 'the page opens as far out as it goes, all of the overworld in the middle', f0);
   const first = await p.evaluate(() => ({k: region.s * region.d, on: opts.inside, pressed: $('roomBtn').getAttribute('aria-pressed'), at: region.mid()}));
-  const b = await p.evaluate(() => [$('roomBtn'), $('allBtn'), $('regionZoom'), document.querySelector('.pair')].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })), [rm, al, zo, pr] = b;
-  ok(rm[2] - rm[0] >= 44 && rm[3] - rm[1] >= 44 && al[2] - al[0] === rm[2] - rm[0] && rm[0] === al[0] && al[1] - rm[3] <= 1.01 && al[1] >= rm[3] && Math.abs(pr[0] - zo[0]) < .1 && pr[1] >= zo[3] && Math.abs(pr[2] - zo[2]) < .1 && pr[0] >= 0 && pr[3] <= p.viewportSize().height, 'interiors and layers are one column below the zoom strip, both edges in line', b);
+  const b = await p.evaluate(() => [$('regionZoom'), document.querySelector('.pair'), $('roomBtn'), $('lineBtn'), $('nameBtn'), $('allBtn')].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })), [zo, pr, ...sw] = b, [rm] = sw;
+  ok(rm[2] - rm[0] >= 44 && rm[3] - rm[1] >= 44 && sw.every((q, i) => q[0] === rm[0] && q[2] - q[0] === rm[2] - rm[0] && (!i || q[1] >= sw[i - 1][3] && q[1] - sw[i - 1][3] <= 1.01)) && Math.abs(pr[0] - zo[0]) < .1 && pr[3] < zo[1] && Math.abs(pr[2] - zo[2]) < .1 && pr[1] >= 0 && zo[3] <= p.viewportSize().height, 'interiors, connections, names and layers are one column above the zoom strip, both edges in line', b);
   ok(first.on && first.pressed === 'true', 'the interiors are shown at first', first);
 
   for (const game of G1 ? ['red', 'yellow'] : ['gold', 'crystal']) {
@@ -70,10 +70,10 @@ const L = require('./lib.js'), {ok} = L, [eng = 'webkit', dev = 'phone', gen = '
 
   // the button: off is the overworld without them, on again, remembered, nothing jumps
   await p.evaluate(n => { const m = G.list.find(m => m.n === n); region.center(m.rx + m.pw / 2, m.ry + m.ph / 2, 1 / 2 / region.d); }, town); await wait(200); const before = await p.evaluate(() => [...region.mid(), region.s]);
-  { // Options > Show connections: the faint lines only, the lit ones stay (delta)
+  { // Show connections: the faint lines only, the lit ones stay (delta)
     const count = () => p.evaluate(() => { const v = region, c = v.ctx, real = c.stroke, n = {faint: 0, lit: 0}, col = q => { c.save(); c.strokeStyle = q; const r = c.strokeStyle; c.restore(); return r; }, F = col(LINK.faint), Y = col(LINK.lit), k = v.marks.find(k => !G.maps[k.from].out && linesOf().some(l => l[4] === k || l[5] === k)), was = v.hover;
       v.stop(); v.pulse = null; v.hover = {mark: k, key: 'test'}; v.dropTiles(); const P = CanvasRenderingContext2D.prototype, s0 = P.stroke; P.stroke = function (...a) { if (this.strokeStyle === F) n.faint++; if (this.strokeStyle === Y) n.lit++; return s0.apply(this, a); }; v.paint(v.ctx); drawHot(v, v.ctx, v.hover); P.stroke = s0; v.hover = was; v.dirty(); return n; });
-    const flip = () => p.evaluate(() => { $('menuBtn').click(); $('optBtn').click(); const i = $('oLines'), was = i.checked; i.click(); $('optClose').click(); return [was, JSON.parse(localStorage.getItem(OPTS)).lines]; });
+    const flip = () => p.evaluate(() => { const b = $('lineBtn'), was = b.getAttribute('aria-pressed') === 'true'; b.click(); return [was, JSON.parse(localStorage.getItem(OPTS)).lines]; });
     const a = await count(), f = await flip(), b = await count(), g = await flip(), c = await count();
     ok(f.join() === 'true,false' && g.join() === 'false,true' && a.faint > 20 && a.lit > 0 && b.faint === 0 && b.lit === a.lit && c.faint === a.faint, 'Show connections takes the faint lines away, not the lit ones', {a, b, c, f, g}); await wait(200);
   }

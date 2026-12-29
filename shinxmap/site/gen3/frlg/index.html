@@ -11,34 +11,30 @@
 <meta property="og:title" content="shinxmap">
 <meta property="og:description" content="Interactive map browser for Pokémon FireRed and LeafGreen">
 <meta property="og:url" content="https://shinxmap.net/gen3/frlg/">
-<meta property="og:image" content="https://shinxmap.net/shared/embed-256.png?v=2.16.1">
+<meta property="og:image" content="https://shinxmap.net/shared/embed-256.png?v=2.17.10">
 <meta property="og:image:width" content="256">
 <meta property="og:image:height" content="256">
 <meta name="twitter:card" content="summary">
-<link rel="icon" type="image/png" sizes="32x32" href="../../shared/favicon-32.png?v=2.16.1">
-<link rel="icon" type="image/png" sizes="16x16" href="../../shared/favicon-16.png?v=2.16.1">
+<link rel="icon" type="image/png" sizes="32x32" href="../../shared/favicon-32.png?v=2.17.10">
+<link rel="icon" type="image/png" sizes="16x16" href="../../shared/favicon-16.png?v=2.17.10">
 <link rel="apple-touch-icon" href="../../shared/icon-180d.png?v=10">
-<link rel="manifest" href="../../manifest.json?v=2.16.1">
+<link rel="manifest" href="../../manifest.json?v=2.17.10">
 <meta name="apple-mobile-web-app-title" content="shinxmap">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preload" href="../../shared/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../shared/app.css?v=2.16.1">
+<link rel="stylesheet" href="../../shared/app.css?v=2.17.10">
 <style>
 /* tiles and exits only: nothing beside or below an open map */
 .gen3 #info,.gen3 #pane::after,.gen3.drag::after{display:none}
 .gen3 #body{display:block;overflow:hidden}
 .gen3 #pane{height:100%;border:0}
-.gen3 #mapZoom{right:calc(var(--sr) + 8px);bottom:calc(var(--sb) + 8px)}
-.gen3 #regionZoom{bottom:calc(var(--sb) + 74px)}
-/* left of the zoom row, which is 134 px wide and stays where it is. A map with one zoom only has no row */
-.gen3 #altBox{right:calc(var(--sr) + 150px);bottom:calc(var(--sb) + 8px)}
-.gen3 #mapZoom[hidden]~#altBox{right:calc(var(--sr) + 8px)}
+.gen3 #mapRow{bottom:calc(var(--sb) + 8px)}
 #altBtn{width:auto;padding:0 12px;font-size:13px;font-weight:600;white-space:nowrap}
 #altBtn[aria-pressed=true]{background-color:var(--yellow);color:var(--bg)}
 #altBtn[aria-pressed=true]:not(:active){background-image:var(--up)}
 </style>
 <script>/* ask for the map data now, next to the scripts, as readJson() in data.js would; load() takes it from here */
-window.early = {frlg: fetch(`data/frlg.json${window.DecompressionStream ? '.gz' : ''}?v=2.16.1`)}; early.frlg.catch(() => {});</script>
+window.early = {frlg: fetch(`data/frlg.json${window.DecompressionStream ? '.gz' : ''}?v=2.17.10`)}; early.frlg.catch(() => {});</script>
 </head>
 <body data-gen="2" class="gen3">
 <header id="bar">
@@ -48,13 +44,16 @@ window.early = {frlg: fetch(`data/frlg.json${window.DecompressionStream ? '.gz' 
 <main id="region">
   <h1 class="sr">Kanto and Sevii Islands map</h1>
   <canvas id="regionCanvas" tabindex="0" role="application" aria-label="Kanto and Sevii Islands map. Arrow keys pan, plus and minus zoom, Enter opens the map in the middle."></canvas>
+  <div class="zoom pair">
+    <button type="button" id="roomBtn" aria-pressed="false" aria-label="Show interiors" title="Show interiors"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 12h7M14 12h7M12 3v5M12 16v5"/></svg></button>
+    <button type="button" id="lineBtn" aria-pressed="true" aria-label="Show connections" title="Show connections"></button>
+    <button type="button" id="nameBtn" aria-pressed="true" aria-label="Show labels" title="Show labels"></button>
+    <button type="button" id="allBtn" aria-pressed="false" aria-label="Show everything on the map" title="Show everything on the map"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></button>
+  </div>
   <div class="zoom" id="regionZoom">
     <button type="button" data-z="in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     <button type="button" data-z="out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
     <button type="button" data-z="fit" aria-label="Show whole region"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-  </div>
-  <div class="zoom pair">
-    <button type="button" id="roomBtn" aria-pressed="false" aria-label="Show interiors" title="Show interiors"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 12h7M14 12h7M12 3v5M12 16v5"/></svg></button>
   </div>
 </main>
 
@@ -69,12 +68,15 @@ window.early = {frlg: fetch(`data/frlg.json${window.DecompressionStream ? '.gz' 
   <div id="body">
     <div id="pane">
       <canvas id="mapCanvas"></canvas>
+      <div id="mapRow">
+      <div class="zoom small" id="altBox" hidden><button type="button" id="altBtn" aria-label="Show alternate map" aria-pressed="false">Alt</button></div>
+      <div class="zoom small"><button type="button" id="showBtn" aria-pressed="true" aria-label="Show everything on the map" title="Show everything on the map"></button><button type="button" id="labelBtn" aria-pressed="true" aria-label="Show labels" title="Show labels" hidden></button></div>
       <div class="zoom small" id="mapZoom">
         <button type="button" data-z="in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
         <button type="button" data-z="out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
         <button type="button" data-z="fit" aria-label="Show whole map"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       </div>
-      <div class="zoom small" id="altBox" hidden><button type="button" id="altBtn" aria-label="Show alternate map" aria-pressed="false">Alt</button></div>
+      </div>
     </div>
     <div id="info"></div>
   </div>
@@ -108,7 +110,7 @@ window.early = {frlg: fetch(`data/frlg.json${window.DecompressionStream ? '.gz' 
 <!-- the shared scripts look for these. Nothing on this page needs them yet -->
 <div hidden>
   <div id="ver"></div><div id="pal"></div><div id="bub" hidden></div><button type="button" id="compBtn" hidden></button>
-  <button type="button" id="allBtn"></button><button type="button" id="roamBtn"></button><div id="roamBox" hidden><p id="roamNow"></p><p id="roamSay"></p></div>
+  <button type="button" id="roamBtn"></button><div id="roamBox" hidden><p id="roamNow"></p><p id="roamSay"></p></div>
   <label id="hTrack"><input type="checkbox"></label><input type="checkbox" id="oTrack"><button type="button" id="png"></button>
   <div id="comp" hidden><button type="button" id="compClose"></button><div id="compBody"><div id="cTop"></div><input id="cFind"><div id="cList"></div></div><p id="cHits"></p></div>
   <div id="shot" hidden></div><div id="imp" hidden></div>
@@ -116,21 +118,21 @@ window.early = {frlg: fetch(`data/frlg.json${window.DecompressionStream ? '.gz' 
 <div id="tip" aria-hidden="true" hidden></div>
 <div id="status" role="status">Loading the map</div>
 <noscript><p style="padding:80px 20px">This map is drawn with JavaScript. Turn it on to explore.</p></noscript>
-<script src="../../shared/pass.js?v=2.16.1"></script>
-<script src="../../shared/pwa.js?v=2.16.1"></script>
-<script src="../../shared/store.js?v=2.16.1"></script>
-<script src="../../shared/data.js?v=2.16.1"></script>
-<script src="../../shared/view.js?v=2.16.1"></script>
-<script src="../../shared/anim.js?v=2.16.1"></script>
-<script src="../../shared/draw.js?v=2.16.1"></script>
-<script src="../../shared/info.js?v=2.16.1"></script>
-<script src="../../shared/mech.js?v=2.16.1"></script>
-<script src="../../shared/nav.js?v=2.16.1"></script>
-<script src="../../shared/options.js?v=2.16.1"></script>
-<script src="../../shared/import.js?v=2.16.1"></script>
-<script src="../../shared/export.js?v=2.16.1"></script>
-<script src="../../shared/comp.js?v=2.16.1"></script>
-<script src="frlg.js?v=2.16.1"></script>
-<script src="../../shared/main.js?v=2.16.1"></script>
+<script src="../../shared/pass.js?v=2.17.10"></script>
+<script src="../../shared/pwa.js?v=2.17.10"></script>
+<script src="../../shared/store.js?v=2.17.10"></script>
+<script src="../../shared/data.js?v=2.17.10"></script>
+<script src="../../shared/view.js?v=2.17.10"></script>
+<script src="../../shared/anim.js?v=2.17.10"></script>
+<script src="../../shared/draw.js?v=2.17.10"></script>
+<script src="../../shared/info.js?v=2.17.10"></script>
+<script src="../../shared/mech.js?v=2.17.10"></script>
+<script src="../../shared/nav.js?v=2.17.10"></script>
+<script src="../../shared/options.js?v=2.17.10"></script>
+<script src="../../shared/import.js?v=2.17.10"></script>
+<script src="../../shared/export.js?v=2.17.10"></script>
+<script src="../../shared/comp.js?v=2.17.10"></script>
+<script src="frlg.js?v=2.17.10"></script>
+<script src="../../shared/main.js?v=2.17.10"></script>
 </body>
 </html>

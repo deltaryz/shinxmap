@@ -1,5 +1,7 @@
 // The completion pane: comp.js webkit|chromium phone|desktop gen1|gen2. Every game: rows, categories, menu and maps agree and ticking everything gives N/N;
-// merged Pokedex against a separate calculation; merging writes nothing; history, links to the maps, filter, version change, speed.
+// the places of a species under a heading per way to get it, a rod each; merged Pokedex against a separate calculation; merging writes nothing; history, links to the maps, filter, version change, speed.
+// comp.js node [print]: only the headings and where their buttons lead, all 13 games, against the data; no browser (tests/page.js), seconds
+if (process.argv[2] === 'node') { groups(process.argv[3] === 'print'); return; }
 const L = require('./lib.js'), {ok} = L, [eng = 'webkit', dev = 'phone', gen = 'gen1'] = process.argv.slice(2);
 const G1 = gen === 'gen1', GAMES = G1 ? ['red', 'blue', 'yellow'] : ['gold', 'silver', 'crystal'], MAX = G1 ? 150 : 249, [A, B, C] = GAMES;
 (async () => {
@@ -57,7 +59,17 @@ const G1 = gen === 'gen1', GAMES = G1 ? ['red', 'blue', 'yellow'] : ['gold', 'si
   await boot(A); await open(); await tap('#comp [data-c=t] h3 button'); const to = await p.evaluate(() => { const li = document.querySelector('#comp [data-c=t] li:nth-child(1)'), k = li.querySelector('input').dataset.k, m = kanto.game.list.find(m => m.tr.some(t => t.k === k)), t = m.tr.find(t => t.k === k); return {m: m.n, x: (t.x + .5) * 16, y: (t.y + .5) * 16}; });
   await tap('#comp [data-c=t] li:nth-child(1) > button'); await p.sleep(400); const at = await p.evaluate(() => ({m: kanto.current && kanto.current.n, ...kanto.local.pulse, pane: !document.querySelector('#comp').hidden})); ok(at.m === to.m && at.x === to.x && at.y === to.y && !at.pane, 'a trainer opens the map and is highlighted', [to, at]);
   await p.goBack(); await wait(400); ok(await p.evaluate(() => !kanto.current && kanto.entry.depth === 0), 'back leads to the region'); await open(); ok(await p.locator('#comp [data-c=t] li').count() > 100, 'the pane remembers what was open'); await tap('#comp [data-c=mon] h3 button');
-  await p.locator('#comp [data-c=mon] li > button[aria-expanded]').first()[dev === 'phone' ? 'tap' : 'click'](); const l = await p.locator('#comp .on button').count(), name = await p.locator('#comp .on button').nth(1).innerText(); await p.locator('#comp .on button').nth(1)[dev === 'phone' ? 'tap' : 'click'](); await wait(400); ok(l > 1 && await p.evaluate(() => kanto.current.n) === name, 'a species on several maps: choose one', [l, name]);
+  await p.locator('#comp [data-c=mon] li > button[aria-expanded]').first()[dev === 'phone' ? 'tap' : 'click'](); const l = new Set(await p.locator('#comp .on button').allInnerTexts()).size, name = await p.locator('#comp .on button').nth(1).innerText(); await p.locator('#comp .on button').nth(1)[dev === 'phone' ? 'tap' : 'click'](); await wait(400); ok(l > 1 && await p.evaluate(() => kanto.current.n) === name, 'a species on several maps: choose one', [l, name]);
+  // headings: a rod each, and a button opens the map at Fishing with that rod chosen; on a computer the map is open already the second time
+  for (const rod of [2, 1]) {
+    await p.evaluate(() => { setOpt({v: {...opts.v, rod: 0}}); }); if (rod === 2 || dev === 'phone') { await p.goBack(); await wait(400); } await open(); const row = p.locator('#comp [data-c=mon] li:has(input[data-k=own60])'); if (await row.locator('> button').getAttribute('aria-expanded') === 'false') await row.locator('> button')[dev === 'phone' ? 'tap' : 'click'](); await wait();
+    const look = await row.evaluate(li => { const b = li.closest('#compBody').getBoundingClientRect(), hs = [...li.querySelectorAll('h5')], on = li.querySelector('.on').getBoundingClientRect(); return {names: hs.map(h => h.textContent), empty: hs.filter(h => !h.nextElementSibling || h.nextElementSibling.tagName !== 'BUTTON').length, alone: hs.every(h => { const r = h.getBoundingClientRect(), n = h.nextElementSibling.getBoundingClientRect(); return r.height < 24 && n.top >= r.bottom - 1 && r.left >= b.left && r.right <= b.right + 1; }), w: on.width}; });
+    const want = await p.evaluate(() => { const has = q => JSON.stringify(q || 0).toLowerCase().includes('"poliwag"'), l = kanto.game.list, G2 = document.body.dataset.gen === '2', rod = i => l.some(m => G2 ? has(m.e.r && m.e.r[i]) || has(m.e.sr && m.e.sr[i]) : i < 2 ? m.water && has(Object.values(G.rods)[i]) : has(m.e.r)); return [['Walking', l.some(m => has(m.e.g) || has(m.e.sg))], ['Surfing', l.some(m => has(m.e.s) || has(m.e.ss))], ['Old Rod', rod(0)], ['Good Rod', rod(1)], ['Super Rod', rod(2)]].filter(q => q[1]).map(q => q[0]); });
+    ok(JSON.stringify(look.names) === JSON.stringify(want) && want.includes('Good Rod') && want.includes('Super Rod') && !look.empty && look.alone, 'Poliwag: a heading per way, on a line of its own above its places', [look, want]);
+    const b = await row.evaluateHandle((li, [name, open]) => { const l = [...li.querySelector('.on').children], i = l.findIndex(e => e.textContent === name), to = l.findIndex((e, j) => j > i && e.tagName === 'H5'), of = l.slice(i + 1, to < 0 ? undefined : to); return open ? of.find(e => kanto.current && e.textContent === kanto.current.n) || of[0] : of[0]; }, [['Old Rod', 'Good Rod', 'Super Rod'][rod], rod === 1]), to = await b.innerText(); await b[dev === 'phone' ? 'tap' : 'click'](); await wait(500);
+    const at = await p.evaluate(() => { const s = document.querySelector('#info section[data-s=fish]'), e = scroller(), i = s.querySelector('input[data-pick=rod]:checked'); return {m: kanto.current.n, rod: i ? +i.value : null, off: Math.round(offsetIn(s) - e.scrollTop), end: e.scrollTop >= e.scrollHeight - e.clientHeight - 2, mon: /Poliwag/i.test(s.textContent)}; });
+    ok(at.m === to && at.rod === rod && at.mon && (Math.abs(at.off - 12) < 3 || at.end), `a place under ${['', 'Good', 'Super'][rod]} Rod opens at Fishing, that rod chosen`, [to, at]);
+  }
   if (dev === 'desktop') { await open(); ok(await p.locator('#comp .drawer').evaluate(e => e.getBoundingClientRect().right === innerWidth && e.getBoundingClientRect().width < innerWidth / 2), 'over an open map, on the right'); await p.keyboard.press('Escape'); await wait(400); ok(await p.evaluate(() => !!kanto.current && kanto.level === 0 && kanto.entry.depth === 1), 'Esc: the same map'); }
 
   // filter, hide completed
@@ -77,7 +89,7 @@ const G1 = gen === 'gen1', GAMES = G1 ? ['red', 'blue', 'yellow'] : ['gold', 'si
   ok(Object.values(box).every(Boolean), 'the filter box is under All, Missing, Have and keeps place and focus while typing, nothing above it goes', box); await s.shot(`comp_box_${gen}_${eng}_${dev}`); await tap('#compClose'); await wait();
 
   // the button at several sizes: on screen, not under or over another control
-  const size0 = p.viewportSize(); for (const [w, h] of [[320, 480], [375, 629], [812, 300], [700, 500], [1280, 800]]) { await p.setViewportSize({width: w, height: h}); await p.sleep(150); const r = await p.evaluate(() => { const q = e => e.getBoundingClientRect(), c = q(document.querySelector('#compBtn')), hit = [...document.querySelectorAll('#menuBtn,#ver,#pal,#allBtn,#roomBtn,#regionZoom,#roamBtn')].filter(e => { const o = q(e); return o.width && c.left < o.right && o.left < c.right && c.top < o.bottom && o.top < c.bottom; }).map(e => e.id), e = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2); return {hit, in: c.left >= 0 && c.right <= innerWidth && c.top >= 0 && c.width >= 44 && c.height >= (matchMedia("(hover:hover) and (pointer:fine) and (min-width:800px)").matches ? 30 : 44), top: !!e && !!e.closest('#compBtn')}; }); ok(!r.hit.length && r.in && r.top, `the button at ${w}x${h}`, r); }
+  const size0 = p.viewportSize(); for (const [w, h] of [[320, 480], [375, 629], [812, 300], [700, 500], [1280, 800]]) { await p.setViewportSize({width: w, height: h}); await p.sleep(150); const r = await p.evaluate(() => { const q = e => e.getBoundingClientRect(), c = q(document.querySelector('#compBtn')), hit = [...document.querySelectorAll('#menuBtn,#ver,#pal,#allBtn,#roomBtn,#lineBtn,#nameBtn,#regionZoom,#roamBtn')].filter(e => { const o = q(e); return o.width && c.left < o.right && o.left < c.right && c.top < o.bottom && o.top < c.bottom; }).map(e => e.id), e = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2); return {hit, in: c.left >= 0 && c.right <= innerWidth && c.top >= 0 && c.width >= 44 && c.height >= (matchMedia("(hover:hover) and (pointer:fine) and (min-width:800px)").matches ? 30 : 44), top: !!e && !!e.closest('#compBtn')}; }); ok(!r.hit.length && r.in && r.top, `the button at ${w}x${h}`, r); }
   await p.setViewportSize(size0); await wait();
 
   // speed: every list open, all rows
@@ -89,3 +101,38 @@ const G1 = gen === 'gen1', GAMES = G1 ? ['red', 'blue', 'yellow'] : ['gold', 'si
   ok(!s.errors.length && !s.external.length, 'no console errors, no external requests', [...s.errors, ...s.external]);
   await s.end(); L.done();
 })().catch(e => { console.log('FAIL', e); process.exit(1); });
+
+/* what stands under each heading, worked out here from the data and not by the page's waysOf() */
+function groups(print) {
+  const {page, clash} = require('./page.js'), ORDER = ['Bug-Catching Contest', 'Walking', 'Surfing', 'Old Rod', 'Good Rod', 'Super Rod', 'Headbutt trees', 'Rock Smash', 'Roaming', 'Shops', 'Trades', 'Gift', 'Overworld'], SEC = {bug: 0, grass: 1, surf: 2, fish: 3, tree: 6, rock: 7, roam: 8, shops: 9}, strip = h => h.replace(/<[^>]*>/g, ''); let bad = 0;
+  const no = (...a) => { if (bad++ < 20) console.log('FAIL', ...a.map(q => typeof q === 'string' ? q : JSON.stringify(q))); };
+  for (const [gen, games] of [['gen1', ['red', 'blue', 'yellow', 'red-jp', 'green', 'blue-jp', 'yellow-jp']], ['gen2', ['gold', 'silver', 'crystal', 'gold-jp', 'silver-jp', 'crystal-jp']]]) {
+    const G2 = gen === 'gen2', p = page(gen), {run} = p; if (clash(gen).length) no(gen, 'two functions of one name', clash(gen));
+    run('var cap = "", went; writeParts = (m, h) => { cap = h.join(""); throw "stop"; }; hidePane = closePane = () => {}; openMap = (id, at) => { went = [id, at]; cur = G.maps[id]; }; toSection = at => { went.push(at); }; setMode = () => {};');
+    for (const game of games) {
+      p.load(game); run('opts = {...opts, on: true, hide: false}; cur = null'); const G = run('G'), homes = run('homes()'), want = {}, names = q => { const out = new Set(), walk = v => { if (Array.isArray(v)) { if (typeof v[0] === 'string' && typeof v[1] === 'number') out.add(v[0]); else v.forEach(walk); } else if (v && typeof v === 'object') Object.values(v).forEach(walk); }; walk(q); return [...out]; };
+      const put = (m, way, l) => { for (const n of l) { const d = run('dexOf')(n); if (d) ((want[d] ||= {})[way] ||= new Set()).add(m.id); } };
+      for (const m of G.list) {
+        const e = m.e; put(m, 'Walking', names([e.g, e.sg])); put(m, 'Surfing', names([e.s, e.ss])); put(m, 'Bug-Catching Contest', names(e.bug)); put(m, 'Headbutt trees', names(e.tree)); put(m, 'Rock Smash', names(e.rock)); put(m, 'Roaming', e.roam || []);
+        for (const [i, rod] of ['Old Rod', 'Good Rod', 'Super Rod'].entries()) put(m, rod, names(G2 ? [e.r && e.r[i], e.sr && e.sr[i]] : i < 2 ? m.water && G.rods[['old', 'good'][i]] : e.r));
+        put(m, 'Shops', m.sh.flatMap(q => q.l.filter(r => r[2]).map(r => r[0]))); put(m, 'Trades', m.td.flatMap(t => [t.get, t.evo])); for (const q of m.pm) if (q.t !== 'battle') put(m, q.t === 'gift' ? 'Gift' : 'Overworld', q.sp || [q.n]);
+      }
+      let n = 0, buttons = 0; if (Object.keys(want).join() !== Object.keys(homes).join()) no(game, 'not the same species');
+      for (const [d, at] of Object.entries(homes)) {
+        n++; p.box({atNow: at}); const parts = run('placesHtml(atNow)').split('<h5>'), got = parts.slice(1).map(q => q.split('</h5>')), heads = got.map(q => strip(q[0])); if (parts[0]) no(game, d, 'something above the first heading', parts[0]);
+        if (heads.join() !== ORDER.filter(w => want[d] && want[d][w]).join()) no(game, d, 'headings', heads, want[d] && Object.keys(want[d]));
+        for (const [i, [, rest]] of got.entries()) {
+          const l = [...rest.matchAll(/<button type="button" data-at="(\d+)" data-by="(\d+)">(.*?)<\/button>/g)], way = heads[i], ids = l.map(b => at[b[1]].m.id), sorted = at.filter(q => want[d][way] && want[d][way].has(q.m.id)).map(q => q.m.id); if (l.map(b => b[0]).join('') !== rest || ids.join() !== sorted.join() || !want[d][way] || ids.length !== want[d][way].size) no(game, d, way, 'places', ids);
+          for (const [, a, b, name] of l) {
+            buttons++; const q = at[a], spot = q.ways[b][1]; if (name !== run('esc')(q.m.n)) no(game, d, way, 'name', name); if (!spot.sec) { if (ORDER.indexOf(way) < 10 || spot.x === undefined) no(game, d, way, 'leads to no tile'); continue; }
+            const rod = ORDER.indexOf(way) - 3, fish = rod >= 0 && rod < 3, was = fish ? (rod + 1) % 3 : 0; p.box({spotNow: spot}); run(`cur = null; opts = {...opts, v: {...opts.v, rod: ${was}}}; pickSpot(spotNow)`); const [id, tile, sec] = run('went'); if (id !== q.m.id || tile || !sec || SEC[sec[0]] !== (fish ? 3 : ORDER.indexOf(way)) || run('opts.v.rod') !== (fish ? rod : was)) no(game, d, way, name, 'leads to', run('went'), run('opts.v.rod'));
+            if (!fish) continue; try { run('renderInfo(cur)'); } catch (e) { if (e !== 'stop') throw e; } const page = run('cap').split('<section data-s="fish">')[1]; if (!page) { no(game, d, name, 'no Fishing on the page'); continue; } const f = page.split('</section>')[0], on = /data-pick="rod" value="(\d)" checked/.exec(f); if (on ? +on[1] !== rod : /data-pick="rod"/.test(f) || !/<h4>/.test(f)) no(game, d, name, 'not that rod on the page', on && on[1]);
+          }
+        }
+      }
+      console.log(`${game}: ${n} species, ${buttons} buttons`);
+      if (print && ['red', 'crystal'].includes(game)) for (const [d, name] of [[60, 'Poliwag'], [129, 'Magikarp'], [72, 'Tentacool']]) { p.box({atNow: homes[d]}); console.log(`  ${name}, ${homes[d].length} places`); for (const q of run('placesHtml(atNow)').split('<h5>').slice(1)) { const [h, l] = q.split('</h5>'), t = [...l.matchAll(/>([^<]+)<\/button>/g)].map(q => q[1]); console.log(`    ${strip(h)} (${t.length}): ${t.join(', ')}`); } }
+    }
+  }
+  console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
+}

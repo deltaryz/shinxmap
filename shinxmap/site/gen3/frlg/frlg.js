@@ -190,7 +190,7 @@ function changeLook(m, i) {
   if (cur === m) { local.marks = m.m.filter(k => k.c.length); altBtn(); local.dirty(); }
   if (covered()) region.stale = true; else region.dirty();  // behind an open map on a phone it is drawn when that closes
 }
-const altBtn = () => { $('altBox').hidden = !cur.looks; $('altBtn').setAttribute('aria-pressed', cur.look === 1); };
+const altBtn = () => { labelBtns(); $('altBox').hidden = !cur.looks; $('altBtn').setAttribute('aria-pressed', cur.look === 1); };
 $('altBtn').onclick = () => { const m = cur; if (!m || !m.looks) return; const i = 1 - m.look; put(PICKS, JSON.stringify({...picksNow(), [m.c]: i})); changeLook(m, i); };
 addEventListener('storage', e => { if (!G || e.key !== null && e.key !== PICKS) return; const l = picksNow(); for (const m of G.list) if (m.looks && m.look !== lookOf(m, l)) changeLook(m, lookOf(m, l)); });      // another tab
 
@@ -227,7 +227,7 @@ function drawBetween(v, ctx) {
   }
   ctx.imageSmoothingEnabled = smooth;
 }
-const {things} = View.prototype; View.prototype.things = function (ctx) { if (G.between.size) drawBetween(this, ctx); things.call(this, ctx); };      // under exits, lines and names. patch() in anim.js calls this too
+const {things} = View.prototype; View.prototype.things = function (ctx) { if (G.between.size && (!this.o.region || layered())) drawBetween(this, ctx); things.call(this, ctx); };      // under exits, lines and names. patch() in anim.js calls this too
 
 /* ---------- exits ---------- */
 /* the lines that are always there leave out the far ways, except the ferry from Vermilion City: 21 ferries between the islands lie across everything. Under the mouse they are shown */
@@ -243,7 +243,7 @@ show = (id, ...a) => { open(id, ...a); altBtn(); if (club(cur)) $('where').textC
 
 /* ---------- an open map is only its picture with its exits: no text beside or below it, so it has the whole window ---------- */
 renderInfo = m => { if (m.out) $('find').hidden = false; };      // the whole Saffron City is not what stands on the overworld
-layoutPane = () => { if (!cur) return; const h = $('body').clientHeight; $('mapCanvas').style.height = h + 'px'; local.resize($('pane').clientWidth, h); };
+layoutPane = () => { if (!cur) return; strip = stripNow(); const h = $('body').clientHeight; $('mapCanvas').style.height = h + 'px'; local.resize($('pane').clientWidth, h); };
 Object.assign(local.o, {pageWheel: null, moved: v => { v.c.style.touchAction = 'none'; $('mapZoom').hidden = v.locked(); }});      // nothing to scroll past
 const find = findOnRegion; findOnRegion = () => {
   if (!cur || !cur.part) return find(); const o = cur.part; closeSheet();
@@ -251,11 +251,11 @@ const find = findOnRegion; findOnRegion = () => {
 };
 
 /* ---------- options are shared with the other pages. Here all that has no data is off, whatever it is there, and only what this page shows is ever written ---------- */
-const OFF = {on: false, hide: false, hb: false, roam: false, spot: false, all: false}, MINE = ['lines', 'rooms', 'vig', 'world', 'details', 'hd', 'small'], read = readOpts, write = put, json = readJson;
-readOpts = () => ({...read(), ...OFF}); opts = readOpts();
+const OFF = {on: false, hide: false, hb: false, roam: false, spot: false, all: false}, MINE = ['layers', 'lines', 'labels', 'names', 'rooms', 'vig', 'world', 'details', 'hd', 'small'], read = readOpts, write = put, json = readJson;
+readOpts = () => ({...read(), ...OFF}); opts = readOpts(); layersTo = on => ({layers: on});      // `all` would ask for finished tiles, which know no GBA blocks
 put = (k, v) => { if (k === OPTS) { const now = JSON.parse(v); v = JSON.stringify({...plainObj(parse(OPTS, q => q && typeof q === 'object')), ...Object.fromEntries(MINE.map(q => [q, now[q]]))}); } return write(k, v); };
 store.get = () => null; store.set = () => {};               // one game, one set of colors: nothing to remember
-renderOpts = () => { $('optBody').innerHTML = [sw('oLines', opts.lines, 'Show connections'), sw('oVig', opts.vig, 'Selection vignette'), sw('oWorld', opts.world, 'Animate world map'), sw('oDetails', opts.details, 'Animate map details screen'), dense() && sw('oHd', opts.hd, 'Use retina resolution'), !mouse.matches && sw('oSmall', opts.small, 'Small buttons')].filter(Boolean).join(''); };
+renderOpts = () => { $('optBody').innerHTML = [sw('oVig', opts.vig, 'Selection vignette'), sw('oWorld', opts.world, 'Animate world map'), sw('oDetails', opts.details, 'Animate map details screen'), dense() && sw('oHd', opts.hd, 'Use retina resolution'), !mouse.matches && sw('oSmall', opts.small, 'Small buttons')].filter(Boolean).join(''); };
 readJson = (path, ...a) => path === 'data/tips.json' ? Promise.resolve({}) : json(path, ...a);      // no items, no lines about them
 takeFiles = () => {}; shinxPass.waiting = () => false;      // no saves
 })();

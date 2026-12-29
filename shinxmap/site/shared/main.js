@@ -67,7 +67,7 @@ new ResizeObserver(([e]) => { const w = e.contentRect.width, d = devicePixelRati
 const redraw = () => { const y = scroller().scrollTop; renderInfo(cur); scroller().scrollTop = y; };
 const trackers = [$('oTrack'), $('hTrack').querySelector('input')];      // the same switch in the menu and, on a computer, above an open map
 function refresh() {                                        // after an option changed: the same map, the same place
-  allBtn(); compBtn();
+  allBtn(); compBtn(); labelBtns();
   if (opts.on && !info) loadInfo().catch(() => {});
   if (cur) { freeze(); redraw(); }
   if (region.inside !== opts.inside) setInside();
@@ -94,7 +94,7 @@ function pick(x, y) {
 /* its glow: an element of its own, the browser fades it in and out without drawing the map again */
 const halo = document.createElement('div'); halo.id = 'halo'; halo.hidden = true; $('mapCanvas').after(halo);
 function throb(v) {
-  const b = pickedBox(v); if (halo.hidden === !!b) halo.hidden = !b; if (!b) return;
+  const b = onlyMap ? null : pickedBox(v); if (halo.hidden === !!b) halo.hidden = !b; if (!b) return;
   const w = Math.round(b[2] + 12) + 'px', h = Math.round(b[3] + 12) + 'px', t = `translate(${b[0] - 6}px,${b[1] - 6}px)`;
   if (halo.style.width !== w) halo.style.width = w; if (halo.style.height !== h) halo.style.height = h; if (halo.style.transform !== t) halo.style.transform = t;
 }
@@ -176,7 +176,7 @@ function setRoam(on, quiet) {
   roamOn = on; roamAt = null; $('roamBtn').setAttribute('aria-pressed', on); $('roamBox').hidden = !on; $('roamNow').textContent = ''; showSay(0);
   region.hover = region.press = null; region.dirty();
 }
-$('allBtn').onclick = () => { setOpt({all: !opts.all, layers: !opts.all}); allBtn(); region.dirty(); };
+$('allBtn').onclick = () => { setOpt(layersTo(!layered())); allBtn(); region.hover = region.press = null; $('tip').hidden = true; region.dirty(); };
 /* what stands on the overworld, and how far it reaches: the interiors go around the outdoor maps, whose places never change */
 function layRegion(inside) {
   region.slack = null; region.inside = inside; region.core = inside && [G.size[0] * 32, G.size[1] * 32]; region.maps = G.list.filter(m => inside ? m.rx !== undefined : m.out); region.marks = region.maps.flatMap(m => m.m.filter(k => k.c.length)); region.hover = region.press = null;
@@ -188,7 +188,17 @@ function setInside() {
   region.pulse = null; $('tip').hidden = true; layRegion(opts.inside); region.stay();
 }
 $('roomBtn').onclick = () => { setOpt({rooms: !opts.inside, inside: !opts.inside}); setInside(); }; setInside();
-function allBtn() { $('allBtn').setAttribute('aria-pressed', opts.all); }
+/* Names on and off, on the overworld (`names`) and on an open map (`labels`), each for itself; and the open map with everything on it or as a bare picture. The tag and the connections are drawn here only (delta's choice), the layers are those of the overworld's button */
+const TAG = '<svg viewBox="0 0 24 24" style="stroke-width:2"><path d="M3 4H12L21 13L13 21L3 12.5Z"/><circle cx="7.8" cy="8.7" r="1.7" fill="currentColor" stroke="none"/></svg>';
+const TIES = '<svg viewBox="0 0 24 24" style="stroke-width:2"><path d="M3 14h7v7H3zM14 3h7v7h-7zM10 14L14 10"/></svg>';
+$('lineBtn').innerHTML = TIES; $('labelBtn').innerHTML = $('nameBtn').innerHTML = TAG; $('showBtn').innerHTML = $('allBtn').innerHTML;
+function labelBtns() { $('lineBtn').setAttribute('aria-pressed', opts.lines); $('nameBtn').setAttribute('aria-pressed', opts.names); $('labelBtn').setAttribute('aria-pressed', opts.labels); $('showBtn').setAttribute('aria-pressed', !onlyMap); if (cur) $('labelBtn').hidden = !wordy(cur); }
+$('lineBtn').onclick = () => { setOpt({lines: !opts.lines}); labelBtns(); region.dirty(); };
+$('nameBtn').onclick = () => { setOpt({names: !opts.names}); labelBtns(); region.dirty(); };
+$('labelBtn').onclick = () => { setOpt({labels: !opts.labels}); labelBtns(); local.dirty(); };
+$('showBtn').onclick = () => { onlyMap = !onlyMap; $('tip').hidden = true; labelBtns(); local.dirty(); };
+labelBtns();
+function allBtn() { $('allBtn').setAttribute('aria-pressed', layered()); }
 allBtn(); compBtn();
 if (GEN2) $('roamBtn').onclick = () => setRoam(!roamOn);
 

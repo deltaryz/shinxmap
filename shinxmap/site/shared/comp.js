@@ -45,12 +45,29 @@ function spots() {                                          // key -> [{m, x, y,
   }
   return G.spots = out;
 }
-function homes() {                                          // dex number -> [{m, x, y, el}], one per map
+/* the ways to get a species on a map, in the order of the sections on its page (info.js), with names of their own (delta): grass and caves are Walking, fishing goes by rod. dex number -> [[heading, spot]]. A spot without a tile opens the map at the section `sec`, with the rod `rod` chosen there */
+const HEADINGS = () => [['Bug-Catching Contest'], ['Walking'], ['Surfing'], ...VARIANTS.rod[1].map(n => [n, nm(n)]), ['Headbutt trees', nm('Headbutt') + ' trees'], ['Rock Smash', nm('Rock Smash')], ['Roaming'], ['Shops'], ['Trades'], ['Gift'], ['Overworld']];
+function waysOf(m) {
+  const e = m.e, out = {}, add = (n, name, spot) => { const l = n && (out[n] = out[n] || []), q = l && l.find(q => q[0] === name); if (q) q[1] = spot; else if (l) l.push([name, spot]); };
+  const wild = (sec, name, part, rod) => { for (const n of monsOf({e: part}, false)) add(n, name, {m, sec, rod}); };
+  const rods = GEN2 ? [0, 1, 2].map(i => [e.r, e.sr].map(q => q && q[i])) : [m.water && G.rods.old, m.water && G.rods.good, e.r];
+  wild('bug', 'Bug-Catching Contest', [e.bug]); wild('grass', 'Walking', [e.g, e.sg]); wild('surf', 'Surfing', [e.s, e.ss]); rods.forEach((q, i) => wild('fish', VARIANTS.rod[1][i], q, i)); wild('tree', 'Headbutt trees', [e.tree]); wild('rock', 'Rock Smash', [e.rock]); wild('roam', 'Roaming', {roam: e.roam || []});
+  for (const q of m.sh) for (const r of q.l) if (r[2]) add(dexOf(r[0]), 'Shops', {m, sec: 'shops'});
+  m.td.forEach((t, i) => { for (const n of [t.get, t.evo]) add(dexOf(n), 'Trades', {m, x: t.x, y: t.y, el: 'd' + i}); });
+  m.pm.forEach((p, i) => { if (p.t !== 'battle') for (const n of p.sp || [p.n]) add(dexOf(n), p.t === 'gift' ? 'Gift' : 'Overworld', {m, x: p.x, y: p.y, el: 'p' + i}); });
+  return out;
+}
+/* the places of an open row. Those of a species stand under each way to get it there (delta) */
+function placesHtml(at) {
+  const button = (q, i, j) => `<button type="button" data-at="${i}"${j === undefined ? '' : ` data-by="${j}"`}>${esc(q.m.n)}</button>`; if (!at[0].ways) return at.map((q, i) => button(q, i)).join('');
+  return HEADINGS().map(([name, html = name]) => { const l = at.map((q, i) => { const j = q.ways.findIndex(w => w[0] === name); return j < 0 ? '' : button(q, i, j); }).join(''); return l && `<h5>${html}</h5>${l}`; }).join('');
+}
+function homes() {                                          // dex number -> [{m, x, y, el, ways: see waysOf()}], one per map
   if (G.homes) return G.homes;
   const out = {};
   for (const m of G.list) {
     const at = {}; m.pm.forEach((p, i) => { for (const n of p.sp || [p.n]) at[dexOf(n)] = {m, x: p.x, y: p.y, el: 'p' + i}; }); m.td.forEach((t, i) => { for (const n of [t.get, t.evo]) at[dexOf(n)] = {m, x: t.x, y: t.y, el: 'd' + i}; });
-    const wild = new Set(monsOf(m, false)); for (const n of monsOf(m)) (out[n] = out[n] || []).push(at[n] && !wild.has(n) ? at[n] : {m});
+    const wild = new Set(monsOf(m, false)), ways = waysOf(m); for (const n of monsOf(m)) (out[n] = out[n] || []).push({...(at[n] && !wild.has(n) ? at[n] : {m}), ways: ways[n]});
   }
   for (const l of Object.values(out)) l.sort((a, b) => byName2(a.m, b.m));
   return G.homes = out;
@@ -61,12 +78,15 @@ function shows() {                                          // dex number -> [{m
   for (const l of Object.values(out)) l.sort((a, b) => byName2(a.m, b.m)); return G.shows = out;
 }
 const byName2 = (a, b) => abc(a.n, b.n) || a.id - b.id;
-const pickSpot = ({m, x, y, el}) => {
-  const same = cur === m, at = x === undefined ? null : [m.id, x, y];
+const pickSpot = ({m, x, y, el, sec, rod}) => {
+  const same = cur === m, turn = rod !== undefined && opts.v.rod !== rod;
+  if (turn) setOpt({v: {...opts.v, rod}});      // as a tap on that rod
+  const at = x === undefined ? null : [m.id, x, y];
   if (same || depth > DEEP) closePane(); else hidePane();
   if (!same) openMap(m.id, at, false);
+  else if (turn) renderInfo(m);
   else if (at) { const X = (x + .5) * CELL, Y = (y + .5) * CELL; if (!wide.matches) jump(0); local.fly(X, Y, Math.max(local.s, 1.5)); local.pulse = {x: X, y: Y, t: performance.now()}; pick(x, y); }
-  if (el && wide.matches) showEntry(el);
+  if (el && wide.matches) showEntry(el); if (sec) toSection([sec, -12]);
 };
 
 /* ---------- the categories. A row: {goal: keys, need: how many of them are enough, one when it is not there; k: key of its checkbox, dex: number for two of them; of: how many the choice has, when it counts once; n: name as HTML; at: spots; sub: text below} ---------- */
@@ -253,7 +273,7 @@ $('compBody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'cAgain') return renderPane();
   if (b.dataset.map) return pickSpot({m: G.maps[b.dataset.map]});
-  if (b.dataset.at) return pickSpot(rows[b.closest('li').dataset.r].at[b.dataset.at]);
+  if (b.dataset.at) { const q = rows[b.closest('li').dataset.r].at[b.dataset.at]; return pickSpot(b.dataset.by ? q.ways[b.dataset.by][1] : q); }
   const s = b.closest('section'), li = b.closest('li');
   if (!li) {                                                // a category
     const id = s.dataset.c, on = !isOpen(id); if (findNow().length) on ? folded.delete(id) : folded.add(id); else on ? unfolded.add(id) : unfolded.delete(id); b.setAttribute('aria-expanded', on);
@@ -263,5 +283,5 @@ $('compBody').addEventListener('click', e => {
   }
   const at = rows[li.dataset.r].at; if (at.length === 1) return pickSpot(at[0]);
   const on = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', on);      // on several maps: choose one
-  if (on) li.insertAdjacentHTML('beforeend', `<div class="on">${at.map((q, i) => `<button type="button" data-at="${i}">${esc(q.m.n)}</button>`).join('')}</div>`); else li.lastElementChild.remove();
+  if (on) li.insertAdjacentHTML('beforeend', `<div class="on">${placesHtml(at)}</div>`); else li.lastElementChild.remove();
 });

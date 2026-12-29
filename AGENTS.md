@@ -14,8 +14,8 @@ This file is what the code does not tell you. The rest:
 | Specs of the first phases. History: this file and `notes/` win when they differ | `agents/BRIEF_SHINXMAP*.md` |
 
 ## What it does
-- Overworld of the region with every interior beside it, connections, moving tiles, four color schemes. A button each hides the interiors and the signs. Roamer paths in Gen 2.
-- An open map: encounters, trainers with teams and lines of sight, items, hidden items, gifts, overworld Pokemon, shops, trades, exits, events, locks, obstacles, services, prerequisites, weekday entries, headbutt trees by trainer ID, missable marks. Export as PNG. Tooltips on items and moves, mouse and Tab only.
+- Overworld of the region with every interior beside it, connections, moving tiles, four color schemes. A button each hides the interiors, the connections, the names and the signs. Roamer paths in Gen 2.
+- An open map, with buttons for its names and for everything on it: encounters, trainers with teams and lines of sight, items, hidden items, gifts, overworld Pokemon, shops, trades, exits, events, locks, obstacles, services, prerequisites, weekday entries, headbutt trees by trainer ID, missable marks. Export as PNG. Tooltips on items and moves, mouse and Tab only.
 - Tracker per game, completion pane with merging, Trade required and Unobtainable, import of saves, savestates and zip files, backup and restore.
 
 ## Folders

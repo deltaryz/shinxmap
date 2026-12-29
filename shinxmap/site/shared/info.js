@@ -60,12 +60,13 @@ function variants(id, kind, data, show) {
 const byTime = (e, id, key) => variants(id, 'time', HOURS.map((n, i) => e[key] && e[key][i]), i => table(e[key][i]));
 /* CheckEncounterRoamMon, the same in all three games: 25 of 256 encounters for each one that is on this route. Level 40, catch rate 3 */
 const roamers = e => [0, e.roam.map(n => [n, 25 / 2.56, '40', 3])];
+const grassName = m => (GEN2 ? !m.cave : m.t === 0 || m.t === 3 || m.t === 23) ? 'Grass' : 'Wild Pok\u00e9mon';
 function gen2Wild(m, h) {
   const e = m.e, sec = (id, name, html, note, rate) => h.push(`<section data-s="${id}">${ratedTitle(name, html, note, rate)}</section>`);
   if (e.bug) sec('bug', 'Bug-Catching Contest', table([0, e.bug]), 'Tuesday, Thursday, Saturday');
   const SWARM = `<p class="note">After ${m.sw}\u2019s phone call</p>`;
   const swarm = (id, normal, key, show) => variants(id, 'swarm', [e[normal], e[key]], i => (i ? SWARM : '') + show(i ? key : normal));
-  if (e.g || e.sg) sec('grass', m.cave ? 'Wild Pok\u00e9mon' : 'Grass', swarm('grass', 'g', 'sg', k => byTime(e, 'grass', k)));
+  if (e.g || e.sg) sec('grass', grassName(m), swarm('grass', 'g', 'sg', k => byTime(e, 'grass', k)));
   if (e.s || e.ss) sec('surf', 'Surfing', swarm('surf', 's', 'ss', k => table(e[k])));
   const rod = (k, i) => { const at = [0, 0, 1].map(t => e[k][i] && [0, e[k][i][t]]); return variants('fish', 'time', at, t => table(at[t])); };      // fish know only day and night
   if (e.r || e.sr) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => e[k][i]), i => rod(k, i))), '', '50%');
@@ -145,7 +146,7 @@ function renderInfo(m) {
 
   h.push(preList(m), eventList(m));
   if (GEN2) gen2Wild(m, h); else {
-  if (e.g[1].length) h.push(`<section data-s="grass">${ratedTitle(m.t === 0 || m.t === 3 || m.t === 23 ? 'Grass' : 'Wild Pok\u00e9mon', table(e.g))}</section>`);
+  if (e.g[1].length) h.push(`<section data-s="grass">${ratedTitle(grassName(m), table(e.g))}</section>`);
   if (e.s[1].length) h.push(`<section data-s="surf">${ratedTitle('Surfing', table(e.s))}</section>`);
   if (m.water || e.r.length) {
     const rods = [m.water ? G.rods.old : null, m.water ? G.rods.good : null, e.r.length ? e.r : null];

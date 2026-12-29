@@ -80,16 +80,19 @@ body.open #bar{background-color:var(--bg);overflow:hidden}
 .zoom{position:absolute;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 14px);display:flex;flex-direction:column;background-color:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--drop)}
 .zoom button{width:46px;height:46px;display:grid;place-items:center}
 .zoom button+button{border-top:1px solid var(--line)}
-.zoom.small{flex-direction:row;right:8px;bottom:8px}
+.zoom.small{flex-direction:row}
+/* the buttons over an open map in one row: what is not there leaves no gap */
+#mapRow{position:absolute;z-index:1;right:calc(var(--sr) + 8px);bottom:8px;display:flex;gap:8px;pointer-events:none}
+#mapRow .zoom{position:static;pointer-events:auto}
 .zoom.small button{width:44px;height:44px}
 .zoom.small button+button{border-top:0;border-left:1px solid var(--line)}
-#regionZoom{bottom:calc(var(--sb) + 121px)}
-@media (max-height:380px){      /* a phone on its side: no room for all of them in a column */
-  #regionZoom{bottom:calc(var(--sb) + 74px)}
-  .zoom.pair{flex-direction:row}
+/* on the overworld the switches stand above the zoom buttons, which have the corner (delta) */
+.zoom.pair{bottom:calc(var(--sb) + 167px)}
+@media (max-height:460px){      /* a phone on its side: no room for all of them in a column, so the switches lie in a row left of the zoom buttons */
+  .zoom.pair{flex-direction:row;right:calc(var(--sr) + 66px);bottom:calc(var(--sb) + 14px)}
   .zoom.pair button+button{border-top:0;border-left:1px solid var(--line)}
 }
-:is(#allBtn,#roomBtn)[aria-pressed=true]{background-color:var(--yellow);color:var(--bg)}
+:is(#allBtn,#roomBtn,#lineBtn,#nameBtn,#labelBtn,#showBtn)[aria-pressed=true]{background-color:var(--yellow);color:var(--bg)}
 #tip{position:fixed;z-index:50;pointer-events:none;padding:5px 10px;border-radius:var(--r);background-color:var(--bg);border:1px solid var(--line);box-shadow:var(--drop);font-size:14px;font-weight:600;max-width:280px}
 #tip:is(.line,:has(i)){max-width:calc(100vw - 12px)}
 #tip i{font-weight:400}
@@ -139,7 +142,6 @@ body.open #roam{display:none}
 #mapCanvas{width:100%;cursor:grab}
 /* the data below an open map lies over it (delta). 2 px longer than what shows, the pane cuts it off: no gap at any page zoom */
 #pane::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:30px;pointer-events:none;background-image:linear-gradient(to top,rgba(8,3,14,.31),rgba(8,3,14,.15) 35%,rgba(8,3,14,.045) 70%,rgba(8,3,14,0))}
-#pane .zoom{z-index:1}
 
 /* ---- the data of an open map ---- */
 #info{padding:16px calc(var(--sr) + 14px) calc(var(--sb) + 28px) calc(var(--sl) + 14px)}
@@ -447,10 +449,13 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #comp li.one{min-height:32px;padding:6px 8px 0;font-weight:600;font-size:13px;color:var(--muted);box-shadow:inset 3px 0 var(--edge)}
 #comp li.of{box-shadow:inset 3px 0 var(--edge)}
 #comp .on{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 10px 8px}
+#comp .on h5{flex-basis:100%;margin:4px 0 -2px;font-size:12px;font-weight:400;color:var(--muted)}
+#comp .on h5:first-child{margin-top:0}
 #comp .on button,#cAgain{min-height:40px;padding:4px 10px;border-radius:var(--r);background-color:#3b2358;background-image:var(--up);box-shadow:var(--lift);font-size:13px;font-weight:600}
 @media (max-width:699px){
-  #compBtn{position:fixed;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 269px);width:48px;height:48px}
-  @media (max-height:380px){ #compBtn{bottom:calc(var(--sb) + 222px)} }
+  #compBtn{position:fixed;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 361px);width:48px;height:48px}
+  @media (max-height:620px){ #compBtn{right:calc(var(--sr) + 66px);bottom:calc(var(--sb) + 14px)} }      /* above the column it would reach what the roamers' button shows */
+  @media (max-height:460px){ #compBtn{right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 162px)} }
   body.open #compBtn{display:none}
   #comp .drawer{border-left:0}
 }
@@ -539,7 +544,7 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
 .fly button{padding:0 12px;border-radius:var(--r);background-color:#3b2358}
 .days{border-color:transparent;background-color:#3b2358;background-image:var(--up);box-shadow:var(--lift)}
 .days span{background-color:transparent}
-.seg button[aria-pressed=true],.days input:checked+span,#allBtn[aria-pressed=true],#roomBtn[aria-pressed=true],#roamBtn[aria-pressed=true]{background-image:var(--up)}      /* what is on is lit from above like the rest; --in only while a button is held down (delta) */
+.seg button[aria-pressed=true],.days input:checked+span,:is(#allBtn,#roomBtn,#lineBtn,#nameBtn,#labelBtn,#showBtn)[aria-pressed=true],#roamBtn[aria-pressed=true]{background-image:var(--up)}      /* what is on is lit from above like the rest; --in only while a button is held down (delta) */
 #search,#cFind,#optBody textarea,.wText,#oId{box-shadow:var(--sink)}
 .ck input{box-shadow:var(--sink)}
 .ck input:checked{background-image:var(--up);box-shadow:var(--lift)}

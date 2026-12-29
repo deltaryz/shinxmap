@@ -4,7 +4,7 @@ const SITE = process.env.SITE || path.join(__dirname, '../site'), SHOTS = path.j
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.gz': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png'};
 exports.SHOTS = SHOTS;
 // phone: true, or an object with other context settings
-// The moving tiles stand still in every test (kanto.hold(0): the picture of frame 0) unless moving is true: they never end, and a picture taken twice has to be the same. tests/anim.js looks after them
+// The moving tiles stand still in every test (kanto.hold(0): the picture of frame 0) unless moving is true: they never end, and a picture taken twice has to be the same. tests/anim.js looks after them. The names of the overworld are all there in the first frame, not a few in every one: tests/labels.js has them as they come
 exports.start = async (engine = 'webkit', phone = true, dpr = 3, at = 'gen1/index.html', desk = 1, site = SITE, moving = false) => {
   const sent = [];
   const srv = http.createServer((q, r) => {
@@ -29,7 +29,7 @@ exports.start = async (engine = 'webkit', phone = true, dpr = 3, at = 'gen1/inde
       errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e)));
   page.on('request', q => { if (!q.url().startsWith(base) && !/^(data|blob):/.test(q.url())) external.push(q.url()); });
-  if (!moving) await page.addInitScript(() => { let k; Object.defineProperty(window, 'kanto', {configurable: true, get: () => k, set: v => { k = v; if (k.hold) k.hold(0); }}); });      // also after a reload
+  if (!moving) await page.addInitScript(() => { let k; Object.defineProperty(window, 'kanto', {configurable: true, get: () => k, set: v => { k = v; if (k.hold) k.hold(0); const tags = window.regionTags; if (tags) window.regionTags = v => tags(v); }}); });      // also after a reload
   /* the bubble of a game would lie over what a test touches next. Only tests/region.js wants it */
   if (!exports.bubble) await page.addInitScript(() => addEventListener('click', e => { if (e.target.closest && e.target.closest('#ver')) setTimeout(() => { if (typeof closeBubble === 'function') closeBubble(); }, 0); }));
   await page.goto(url); if (at.startsWith('gen')) await page.waitForFunction(() => window.kanto && kanto.game);

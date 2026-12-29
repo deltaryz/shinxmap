@@ -143,6 +143,7 @@ const stepDown = k => { const a = floorStep(k); return a < k - 1e-6 ? a : a <= 1
 
 /* ---------- a pannable, zoomable canvas; used by the region and by the modal ---------- */
 let glowImg = null;
+const nearAt = k => k.k === 'edge' ? 10 : 6;                 // CSS pixels a tile from which on an exit of the overworld is a marker, no dot
 const mids = new WeakMap();                                 // exit: its middle on the map. Never on the map data itself
 function glowDot() {
   if (glowImg) return glowImg;
@@ -194,6 +195,7 @@ class View {
     const d = this.d || 1, lo = this.floor(), least = this.fitted || this.pts.size || this.anim || this.easing ? Math.min(lo, this.fitScale()) : lo;
     return [this.slack ? Math.min(least, this.slack.s) : least, Math.max(lo * d, nearest(this.o.max * d)) / d];
   }
+  far() { return Math.min(this.floor(), this.fitScale()); }      // the scale furthest out in this window, whatever is going on: where the dots begin to grow (draw.js)
   locked() { return this.limits()[1] - this.floor() < 1e-6; }      // so small a map in so large a window that there is one zoom only
   snapped(s) { return clamp(nearest(s * this.d) / this.d, this.slack ? Math.min(this.floor(), this.slack.s) : this.floor(), this.limits()[1]); }
   /* the world has another size now, and the view stays exactly where it is (delta). What lies outside the new limits is slack: it only gets smaller, and is gone once the view is back inside */
@@ -225,7 +227,7 @@ class View {
     this.stop(); this.easing = null; this.fitted = fit; s = fit ? clamp(this.fitScale(), ...this.limits()) : this.snapped(s);
     if (calm.matches) return this.center(x, y, s, fit);
     const [x0, y0] = this.mid(), s0 = this.s; let t0 = 0;
-    this.anim = {go: now => {
+    this.anim = {s, go: now => {
       t0 = t0 || now - 16; const k = clamp((now - t0) / 420, 0, 1), e = 1 - Math.pow(1 - k, 3);      // the first frame already moves
       if (k === 1) { this.anim = null; return this.center(x, y, s, fit); }
       this.place(x0 + (x - x0) * e, y0 + (y - y0) * e, s0 * Math.pow(s / s0, e));
@@ -302,6 +304,7 @@ class View {
     if (this.pts.size) return;
     const {tap, t, touch} = this.g; this.press = null; this.c.style.cursor = ''; this.dirty(true);
     if (type !== 'pointerup') return;
+    if (tap && !this.dressed()) return;
     if (tap) { if (e.timeStamp - t < 700) { const hit = this.pick(p.x, p.y, touch); if (hit) { tapped = performance.now(); this.o.tap(hit); } else if (this.o.miss) this.o.miss(); } return; }
     // speed over the last 90 ms, not between two events: on a slow frame those can be 1 ms and many pixels apart
     if (!this.v || calm.matches) return; const l = this.v.trail, a = l[0], z = l[l.length - 1], dt = Math.max(16, z[2] - a[2]), cap = Math.min(1, 5 / (Math.hypot(z[0] - a[0], z[1] - a[1]) / dt || 1));
@@ -327,7 +330,7 @@ class View {
 
   /* what is under this point: nearest marker within reach, then trainer, then area */
   shows(k) { return opts.all || this.near(k); }
-  near(k) { return !this.o.region || this.s * CELL >= (k.k === 'edge' ? 10 : 6); }
+  near(k) { return !this.o.region || this.s * CELL >= nearAt(k); }
   markPos(k) {
     const m = G.maps[k.from], ox = this.o.region ? m.rx : 0, oy = this.o.region ? m.ry : 0;
     let c = mids.get(k); if (!c) { let x = 0, y = 0; for (const c of k.c) { x += c[0] + .5; y += c[1] + .5; } mids.set(k, c = [x / k.c.length * CELL, y / k.c.length * CELL]); }
@@ -335,13 +338,14 @@ class View {
   }
   away(m, px, py) { const x = this.x + px / this.s, y = this.y + py / this.s, q = CELL + 20 / this.s; return x < m.rx - q || y < m.ry - q || x > m.rx + m.pw + q || y > m.ry + m.ph + q; }
   pick(px, py, touch) {
+    if (!this.dressed()) return null;
     const h = this.hit(px, py, touch); if (!h || this.o.region || touch) return h;
     const parts = partsAt(this.maps[0], h.mark ? h.mark.c : [[h.x, h.y]]); h.parts = h.mark ? [[h.label], ...parts] : parts; h.label = h.parts.map(q => q[0]).join(', '); return h;
   }
   hit(px, py, touch) {
     let best = null, bd = 1e9;
     const cell = CELL * this.s, r = clamp(cell * .45, 7, 13), reach = touch ? 20 : 3;
-    if (!(touch && this.o.region)) for (const m of this.maps) for (const k of m.m) {      // a finger on the overworld always means the place, never a door in it
+    if (!(this.o.region && (touch || !layered()))) for (const m of this.maps) for (const k of m.m) {      // a finger on the overworld always means the place, never a door in it
       if (!k.c.length || !this.near(k) || this.o.region && this.away(m, px, py)) continue;
       const ox = this.o.region ? m.rx : 0, oy = this.o.region ? m.ry : 0;
       const [cx, cy] = this.markPos(k);
@@ -370,6 +374,7 @@ class View {
       const t = thingAt(this, px, py, reach); if (t && t.d < bd) return t;
     }
     if (best && bd <= reach) return {key: 'm' + best.from + ':' + G.maps[best.from].m.indexOf(best), mark: best, label: markLabel(best)};
+    if (!this.o.region) { const k = tagAt(this, px, py, reach); if (k) return {key: 'm' + k.from + ':' + G.maps[k.from].m.indexOf(k), mark: k, label: markLabel(k)}; }      // the name of an exit last of all: it takes no tap that means a thing or another exit
     if (this.o.region) for (const m of this.maps)
       if (wx >= m.rx && wy >= m.ry && wx < m.rx + m.pw && wy < m.ry + m.ph) return {key: 'a' + m.id, area: m, label: m.n, spot: [wx - m.rx, wy - m.ry]};
     return null;
@@ -389,25 +394,26 @@ class View {
   /* step: only the moving tiles have changed */
   draw(now, step = false) {
     if (!G || !this.w || !this.maps.length || (this.o.hidden && this.o.hidden())) return;
+    if (!this.dressed()) this.pulse = this.hover = this.press = null;
     const {ctx, d, x, y} = this, k = this.s * d, level = levelOf(k), hot = this.hover || this.press;
     const mv = this.moving(), on = mv ? this.inSight(k, level) : [], f = mv && this.flows() ? beats.at(this, now) : this.f, turned = mv !== this.mv || on.some(([, R]) => R.turn(f) !== R.turn(this.f));
     const box = this.stale ? null : focusBox(this, now), at = box && [this.pulse.t, ...box, k, hot && hot.key].join(), ring = box && at === this.ring;      // the frame before showed the same, but for the ring
-    if (ring && this.still && !turned) {
+    if (ring && this.still && !turned && !this.fading && !(this.tags && this.tags.late)) {
       const {c, at} = this.still; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, box[0], box[1]); ctx.setTransform(d, 0, 0, d, 0, 0);
       [this.x, this.y] = at; drawRing(this, ctx, now); this.x = x; this.y = y; this.dirty(true); return this.ahead(level, k);      // the ring first: building waits until it is over
     }
-    this.ring = at; this.still = null; this.glow = []; this.mv = mv; this.on = on; this.f = f; this.mask = this.stamps = null; this.pen = [ctx.lineJoin, ctx.lineCap];
-    if (this.tiling()) this.onTiles(k);
+    this.ring = at; this.still = null; this.glow = []; this.mv = mv; this.on = on; this.f = f; this.mask = this.stamps = null; this.pen = [ctx.lineJoin, ctx.lineCap]; this.tags = this.o.region || opts.labels ? this.tagsNow() : null;
+    this.clock = now; if (this.tiling()) this.onTiles(k);
     else { this.dropTiles(); this.paint(ctx); }
     this.spot = [this.x, this.y];
-    ctx.setTransform(d, 0, 0, d, 0, 0);
+    ctx.setTransform(d, 0, 0, d, 0, 0); if (!this.dressed()) drawTags(this, ctx); this.clock = undefined;      // names on their way out over the bare map
     if (hot) drawHot(this, ctx, hot);
-    if (this.o.region) drawNames(this, ctx);
+    if (this.o.region) drawNames(this, ctx, now);
     drawFocus(this, ctx, now, ring && (() => { this.still = {c: this.copy(...box), at: [this.x, this.y]}; }));
     this.drawGlow(); if (this.o.over) this.o.over(this);
     this.x = x; this.y = y;                                 // onTiles() may have moved them by less than a pixel
     trimChunks();
-    if (!step) this.ahead(level, k); if (mv) this.beat();
+    if (!step) this.ahead(level, k); if (mv) this.beat(); if (this.fading || this.tags && this.tags.late) this.dirty(true);      // names on their way in or out; those still missing, some in every frame
   }
   copy(x0, y0, x1, y1) {                                    // a part of the canvas as it is now, on a canvas kept for this
     const c = this.spare = this.spare || document.createElement('canvas'); c.width = x1 - x0; c.height = y1 - y0;
@@ -420,9 +426,19 @@ class View {
     if (ox && this.mv) ; else if (ox && this.exact(k)) this.slab(ctx, k, -ox); else { if (!this.o.region) drawPaper(this, ctx); else if (!ox) this.sky(ctx);
     this.ground(ctx, k, levelOf(k)); }
     ctx.setTransform(this.d, 0, 0, this.d, ox, oy);
-    this.things(ctx);
+    if (this.dressed()) this.things(ctx);
   }
-  things(ctx) { this.o.region ? drawRegionThings(this, ctx) : drawMapOverlay(this, ctx); }
+  tagsNow() { return heldTags(this, !!(this.pts.size || this.anim || this.easing)); }      // the names on the maps (draw.js)
+  /* the names for the steps next to this one, while nothing else is to do: some milliseconds each, once */
+  nextNames(k) {
+    const m = this.maps[0], [lo, hi] = this.limits(), l = [...new Set([stepUp(k), stepDown(k), ...stepsBy(k)])].map(n => n / this.d).filter(s => s >= lo - 1e-9 && s <= hi + 1e-9 && s !== this.s);
+    if (!this.o.region) return !opts.labels ? [] : [...l.map(s => () => { if (cur === m && !this.pts.size) tagsOf(m, s, this.turnOf); }), () => { if (cur === m && !this.pts.size) plainTags(m, this.turnOf, 0); }];
+    if (!opts.names || !layered()) return []; const [x, y] = this.mid(), near = s => this.maps.filter(q => Math.abs(q.rx + q.pw / 2 - x) < this.w / 2 / s + q.pw / 2 && Math.abs(q.ry + q.ph / 2 - y) < this.h / 2 / s + q.ph / 2);
+    const all = []; for (let n = floorStep(lo * this.d); n <= hi * this.d + 1e-6 && all.length < 12; n = stepsBy(n)[0]) if (n / this.d * CELL >= SHOW.exits) all.push(n / this.d);      // for every level what the names of places take: a pinch may run through all of them
+    return [...whole(k) ? [[this.s, near(this.s / 1.5)]] : [], ...l.map(s => [s, near(s)])].filter(q => q[0] * CELL >= SHOW.exits).flatMap(([s, maps]) => maps.map(q => () => { if (this.pts.size) return true; const t = tagsOf(q, s, this.turnOf, placesTaken(this, s)(q), performance.now() + 3); return !!t && t.turn === this.turnOf; })).concat(this.maps.map(q => () => { if (this.pts.size) return true; plainTags(q, this.turnOf, LESS); return true; }), all.map(s => () => { if (!this.pts.size) placesTaken(this, s); return true; }));      // here a little further out too, for the next drag. Then plain places for all, for a zoom that is faster (someplace())
+  }
+  dressed() { return this.o.region || !onlyMap; }          // is there more to show than the picture of the map?
+  things(ctx) { if (this.o.region) return drawRegionThings(this, ctx); drawLoops(this, ctx); drawMapOverlay(this, ctx); }
   /* behind the overworld: a little darker towards the bottom of the window, as on the front page (delta). It stays where it is while the map moves, so finished tiles have no background of their own */
   sky(ctx) {
     const {width: w, height: h} = this.c; if (!this.dusk || this.dusk.h !== h) { const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1b1026'); g.addColorStop(1, '#120a1a'); this.dusk = {h, g}; }
@@ -465,7 +481,7 @@ class View {
      are kept together in tiles of TILE x TILE canvas pixels (none where there is only background), in the same store and under the same limit as the chunks. Names and glow are drawn over them.
      `hold` is what the tiles were made for: the scale, and the part of a pixel by which the view's corner is off (x, y). It stays the same during a pan, or no
      tile would fit twice: the map moves by whole pixels anyway, and so everything on it moves along with it. center() and a new scale start over.
-     From 12 px a tile on, item names look for a free spot in the window: no tiles there. */
+     From 12 px a tile on there is little in the window: no tiles there. */
   tiling() { return this.o.region && opts.all && CELL * this.s < 12; }
   dropTiles() {
     this.stale = false; if (!this.hold) return;
@@ -512,8 +528,8 @@ class View {
   }
   /* this view, but showing only w x h canvas pixels from x, y on, and an edge around them for what reaches in from outside */
   part(x, y, w, h) {
-    const {d, hold} = this, edge = Math.ceil(48 * d);
-    return {edge, v: Object.assign(Object.create(this), {x: (x - edge + hold.x) / hold.k, y: (y - edge + hold.y) / hold.k, w: (w + 2 * edge) / d, h: (h + 2 * edge) / d, glow: []})};
+    const {d, hold} = this, edge = Math.ceil(48 * d), far = this.far();      // of the window, not of the part
+    return {edge, v: Object.assign(Object.create(this), {far: () => far, x: (x - edge + hold.x) / hold.k, y: (y - edge + hold.y) / hold.k, w: (w + 2 * edge) / d, h: (h + 2 * edge) / d, glow: []})};
   }
   /* Build what the next frames will need between frames, nearest first, so that it does not hold them up: outside the window on the side a moving map
      is heading for; during a zoom the chunks of the step it is heading for; at rest all round, then the steps above and below.
@@ -525,18 +541,20 @@ class View {
     const after = (wait, list, next) => { this.later = setTimeout(() => {
       let l; const build = () => {
         if (G !== game || this.hold !== hold || this.stale || this.o.hidden && this.o.hidden()) return;
-        l = l || list(); const t = performance.now(); while (l.length && performance.now() - t < 3) l.shift()();
+        l = l || list(); const t = performance.now(); while (l.length && performance.now() - t < 3) if (l[0]() !== false) l.shift();      // false: not finished yet
         trimChunks(); if (l.length) this.later = setTimeout(build, 8); else if (next) next();
       };
       build();
     }, wait); };
-    const rest = () => after(150, () => [...near(0, 0), ...(hold ? this.missing(level, CHUNK / 2 / k, 0, 0) : []), ...this.nextStep(k, true), ...this.nextStep(k, false)]);
+    const rest = () => after(150, () => [...near(0, 0), ...(hold ? this.missing(level, CHUNK / 2 / k, 0, 0) : []), ...this.nextStep(k, true), ...this.nextStep(k, false), ...this.nextNames(k)]);
     moves ? after(0, () => near(x - was.x, y - was.y), rest) : zooms ? after(0, () => this.nextStep(k, k > was.k), rest) : rest();
   }
+  /* this view around the same middle at another scale */
+  at(s) { const [x, y] = this.mid(), [t, r, b, l] = this.pad(); return Object.assign(Object.create(this), {s, x: x - (l + (this.w - l - r) / 2) / s, y: y - (t + (this.h - t - b) / 2) / s}); }
   /* the chunks a zoom from here needs next. Zooming in, they are first drawn at 1.41 times this scale (see levelOf), out, at the next step seen whole */
   nextStep(k, closer) {
-    const to = closer ? k * 1.415 : Math.max(stepDown(k), this.floor() * this.d), s = to / this.d, [x, y] = this.mid(), [t, r, b, l] = this.pad();
-    return this.missing.call(Object.assign(Object.create(this), {s, x: x - (l + (this.w - l - r) / 2) / s, y: y - (t + (this.h - t - b) / 2) / s}), levelOf(to), 0, 0, 0);
+    const to = closer ? k * 1.415 : Math.max(stepDown(k), this.floor() * this.d);
+    return this.missing.call(this.at(to / this.d), levelOf(to), 0, 0, 0);
   }
   /* chunks not built yet within `room` map pixels of the window, leaving out the side that dx, dy move away from */
   missing(level, room, dx, dy) {

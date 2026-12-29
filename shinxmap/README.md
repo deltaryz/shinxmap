@@ -1,4 +1,4 @@
-# shinxmap 2.16.1
+# shinxmap 2.17.10
 
 Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver (Japanese and US) and Crystal (US). A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -35,7 +35,7 @@ The page script is thirteen plain files that share one global scope and load in 
 | `data.js` | the data of one game, names |
 | `view.js` | map pixels, zoom steps, `View` (one canvas you can pan and zoom) |
 | `anim.js` | the tiles that move, as in the games |
-| `draw.js` | everything drawn over the pixels |
+| `draw.js` | everything drawn over the pixels, and where the names on a map go |
 | `info.js` | the data of an open map as HTML |
 | `mech.js` | locks, events, obstacles, services, prerequisites: on the map and as HTML |
 | `nav.js` | open and close a map, list of maps, browser history |
@@ -112,6 +112,7 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     python3 tests/audit/gen2.py           # the same for Gold, Silver and Crystal, `gold-jp` and `silver-jp`; one game: `gold-jp`
     python3 tests/full_reach.py           # the most one save can have, per game and for every way to choose, worked out from the decompilations
     node tests/fate.js webkit phone gen1  # choices, blocked and missed things, every way to choose gives N/N (add shots: screenshots)
+    node tests/comp.js webkit phone gen1  # the completion pane. `node tests/comp.js node`: only the headings of a species and where their buttons lead, all 13 games, no browser, seconds (add print: three species in Red and Crystal)
     node tests/missed.js webkit phone gen1  # Missed in the completion pane, all games (add shots: screenshots). `node tests/missed.js node gen1`: without a browser, needs jsdom 22 on NODE_PATH (tests/dom.js), some minutes
     node tests/trade.js webkit phone gen1 # Trade required, Unobtainable, Merge in the pane, all games (add shots: screenshots). `trade.js node`: the counts of every pair, three and four games, plain Node; `trade.js dom gen1`: the pane without a browser, needs jsdom 22 on NODE_PATH
     python3 tests/carry.py OLD_SITE       # a full save of an older version stays full, no key lost or counted twice
@@ -136,6 +137,15 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     python3 tests/gen3_states.py ROM POKEFIRERED OUT.json      # maps with two states: runs the scripts of all maps from the ROM's bytes and compares every state a map can have; a hash of the pixels of both for the next one. 10 seconds
     node tests/gen3_states.js OUT.json    # what the page draws of both, there and back, the overworld, exits, lines, storage, what a swap costs. No browser, 15 seconds; `ALT=1` before gen3_anim.js: the moving tiles of the second states
     node tests/gen3_exits.js [REPORT.txt]      # every exit: its way back or the reason it has none, all maps reached from Pallet Town, nothing overlaps, names, list, lines, a tap on each. No browser
+    node tests/loops.js                   # colored exits and lines of the open map against the data and the image, all games; `names`: where names stand, taps, the buttons. No browser
+    node tests/loops.js taps [OLD_SITE]   # a tap on or beside every exit and thing of all games, against an older build; what lies under the buttons. No browser, some minutes
+    node tests/loops.js dots [OLD_SITE]   # the squares of the overworld on a touch screen: 3 px furthest out, growing without a jump; with a mouse as in an older build; the counts behind the names of places. No browser, some minutes
+    node tests/loops.js zoom [SITE [GAME]]  # every frame of a zoom by the rules in fades.js: names fade in 160 ms, have one size per zoom step, take its places when it is reached, none is missing or jumps; reduced motion. Alone on the machine, or its times mean nothing. No browser, 1 to 2 minutes a game; `-` as SITE: this one
+    node tests/loops.js slide [SITE [GAME]]  # the same rules for names that slide out from under the name of a place: at rest at every step, dragged, under a trembling finger, in a pinch. No browser, a minute
+    node tests/loops.js film [SITE [GAME]]  # labelzoom.js, the browser's test of the same, on a stand-in page: a fast and a slow machine. No browser, 1 to 2 minutes a game
+    node tests/labelzoom.js webkit phone gen1 [cost]  # the same on a real page with real events, a drag and reduced motion too, or what the frames cost; also gen2, gen3/frlg, desktop, chromium
+    node tests/loops.js pixels OLD_SITE   # images and pixels against an older build, moving tiles under lines and names; `cost OLD_SITE`: what a frame costs. No browser, needs @napi-rs/canvas on NODE_PATH, some minutes
+    node tests/labels.js webkit phone gen1       # the buttons at several sizes, lines, names and layers on and off, taps, moving tiles; also gen2, gen3/frlg, desktop, chromium
     node tests/gen3.js webkit phone       # that page: opens, zooms, moving water, doors, elevator, ferry, search, lines and interiors on and off, the alternate map, offers only what it has, is nowhere on the others; also desktop, chromium
     python3 tests/edges_check.py          # also parity2, more_check, gen1_regress, fly_reach, unreachable, unreachable2
     node tests/pwa_sim.js                 # sw.js and pwa.js with a made-up browser around them; no browser, 15 seconds
