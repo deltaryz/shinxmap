@@ -136,8 +136,8 @@ body.open #roam{display:none}
 #names{flex:1;min-width:0}
 #title{font-size:19px;line-height:1.15;text-wrap:balance}
 #where{color:var(--muted);font-size:13px;line-height:1.3}
-#find,#png{flex:none;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);font-size:13px;font-weight:600;color:var(--yellow);background-color:var(--bg)}
-#png svg{display:none}
+#find,#png,#rep{flex:none;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);font-size:13px;font-weight:600;color:var(--yellow);background-color:var(--bg)}
+#png svg,#rep svg{display:none}
 #hTrack{display:none}      /* on a computer only, on phones it is in the menu (delta) */
 #body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #pane{position:relative;background-color:#0a080d;border-bottom:1px solid var(--line)}
@@ -173,8 +173,8 @@ body.open #roam{display:none}
 .key i{width:12px;height:12px;border-radius:3px;border:2px solid}
 
 .key{align-items:center}
-#png[aria-busy=true]{opacity:.5;cursor:progress}
-#png.failed{color:var(--warn);text-decoration:line-through}
+#png[aria-busy=true],#rep[aria-busy=true]{opacity:.5;cursor:progress}
+#png.failed,#rep.failed{color:var(--warn);text-decoration:line-through}
 /* the exported image on a phone without a share sheet: pressing and holding it has to work, unlike everywhere else */
 #shot{position:fixed;inset:0;z-index:55;overflow:auto;padding:calc(var(--st) + 16px) calc(var(--sr) + 16px) calc(var(--sb) + 16px) calc(var(--sl) + 16px);background-color:var(--veil)}
 #shot img{display:block;max-width:100%;margin:0 auto;box-shadow:var(--drop);-webkit-touch-callout:default !important;-webkit-user-select:auto !important;user-select:auto !important}
@@ -202,12 +202,21 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 /* wild tables */
 /* name and rate, level and catch rate below, the two boxes at the right (delta) */
 .mon{display:flex;align-items:center;gap:0 12px;min-height:52px;padding:4px 8px;font-variant-numeric:tabular-nums}
-.mon>:first-child{flex:1;min-width:0}
+.mon>:is(:first-child,.sp+*){flex:1;min-width:0}
 .mon:nth-of-type(odd),.shop li:nth-child(odd){background-color:rgba(255,255,255,.045)}
 .mon b{font-weight:600}
 .mon i{font-style:normal}
 .mon :is(i,small+small)::before{content:'\2022';margin:0 6px;color:var(--muted)}
 .mon small{font-size:13px;color:var(--muted)}
+
+/* the picture of a Pokemon (sprites.js): a slot at the left of its name, as wide in every row. --sp is a whole number of real pixels for each of the picture's */
+.sp{position:relative;flex:none!important;display:block;width:var(--sp,56px);height:var(--sp,56px);pointer-events:none}
+.sp img{position:absolute;display:block;max-width:none;image-rendering:pixelated;filter:drop-shadow(calc(var(--sp,56px)/28) calc(var(--sp,56px)/28) 1px rgba(0,0,0,.48))}
+.mon.wp{padding-block:5px}
+.wp:not(.mon){position:relative;padding-left:calc(var(--sp,56px) + 12px);min-height:var(--sp,56px)}
+.wp:not(.mon)>.sp{position:absolute;left:0;top:calc(50% - var(--sp,56px)/2)}
+.tight .mon.wp .dex{flex-direction:column}
+.tight .mon.wp .ck{min-height:30px}
 
 /* rows of choices: rod, time, team, weekday, game of a save */
 .days{display:flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
@@ -280,6 +289,9 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .pk li:nth-child(odd):not(:only-child){border-right:1px solid var(--line)}
 .pk ul:has(li:nth-child(3)) li:nth-child(-n+2){border-bottom:1px solid var(--line)}
 .tr.on .pk ul,.tr.on .pk li{border-color:var(--muted)}
+.pk.wp{margin-top:8px}
+.tr.wp{padding-block:15px;min-height:calc(var(--sp,56px) + 14px)}
+.trs>.tr.mon1:first-child{border-top-color:transparent;margin-top:-8px}
 .ty{margin-top:8px;font-size:14px;color:var(--muted)}
 .ty b{color:var(--text);font-weight:600}
 .st{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));margin:4px 0 0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
@@ -287,7 +299,11 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .st dt{font-size:11px;color:var(--muted);white-space:nowrap}
 .st dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
 .facts{list-style:none;margin:8px 0 0;padding:0;font-size:14px;color:var(--muted)}
-.trap{display:inline-flex}
+.trap{display:inline-flex;align-items:center;gap:4px}
+.trap:has(>.sp){flex:0 1 calc(50% - 4px)}
+.trap button{text-align:center}
+.trap button::after{content:var(--all);display:block;height:0;overflow:hidden;visibility:hidden;white-space:pre}
+.sp:has(+.it:is(.done,.shut,.lost)){opacity:.5}
 .shop.on,.trap.on{border-radius:var(--r);box-shadow:0 0 0 6px var(--panel),0 0 0 8px var(--yellow)}
 
 /* shops, weekdays, exits */
@@ -298,6 +314,8 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .shop li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;padding:6px 8px;font-size:14px}
 .shop li>b{flex:1;min-width:0;font-weight:500}
 .shop li>span{color:var(--muted);font-variant-numeric:tabular-nums}
+.shop li.wp{padding-left:calc(var(--sp,56px) + 18px);min-height:calc(var(--sp,56px) + 10px);align-content:center}
+.shop li.wp>.sp{left:8px}
 .shop li small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
 .shop .dex{flex-basis:100%}
 .wk{padding:8px 0}
@@ -326,7 +344,7 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .ck input:is(.lost:not(:checked),.fled:checked){border-color:#ff5a5f;background-color:#3d1026;background-image:linear-gradient(45deg,transparent calc(50% - 1.5px),#ff5a5f calc(50% - 1.5px),#ff5a5f calc(50% + 1.5px),transparent calc(50% + 1.5px)),linear-gradient(-45deg,transparent calc(50% - 1.5px),#ff5a5f calc(50% - 1.5px),#ff5a5f calc(50% + 1.5px),transparent calc(50% + 1.5px));background-size:14px 14px;background-position:center;background-repeat:no-repeat}
 .dex{display:flex;flex-wrap:wrap;gap:0 16px;font-size:13px;color:var(--muted)}
 .mon .dex{flex:none;gap:0 12px}
-@media (max-width:349px){.mon{flex-wrap:wrap}.mon>:first-child{flex-basis:100%}}
+@media (max-width:349px){.mon:not(.wp){flex-wrap:wrap}.mon>:first-child{flex-basis:100%}}
 .it{display:inline-flex;align-items:center;max-width:100%}
 .it .ck{flex:none;width:36px;justify-content:center}
 .it:is(.done,.shut,.lost)+small{opacity:.5}
@@ -335,8 +353,8 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .tr .dex .ck{margin-left:0;width:auto;justify-content:flex-start}
 .again{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 10px;margin-left:auto}
 .tr .again .ck{margin-left:0;width:auto;min-width:44px;justify-content:flex-start}
-.mon:is(.done,.shut,.lost) :is(b,i,small),.it:is(.done,.shut,.lost)>button{opacity:.5}
-.tr:is(.done,.shut,.lost):not(.on) :is(.pk,h5,header b,header>span,header button,.st,.ty,.facts,.miss,.prize){opacity:.5}
+.mon:is(.done,.shut,.lost) :is(b,i,small,.sp),.it:is(.done,.shut,.lost)>button{opacity:.5}
+.tr:is(.done,.shut,.lost):not(.on) :is(.pk,h5,header b,header>span,header button,.st,.ty,.facts,.miss,.prize,:not(.pk)>.sp){opacity:.5}
 .tr:is(.shut,.lost):not(.on) .miss{opacity:1}
 .mon.was b{color:var(--lime);opacity:1}
 .it.was>button,.tr.was header>button{border-color:var(--lime);background-color:var(--lime);color:#1b1026;opacity:1!important}
@@ -542,8 +560,8 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
 
 /* ---- raised controls ---- */
 .seg,.zoom,#menuBtn,#compBtn,#roamBtn{border-color:#5a3a80;background-image:var(--up)}
-#find,#png,#optBtn,#home,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,.items button,.shop header button,.tr header button,.fly button,.game{background-image:var(--up);box-shadow:var(--lift)}
-#find,#png,#optBtn,#home,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo{background-color:#3b2358;border-color:transparent}
+#find,#png,#rep,#optBtn,#home,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,.items button,.shop header button,.tr header button,.fly button,.game{background-image:var(--up);box-shadow:var(--lift)}
+#find,#png,#rep,#optBtn,#home,.toc button,.ways button,#chooserList button,.acts button:not([data-do=no]),.saves button,#prog button,#optBody .row button,#optBody .file,#bGo{background-color:#3b2358;border-color:transparent}
 .toc button{background-color:#682d62;color:#fbeffa}      /* a color of its own (delta) */
 .items button{border-color:transparent}
 .fly button{padding:0 12px;border-radius:var(--r);background-color:#3b2358}
@@ -555,7 +573,7 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
 .ck input:checked{background-image:var(--up);box-shadow:var(--lift)}
 /* pressed */
 :is(#menuBtn,.zoom button,.seg button):active{background-image:var(--in)}
-:is(#find,#png,#optBtn,#home,.toc button,.ways button,#chooserList button,.acts button,.saves button,#prog button,.row button,#bGo,.items button,.shop header button,.tr header button,.fly button):active:enabled{background-image:var(--in);box-shadow:var(--sink)}
+:is(#find,#png,#rep,#optBtn,#home,.toc button,.ways button,#chooserList button,.acts button,.saves button,#prog button,.row button,#bGo,.items button,.shop header button,.tr header button,.fly button):active:enabled{background-image:var(--in);box-shadow:var(--sink)}
 
 /* ---- mouse ---- */
 /* rows of choices as low as the contents buttons where there is a mouse, 44 px for fingers (delta) */
@@ -571,12 +589,14 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
   .seg button:hover:not([aria-pressed=true]),.icon:hover:not([disabled]),.zoom button:hover{background-color:var(--line);color:var(--text)}
   :is(.mon,.shop li,#comp li:not(.one)):hover{background-color:rgba(255,255,255,.11);transition-duration:0s}      /* lit at once, fades out (delta) */
   #menuBtn:hover,#list button:hover,.game a:hover,.game .file:hover{background-color:var(--line)}
-  #find:hover,#png:hover,.ways button:hover,#chooserList button:hover,.toc button:hover,#optBtn:hover,#home:hover,#prog button:hover,#optBody .row button:hover:enabled,.acts button:hover:enabled,.saves button:hover{border-color:var(--yellow)}
+  #find:hover,#png:hover,#rep:hover,.ways button:hover,#chooserList button:hover,.toc button:hover,#optBtn:hover,#home:hover,#prog button:hover,#optBody .row button:hover:enabled,.acts button:hover:enabled,.saves button:hover{border-color:var(--yellow)}
   .tr header:has(button:hover) b{text-decoration:underline;text-underline-offset:3px}
 }
 
 /* no room for two labels beside the name of a map */
 @media (max-width:559px){#png{width:44px;padding:0;display:grid;place-items:center} #png span{display:none} #png svg{display:block;width:20px;height:20px}}
+@media (max-width:399px){#rep{width:44px;padding:0;display:grid;place-items:center} #rep span{display:none} #rep svg{display:block;width:20px;height:20px}}
+#rep[hidden]{display:none}
 @media (max-width:439px){#find{width:68px;padding:0 6px;line-height:1.2}}
 
 /* ---- larger windows: an open map is a window over the region ---- */
@@ -605,7 +625,7 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
   #head .icon{width:30px;height:30px}
   #head .icon svg{width:18px;height:18px}
   #head #close:hover{color:#fff;background-color:#c93643}
-  #find,#png{height:30px}
+  #find,#png,#rep{height:30px}
   #hTrack{display:flex;flex:none;min-height:30px;margin-right:6px;border:0;font-size:13px}
   #names{display:flex;flex-wrap:wrap;align-items:center}
   #title{font-size:18px}
@@ -619,9 +639,10 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
 .low .seg button{height:28px;font-size:13px}
 .low .icon{width:30px;height:30px}
 .low .icon svg{width:18px;height:18px}
-.low :is(#find,#png){height:30px}
+.low :is(#find,#png,#rep){height:30px}
 .low #find{width:auto;padding:0 10px;white-space:nowrap}
 @media (max-width:559px){.low #png{width:30px} .low #png svg{width:18px;height:18px}}
+@media (max-width:399px){.low #rep{width:30px} .low #rep svg{width:18px;height:18px}}
 @media (min-width:700px){.low #compBtn{height:30px} .low #compBtn svg{width:18px;height:18px}}
 .low .days span{height:30px;font-size:13px}
 .low :is(.items button,.shop header button,.ways button,.fly button,#chooserList button,#chooserCancel,.acts button,.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,#optBtn,#home,#comp .on button,#cAgain,#status button){height:auto;min-height:30px;padding:3px 10px;font-size:13px}
@@ -637,6 +658,7 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
 .tabs .note,.tabs>h4,.tabs .tabs>h4{margin:0;padding:8px}
 .tabs>#day{margin:0;padding:0 8px}
 .tabs>[data-party]{padding:4px 8px 10px}
+.tabs>[data-party]:has(.sp){padding-left:12px}
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important}
   .tr.on,#comp .drawer,#roamBtn[aria-pressed=true] img{animation:none}

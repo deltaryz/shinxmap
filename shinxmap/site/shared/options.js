@@ -1,4 +1,4 @@
-/* shinxmap, 9 of 13: the options screen, backups and the five numbers above the list. */
+/* shinxmap, 10 of 15: the options screen, backups and the five numbers above the list. */
 'use strict';
 /* ---------- options ---------- */
 const sw = (id, on, text) => `<label class="sw"><span>${text}</span><input type="checkbox" role="switch" id="${id}"${on ? ' checked' : ''}><i></i></label>`;
@@ -18,6 +18,7 @@ function renderOpts() {
   h.push(sw('oVig', opts.vig, 'Selection vignette'));
   h.push(sw('oWorld', opts.world, 'Animate world map'));
   h.push(sw('oDetails', opts.details, 'Animate map details screen'));
+  h.push(sw('oSpr', opts.spr, 'Display Pok\u00e9mon sprites'));
   if (dense()) h.push(sw('oHd', opts.hd, 'Use retina resolution'));
   if (!mouse.matches) h.push(sw('oSmall', opts.small, 'Small buttons'));
   h.push('<section id="trackOpts"><h3>Progress tracker</h3>');                          // also while tracking is off (delta)
@@ -54,6 +55,7 @@ $('optBody').addEventListener('change', e => {
   else if (id === 'oSmall') { setOpt({small: i.checked}); relayout(); }
   else if (id === 'oVig') setOpt({vig: i.checked});
   else if (id === 'oWorld') { setOpt({world: i.checked}); region.dirty(); }
+  else if (id === 'oSpr') { setOpt({spr: i.checked}); wantPics(true); if (cur) redraw(); }
   else if (id === 'oDetails') { setOpt({details: i.checked}); local.dirty(); }
   else if (id === 'oHide') { setOpt({hide: i.checked}); refresh(); }
   else if (id === 'oTree') { setOpt({hb: i.checked}); refresh(); if (i.checked && myId() === null) $('oId').focus(); return; }
@@ -90,8 +92,8 @@ $('optBody').addEventListener('click', e => {
   }
   if (b.id === 'iUndo') undoImport();
   if (b.id === 'bLoad') { pasted = pasted === null ? '' : null; said = ''; renderOpts(); (pasted === null ? $('bLoad') : $('bText')).focus(); }
-  if (b.id === 'bGo') { const n = readBackup(pasted); if (typeof n === 'string') return; for (const g of Object.keys(n)) { writeSave(g, new Set(n[g])); drop(AT + g); } drop(UNDO); lastUndo = null; ats = {}; pasted = null; said = broken ? '' : 'Restored.'; refresh(); }
-  if (b.className === 'wGo' && !b.disabled) { const g = b.closest('.wipe').dataset.g; writeSave(g, new Set()); drop(AT + g); ats = {}; said = broken ? '' : `${SAVES[g]} erased.`; refresh(); }
+  if (b.id === 'bGo') { const n = readBackup(pasted); if (typeof n === 'string') return; for (const g of Object.keys(n)) { writeSave(g, new Set(n[g])); drop(AT + g); keepReport(g, null); } drop(UNDO); drop(REPORT + 'undo'); lastUndo = lastReport = null; ats = {}; pasted = null; said = broken ? '' : 'Restored.'; refresh(); }
+  if (b.className === 'wGo' && !b.disabled) { const g = b.closest('.wipe').dataset.g; writeSave(g, new Set()); drop(AT + g); keepReport(g, null); ats = {}; said = broken ? '' : `${SAVES[g]} erased.`; refresh(); }
 });
 /* ---------- the five numbers on top of the list ----------
    shared/saves.json (save_build.py) names the items and trainers, shared/comp.json (comp_build.py) the species and what no map holds.

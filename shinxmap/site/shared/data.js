@@ -1,4 +1,4 @@
-/* shinxmap, 2 of 13: the map data of one game (see build.py for the format) and how its names are written. */
+/* shinxmap, 2 of 15: the map data of one game (see build.py for the format) and how its names are written. */
 'use strict';
 /* ---------- data ---------- */
 let G = null, scheme = 'sgb', tapped = -1e3;
@@ -118,6 +118,8 @@ const isTown = m => GEN2 ? !!m.town && !/^Route /.test(m.n) : m.id < 11;
 const XT = {tree: ['#5fd08a', 'berry or apricorn tree'], item: ['#5fd08a', 'gift']};
 const PM = {gift: ['#5fd08a', '#1d5a34', 'gift Pok\u00e9mon'], wild: ['#b98cff', '#5b2f94', 'overworld Pok\u00e9mon'], battle: ['#b98cff', '#5b2f94', 'overworld Pok\u00e9mon']}, TRAP = 'Floor trap';
 const ratePct = r => `${GEN2 ? r : +(r / 2.56).toFixed(1)}%`;      // Gen 1 keeps the encounter rate out of 256, as the game does
+/* Gen 1: how often a rod gets a bite, out of 256. The Old Rod always. The others roll again, the bite too, for a slot that is not there: the Good Rod has 2 of 4, the Super Rod as many as the place has species. Yellow rolls for the bite alone */
+const rodRate = (i, l = []) => { const n = i === 1 ? 2 : l.length; return i === 0 ? 256 : i === 2 && G.game.startsWith('yellow') ? 128 : 256 * n / (4 + n); };
 const names = k => k.d.map(d => G.maps[d[0]].n);
 const VERB = {warp: 'To', lift: 'Elevator to', edge: 'Walk to', hole: 'Fall to', script: 'To'};
 const markLabel = k => k.d.length > 1 ? (k.k === 'lift' ? `Elevator: ${k.d.length} floors` : `${k.d.length} destinations`) : `${VERB[k.k]} ${names(k)[0]}`;

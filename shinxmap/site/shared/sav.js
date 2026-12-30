@@ -296,6 +296,47 @@ function describe(h, img, fname) {
   };
 }
 
+/* ---------- the team and the boxes, for the picture of a save (report.js) ----------
+   Offsets in the cartridge RAM of a game of that language, checked against the symbol files. cur: the box in use has a place of its own, `act`; the copy among the others is an old one.
+   list: number of Pokemon, their species, 255; then the Pokemon, the names of their trainers, their own names */
+const HOLD = {
+  gen1: {int: {name: 0x2598, money: 0x25F3, coins: 0x2850, party: 0x2F2C, cur: 0x284C, act: 0x30C0, step: 0x462, per: 6, boxes: 12, cap: 20, len: 11}, jp: {name: 0x2598, money: 0x25EE, coins: 0x2846, party: 0x2ED5, cur: 0x2842, act: 0x302D, step: 0x566, per: 4, boxes: 8, cap: 30, len: 6}},
+  gs: {int: {name: 0x200B, money: 0x23DB, coins: 0x23E2, party: 0x288A, cur: 0x2724, called: 0x2727, act: 0x2D6C, step: 0x450, per: 7, boxes: 14, cap: 20, len: 11}, jp: {name: 0x200B, money: 0x23BC, coins: 0x23C3, party: 0x283E, cur: 0x2705, called: 0x2708, act: 0x2D10, step: 0x54A, per: 6, boxes: 9, cap: 30, len: 6}},
+  c: {int: {name: 0x200B, money: 0x23DC, coins: 0x23E3, party: 0x2865, cur: 0x2700, called: 0x2703, act: 0x2D10, step: 0x450, per: 7, boxes: 14, cap: 20, len: 11}, jp: {name: 0x200B, money: 0x23BE, coins: 0x23C5, party: 0x281A, cur: 0x26E2, called: 0x26E5, act: 0x2D10, step: 0x54A, per: 6, boxes: 9, cap: 30, len: 6}},
+};
+/* where these offsets are while the game runs: [from, to, place]. Gen 1 has the box in use in memory, Gen 2 only in the cartridge RAM */
+const RUNS = {gen1: {int: [[0x2598, 0x25A3, 0x158], [0x25A3, 0x2D2C, 0x2F7], [0x2F2C, 0x30C0, 0x163], [0x30C0, 0x3522, 0xA80]], jp: [[0x2598, 0x259E, 0x11D], [0x259E, 0x2CD5, 0x27B], [0x2ED5, 0x302D, 0x123], [0x302D, 0x3593, 0x9B2]]},
+  gs: {int: [[0x2009, 0x2D69, 0x1A1]], jp: [[0x2009, 0x2C8C, 0x1B3]]}, c: {int: [[0x2009, 0x2B83, 0x47B]], jp: [[0x2009, 0x2AE3, 0x48C]]}};
+const lettersOf = (get, p, n, jp) => { let s = ''; for (let i = 0; i < n; i++) { const c = get(p + i); if (c === 0x50 || c === undefined) break; s += jp ? jpMap[c] || '?' : c === 0xE1 ? '\u1d3e\u1d37' : c === 0xE2 ? '\u1d39\u1d3a' : EN[c - 0x80] || EN2[c] || (c >= 0xF6 ? String(c - 0xF6) : '?'); } return s.trim(); };
+/* the Pokemon of a list, null when there is none there. [species as the game numbers it, name, level, DVs, held item, exp, moves, PP bytes, stats], a box has the first five; an egg is [-1] and nothing of what is in it */
+function monsAt(get, p, T, gen1, party) {
+  const n = get(p), cap = party ? 6 : T.cap, size = party ? gen1 ? 44 : 48 : gen1 ? 33 : 32, at = p + cap + 2, names = at + cap * (size + T.len), out = []; if (!(n <= cap) || get(p + 1 + n) !== 255) return null;
+  const two = q => get(q) << 8 | get(q + 1), four = q => [0, 1, 2, 3].map(i => get(q + i));
+  for (let i = 0; i < n; i++) {
+    const q = at + i * size, egg = !gen1 && get(p + 1 + i) === 253; if (get(q) === undefined) return null; if (egg) { out.push([-1]); continue; }
+    const m = [get(q), lettersOf(get, names + i * T.len, T.len - 1, T.len === 6), get(q + (gen1 ? party ? 33 : 3 : 31)), two(q + (gen1 ? 27 : 21)), gen1 ? 0 : get(q + 1)];
+    if (party) m.push(get(q + (gen1 ? 14 : 8)) << 16 | two(q + (gen1 ? 15 : 9)), four(q + (gen1 ? 8 : 2)), four(q + (gen1 ? 29 : 23)), Array.from({length: gen1 ? 5 : 6}, (_, k) => two(q + (gen1 ? 34 : 36) + k * 2))); out.push(m);
+  }
+  return out;
+}
+/* what the browser keeps of a save besides the ticks: {v, n: name, t: [hours, minutes], b: badges, s, c: seen and caught, as the game counts them, m: money, o: coins, w: map, f: 1 from a running game, z: room in a box, p: team, x: [[box, name, Pokemon]], without empty ones}. null: a Korean save, whose names nobody here can read.
+   images: everything the file held. The other boxes of a running game are in its cartridge RAM, if that is there too */
+function holds(h, q, images) {
+  const lang = h.L.lang || 'int', o = h.L.o, gen1 = o.fam === 'gen1', T = (HOLD[o.fam] || {})[lang]; if (!T) return null;
+  const runs = RUNS[o.fam][lang], own = h.live ? p => { for (const s of runs) if (p >= s[0] && p < s[1]) return h.d[h.b + s[2] + p - s[0]]; return undefined; } : h.L.backup ? h.A : p => h.d[h.b + p];
+  const bits = p => { let n = 0; for (let i = 0; i < Math.ceil(o.dex / 8); i++) for (let b = h.A(p + i); b; b >>= 1) n += b & 1; return n; }, num = (p, n) => { let v = 0; for (let i = 0; i < n; i++) v = v * 256 + own(p + i); return v; };
+  const bcd = (p, n) => { let v = 0; for (let i = 0; i < n; i++) { const b = own(p + i); if (b >> 4 > 9 || (b & 15) > 9) return null; v = v * 100 + (b >> 4) * 10 + (b & 15); } return v; };      // a cheat can leave what is no number
+  let ram = h.live ? null : p => h.d[h.b - (h.spare ? 0x5200 : 0) + p];
+  if (h.live) for (const {d} of images) { const s = d && findSram(d).out.find(s => s.L.o === o && (s.L.lang || 'int') === lang && Array.from({length: T.len}, (_, i) => i).every(i => (s.L.backup ? s.A(T.name + i) : s.d[s.b + T.name + i]) === own(T.name + i)) && s.A(o.id) === h.A(o.id) && s.A(o.id + 1) === h.A(o.id + 1)); if (s) { ram = p => s.d[s.b - (s.spare ? 0x5200 : 0) + p]; break; } }
+  const sel = own(T.cur), cur = sel & 127, boxes = [];
+  for (let i = 0; i < T.boxes; i++) {
+    const used = i === cur, get = used && gen1 && h.live ? own : ram; if (!get || !used && gen1 && !(sel & 128)) continue;      // before the first change of boxes Gen 1 has nothing in the others, not even zeros
+    const l = monsAt(get, used ? T.act : (i < T.per ? 0x4000 : 0x6000) + T.step * (i % T.per), T, gen1, false); if (l && l.length) boxes.push([i + 1, T.called ? lettersOf(own, T.called + i * 9, 8, lang === 'jp') : '', l]);
+  }
+  const known = v => v === undefined || Number.isNaN(v) ? null : v;
+  return {v: 1, n: lettersOf(own, T.name, T.len - 1, lang === 'jp'), t: q.time, b: q.badges, s: bits(o.seen), c: bits(o.own), m: known(gen1 ? bcd(T.money, 3) : num(T.money, 3)), o: known(gen1 ? bcd(T.coins, 2) : num(T.coins, 2)), w: q.pos ? q.pos[0] : null, f: h.live ? 1 : 0, z: T.cap, p: monsAt(own, T.party, T, gen1, true) || [], x: boxes};
+}
+
 /* ---------- the way in ---------- */
 const SAY = {
   none: 'No Red, Green, Blue, Yellow, Gold, Silver or Crystal save found', empty: 'Empty file', big: 'File too large', broken: 'Damaged save or ROM hack', cut: 'Incomplete save, end missing',
@@ -312,7 +353,7 @@ function read(d, fname = '') {
     let hits = findLive(b); if (!hits.length) { const s = findSram(b); hits = s.out; if (s.broken) saw.broken = true; }
     if (!hits.length && short(b)) saw.cut = true;
     for (const h of hits) {
-      const q = describe(h, img, fname), key = [q.games, q.name, q.id, q.time, q.own.length, q.seen.length, finger(h)].join('|');
+      const q = describe(h, img, fname); q.holds = () => holds(h, q, [img, ...imgs]); const key = [q.games, q.name, q.id, q.time, q.own.length, q.seen.length, finger(h)].join('|');
       if (!ids.has(key)) { ids.add(key); saves.push(q); }   // the same save twice: mirrored dumps, padded files
     }
   }

@@ -1,9 +1,13 @@
-/* shinxmap, 10 of 13: importing a save file. sav.js does the reading and loads when the first file is chosen; nothing is stored before a button is pressed. */
+/* shinxmap, 11 of 15: importing a save file. sav.js does the reading and loads when the first file is chosen; nothing is stored before a button is pressed. */
 'use strict';
 /* ---------- save files. The reader (sav.js) loads when the first file is chosen ---------- */
 const AT = 'shinxmap.v1.at.', UNDO = 'shinxmap.v1.undo', drop = k => { try { localStorage.removeItem(k); } catch (e) { /* private mode */ } };
 let ats = {}, lastUndo = null, imp = null, asked = 0;
 const spotOf = g => { if (ats[g] === undefined) { const v = parse(AT + g, v => v && typeof v === 'object' && Array.isArray(v.r)); ats[g] = v || null; } return ats[g]; };
+/* shinxmap.v1.report.<game>: what holds() in sav.js read in the last save imported, for report.js; .report.undo: {g, r: the one before it}. On this device only: no backup has it, and it goes with the progress it came with. Kept in memory where there is no room for it */
+const REPORT = 'shinxmap.v1.report.', isReport = v => !!v && v.v === 1 && Array.isArray(v.p) && Array.isArray(v.x) && Array.isArray(v.t); let reports = {}, lastReport = null;
+const readReport = (k, ok) => { try { const v = JSON.parse(localStorage.getItem(k)); return ok(v) ? v : null; } catch (e) { return null; } }, reportOf = g => reports[g] === undefined ? reports[g] = readReport(REPORT + g, isReport) : reports[g];
+const keep = (k, v) => { drop(k); if (v) try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* no room: progress comes first */ } }, keepReport = (g, r) => { reports[g] = r; keep(REPORT + g, r); };
 const undoOf = () => lastUndo || (lastUndo = parse(UNDO, v => v && SAVES[v.g] && Array.isArray(v.k)));
 const placeOf = n => GEN2 ? info ? byName(info[G.key].maps[n]) : undefined : G.maps[n];
 
@@ -55,6 +59,7 @@ async function applyImport(merge) {
   lastUndo = {g, k: [...old], at: spotOf(g), id: myId(g), on: opts.on, hb: opts.hb}; put(UNDO, JSON.stringify(lastUndo));
   writeSave(g, next); ats[g] = {p: s.pos, r: s.roam, of: [s.name, s.badges, clock(s)]}; put(AT + g, JSON.stringify(ats[g]));
   setOpt({on: true, ...(!isGen1(g) ? {id: {...opts.id, [g]: s.id}, hb: opts.hb || lastUndo.id !== s.id} : {})});      // a new trainer: the scores of the headbutt trees go on (delta). The same one again: as it was left
+  let now = null; try { now = s.holds(); } catch (e) { /* damaged */ } lastReport = {g, r: reportOf(g)}; keep(REPORT + 'undo', lastReport); keepReport(g, now);
   said = ''; imp = null; card(`${SAVES[g]} imported`, broken ? `<p class="warn">${NOSAVE}</p>` : '', [['undo', 'Undo'], ['no', 'Done']]);
   if (!GAMES.includes(g)) store.set('ver', g, !GEN2);            // opens there next time
   else if (g !== G.game) await setVersion(g);
@@ -63,6 +68,7 @@ async function applyImport(merge) {
 function undoImport() {
   const u = undoOf(); if (!u) return;
   writeSave(u.g, new Set(u.k.filter(k => typeof k === 'string' && KEY.test(k)))); ats = {}; if (u.at) put(AT + u.g, JSON.stringify(u.at)); else drop(AT + u.g);
+  const was = lastReport || readReport(REPORT + 'undo', v => !!v && !!v.g); keepReport(u.g, was && was.g === u.g && isReport(was.r) ? was.r : null); lastReport = null; drop(REPORT + 'undo');
   const id = !isGen1(u.g) ? {...opts.id, [u.g]: u.id ?? null} : opts.id;
   lastUndo = null; drop(UNDO); setOpt({id, on: !!u.on, ...(typeof u.hb === 'boolean' ? {hb: u.hb} : {})}); said = 'Import undone.'; refresh();
 }

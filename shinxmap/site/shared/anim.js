@@ -1,4 +1,4 @@
-/* shinxmap, 4 of 13: the tiles that move, as in the games: water, flowers, whirlpools and so on. What moves, and in which frame, is `an` in the map data (anim.py).
+/* shinxmap, 4 of 15: the tiles that move, as in the games: water, flowers, whirlpools and so on. What moves, and in which frame, is `an` in the map data (anim.py).
    A map that moves has chunks of its own, so the still ones, the PNG export and the smaller steps of the overworld know nothing of this. When a map moves is up to View.moving() below. */
 'use strict';
 const HZ = 4194304 / 70224, WATER = 3;                      // frames a second of a Game Boy; the palette whose color 0 changes on a Game Boy Color

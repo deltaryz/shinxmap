@@ -82,9 +82,9 @@ Nothing from the saves themselves is written here or in the tests.
 
 | Guide | Compared | Result |
 |---|---|---|
-| PokeAPI (veekun) | wild tables, all six | Gen 1: 0 differ. Gen 2: 134 differ. Every case run in the emulator is veekun's error: Route 45 rods are level 10, levels of Yanma on Route 35, Whirl Islands NE, NW and SE given SW's water |
+| PokeAPI (veekun) | wild tables, all six | Gen 1: 0 differ. Gen 2: 134 differ. Every case run in the emulator is veekun's error. (Corrected 12-30: not all 134 are errors. Some only have two slots of the same chance swapped, which nobody can see, and Whirl Islands 1F is one area there for five maps.) Route 45 rods are level 10, levels of Yanma on Route 35, Whirl Islands NE, NW and SE given SW's water |
 | Bulbapedia, 124 pages | wild, trainers, items | Gen 1 wild: 3 per game, only the grouping. Gen 2 wild: 33, 33, 24. Its level ranges skip a slot: Dark Cave Dunsparce, Route 35 Yanma, Route 38 Snubbull, Mt. Mortar Marill, Tohjo Falls Golbat, Crystal Route 24 Venonat. Trainers: order of some teams, shared rooms. Items: agree; 14 coin entries are the 11 spots and 3 gifts |
-| Serebii, 71 route pages | wild, items | Gen 1 chances of the second to fourth slot 5 points off on most routes. Wrong Super Rod Poliwhirl on Routes 30, 31, 35, rods on Route 41, no Stantler at night on Route 36. Items on the wrong map: Route 40 Max Ether, Route 35 HP Up, Route 27 Moon Stone, Route 9 TM07. Many hidden items missing |
+| Serebii, 71 route pages | wild, items | Gen 1 chances of the second to fourth slot 5 points off on most routes. Wrong Super Rod Poliwhirl on Routes 30, 31, 35, rods on Route 41, no Stantler at night on Route 36. Items on the wrong map: Route 40 Max Ether, Route 27 Moon Stone. (Corrected 12-30: HP Up on Route 35 and TM07 on Route 9 are right there.) Many hidden items missing |
 | StrategyWiki | looked at only | No coordinates or rates |
 | GameFAQs, TCRF, Data Crystal | not used | Answer 403 to this machine |
 

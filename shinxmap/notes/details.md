@@ -61,6 +61,7 @@ All in the browser's localStorage. The switch is above the Options button, its s
 - `shinxmap.v1.save.<red|blue|yellow|gold|silver|crystal>`: `{"k":[...]}`, the checked keys. Unreadable data is kept under `<name>.damaged`.
 - Keys are the game's own numbers, so a save file maps to them directly: Gen 1 `e` event flag, `o` toggle object, `h` hidden item, `c` hidden coin; Gen 2 `e` event flag, `t` fruit tree, `n` trade. `seen<number>` and `own<number>` are National Dex numbers. `x:<MAP>:<kind>:<WHAT>` is used where the game keeps no dependable flag; `build_report.json` lists these under `no_flag`. Never renumber or reuse a key. Added in 2.3.0: Gen 1 `n` trades; `r2:<key>` to `r5:<key>`, the rematch teams of the trainer with that key, in no total, and a row is done only with all of them. Added in 2.2.0: `sav` (a save file was imported), `s3` `s4` `s5` (the rods, Gen 1).
 - `shinxmap.v1.at.<game>`: `{p:[map,x,y], r:[[species, "group.map"]]}` from the imported save. `shinxmap.v1.undo`: what the last import replaced.
+- `shinxmap.v1.report.<game>` (2.19.0): what `holds()` in `sav.js` read in the last imported save, for its image, 6 to 8 kB with all boxes full. `{v:1, n: name, t:[h,m], b: badges, s: seen, c: caught, m: money, o: coins, w: map, f: 1 from a savestate, z: size of a box, p: [team], x: [[box, name, [...]]]}`, one Pokemon `[species, nickname, level, DVs, item, exp, moves, pp, stats]`, in a box the first five, an egg `[-1]`. Money or coins null: no valid number. `shinxmap.v1.report.undo`: `{g, r}`, the record before the last import. Older versions do not know these keys. A backup does not have them; restoring one or resetting a game drops them. Merge and Replace both keep that of the newest save. No room: progress comes first, the record then lasts until the page is closed.
 - Backup text: `{"app":"shinxmap","v":1,"date":...,"saves":{game:[keys]}}`. Restore replaces all six saves.
 - The count beside a map name: items, hidden items, gifts, trades, trainers, events, gift and overworld Pokemon and every species in the game's tables. Not in it: rematches, shop goods, prizes, daily and weekly things (`rp`). A choice counts as one. Nothing Unobtainable counts (`never()` in `store.js`).
 - "Hide completed" freezes what was complete when a map opens, so nothing disappears under the finger.
@@ -276,16 +277,46 @@ A tap (`hit()`) means the exit, trainer, sign or item within reach, as without n
 - **Fades** (`fadeNames()`, delta): what comes or goes does so in 160 ms (`FADE`), linear, from the opacity it has. A name that takes another place, size or line break changes over in the same time, both parts together always at full opacity. The old part stays where it was (B39), also when the new place lies outside the window (B37). No fade for what the window's edge uncovers or covers (names of places do fade there), for what only moves, at the first arrangement of a game or a map, when the window of an open map changes, or with reduced motion: there every change is at once, with the same names in the same places.
 - `covered()` asks the same code, so nothing is kept clear for names that are off.
 
+## Pictures of the Pokemon (2.18.0)
+`site/shared/sprites.js`, data from `sprites_build.py`. The front picture of each game, Crystal's first frame, Unown A, from the game's own ROM.
+
+- Sets: Red/Blue and Blue (JP); Red (JP)/Green; Yellow; Gold; Silver; Crystal. The Japanese Gold has 7 pictures of its own, Silver 11, Crystal its Jynx (also other colors).
+- Colors: as on the battle screen under the palette picked on top. SGB and Yellow on GBC: the palette of the species. Red, Green and Blue on GBC: the one palette the console gives them. Gen 2: the two colors of the species between white and black.
+- The ground is cleared from the edges, so white inside stays.
+- On the page `slot()` in `info.js` leaves an empty place, `placePics()` fills it, sizes it and moves the picture to whole real pixels. `picStep()`: the whole step nearest to a row of 52 CSS pixels, with a lean to 2 (delta): 1 on a desktop, 2 at 2x and on an iPhone at 75%, 3 on one at 100%.
+- Panels under 400 px: Seen above Caught, to keep room for the name. Floor traps: a picture at every button, in the order of the game's trap numbers (row by row), all buttons as wide as the widest (`--all`, delta). Pictures have a shadow, 2 of their pixels to the right and down, on the page and in the image (delta).
+- Option `spr`, on by default. Off, the text is that of 2.17.30. If the file does not load, the text goes without until the game is picked again or the network is back.
+
 ## Export PNG
 `site/shared/export.js`. One image per open map: title bar, map, a bar with the game's name, then a grid with everything the page lists, in the site's fonts on near black (delta; the page itself is purple). `INK` picks the look from `LOOKS`: `black` is in use, `purple` (2.8.8 to 2.8.13) and `plain` (up to 2.8.7) are kept but not used.
 
 - `exportSections(m)` is the content, as lines of `[kind, text ...]`, from the same data as `info.js`. A new kind of data on the page has to be added in both; `tests/export.js` compares them for every map.
 - All times, rods, swarms and trees are in the image. Tables that are equal are shown once, under both names.
 - The map is `chunk()` at a whole-number scale with `drawMapOverlay()` on top, called with the tracker and the headbutt scores off: no ticks, no Trainer ID, no saved position, no glow.
-- Size: `exportPlan()` takes the largest scale (6 to 1) that stays within 8192 pixels a side and 9 million pixels in total on phones, 16 million on computers (iPhone Safari allows 16.7 million). If the canvas still comes out blank or gives no file, it tries again with half the area.
+- Order: wild, surfing, fishing and the like, Trainers, Overworld Pokemon, Items, Hidden items, then the rest (delta). The page has its own order.
+- Pictures (2.18.0, delta): always there, whatever the switch on the page says. Teams, overworld and gift Pokemon at 2 pixels for one, rows of tables, floor traps, prizes and trades at 1. A place is 56 of its pixels wide (`SLOT`), so it takes more of the layout the smaller the text is. Without the file of pictures there is no image, only the failed button.
+- Levels of teams, overworld and gift Pokemon, prizes and floor traps in the color of the levels in the tables (`INK.lv`; delta).
+- The Trainer-Fly tile stands at the right end of the trainer's row, on a line of its own only where it does not fit (delta).
+- Size: `planOf()` finds the size without pictures and `exportPlan()` fits the pictures in: beside a tall map one column if its text stays readable (at least 1/4000 of the height per unit; delta), else as many as before, or more. Where that fails (routes full of rematches) the map may be two steps larger, then the image 1.45 times, up to 16 million pixels, and last with fewer columns than before (Crystal, Route 34 on phones).
+- Limits: the largest scale (6 to 1) that stays within 8192 pixels a side and 9 million pixels in total on phones, 16 million on computers (iPhone Safari allows 16.7 million). If the canvas still comes out blank or gives no file, it tries again with half the area.
 - No empty strips: the map is as wide as the image. A map taller than wide gets the text at its right instead of below.
 - The game's bar is in the game's color, with `shinxmap.net` (`credit.png`, made by `../mascot/credit.py`) in a black tile at the right end, and mirrored at the left end where there is room. The logo grows in whole steps only, and the bar and the game's name are sized to it (delta). The name has the region behind it, `RED (US)`. A bar too narrow for logo and name at one step takes the step below (`NARROW`). Dark lines of 2 pixels: under the bar, over it where it lies under the map, and beside the tiles. An image without the logo is still made if `credit.png` does not load.
 - Phones get the share sheet with the file. Without one, the image opens in `#shot`, the one place where press and hold works. Computers download it.
+
+## Export PNG in the completion pane (2.19.0)
+`site/shared/report.js`, data from `report_build.py`. The last save imported for the game on screen as one image, 1920 wide, the player's name in the game's letters as its title. Only what the save holds, or what follows from it as in the game.
+
+- No record, no button (`syncReport()`): nothing imported since 2.19.0, a Korean save, a reset, a restored backup.
+- Worked out: largest PP with PP Ups, the HP DV, gender, shiny (Gen 2, from the DVs), the letter of an Unown, what is missing to the next level. Types, power and names come from the ROMs. Best stat of a team of two or more in yellow.
+- An egg shows no species, nickname or level. Empty boxes are left out. The name of a box only where the player changed it.
+- A number that is no Pokemon: "MissingNo." (Gen 1) or "No. 240", without a picture. Stats above 999 do not set the scale of the bars.
+- Shiny ones in the palette of the ROM, with a star. The palettes of SGB, GBC and the gray ones as in the exported maps.
+- Kana in the title are the games' own letters (`textfont-jp.png`); in nicknames the font of the device.
+- A savestate has the open box (Gen 1) or none (Gen 2) unless the cartridge's memory is in the same file.
+- Shadows are drawn on a small canvas per picture (`stick()`): on the whole image each took a tenth of a second in Node.
+
+## Rods (Gen 1)
+`rodRate()` in `data.js`, out of 256. Old Rod: always. Good Rod: a bite 1/3 of the time. Super Rod in Red, Green, Blue: with a group of b slots b / (4 + b); rows equal slots, no group has a species twice (`tests/rods.js`). In Yellow 1/2, rolled after the slot.
 
 ## Fly glitch tiles (Trainer Fly; Red, Blue, Yellow)
 A tile counts when a trainer sees it although he was off screen one step earlier (4 tiles away, 5 for one who faces left; one who faces down never sees that far), the player can reach the tile and the one before it, nobody stands there, and Fly or Dig works on the map. If another trainer also sees the way, the entry says which. Trainers with a sight of 4 that fail are listed with the reason in `build_report.json` (`fly_no`). Each tile was played in an emulator: `tests/fly_proof.py`.

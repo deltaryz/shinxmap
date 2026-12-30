@@ -1,4 +1,4 @@
-/* shinxmap, 7 of 13: locks, events, obstacles, services and prerequisites (mechanics.py), on the map and in the text. Loaded after info.js.
+/* shinxmap, 8 of 15: locks, events, obstacles, services and prerequisites (mechanics.py), on the map and in the text. Loaded after info.js.
    Events count like items and trainers. Locks count nowhere: they are done on the way to everything else (delta) */
 'use strict';
 const OBSTACLE = '#a98f74';

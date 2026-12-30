@@ -1,4 +1,4 @@
-/* shinxmap, 13 of 13: ticking, the tooltip, the roamer button, the buttons on top, resizing, and the start of the page. */
+/* shinxmap, 15 of 15: ticking, the tooltip, the roamer button, the buttons on top, resizing, and the start of the page. */
 'use strict';
 /* what is complete now is what the "hide" option leaves out until the map is opened again */
 function freeze() { reveal = false; gone = opts.on && opts.hide ? new Set([...[...checks()].filter(k => !isFled(k)), ...fates().shut.keys()]) : null; }
@@ -59,8 +59,8 @@ function teamSeen(k) {
 /* another tab changed something */
 addEventListener('storage', e => {
   if (!G || (e.key !== null && !e.key.startsWith('shinxmap.v1.'))) return;
-  const was = JSON.stringify(opts); opts = readOpts(); setMode(); sizes(); ats = {}; for (const g of Object.keys(done)) readSave(g);
-  if (JSON.stringify(opts) !== was) { refresh(); relayout(); } else syncChecks();
+  const was = JSON.stringify(opts); opts = readOpts(); setMode(); sizes(); ats = {}; reports = {}; for (const g of Object.keys(done)) readSave(g);
+  if (JSON.stringify(opts) !== was) { wantPics(true); refresh(); relayout(); } else syncChecks();
 });
 /* the second column of trainers starts on a whole pixel of the screen, at any zoom of the browser: else its buttons are one pixel wider than those of the first */
 new ResizeObserver(([e]) => { const w = e.contentRect.width, d = devicePixelRatio, at = (w + 36) / 2 * d; document.documentElement.style.setProperty('--gap', 36 + (Math.round(at) - at) * 2 / d + 'px'); }).observe($('info'));
@@ -228,7 +228,7 @@ async function setVersion(key) {
   }
   clearTimeout(slow); if (wanted !== key) return;
   $('status').textContent = '';
-  const first = !G, at = cur && sectionAt(); G = d; fate = null; setMode(); store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
+  const first = !G, at = cur && sectionAt(); G = d; fate = null; setMode(); wantPics(true); store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
   if (opts.on) loadInfo().then(() => { if (level === 1) quick(); region.dirty(); local.dirty(); }, () => {});
   if (first) { readSave(G.game); if (GEN2 && opts.roam) setRoam(true, true); }
   if (level === 2) renderOpts(); if (level === 3) renderPane(); limitSchemes();
@@ -252,7 +252,7 @@ function limitSchemes() {
   const only = !!G.crystal; for (const b of $('pal').children) b.disabled = only && b.dataset.v !== 'gbc';
   setScheme(only ? 'gbc' : liked, true);
 }
-function setScheme(v, auto) { scheme = v; press('pal', v); if (!auto) { liked = v; store.set('pal', v); } region.dirty(); local.dirty(); }
+function setScheme(v, auto) { scheme = v; press('pal', v); if (!auto) { liked = v; store.set('pal', v); } region.dirty(); local.dirty(); placePics(); }
 $('ver').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const key = gameAt(b.dataset.v, side); if (key !== wanted) setVersion(key); openBubble(b); });
 
 /* ---------- the region of a game, in a bubble below its button (delta) ----------

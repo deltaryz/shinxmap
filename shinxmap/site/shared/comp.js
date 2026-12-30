@@ -1,4 +1,4 @@
-/* shinxmap, 12 of 13: the completion pane (#comp), a list of everything in the game on screen, by category.
+/* shinxmap, 14 of 15: the completion pane (#comp), a list of everything in the game on screen, by category.
    Ticks go to the game on screen and to no other. Merged games are only read: they change the numbers, the Pokemon filter and the letters behind a name.
    A category is written when it is opened, see parts(). `mark0` is what was done at that moment, for the filter: a row does not vanish under the finger. */
 'use strict';
@@ -199,7 +199,7 @@ const badge = c => { if ('n' in c) return `<em>${c.n}</em>`; const [a, b] = tall
 const section = (id, c = category(id)) => `<section data-c="${id}"><h3><button type="button" aria-expanded="${isOpen(id)}"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg><span>${c.name}</span>${badge(c)}</button></h3><div></div></section>`;
 function renderPane(at) {
   if (level !== 3 || !G) return; if (settling) unsettle(); const top = at >= 0 ? at : $('compBody').scrollTop, g = G.game;
-  $('compTitle').textContent = SAVES[g] + ' completion';
+  $('compTitle').textContent = SAVES[g] + ' completion'; syncReport();
   if (!info) { $('cTop').textContent = ''; $('cList').innerHTML = '<p class="note" role="status">Loading</p>'; loadInfo().then(() => renderPane(paneTop), () => { if (level === 3) $('cList').innerHTML = '<p class="warn" role="alert">List did not load</p><div class="row"><button type="button" id="cAgain">Try again</button></div>'; }); return; }
   if (!sets[g] || merged().some(q => !sets[q])) snapshot0(); else reread(); rows = []; missed = new Set(fates().lost); shape = shapes();
   const words = findNow(), cats = catsNow(), hits = new Map(cats.filter(id => words.length || unfolded.has(id)).map(id => [id, parts(category(id))]));

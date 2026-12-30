@@ -23,7 +23,7 @@ What was used for the second audit (`audit-2.md`), what each one is good for, an
 ## Places, Pokemon, items
 | Source | Good for | Wrong or different |
 |---|---|---|
-| <https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv> (veekun's tables) | All wild tables of the six games in one file. Gen 1 agrees with the ROMs completely | Gen 2 has 134 tables that differ, all checked cases are its errors: see `audit-2.md` |
+| <https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv> (veekun's tables) | All wild tables of the six games in one file. Gen 1 agrees with the ROMs completely | Gen 2 has 134 tables that differ. The cases checked in the emulator are its errors, swapped slots of the same chance and the single Whirl Islands 1F area are not: see `audit-2.md` |
 | <https://bulbapedia.bulbagarden.net/> (through its `api.php`) | Items, trainers, wild tables per place, and which places have no spot to fish | Order of some teams; level ranges that skip a slot; the page answers 403 to scripts, the API does not |
 | <https://www.serebii.net/pokearth/> | Items per route with the way to get them | Gen 1 chances of the second to fourth slot are shifted by 5 points on most routes |
 | <https://strategywiki.org/> | Order of the story, words for places | Written for players: no coordinates, no rates |

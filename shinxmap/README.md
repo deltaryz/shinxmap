@@ -1,4 +1,4 @@
-# shinxmap 2.17.30
+# shinxmap 2.19.6
 
 Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver (Japanese and US) and Crystal (US). A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -18,6 +18,8 @@ Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver 
 | `site/gen3/frlg/` | FireRed and LeafGreen, all maps with their exits, moving tiles and the second state of 44 maps and nothing else yet, on no menu and not in the offline store: `index.html`, `frlg.js` (what differs from the shared scripts) and `data/frlg.json` (`frlg_build.py`) |
 | `site/gen1/data/tips.json`, `site/gen2/data/tips.json` | one line on every item and move, for the tooltip. Loaded when a mouse or the Tab key is first used, never on touch |
 | `site/gen1/data/rg.json`, `bj.json`, `yj.json`, `site/gen2/data/gsj.json`, `cj.json`, `site/shared/jp.json` | the Japanese games: only what differs from `rb.json`, `y.json`, `gs.json`, `c.json`, `saves.json`, `comp.json` and `tips.json`. Written by `jp.py`, put together by `change()` in `data.js` |
+| `site/gen1/data/spr-rb.json`, `spr-rg.json`, `spr-y.json`, `site/gen2/data/spr-g.json`, `spr-s.json`, `spr-c.json` | the front pictures of the Pokemon and their colors in battle, one file per set. Only that of the open game is loaded. Written by `sprites_build.py` |
+| `site/gen1/data/mon.json`, `site/gen2/data/mon.json`, `site/gen1/textfont-jp.png`, `site/gen2/textfont-jp.png` | what the image of a save needs: types, moves, items, growth, gender, shiny colors, egg and Unown; the kana of the Japanese games. Loaded with the first such image. Written by `report_build.py` |
 | `site/shared/app.css` | the style of all three pages, one section per part of the page |
 | `site/shared/*.js` | the page script, see below |
 | `site/sw.js` | the service worker: offline use and updates. Written by `pwa.py` from `sw.template.js` |
@@ -27,7 +29,7 @@ Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver 
 | `SHA256SUMS` | checksums of `site/` |
 | `tests/` | browser tests (Playwright) and data checks (Python) |
 
-The page script is thirteen plain files that share one global scope and load in this order:
+The page script is fifteen plain files that share one global scope and load in this order:
 
 | File | Part |
 |---|---|
@@ -36,12 +38,14 @@ The page script is thirteen plain files that share one global scope and load in 
 | `view.js` | map pixels, zoom steps, `View` (one canvas you can pan and zoom) |
 | `anim.js` | the tiles that move, as in the games |
 | `draw.js` | everything drawn over the pixels, and where the names on a map go |
+| `sprites.js` | the pictures of the Pokemon, beside their names in the text and in the exported image |
 | `info.js` | the data of an open map as HTML |
 | `mech.js` | locks, events, obstacles, services, prerequisites: on the map and as HTML |
 | `nav.js` | open and close a map, list of maps, browser history |
 | `options.js` | options, backups, the five numbers |
 | `import.js` | the import dialog |
 | `export.js` | "Export PNG" on an open map |
+| `report.js` | "Export PNG" in the completion pane: team and boxes of the imported save as an image |
 | `comp.js` | the completion pane |
 | `main.js` | ticking, the tooltip, buttons on top, resizing, start |
 
@@ -67,6 +71,8 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
 
     python3 build.py --no-fonts     # data only
     python3 build.py                # also subsets the fonts (needs fonttools, brotli)
+    python3 sprites_build.py        # only the pictures of the Pokemon (`spr-*.json`), from the ROMs, each compared with the disassembly. `check` only compares, `sheet FOLDER` draws them
+    python3 report_build.py         # only `mon.json` and `textfont-jp.png`, from the ROMs, the tables compared in all 13 games. `check` only compares
     python3 anim.py                 # only the moving tiles (`an` in the map files), from the ROMs: seconds. `check` only compares
     python3 interiors.py            # only the places of the interiors on the overworld, after a change in its tables: seconds, no ROM needed. `check` only compares
     python3 interiors.py export problem.json; python3 solve_interiors.py problem.json best.json; python3 interiors.py use best.json
@@ -85,7 +91,7 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
     python3 pack.py check           # fails when a .gz is not its JSON
 
 ## What the browser stores
-`shinxmap.v1.options`, `shinxmap.v1.save.<game>`, `shinxmap.v1.at.<game>`, `shinxmap.v1.undo`, `shinxmap.tips` (numbers of the trainer tips already shown on the front page), `kanto.ver`, `kanto.region` (`us` or `jp`, used last), `kanto.pal`, `gen2.ver`, `gen2.region`, `gen2.pal`. `<game>` is `red`, `blue`, `yellow` for the US games, `red-jp`, `green`, `blue-jp`, `yellow-jp`, `gold-jp`, `silver-jp` for the Japanese ones. Never rename a storage key or renumber a checked key: people's progress and backups depend on them.
+`shinxmap.v1.options`, `shinxmap.v1.save.<game>`, `shinxmap.v1.at.<game>`, `shinxmap.v1.undo`, `shinxmap.v1.report.<game>` (team, boxes and numbers of the last imported save, for its image), `shinxmap.v1.report.undo` (the one before), `shinxmap.tips` (numbers of the trainer tips already shown on the front page), `kanto.ver`, `kanto.region` (`us` or `jp`, used last), `kanto.pal`, `gen2.ver`, `gen2.region`, `gen2.pal`. `<game>` is `red`, `blue`, `yellow` for the US games, `red-jp`, `green`, `blue-jp`, `yellow-jp`, `gold-jp`, `silver-jp` for the Japanese ones. Never rename a storage key or renumber a checked key: people's progress and backups depend on them.
 
 ## Tests
 How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_PATH.
@@ -104,6 +110,8 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/animperf.js webkit phone gen2      # what moving tiles cost at rest, panning and pinching (SITE=folder for another build)
     node tests/sameexport.js chromium OLD_SITE    # the exported images of two builds are the same files
     node tests/sav.js                     # every save format, good and damaged; 3 minutes
+    node tests/report.js                  # the image of a save, 13 games, made-up saves, good and damaged: what is read, kept and drawn. With @napi-rs/canvas on NODE_PATH also its layout, 1 minute; `draw FOLDER [GAME ...]` writes examples. No browser
+    node tests/rods.js                    # how often the rods bite, in the code of the Gen 1 ROMs, against page and image. No browser, needs the ROMs
     node tests/mechanics.js               # locks, events, obstacles, services, prerequisites on every map of all twelve games, their ticks, totals and saves. No browser (tests/page.js)
     python3 tests/mechanics_check.py      # their places and flags against the six ROMs; no script clears the flag of an event again
     node tests/complete.js                # 100% in every number one save can fill, with every way to choose, events included, by hand and from a save; Seen and Caught with the traded species too. No browser

@@ -1,10 +1,10 @@
-/* shinxmap, 6 of 13: the data beside or below an open map, as HTML text. With the tracker off no checkbox and no data-row is written at all. */
+/* shinxmap, 7 of 15: the data beside or below an open map, as HTML text. With the tracker off no checkbox and no data-row is written at all. */
 'use strict';
 /* the names of items and moves, each its own element: the tooltip looks for these (main.js). told(): a sentence with such names in it, G.nm lists them (tips.py). Magnet Train, Charcoal maker and Thunder Badge are none */
 const nm = s => `<x-name>${esc(s)}</x-name>`;
 const told = s => { const l = G.nm || []; return l.length ? s.split(G.nmx || (G.nmx = new RegExp(`\\b(${l.map(n => n.replace(/\./g, '\\.')).join('|')})\\b(?! Train| maker| Badge)`))).map((t, i) => i % 2 ? nm(t) : esc(t)).join('') : esc(s); };
 /* ---------- tables ---------- */
-const mon = e => `<div${opts.on ? cls('own' + dexOf(e[0]), 'mon') : ' class="mon"'}><div><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><br><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small></div>${dexCheck(e[0])}</div>`;
+const mon = e => `<div${opts.on ? cls('own' + dexOf(e[0]), 'mon' + withSlot()) : ` class="mon${withSlot()}"`}>${slot(e[0])}<div><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><br><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small></div>${dexCheck(e[0])}</div>`;
 /* checkboxes. With the tracker off all of these return nothing. */
 const cls = (k, c = '') => { const l = [c, has(k) ? 'done' : fateOf(k), back2(k) ? 'was' : ''].filter(Boolean).join(' '); return ` data-row="${k}"${l ? ` class="${l}"` : ''}`; };
 const tick = (k, name, text = '', fate = fateOf(k)) => !opts.on || !k ? '' : `<label class="ck"><input type="checkbox" data-k="${esc(k)}"${fate ? ` class="${fate}"` : ''} aria-label="${esc(name + (fate ? fateSay(k) : ''))}"${has(k) ? ' checked' : ''}${implied(k) ? ' disabled' : ''}>${text ? `<span>${text}</span>` : ''}</label>`;
@@ -18,13 +18,13 @@ const mons = l => listed(l.map(e => ['own' + dexOf(e[0]), mon(e)]));
 let shownRate = '';
 const table = ([rate, l] = [0, []]) => { shownRate = rate ? ratePct(rate) : ''; return `<div class="cols"><div>${l.length ? mons(l) : ''}</div></div>`; };
 const ratedTitle = (name, html, note, rate = shownRate) => `<h3>${name}</h3>${rate ? `<i class="rate">Rate ${rate}</i>` : ''}${note ? `<p class="note">${note}</p>` : ''}${html}`;
-const team = p => p.map(p => `<div class="pk"><b>${rich(p[0])}</b> L${p[1]}${p[3] ? ` <em>holds ${nm(p[3])}</em>` : ''}<ul>${p[2].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+const team = p => p.map(p => `<div class="pk${withSlot()}">${slot(p[0])}<b>${rich(p[0])}</b> L${p[1]}${p[3] ? ` <em>holds ${nm(p[3])}</em>` : ''}<ul>${p[2].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
 /* rematches: r2:<key>, r3:<key> ... beside the key of the first battle. They have checkboxes but no part in any total. */
 const again = t => t.k ? (t.re || []).filter(q => q.t === 'Phone rematch').map((q, i) => `r${i + 2}:${t.k}`) : [];
 const rowKey = t => t.k ? [t.k, ...again(t)].join('|') : t.k;
 /* in the text a trainer is done when what the battle brings is taken as well */
 const cardKey = (m, t) => t.k ? [...new Set([rowKey(t), ...wonFrom(m, t).map(q => q.k)])].join('|') : t.k;
-const wonList = (m, t) => { const l = wonFrom(m, t); return l.length ? `<div class="items won"><span class="prize">Reward:</span>${l.map(q => { const n = q.mon ? species(q.n) : itemName(q.n), h = item(q.k === t.k ? undefined : q.k, plain(n), `${q.x},${q.y}`, (q.mon ? `${rich(n)} L${q.l}` : nm(n)) + mark(m, q.k)); return q.mon ? `<span id="p${q.i}">${h}</span>${dexCheck(q.n)}` : h; }).join('')}</div>` : ''; };
+const wonList = (m, t) => { const l = wonFrom(m, t); return l.length ? `<div class="items won"><span class="prize">Reward:</span>${l.map(q => { const n = q.mon ? species(q.n) : itemName(q.n), h = item(q.k === t.k ? undefined : q.k, plain(n), `${q.x},${q.y}`, (q.mon ? `${rich(n)} L${q.l}` : nm(n)) + mark(m, q.k)); return q.mon ? `${slot(q.n)}<span id="p${q.i}">${h}</span>${dexCheck(q.n)}` : h; }).join('')}</div>` : ''; };
 // Rival starter -> the player's original choice, not the rival's evolution. The rival takes the one that beats the player's.
 const playerStarter = q => ({Totodile: 'Cyndaquil', Croconaw: 'Cyndaquil', Feraligatr: 'Cyndaquil', Chikorita: 'Totodile', Bayleef: 'Totodile', Meganium: 'Totodile', Cyndaquil: 'Chikorita', Quilava: 'Chikorita', Typhlosion: 'Chikorita'})[plain(q.p[q.p.length - 1][0])];
 /* the box of a trainer, or one for each battle: behind the name when there is room, else below it, always at the right edge (delta) */
@@ -79,7 +79,7 @@ const item = (k, name, at, html, to) => { const b = `<button type="button" ${to 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 let today = null;
 function weekRows(m, day) {
-  return listed(m.wk.filter(w => day === undefined || w.d.includes(day)).map(w => [w.k, `<div${opts.on && w.k ? cls(w.k, 'wk') : ' class="wk"'}>${day === undefined ? `<b>${w.d.map(d => DAYS[d]).join(', ')}${w.w ? ', ' + w.w : ''}</b>` : w.w ? `<b>${w.w[0].toUpperCase() + w.w.slice(1)}</b>` : ''}<div class="items xt">${item(w.k, w.t, w.at.join(), told(w.t), w.to)}</div>${w.n ? `<p class="note">${told(w.n)}</p>` : ''}${w.l ? `<ul>${w.l.map(l => `<li>${nm(l[0])}<span>\u00a5${l[1]}</span></li>`).join('')}</ul>` : ''}</div>`]));
+  return listed(m.wk.filter(w => day === undefined || w.d.includes(day)).map(w => [w.k, `<div${opts.on && w.k ? cls(w.k, 'wk') : ' class="wk"'}>${day === undefined ? `<b>${w.d.map(d => DAYS[d]).join(', ')}${w.w ? ', ' + w.w : ''}</b>` : w.w ? `<b>${w.w[0].toUpperCase() + w.w.slice(1)}</b>` : ''}<div class="items xt">${/ L\d+$/.test(w.t) ? slot(w.t.replace(/ L\d+$/, '')) : ''}${item(w.k, w.t, w.at.join(), told(w.t), w.to)}</div>${w.n ? `<p class="note">${told(w.n)}</p>` : ''}${w.l ? `<ul>${w.l.map(l => `<li>${nm(l[0])}<span>\u00a5${l[1]}</span></li>`).join('')}</ul>` : ''}</div>`]));
 }
 function week(m) {
   if (!m.wkr) return `<section data-s="week"><h3>Weekday</h3>${weekRows(m)}</section>`;
@@ -97,20 +97,23 @@ function missNote(m, rows) {
 /* what has to come first, or the only time of day: the name in front when the list has more than one row */
 const condNote = (m, rows) => rows.filter(([k]) => m.cd[k] && !hidden(k)).map(([k, n]) => `<p class="note">${rows.length > 1 ? `${nm(n)}: ${told(m.cd[k][0].toLowerCase() + m.cd[k].slice(1))}` : told(m.cd[k])}</p>`).join('');
 const condLine = (m, k) => m.cd[k] ? `<p class="note">${told(m.cd[k])}</p>` : '';
-const dexRow = n => opts.on ? `<div class="mon"><b>${rich(species(n))}</b>${dexCheck(n)}</div>` : '';
+const dexRow = n => opts.on || picsOn() ? `<div class="mon${withSlot()}">${slot(n)}<b>${rich(species(n))}</b>${dexCheck(n)}</div>` : '';
 function shopList(m) {
   const cost = (q, n) => q.c ? `${n} ${q.c}` : `\u00a5${n}`;
-  return `<section data-s="shops"><h3>Shops</h3><div class="shops">${m.sh.map((q, i) => `<div class="shop" id="s${i}"><header><button type="button" data-at="${q.at}">${q.t}</button>${q.w && !(q.mi && q.mi[1] === q.w.replace(/^Until/, 'Gone after')) ? `<span>${told(q.w)}</span>` : ''}</header>${missLine(q.mi)}<ul>${q.l.map(([n, p, l, note]) => `<li><b>${l ? `${rich(species(n))} L${l}` : nm(itemName(n))}${note ? `<small>${told(note)}</small>` : ''}</b><span>${cost(q, p)}</span>${l ? dexCheck(n) : ''}</li>`).join('')}</ul></div>`).join('')}</div></section>`;
+  return `<section data-s="shops"><h3>Shops</h3><div class="shops">${m.sh.map((q, i) => `<div class="shop" id="s${i}"><header><button type="button" data-at="${q.at}">${q.t}</button>${q.w && !(q.mi && q.mi[1] === q.w.replace(/^Until/, 'Gone after')) ? `<span>${told(q.w)}</span>` : ''}</header>${missLine(q.mi)}<ul>${q.l.map(([n, p, l, note]) => `<li${l && picsOn() ? ' class="wp"' : ''}>${l ? slot(n) : ''}<b>${l ? `${rich(species(n))} L${l}` : nm(itemName(n))}${note ? `<small>${told(note)}</small>` : ''}</b><span>${cost(q, p)}</span>${l ? dexCheck(n) : ''}</li>`).join('')}</ul></div>`).join('')}</div></section>`;
 }
 const STAT = GEN2 ? ['HP', 'Attack', 'Defense', 'Speed', 'Sp. Atk', 'Sp. Def'] : ['HP', 'Attack', 'Defense', 'Speed', 'Special'];
-const stats = n => `<p class="ty"><b>${rich(species(n))}</b> ${G.st[n][1].join(', ')}</p><dl class="st" aria-label="Base stats">${G.st[n][0].map((v, i) => `<div><dt>${STAT[i]}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+const stats = n => picsOn() ? `<div class="wp">${slot(n)}${statsOf(n)}</div>` : statsOf(n), statsOf = n => `<p class="ty"><b>${rich(species(n))}</b> ${G.st[n][1].join(', ')}</p><dl class="st" aria-label="Base stats">${G.st[n][0].map((v, i) => `<div><dt>${STAT[i]}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 const entry = (k, id, c, html) => `<article class="tr${c && ' ' + c}${has(k) ? ' done' : fateOf(k) && ' ' + fateOf(k)}${back2(k) ? ' was' : ''}"${opts.on && k ? ` data-row="${esc(k)}"` : ''} id="${id}">${html}</article>`;
-const tradeList = m => `<section data-s="trades"><h3>Trades</h3>${listed(m.td.map((t, i) => { const say = `Gives ${species(t.get)}, wants ${species(t.want)}`; return [t.k, entry(t.k, 'd' + i, 'swap', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show this trade on the map">${signIcon('trade')}</button><b>${rich(say)}</b>${tick(t.k, 'Trade: ' + plain(say))}</header>${missLine(markOf(m, t.k))}${stats(t.get)}${t.evo ? stats(t.evo) : ''}<ul class="facts">${[`Nickname ${t.nick}`, ...t.f].map(x => `<li>${told(x)}</li>`).join('')}</ul>${dexCheck(t.get)}${t.evo ? dexRow(t.evo) : ''}`)]; }))}</section>`;
+const tradeList = m => `<section data-s="trades"><h3>Trades</h3>${listed(m.td.map((t, i) => { const say = `Gives ${species(t.get)}, wants ${species(t.want)}`; return [t.k, entry(t.k, 'd' + i, 'swap', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show this trade on the map">${signIcon('trade')}</button><b>${rich(say)}</b>${tick(t.k, 'Trade: ' + plain(say))}</header>${missLine(markOf(m, t.k))}${stats(t.get)}${t.evo ? stats(t.evo) : ''}<ul class="facts">${[`Nickname ${t.nick}`, ...t.f].map(x => `<li>${told(x)}</li>`).join('')}</ul>${dexCheck(t.get)}${t.evo && opts.on ? dexRow(t.evo) : ''}`)]; }))}</section>`;
 function pmList(m, gift) {
   const l = m.pm.map((p, i) => [p, i]).filter(([p]) => (p.t === 'gift') === gift && !p.by), traps = l.filter(([p]) => p.h === TRAP);
-  const row = ([p, i]) => { const n = species(p.n); return hidden(p.k) ? null : entry(p.k, 'p' + i, (gift ? 'mon1 gift' : 'mon1') + (isFled(p.k) ? ' lost' : ''), `<header><button type="button" data-at="${p.x},${p.y}">${rich(n)} L${p.l}</button>${p.h ? `<span>${told(p.h)}</span>` : ''}${isFled(p.k) ? tick(p.k, plain(n) + ', fought and not caught').replace('<input ', '<input class="fled" ') : tick(p.k, plain(n))}</header>${missLine(markOf(m, p.k))}${p.sp ? opts.on ? p.sp.map(dexRow).join('') : `<p class="note">${p.sp.map(rich).join(', ')}</p>` : p.t === 'battle' ? '' : dexCheck(p.n)}`); };
+  const row = ([p, i]) => { const n = species(p.n); return hidden(p.k) ? null : entry(p.k, 'p' + i, (gift ? 'mon1 gift' : 'mon1') + (isFled(p.k) ? ' lost' : '') + withSlot(), `${slot(p.n)}<header><button type="button" data-at="${p.x},${p.y}">${rich(n)} L${p.l}</button>${p.h ? `<span>${told(p.h)}</span>` : ''}${isFled(p.k) ? tick(p.k, plain(n) + ', fought and not caught').replace('<input ', '<input class="fled" ') : tick(p.k, plain(n))}</header>${missLine(markOf(m, p.k))}${p.sp ? opts.on || picsOn() ? p.sp.map(dexRow).join('') : `<p class="note">${p.sp.map(rich).join(', ')}</p>` : p.t === 'battle' ? '' : dexCheck(p.n)}`); };
   const rows = l.filter(q => !traps.includes(q)).map(row), left = rows.filter(q => q !== null), h = [left.length || !rows.length ? left.join('') : allDone(rows.length)];
-  if (traps.length) h.push(`<h4>Floor traps</h4>${missLine(traps.map(([p]) => markOf(m, p.k)).find(Boolean))}${listed(traps.map(([p, i]) => [p.k, `<span class="trap" id="p${i}">${item(p.k, `${p.n}, floor trap ${p.x},${p.y}`, `${p.x},${p.y}`, `${rich(species(p.n))} L${p.l}`)}</span>`]), q => `<div class="items ow">${q}</div>`)}${[...new Set(traps.map(([p]) => p.n))].map(dexRow).join('')}`);
+  if (traps.length) {
+    const chips = l => l.map(([p, i]) => [p.k, `<span class="trap" id="p${i}">${slot(p.n)}${item(p.k, `${p.n}, floor trap ${p.x},${p.y}`, `${p.x},${p.y}`, `${rich(species(p.n))} L${p.l}`)}</span>`]), kinds = [...new Set(traps.map(([p]) => p.n))], all = [...new Set(traps.map(([p]) => `${plain(species(p.n))} L${p.l}`))].join('\\a '), ow = q => `<div class="items ow" style="--all:&quot;${esc(all)}&quot;">${q}</div>`;      // --all: every label, for app.css to make all buttons as wide as the widest
+    h.push(`<h4>Floor traps</h4>${missLine(traps.map(([p]) => markOf(m, p.k)).find(Boolean))}${listed(chips(traps), ow)}${opts.on ? kinds.map(dexRow).join('') : ''}`);
+  }
   return `<section data-s="${gift ? 'gifts' : 'overworld'}"><h3>${gift ? 'Gift Pok\u00e9mon' : 'Overworld Pok\u00e9mon'}</h3><div class="trs">${h.join('')}</div></section>`;
 }
 /* gifts are there once, trees grow back every day: a section each (delta) */
@@ -150,7 +153,7 @@ function renderInfo(m) {
   if (e.s[1].length) h.push(`<section data-s="surf">${ratedTitle('Surfing', table(e.s))}</section>`);
   if (m.water || e.r.length) {
     const rods = [m.water ? G.rods.old : null, m.water ? G.rods.good : null, e.r.length ? e.r : null];
-    h.push(`<section data-s="fish"><h3>Fishing</h3>${variants('fish', 'rod', rods, i => table([0, rods[i]]))}</section>`);
+    h.push(`<section data-s="fish">${ratedTitle('Fishing', variants('fish', 'rod', rods, i => table([rodRate(i, rods[i]), rods[i]])))}</section>`);
   }
   }
 
