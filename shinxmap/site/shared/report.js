@@ -2,8 +2,9 @@
    Everything in it was in that save (holds() in sav.js, kept by import.js), or follows from it as in the game: PP, the HP DV, gender, what is missing to the next level. Without such a save there is no button.
    The looks are those of the exported maps (export.js), the pictures those of sprites.js, always in whole steps: the team at 5, the boxes at 1 */
 'use strict';
-const KINDS = {Normal: '#8f8f7a', Fire: '#d9622b', Water: '#3f74d8', Grass: '#3f9a45', Electric: '#c79a12', Ice: '#3fa3b5', Fighting: '#a8342c', Poison: '#8c3f9c', Ground: '#a8842f', Flying: '#7a6fd0', Psychic: '#d4487a', Bug: '#7f9420', Rock: '#8a7430', Ghost: '#5c4a8a', Dragon: '#5a35d8', Dark: '#5f4c40', Steel: '#71799a'};      // the colors of the types
-const FAINT = '#7f7594', TRACK = '#2b2b31', SHEET = 1920;      // SHEET: how wide the image is
+const KINDS = {Normal: '#a8a878', Fire: '#f0642a', Water: '#4a86ff', Grass: '#4fc04a', Electric: '#ffc21a', Ice: '#6fd6d6', Fighting: '#d03028', Poison: '#b044b8', Ground: '#dca840', Flying: '#9b86ff', Psychic: '#ff4f86', Bug: '#a4c020', Rock: '#c0a040', Ghost: '#8060b8', Dragon: '#7848ff', Dark: '#8a6a58', Steel: '#b0b0d0'};      // the colors of the types, in the order of types.png
+let marks = null;      // types.png: their icons in Emerald (delta), made by type_icons.py. Without them, words in a box
+const FAINT = '#7f7594', SHEET = 1920;      // SHEET: how wide the image is
 let monFile = null; const askMons = () => monFile || (monFile = readJson('data/mon.json').catch(e => { monFile = null; throw e; }));      // report_build.py
 /* the letters from $80 on in the font of the Japanese games; the marks of ga and pa are letters of their own, above the line */
 const KANA = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフホマミムメモヤユヨラルレロワヲンッャュョィあいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんっゃゅょー゜゛？！。ァゥェ', KANA2 = '×．／ォ♀0123456789';
@@ -39,7 +40,6 @@ function writeAt(ctx, text, x, y, px, col, w = 500, al = 'l', max = 0) {
   if (col) go(al === 'r' ? x - q : al === 'm' ? x - q / 2 : x, col, px); return q;
 }
 const starAt = (ctx, x, y, r) => { ctx.fillStyle = INK.head; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = i % 2 ? r * .45 : r; ctx[i ? 'lineTo' : 'moveTo'](x + Math.sin(a) * q, y - Math.cos(a) * q); } ctx.closePath(); ctx.fill(); };
-const gauge = (ctx, x, y, w, h, part, col) => { box(ctx, x, y, w, h, h / 2, TRACK); if (part > 0) box(ctx, x, y, Math.max(h, w * Math.min(1, part)), h, h / 2, col); };
 /* a picture around a place, in whole steps; cast: with the shadow of putPic(). That is drawn on a small canvas of its own: on one this large it can cost a tenth of a second each */
 function stick(ctx, c, x, y, n, cast = true) {
   if (!c) return; const w = c.width * n, h = c.height * n, X = Math.round(x - w / 2), Y = Math.round(y - h / 2); ctx.imageSmoothingEnabled = false; if (!cast) { ctx.drawImage(c, X, Y, w, h); return; }
@@ -59,18 +59,37 @@ function titleBox(ctx, name, font, kana) {
   const l = signsOf(name), at = l.map(tileOf), marked = at.some(q => q && q[1]), k = 72, x = Math.round((SHEET - l.length * k) / 2), y = Math.round((H - k) / 2) + (marked ? 14 : 0), img = isJP(G.game) ? kana : font;      // a mark stands above its letter: both together in the middle. Only its lower half is drawn, the upper one is white and would cover the border
   l.forEach((c, i) => { const q = at[i]; if (/\s/.test(c)) return; if (q && img) { tile(img, q[0], x + i * k, y, k); if (q[1]) ctx.drawImage(img, q[1] % 16 * 8, (q[1] >> 4) * 8 + 4, 8, 4, x + i * k, y - k / 2, k, k / 2); } else writeAt(ctx, c, x + (i + .5) * k, y + k * .86, k * .95, '#000', 700, 'm'); });
 }
-/* one of the team, 960 wide */
+/* one of the team, 960 wide, in the look of the page's buttons (delta): what stands out is raised, what holds something is sunk */
 const TALL = 320;
+const blend = (a, b, t) => '#' + [1, 3, 5].map(i => { const p = parseInt(a.slice(i, i + 2), 16); return Math.round(p + (parseInt(b.slice(i, i + 2), 16) - p) * t).toString(16).padStart(2, '0'); }).join('');
+const fade = (ctx, y, h, stops) => { const g = ctx.createLinearGradient(0, y, 0, y + h); for (const [at, c] of stops) g.addColorStop(at, c); return g; };
+const cast = (ctx, blur, y) => { ctx.shadowColor = blur ? 'rgba(0,0,0,.8)' : 'transparent'; ctx.shadowBlur = blur; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = y; };
+/* a plate that stands out, and a hollow */
+function plate(ctx, x, y, w, h, col) { cast(ctx, 3, 2); box(ctx, x, y, w, h, 4, col); cast(ctx, 0, 0); box(ctx, x, y, w, h, 4, fade(ctx, y, h, [[0, 'rgba(255,255,255,.2)'], [.5, 'rgba(255,255,255,.03)'], [1, 'rgba(0,0,0,.25)']])); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + 4, y, w - 8, 1); }
+function hollow(ctx, x, y, w, h, r) { ctx.fillStyle = 'rgba(255,255,255,.13)'; ctx.fillRect(x + r, y + h, w - 2 * r, 1); box(ctx, x, y, w, h, r, '#000'); box(ctx, x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1), fade(ctx, y, h, [[0, '#050506'], [1, '#17171b']])); }
+function gauge(ctx, x, y, w, h, part, col) {
+  hollow(ctx, x, y, w, h, 3); if (!(part > 0)) return; const n = Math.max(4, (w - 4) * Math.min(1, part)); ctx.shadowColor = col + '8c'; ctx.shadowBlur = 7;
+  ctx.fillStyle = fade(ctx, y + 2, h - 4, [[0, blend(col, '#ffffff', .5)], [.45, col], [.5, blend(col, '#000000', .14)], [1, blend(col, '#000000', .42)]]); ctx.fillRect(x + 2, y + 2, n, h - 4); cast(ctx, 0, 0); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x + 2, y + 2, n, 1);
+}
 function teamCard(ctx, m, x0, y0, T, top) {
-  const L = x0 + 24, X = L + 316, R = x0 + 932; stick(ctx, facePic(m, T), L + 145, y0 + 160, 5); if (m.egg) { writeAt(ctx, m.name, X, y0 + 48, 36, INK.head, 700); return; }
-  const lv = writeAt(ctx, 'L' + m.lv, R, y0 + 48, 32, INK.lv, 700, 'r'), n = writeAt(ctx, m.nick, X, y0 + 48, 36, INK.head, 700, 'l', R - X - lv - 60); if (m.shiny) starAt(ctx, X + Math.min(n, R - X - lv - 60) + 24, y0 + 35, 12);
-  if (m.left) writeAt(ctx, `${m.left.toLocaleString('en')} to L${m.lv + 1}`, R, y0 + 82, 18, INK.dim, 500, 'r'); let x = X + writeAt(ctx, m.name, X, y0 + 84, 22, INK.text, 600) + 14;
-  for (const t of m.types) { const w = write1(ctx, t, 0, 0, 17, null, 600) + 18; box(ctx, x, y0 + 63, w, 26, 6, KINDS[t]); write1(ctx, t, x + 9, y0 + 82, 17, '#fff', 600); x += w + 8; }
-  gauge(ctx, X, y0 + 98, R - X, 7, m.part, '#4a8cff');
-  m.stats.forEach((v, i) => { const y = y0 + 138 + i * 31, best = v === top[i], c = best ? INK.head : INK.text; writeAt(ctx, STAT[i], X, y, 19, INK.dim); writeAt(ctx, v, X + 134, y, 21, c, 600, 'r', 54); gauge(ctx, X + 146, y - 12, 94, 10, v / top.high, best ? INK.head : '#7d6aa8'); writeAt(ctx, 'DV ' + m.dvs[i], X + 252, y, 15, FAINT); });
-  const M = X + 318; if (m.moves.length) { writeAt(ctx, 'Pow', R - 52, y0 + 122, 13, FAINT, 500, 'r'); writeAt(ctx, 'PP', R, y0 + 122, 13, FAINT, 500, 'r'); }
-  m.moves.forEach((q, i) => { const y = y0 + 142 + i * 39; writeAt(ctx, q.name, M, y, 20, INK.move, 600, 'l', R - 100 - M); if (q.type) box(ctx, M, y + 7, 34, 5, 2, KINDS[q.type]); if (q.pp === undefined) return; writeAt(ctx, q.pow > 1 ? q.pow : '\u2013', R - 52, y, 18, INK.text, 500, 'r'); writeAt(ctx, q.pp, R, y, 18, INK.dim, 500, 'r'); });
-  if (m.item) { const n = writeAt(ctx, 'Item', M, y0 + 300, 19, INK.dim); writeAt(ctx, m.item, M + n + 12, y0 + 300, 20, INK.text, 600, 'l', R - M - n - 12); }
+  const X = x0 + 340, R = x0 + 932, M = X + 310, low = y0 + 293, own = KINDS[m.types && m.types[0]] || '#8f8f7a', say = (...a) => { cast(ctx, 2, 1); const w = writeAt(ctx, ...a); cast(ctx, 0, 0); return w; };      // low: where the moves end; the stats 2 pixels above that (delta)
+  ctx.fillStyle = fade(ctx, y0, TALL, [[0, '#25252b'], [.5, '#17171b'], [1, '#0e0e11']]); ctx.fillRect(x0, y0, 960, TALL); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(x0, y0, 960, 1); ctx.fillStyle = '#000'; ctx.fillRect(x0, y0 + TALL - 2, 960, 2);
+  hollow(ctx, x0 + 18, y0 + 16, 302, 288, 6); { const g = ctx.createRadialGradient(x0 + 169, y0 + 175, 20, x0 + 169, y0 + 175, 190); g.addColorStop(0, own + '80'); g.addColorStop(1, own + '0a'); box(ctx, x0 + 19, y0 + 17, 300, 286, 5, g); box(ctx, x0 + 19, y0 + 17, 300, 286, 5, fade(ctx, y0 + 17, 26, [[0, 'rgba(0,0,0,.6)'], [1, 'rgba(0,0,0,0)']])); }
+  stick(ctx, facePic(m, T), x0 + 169, y0 + 160, 5); const gold = fade(ctx, y0 + 20, 30, [[0, '#fff0a8'], [.5, '#ffd23f'], [1, '#f0a010']]), head = (t, max) => { cast(ctx, 4, 3); const w = writeAt(ctx, t, X, y0 + 48, 38, gold, 700, 'l', max); cast(ctx, 0, 0); return Math.min(w, max); };
+  if (m.egg) { head(m.name, 560); return; }
+  const n = head(m.nick, 440); if (m.shiny) starAt(ctx, X + n + 24, y0 + 35, 12); plate(ctx, R - 84, y0 + 18, 84, 36, '#c25400'); say('L' + m.lv, R - 42, y0 + 45, 26, '#fff', 700, 'm', 74);
+  let x = Math.round(X + say(m.name, X, y0 + 83, 22, INK.text, 700) + 14); if (m.left) say(`${m.left.toLocaleString('en')} to L${m.lv + 1}`, R, y0 + 83, 17, INK.dim, 600, 'r');
+  for (const t of m.types) { if (marks) { cast(ctx, 4, 2); ctx.imageSmoothingEnabled = false; ctx.drawImage(marks, 0, Object.keys(KINDS).indexOf(t) * 14, 32, 14, x, y0 + 62, 64, 28); cast(ctx, 0, 0); x += 72; continue; } const w = write1(ctx, t, 0, 0, 17, null, 600) + 18; plate(ctx, x, y0 + 63, w, 26, KINDS[t]); write1(ctx, t, x + 9, y0 + 82, 17, '#fff', 600); x += w + 8; }
+  gauge(ctx, X, y0 + 101, R - X, 13, m.part, '#3a8cff');
+  const step = m.stats.length > 5 ? 28 : 32, first = low - 3 - step * (m.stats.length - 1); writeAt(ctx, 'DV', X + 286, first - 21, 13, FAINT, 600, 'r');
+  m.stats.forEach((v, i) => { const y = first + i * step, best = v === top[i]; say(STAT[i], X, y, 19, INK.dim, 600); say(v, X + 134, y, 22, best ? INK.head : '#fff', 700, 'r', 54); gauge(ctx, X + 146, y - 15, 104, 16, v / top.high, best ? '#ffb81f' : '#8a5fe0'); writeAt(ctx, m.dvs[i], X + 286, y, 17, FAINT, 600, 'r'); });
+  /* the moves; with an item, above them (delta), five rows in the same height */
+  const five = !!m.item, s = five ? 35 : 44, h = five ? 29 : 37, at = i => y0 + 124 + i * s, base = five ? 21 : 25;
+  m.moves.forEach((q, i) => {
+    const y = at(five ? i + 1 : i), c = KINDS[q.type] || '#777777'; plate(ctx, M, y, R - M, h, blend(c, '#1b1b20', .62)); box(ctx, M, y, 6, h, 3, fade(ctx, y, h, [[0, blend(c, '#ffffff', .35)], [1, blend(c, '#000000', .2)]]));
+    say(q.name, M + 16, y + base, 19, '#fff', 700, 'l', 172); if (q.pp === undefined) return; say(q.pow > 1 ? q.pow : '\u2013', R - 50, y + base, 18, '#fff', 600, 'r'); say(q.pp, R - 10, y + base, 17, blend(c, '#ffffff', .55), 600, 'r');
+  });
+  if (five) { const y = at(0); hollow(ctx, M, y, R - M, h, 4); const n = say('Item', M + 16, y + base, 16, INK.dim, 600); say(m.item, M + n + 28, y + base, 18, INK.text, 700, 'l', R - M - n - 40); }
 }
 /* everything, from top to bottom. Returns the height; paint false: only that */
 function drawReport(ctx, r, T, {font, kana, logo}, paint) {
@@ -81,11 +100,11 @@ function drawReport(ctx, r, T, {font, kana, logo}, paint) {
   }
   y += LID + 72;
   const place = r.w === null ? null : placeOf(r.w), n = v => v.toLocaleString('en'), facts = [['Play time', `${r.t[0]}h ${String(r.t[1]).padStart(2, '0')}m`], ['Badges', `${r.b} of ${GEN2 ? 16 : 8}`], ['Seen', n(r.s)], ['Caught', n(r.c)], ...(r.m === null ? [] : [['Money', '\u00a5' + n(r.m)]]), ...(r.o === null ? [] : [['Coins', n(r.o)]]), ...(place ? [[r.f ? 'Location' : 'Last saved', place.n]] : [])];
-  if (paint) { const cw = place ? 1500 / (facts.length - 1) : SHEET / facts.length; facts.forEach(([a, b], i) => { const x = Math.round(i * cw), w = place && i === facts.length - 1 ? SHEET - x : cw; if (i) { ctx.fillStyle = INK.line; ctx.fillRect(x, y + 14, 1, 78); } writeAt(ctx, a, x + w / 2, y + 42, 20, INK.dim, 500, 'm'); writeAt(ctx, b, x + w / 2, y + 80, 31, i < 2 ? INK.head : INK.text, 700, 'm', w - 28); }); }
+  if (paint) { const cw = place ? 1500 / (facts.length - 1) : SHEET / facts.length; facts.forEach(([a, b], i) => { const x = Math.round(i * cw), w = place && i === facts.length - 1 ? SHEET - x : cw; if (i) { ctx.fillStyle = INK.line; ctx.fillRect(x, y + 14, 1, 78); } writeAt(ctx, a, x + w / 2, y + 40, 20, INK.dim, 500, 'm'); writeAt(ctx, b, x + w / 2, y + 78, 31, i < 2 ? INK.head : INK.text, 700, 'm', w - 28); }); }
   y += 106;
   if (team.length) {
     const l = team.filter(m => m.stats), top = Array.from(STAT, (_, i) => l.length > 1 ? Math.max(...l.map(m => m.stats[i])) : -1); top.high = Math.max(1, ...l.flatMap(m => m.stats).filter(v => v < 1000)) / .95;      // the best of the team in yellow. A stat ends at 999 in the games: a larger one, left by a glitch, does not set the scale
-    if (paint) { bandAt(ctx, y, 'Party', `${team.length} of 6`); team.forEach((m, i) => { const x = i % 2 * 960, y0 = y + 44 + (i >> 1) * TALL; teamCard(ctx, m, x, y0, T, top); ctx.fillStyle = INK.line; if (i % 2) ctx.fillRect(959, y0, 1, TALL); if (i > 1) ctx.fillRect(x + 20, y0, 920, 1); }); }
+    if (paint) { bandAt(ctx, y, 'Party', `${team.length} of 6`); team.forEach((m, i) => { const x = i % 2 * 960, y0 = y + 44 + (i >> 1) * TALL; teamCard(ctx, m, x, y0, T, top); ctx.fillStyle = INK.line; if (i % 2) ctx.fillRect(959, y0, 1, TALL); }); }
     y += 44 + Math.ceil(team.length / 2) * TALL;
   }
   for (const b of boxes) {
@@ -104,6 +123,7 @@ function drawReport(ctx, r, T, {font, kana, logo}, paint) {
   return y;
 }
 async function reportCanvas() {
+  marks = await art('../shared/types.png').catch(() => null);
   const game = G.game, r = reportOf(game); if (!r) throw new Error('no save');
   const [T, font, logo, kana] = await Promise.all([askMons(), titleFont(), credit(), isJP(game) ? art('textfont-jp.png').catch(() => null) : null, loadInfo(), askPics(game), ...[500, 600, 700].map(w => document.fonts.load(F(20, w)))]); if (G.game !== game) throw new Error('another game');
   const c = document.createElement('canvas'); c.width = c.height = 1; const ctx = c.getContext('2d', {alpha: false}), H = drawReport(ctx, r, T, {}, false);

@@ -1,4 +1,4 @@
-# shinxmap 2.19.6
+# shinxmap 2.19.15
 
 Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver (Japanese and US) and Crystal (US). A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -20,6 +20,7 @@ Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver 
 | `site/gen1/data/rg.json`, `bj.json`, `yj.json`, `site/gen2/data/gsj.json`, `cj.json`, `site/shared/jp.json` | the Japanese games: only what differs from `rb.json`, `y.json`, `gs.json`, `c.json`, `saves.json`, `comp.json` and `tips.json`. Written by `jp.py`, put together by `change()` in `data.js` |
 | `site/gen1/data/spr-rb.json`, `spr-rg.json`, `spr-y.json`, `site/gen2/data/spr-g.json`, `spr-s.json`, `spr-c.json` | the front pictures of the Pokemon and their colors in battle, one file per set. Only that of the open game is loaded. Written by `sprites_build.py` |
 | `site/gen1/data/mon.json`, `site/gen2/data/mon.json`, `site/gen1/textfont-jp.png`, `site/gen2/textfont-jp.png` | what the image of a save needs: types, moves, items, growth, gender, shiny colors, egg and Unown; the kana of the Japanese games. Loaded with the first such image. Written by `report_build.py` |
+| `site/shared/types.png` | the icons of the types in the image of a save, from Emerald |
 | `site/shared/app.css` | the style of all three pages, one section per part of the page |
 | `site/shared/*.js` | the page script, see below |
 | `site/sw.js` | the service worker: offline use and updates. Written by `pwa.py` from `sw.template.js` |
@@ -73,6 +74,7 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
     python3 build.py                # also subsets the fonts (needs fonttools, brotli)
     python3 sprites_build.py        # only the pictures of the Pokemon (`spr-*.json`), from the ROMs, each compared with the disassembly. `check` only compares, `sheet FOLDER` draws them
     python3 report_build.py         # only `mon.json` and `textfont-jp.png`, from the ROMs, the tables compared in all 13 games. `check` only compares
+    python3 type_icons.py FOLDER     # only `site/shared/types.png`, from `graphics/types` of pret/pokeemerald
     python3 anim.py                 # only the moving tiles (`an` in the map files), from the ROMs: seconds. `check` only compares
     python3 interiors.py            # only the places of the interiors on the overworld, after a change in its tables: seconds, no ROM needed. `check` only compares
     python3 interiors.py export problem.json; python3 solve_interiors.py problem.json best.json; python3 interiors.py use best.json

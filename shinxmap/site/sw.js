@@ -1,7 +1,7 @@
 /* shinxmap: keeps one whole version of the site in this browser. Written by pwa.py from sw.template.js, do not edit.
    A version is stored under a name of its own and only used once every file has arrived with the right checksum, so a broken or mixed download never replaces one that works. shared/pwa.js decides when a new version takes over. */
 'use strict';
-const VERSION = '2.19.6', BUILD = 'd4b5018ab059';
+const VERSION = '2.19.15', BUILD = '8ce134e746ce';
 const PAGES = ['index.html', 'gen1/index.html', 'gen2/index.html'], PATIENCE = 3000;      // ms a page may take before the stored one is shown
 const FILES = {
   'gen1/data/bj.json': 'bf1358acdfa76c61f7866a54939aa76febf0d6a5e88f2075c138636e67eb6857',
@@ -24,7 +24,7 @@ const FILES = {
   'gen1/data/y.json.gz': 'bd49ebfe87366ff85b770b09fc2ea53fff903fb63bbe936f0cc13cc9704f7fd1',
   'gen1/data/yj.json': '2d50bb6bf794c190104cfc0a912c68b58f80223625010c38e146dfaa07d094b0',
   'gen1/data/yj.json.gz': 'fe8d57780d9870c9c3465c4a0373c4d163e12396550e93eb28ccc47f8e0b8630',
-  'gen1/index.html': '492cff312067816a72c46f977a17cfee123d17ef593cb2427ceb0bbf28e16dfd',
+  'gen1/index.html': '0b13a275b30c0a8e403898a18435514d6349b0e43aa35b3a44221c49f5d6e015',
   'gen1/textfont-jp.png': '30f9a19256bef4d21277cff40d066f0107c613c12a9aa2739905706955189948',
   'gen1/textfont.png': 'cbf06268b45c35c10821820e043da5843e784d67adcc78a91fe6dabfa944428d',
   'gen2/data/c.json': 'bbb6152a4dd203eb9b51387161ba1b65b2dca5d23e2897ffcc353b12be50e2a2',
@@ -45,10 +45,10 @@ const FILES = {
   'gen2/data/spr-s.json.gz': 'eed9c03c4f79b3baa87259b0b60c57da536911b9a3fedf7c47d48b2d2842c38d',
   'gen2/data/tips.json': '9ffd590802578b2370d3fe089198b4456db75d32e991d573a715054d8fb8ff0d',
   'gen2/data/tips.json.gz': '4010de97f965e6647fab4a8e839458f3cea0b972def171a652773cfbb9a6cff6',
-  'gen2/index.html': 'd8202945c144bcc6c12b97dad25e75165aea8ffc612aeea48f3224b117765f86',
+  'gen2/index.html': '183ea9ce9b25abf271496f7aa3c24688779ae44671d72ed0f82fbc8af6a69ab2',
   'gen2/textfont-jp.png': '4d171a263aa70fc8f9ad4575bb81ae492cc757d0548d2e51d8e07214c000c46f',
   'gen2/textfont.png': '094f5d6cb33f0ea1dc32b9775da90195be3978ea40a13d096ede6b02bf11ebe0',
-  'index.html': 'e66a3ba3d42e01aaabf7271809e45ed39553b9acf4b7a3ac6325e0ad275bcfa5',
+  'index.html': '2081dfd98e37e0cb9db98d3f0245ea76234c125f8bcb8aa6d27d60c9588164ba',
   'manifest.json': 'd6bad71d0150dad29e5322c050e0ba8edc25fc75d4cf1a249db6bd7fc656cb20',
   'shared/anim.js': 'eec22f6d8afb200cd1e8f4e2264c5b2cef58e95487bc987c726d456e950f76bb',
   'shared/app.css': 'c420440f9bc35a0d9134e9521e2ac0a2fec810151db49a271f99a28226667b4d',
@@ -58,7 +58,7 @@ const FILES = {
   'shared/credit.png': 'dabc64e205845e54b0710d8ef414284911fe10ab4f4bc52639a61fa5f9295aec',
   'shared/data.js': 'a2620ab0f0d1f160e7be9557cd3177640032dd45280b5c32a1a54dba1d8f647b',
   'shared/draw.js': '70e04777a9f5db0a3263385041ca54e441ebdfeda07e4acbb23fbcf4cdf5e92e',
-  'shared/export.js': 'cf7aba38c178d720decb2cc5a62ff53d68a5a5d740c24a6c8134a0cb19e37290',
+  'shared/export.js': '6335631df899eae447c628f85d8d0c87196f82321e8471073d0e531960706ecb',
   'shared/favicon-16.png': '036bbfc78ba1f86bd0c7719fb30ea8ab16841726fb2a868c1c31b5079b6ebf9d',
   'shared/favicon-32.png': 'a84e71ca47dea229931a4e9d12139e8b39916ac030232b7f08f6b32d879a1aba',
   'shared/fonts/grotesk.woff2': '348b9146ab97a1bb4782db7d261e425dec65f399c2d6071e4561cd0ab7cc98b0',
@@ -79,15 +79,16 @@ const FILES = {
   'shared/options.js': 'b6a1424f853c56766ccca6f99b1dc9572130d61d19cedc3292922566e62b3134',
   'shared/pass.js': 'c0b70618d3d09e80043415ac520e2ac59f73c86c9eb8a3d6029a02729a5817ef',
   'shared/pwa.js': 'bfc522e2ebe9bb592c9fe10abcaf84f0a6e6f19c2c2b863eef54e72196bfa3fe',
-  'shared/report.js': 'c7f19dcdcde45d46698d9770a81139a21c3414c99b9a0e06b64c6920a4d80830',
+  'shared/report.js': 'dceefb06d7a4e2f6521fdb9cec4f92383506b0480fccc2850b95c1022aade690',
   'shared/sav.js': '61e0fb30d76ba8408d250d1e2ce4c35310622234ba3af2356754e6852a1c84d2',
   'shared/saves.json': '5ba35e1b866431ab00e62226e7049f00401ded9872c7c5787c3055cc941ad9e2',
   'shared/saves.json.gz': 'f11cca880837570656920462f949dbe5ba156c7a3679f5707ab88aa556bdba8b',
   'shared/sprites.js': 'a1afaf84431f084a38dd438f7daae5a4fb0078732e6a354814efef499ae73b72',
-  'shared/store.js': '4515b4f5553ac74dd02ade6c04d6f22135939b6023c8c266ed4e0f7e1a440916',
+  'shared/store.js': 'bd456315130688cb56dbab307e5229795564177682d9fcfd703ff1abdd5bc12f',
   'shared/suicune-icon-2-4x.png': '60fbc7cc7eaf726a97df500fbdbdb28409db062f448ef3fe94deccd23d57d974',
   'shared/suicune-icon-4x.png': '3c27fbff844a60bc98a797bc06ef72b3cddad453b22f99395c514d1b2c873b35',
   'shared/title-20x.png': '3603136b0bf12886bb7cf04e797e331cb5edbbf44a787741c59c07838afc60e8',
+  'shared/types.png': '088ac681d8711fb73e6270a159094562d2f060f69da8d25360e311170c2c9238',
   'shared/view.js': 'cd7edc199c61104d4f1822a812836212eaf37dc62f18f3d201a28c9aab552914',
 };
 const ROOT = new URL('./', location.href).pathname, MINE = `shinxmap ${ROOT} `, STORE = MINE + VERSION + ' ' + BUILD;      // other sites may live on the same host

@@ -2,7 +2,7 @@
    game's font, the map with everything on it, then a grid of its data. It shows the map, never the player: no ticks, no Trainer ID, no saved position. */
 'use strict';
 /* the looks of everything below the map. The page's own colors are in use; `plain` is the look up to 2.8.3, kept on purpose and not reachable from the page (delta): INK = LOOKS.plain */
-const TINT = {red: '#c4282d', green: '#1d8038', blue: '#2a56d6', yellow: '#b58600', gold: '#a56f14', silver: '#737d98', crystal: '#0f8ea8'}, tintOf = g => TINT[shortName(g).toLowerCase()];      // the bar with the game's name, in both looks (delta)
+const TINT = {red: '#c4282d', green: '#1d8038', blue: '#2a56d6', yellow: '#b58600', gold: '#a56f14', silver: '#737d98', crystal: '#16a8c6'}, tintOf = g => TINT[shortName(g).toLowerCase()];      // the bar with the game's name, in both looks (delta)
 const LOOKS = {
   purple: {name: '#8cc3ff', pct: '#a5e6a0', lv: '#f5b482', catch: '#bea5f0', head: '#ffd23f', move: '#a5d6a0', text: '#f3eaff', title: '#f3eaff', dim: '#b9a3d6', line: '#4a2e6b', bar: '#3a2157', back: '#2a1640', warn: '#ffb38a', row: 'rgba(255,255,255,.045)', shade: true, heads: 'Grotesk, Inter', weight: 400, edge: '#1b1026', tile: '#0d0a12'},
   plain: {name: '#8cc3ff', pct: '#a5e6a0', lv: '#f5b482', catch: '#bea5f0', head: '#ffc850', move: '#a0c8a0', text: '#dcdce1', title: '#d2d2dc', dim: '#a0a0af', line: '#3c3c4b', bar: '#28283a', back: '#14141e', warn: '#e6a0a0', row: null, shade: false, heads: 'Inter', weight: 500, edge: '#1b1026', tile: '#0d0a12'},
@@ -69,7 +69,7 @@ const F = (px, w = 500) => w === 700 ? `700 ${px}px ${INK.heads}` : `${w === 500
 function write1(ctx, text, x, y, px, col, w = 500) {
   let at = x; ctx.font = F(px, w); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   for (const p of String(text).split(/([\u2642\u2640])/)) if (SEX[p]) {
-    if (col) { ctx.save(); ctx.translate(at + px * .08, y - px * .78); ctx.scale(px * .85 / 12, px * .85 / 12); ctx.strokeStyle = col; ctx.lineWidth = 1.7; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke(SEX[p]); ctx.restore(); ctx.font = F(px, w); } at += px * .95;
+    if (col) { ctx.save(); ctx.translate(at + px * .08, y - px * .78); ctx.scale(px * .85 / 12, px * .85 / 12); ctx.strokeStyle = typeof col === 'string' ? col : INK.head; ctx.lineWidth = 1.7; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke(SEX[p]); ctx.restore(); ctx.font = F(px, w); } at += px * .95;
   } else if (p) { if (col) { ctx.fillStyle = col; ctx.fillText(p, at, y); } at += ctx.measureText(p).width; }
   return at - x;
 }

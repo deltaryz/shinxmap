@@ -308,6 +308,8 @@ A tap (`hit()`) means the exit, trainer, sign or item within reach, as without n
 
 - No record, no button (`syncReport()`): nothing imported since 2.19.0, a Korean save, a reset, a restored backup.
 - Worked out: largest PP with PP Ups, the HP DV, gender, shiny (Gen 2, from the DVs), the letter of an Unown, what is missing to the next level. Types, power and names come from the ROMs. Best stat of a team of two or more in yellow.
+- Party cards (2.19.8, delta): raised and sunk like the buttons of the page. The stats end 2 pixels above the last row of moves (`low`). With an item, that comes first and the rows are lower, five in the same height.
+- Types: the icons of Emerald's summary screen (delta), `types.png`, made by `type_icons.py` with more contrast than on the GBA, at 2 pixels for one. Without the file, words in a box.
 - An egg shows no species, nickname or level. Empty boxes are left out. The name of a box only where the player changed it.
 - A number that is no Pokemon: "MissingNo." (Gen 1) or "No. 240", without a picture. Stats above 999 do not set the scale of the bars.
 - Shiny ones in the palette of the ROM, with a star. The palettes of SGB, GBC and the gray ones as in the exported maps.
