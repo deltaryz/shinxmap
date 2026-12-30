@@ -41,8 +41,8 @@ function exportSections(m) {
   const team = p => p.flatMap(q => [['pk', q[0], 'L' + q[1], q[3] ? 'holds ' + q[3] : ''], ...(q[2].length ? [['moves', ...q[2]]] : [])]);
   sec('Trainers', m.tr.map(t => {
     const l = [{p: t.p || [], n: t.n, t: t.th}, ...(t.re || [])], kind = l.length > 1 && l[1].t, phone = kind === 'Phone rematch';
-    const name = (q, i) => l.length === 1 ? '' : kind === 'Depends on your starter' ? `Player\u2019s starter: ${playerStarter(q)}` : kind === 'The second grunt' ? `Grunt ${i + 1}` : phone ? i ? `Rematch ${i}` : 'First' : t.th ? q.t : `Team ${i + 1}`;
-    return [['trainer', `#${t.id}`, trainerName(t)], ...miss(t.k), ...wonFrom(m, t).flatMap(q => [['won', 'Reward: ' + (q.mon ? `${species(q.n)} L${q.l}` : itemName(q.n))], ...(q.k === t.k ? [] : miss(q.k))]), ...(t.fl ? [['fly', 'Trainer-Fly glitch tile', t.fl[3] ? `#${t.fl[3].join(', #')} sees it too` : '']] : []), ...l.flatMap((q, i) => [...(name(q, i) ? [['sub', name(q, i) + (q.n && q.n !== t.n ? `, ${q.n}` : '')]] : []), ...team(q.p)])];
+    const name = (q, i) => l.length === 1 ? '' : kind === 'Depends on your starter' ? `Player\u2019s starter: ${playerStarter(q)}` : kind === 'The second grunt' ? `Grunt ${i + 1}` : phone ? i ? `Rematch ${i}` : '' : t.th ? q.t : `Team ${i + 1}`;
+    return [['trainer', `#${t.id}`, trainerName(t)], ...miss(t.k), ...wonFrom(m, t).flatMap(q => [['won', 'Reward: ' + (q.mon ? `${species(q.n)} L${q.l}` : itemName(q.n))], ...(q.k === t.k ? [] : miss(q.k))]), ...(t.fl ? [['fly', 'Trainer-Fly glitch tile', t.fl[3] ? `#${t.fl[3].join(', #')} sees it too` : '']] : []), ...l.flatMap((q, i) => [...(name(q, i) ? [[phone ? 'again' : 'sub', name(q, i) + (q.n && q.n !== t.n ? `, ${q.n}` : '')]] : []), ...team(q.p)])];
   }));
   sec('Items', list(m.vi, m.vk, 2)); sec('Hidden items', list(m.hi, m.hk, 2).map((l, j) => isBroken(m.hk[j]) ? [l[0], ['note', 'Broken hidden item (1 of 6 at a time)'], ...l.slice(1)] : l));
   sec('Locks', mech.locks); sec('Obstacles', mech.obstacles); sec('Service', mech.service);
@@ -76,15 +76,18 @@ function wrapped(ctx, text, px, max, w) {                   // lines no wider th
   for (const q of String(text).split(' ')) { const t = l ? l + ' ' + q : q; if (l && write1(ctx, t, 0, 0, px, null, w) > max) { out.push(l); l = q; } else l = t; }
   out.push(l); return out;
 }
+function box(ctx, x, y, w, h, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.fill(); }
 /* one cell of the grid, w wide (layout units); returns its height. paint false: only measure */
 function cell(ctx, lines, x, y0, w, paint) {
   let y = y0 + 6; const L = x + 10, R = x + w - 10, W = R - L, right = (t, r, base, px, col) => { const q = write1(ctx, t, 0, 0, px, null); if (paint) write1(ctx, t, r - q, base, px, col); return q; };
   const para = (t, col, px = 13, left = L, wt = 500) => { for (const l of wrapped(ctx, t, px, R - left, wt)) { if (paint) write1(ctx, l, left, y + px, px, col, wt); y += px + 5; } };
   for (const [i, [k, a, b, c, d]] of lines.entries()) {
     if (k === 'sub') { if (i) y += 6; const top = y; INK.shade ? para(a, INK.text, 14, L, 700) : para(a, INK.text, 13); if (paint && !INK.shade) { ctx.fillStyle = INK.dim; ctx.fillRect(L, y - 2, Math.min(W, write1(ctx, a, 0, 0, 13, null)), 1); } y += y > top ? 4 : 0; }
+    else if (k === 'again') { y += 6; if (paint) { const w = W * .875, g = ctx.createLinearGradient(L, 0, L + w, 0); g.addColorStop(.75, INK.line + 'a6'); g.addColorStop(1, INK.line + '00'); ctx.fillStyle = g; ctx.fillRect(L, y, w, 1); } y += 8; if (paint) ctx.globalAlpha = .7; para(a, INK.head, 13, L, 600); ctx.globalAlpha = 1; y += 4; }      // a phone rematch: a line of 7/8 above it, at 65%, its last quarter fading out, its name in a paler yellow and the plain font, not like the trainer's (delta)
     else if (k === 'cols') { if (a && paint) write1(ctx, a, L, y + 13, 13, INK.text); right('%', L + W * .62, y + 13, 13, INK.pct); right('Levels', L + W * .82, y + 13, 13, INK.lv); right('Catch', R, y + 13, 13, INK.catch); y += 19; if (paint) { ctx.fillStyle = INK.line; ctx.fillRect(L, y, W, 1); } y += 5; }
     else if (k === 'mon') { if (paint && INK.row && (i - lines.findIndex(q => q[0] === 'cols')) % 2) { ctx.fillStyle = INK.row; ctx.fillRect(L - 4, y - 1, W + 8, 22); } if (paint) write1(ctx, a, L, y + 15, 15, INK.name, 600); right(b, L + W * .62, y + 15, 15, INK.pct); right(c, L + W * .82, y + 15, 15, INK.lv); right(d, R, y + 15, 15, INK.catch); y += 22; }
-    else if (k === 'trainer') { const t = [a, b].filter(Boolean); if (a[0] === '#') { const q = write1(ctx, a, L, y + 15, 15, paint && INK.head, 700) + 10; para(b, INK.head, 15, L + q, 700); } else { para(a, INK.head, 15, L, 700); if (t[1]) para(b, INK.dim, 13); } y += 3; }
+    else if (k === 'trainer') { const t = [a, b].filter(Boolean); if (a[0] === '#') { const n = a.slice(1), px = n.length > 1 ? 13 : 14, t = write1(ctx, n, 0, 0, px, null, 700), q = 22; if (paint) { box(ctx, L, y - .5, q, q, 6, '#c25400'); write1(ctx, n, L + (q - t) / 2, y + 10.5 + px * .36, px, '#fff', 700); } para(b, INK.head, 15, L + q + 8, 700); }      // the number as on the page: white in a rounded square (delta)
+    else { para(a, INK.head, 15, L, 700); if (t[1]) para(b, INK.dim, 13); } y += 3; }
     else if (k === 'pk') { y += i ? 3 : 0; const q = write1(ctx, a, L, y + 15, 15, paint && '#fff', 600), n = write1(ctx, b, 0, 0, 14, null); if (q + n + 10 > W) { y += 20; para(b, INK.text, 14); } else { if (paint) write1(ctx, b, L + q + 10, y + 15, 14, INK.text); y += 21; } if (c) para(c, INK.dim, 13); }
     else if (k === 'moves') { const l = [a, b, c, d].filter(Boolean); for (let j = 0; j < l.length; j += 2) { if (paint) { write1(ctx, l[j], L + 6, y + 13, 13, INK.move); if (l[j + 1]) write1(ctx, l[j + 1], L + W / 2, y + 13, 13, INK.move); } y += 18; } y += 3; }
     else if (k === 'row') { const q = right(b, R, y + 13, 13, INK.dim), was = y; for (const l of wrapped(ctx, a, 14, W - q - 12, 500)) { if (paint) write1(ctx, l, L, y + 13, 14, INK.text); y += 19; } y = Math.max(y, was + 19); }
@@ -97,7 +100,7 @@ function cell(ctx, lines, x, y0, w, paint) {
   }
   return y + 8 - y0;
 }
-/* every section is a bar, then its cells, each in the column that is shortest so far */
+/* every section is a bar, then its cells, each in the column that is shortest so far. */
 function grid(ctx, secs, w, cols, paint, top = 0) {
   let y = top; const cw = w / cols;
   for (const s of secs) {

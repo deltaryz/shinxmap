@@ -43,7 +43,12 @@ INSIDE = {1: [[('Celadon Mart Elevator', 0, 0), ('Celadon Mart 1F', 0, 6), ('Cel
                ('Silph Co 3F', 0, 20), ('Silph Co 4F', 32, 20),
                ('Silph Co 5F', 0, 40), ('Silph Co 6F', 32, 40), ('Silph Co Elevator', 60, 40),
                ('Silph Co 7F', 0, 60), ('Silph Co 8F', 28, 60),
-               ('Silph Co 9F', 0, 80), ('Silph Co 10F', 28, 80), ('Silph Co 11F', 46, 80)]],
+               ('Silph Co 9F', 0, 80), ('Silph Co 10F', 28, 80), ('Silph Co 11F', 46, 80)],
+              # as the areas lie in the game: the exits of Center stand opposite those of West, East and North. A rest house stands beside its area (delta)
+              [('Safari Zone North', 32, 0), ('Safari Zone North Rest House', 74, 0),
+               ('Safari Zone Secret House', 0, 18), ('Safari Zone West Rest House', 10, 18), ('Safari Zone East Rest House', 97, 18),
+               ('Safari Zone West', 0, 28), ('Safari Zone Center', 38, 40), ('Safari Zone East', 76, 28),
+               ('Safari Zone Gate', 49, 68), ('Safari Zone Center Rest House', 59, 68)]],
           2: [[('Goldenrod Underground', 0, 0), ('Goldenrod Underground Switch Room Entrances', 32, 0), ('Goldenrod Underground Warehouse', 64, 0),
                ('Goldenrod Dept. Store 1F', 0, 38), ('Goldenrod Dept. Store 2F', 18, 38), ('Goldenrod Dept. Store 3F', 36, 38), ('Goldenrod Dept. Store Elevator', 54, 38), ('Goldenrod Dept. Store B1F', 60, 38),
                ('Goldenrod Dept. Store 4F', 0, 48), ('Goldenrod Dept. Store 5F', 18, 48), ('Goldenrod Dept. Store 6F', 36, 48),

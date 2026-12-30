@@ -1,22 +1,22 @@
 /* shinxmap: keeps one whole version of the site in this browser. Written by pwa.py from sw.template.js, do not edit.
    A version is stored under a name of its own and only used once every file has arrived with the right checksum, so a broken or mixed download never replaces one that works. shared/pwa.js decides when a new version takes over. */
 'use strict';
-const VERSION = '2.17.18', BUILD = '7bb28cce014e';
+const VERSION = '2.17.30', BUILD = '4d4521a56a57';
 const PAGES = ['index.html', 'gen1/index.html', 'gen2/index.html'], PATIENCE = 3000;      // ms a page may take before the stored one is shown
 const FILES = {
   'gen1/data/bj.json': 'bf1358acdfa76c61f7866a54939aa76febf0d6a5e88f2075c138636e67eb6857',
   'gen1/data/bj.json.gz': 'c98ec92ad45ab1b10b1b040b5d91d0b7f9343255294b94ba087316650a5bf429',
-  'gen1/data/rb.json': '8418ad0bc6e285286b66d321d6e1f041deb8c5b70c57e16265125985dab203ab',
-  'gen1/data/rb.json.gz': 'ebfd60bc8533ff23bd6940ac56994401247c36e5ff29662d5316f9daf277dff2',
+  'gen1/data/rb.json': '244b7c1abb85662ad651578894bc07c2f0f3f1c7f570b75eeac7badae4490f3a',
+  'gen1/data/rb.json.gz': '972ae2d1ced68d716284a2421553add9cc7b53ae78012cc2da19915faba38c3e',
   'gen1/data/rg.json': 'd2dc4b1871ab820e616d1aa203187737ebad86a0e961cf1123c9a65e94e262e0',
   'gen1/data/rg.json.gz': 'a9a685d1deacca071d647ae4a928310e8888a872d46f75e72973e790dae66dfb',
   'gen1/data/tips.json': 'e1350f79ff770efb3e4508b7ea5210c02adbc0c311473f6e52f39b3d247faa41',
   'gen1/data/tips.json.gz': '3ac215df80d8e1a00027931cc56f59724478d9b641bccc295bed872bca3b4253',
-  'gen1/data/y.json': '3e17196b1b0227b982f5efdc8d16da8932261d330347987733bc6df82ec2ce85',
-  'gen1/data/y.json.gz': '062d5c9f9a73b85b58b68fe27e2639aaf6f83772d8c16e26feacb1c321eddd79',
+  'gen1/data/y.json': 'c4306336816e199396af40d0f057453c991fbaf4bb98d95e0895aaabaad3db9d',
+  'gen1/data/y.json.gz': 'bd49ebfe87366ff85b770b09fc2ea53fff903fb63bbe936f0cc13cc9704f7fd1',
   'gen1/data/yj.json': '2d50bb6bf794c190104cfc0a912c68b58f80223625010c38e146dfaa07d094b0',
   'gen1/data/yj.json.gz': 'fe8d57780d9870c9c3465c4a0373c4d163e12396550e93eb28ccc47f8e0b8630',
-  'gen1/index.html': '6d00d71fbb47f1c9104639cad7fc5c75eedda2c5b5b035232e5e6270963f344e',
+  'gen1/index.html': '779bb55314f7d2f45b615f1ac5bc5dbc791cd93a63d29937f7d099ff19fe038d',
   'gen1/textfont.png': 'cbf06268b45c35c10821820e043da5843e784d67adcc78a91fe6dabfa944428d',
   'gen2/data/c.json': 'bbb6152a4dd203eb9b51387161ba1b65b2dca5d23e2897ffcc353b12be50e2a2',
   'gen2/data/c.json.gz': '4e2f9d54356037ea31e523f84e1f0ad5e28c330ebec870883574d6bb284249b2',
@@ -28,9 +28,9 @@ const FILES = {
   'gen2/data/gsj.json.gz': 'c96cd30c825e73b8ce23fc574521ad95711886127ed8aab3e5aac975c79b8e42',
   'gen2/data/tips.json': '9ffd590802578b2370d3fe089198b4456db75d32e991d573a715054d8fb8ff0d',
   'gen2/data/tips.json.gz': '4010de97f965e6647fab4a8e839458f3cea0b972def171a652773cfbb9a6cff6',
-  'gen2/index.html': '91f5725279688f70617f88508159e177d7b187e024a1f5df4ec7b58c2e1ed90a',
+  'gen2/index.html': 'ecac716289158d20fd086e0856dcfbcf9b81b78d6db6393a1b3b2d272b1691eb',
   'gen2/textfont.png': '094f5d6cb33f0ea1dc32b9775da90195be3978ea40a13d096ede6b02bf11ebe0',
-  'index.html': 'a8ce993821aef3e3e5b5e549a151405000139d182b4eac28fc6fdf0772563a80',
+  'index.html': 'f089094b1900d05e6157784292ef6015d3be25447e6b6ad8970e5d782349583a',
   'manifest.json': 'd6bad71d0150dad29e5322c050e0ba8edc25fc75d4cf1a249db6bd7fc656cb20',
   'shared/anim.js': 'b9c8c8f6091feb6d0ef5640e00843d60f6e1faca5b948b5eb5f410a75558ed97',
   'shared/app.css': '1bf5a07307525004fc879b0fe9715c96d7d54a3efec843dd6a41fd45af63f7f7',
@@ -40,7 +40,7 @@ const FILES = {
   'shared/credit.png': 'dabc64e205845e54b0710d8ef414284911fe10ab4f4bc52639a61fa5f9295aec',
   'shared/data.js': 'c9774110f1881c0984a1c6fc822041f3707c1e56e9f22a4462bd6864915213f0',
   'shared/draw.js': '4c6a00dcd246f27ac946d0e894e5ad237537595af365edf2ec48f68338ca4ee9',
-  'shared/export.js': 'b4ab33dd4f32516885b9c9d87a5202176108efa9b9754c947ddaf8c452aa2a64',
+  'shared/export.js': '41ac321575f9b0e3b380649038f98f013c80823a1d18cf12515d96677321e5be',
   'shared/favicon-16.png': '036bbfc78ba1f86bd0c7719fb30ea8ab16841726fb2a868c1c31b5079b6ebf9d',
   'shared/favicon-32.png': 'a84e71ca47dea229931a4e9d12139e8b39916ac030232b7f08f6b32d879a1aba',
   'shared/fonts/grotesk.woff2': '348b9146ab97a1bb4782db7d261e425dec65f399c2d6071e4561cd0ab7cc98b0',
@@ -64,7 +64,7 @@ const FILES = {
   'shared/sav.js': 'c6705960668ba7cb33fa053b9e11f542225ffc2859790830722ad2cb6aed29fc',
   'shared/saves.json': '5ba35e1b866431ab00e62226e7049f00401ded9872c7c5787c3055cc941ad9e2',
   'shared/saves.json.gz': 'f11cca880837570656920462f949dbe5ba156c7a3679f5707ab88aa556bdba8b',
-  'shared/store.js': 'c4b0a5e692e665d227352af0635ef133076cafb394acdac4311b2256007ab216',
+  'shared/store.js': 'd5d40f1f81db36a97810e0604657304fe2a135c30275f247cfe4f280369b1daf',
   'shared/suicune-icon-2-4x.png': '60fbc7cc7eaf726a97df500fbdbdb28409db062f448ef3fe94deccd23d57d974',
   'shared/suicune-icon-4x.png': '3c27fbff844a60bc98a797bc06ef72b3cddad453b22f99395c514d1b2c873b35',
   'shared/title-20x.png': '3603136b0bf12886bb7cf04e797e331cb5edbbf44a787741c59c07838afc60e8',
