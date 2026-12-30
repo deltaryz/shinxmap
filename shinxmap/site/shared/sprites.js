@@ -16,7 +16,7 @@ function picInk(set, i) { const c = set.c[scheme] || scheme !== 'gray' && scheme
 function monPic(name) {
   const set = picSets[G.game], i = set && set.at.get(picKey(name)); if (i === undefined || !set) return null;
   const ink = picInk(set, i), id = `${G.game}|${i}|${ink.join()}`; let c = drawnPics.get(id); if (c) return c;
-  const own = set.sets[set.p]; c = drawPic(own[i] || set.first[i], ink); if (drawnPics.size > 600) drawnPics.clear(); drawnPics.set(id, c); return c;
+  const own = set.sets[set.p]; c = drawPic(own[i] || set.first[i], ink); if (picKey(name) === 'unown') c = rim(c); if (drawnPics.size > 600) drawnPics.clear(); drawnPics.set(id, c); return c;
 }
 function drawPic([w, h, t], ink) {
   const d = bytes(t), px = new Uint8Array(w * h), out = new Uint32Array(w * h), todo = [];
@@ -25,6 +25,12 @@ function drawPic([w, h, t], ink) {
   while (todo.length) { const k = todo.pop(), x = k % w; if (x) clear(k - 1); if (x < w - 1) clear(k + 1); if (k >= w) clear(k - w); if (k < px.length - w) clear(k + w); }
   const col = ink.map(q => 0xff000000 | parseInt(q.slice(4), 16) << 16 | parseInt(q.slice(2, 4), 16) << 8 | parseInt(q.slice(0, 2), 16)); for (let k = 0; k < px.length; k++) out[k] = px[k] > 3 ? 0 : col[px[k]];
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), m = g.createImageData(w, h); m.data.set(new Uint8Array(out.buffer)); g.putImageData(m, 0, 0); return c;
+}
+/* a light line around a picture: Unown is black, and so is the ground */
+function rim(c) {
+  const o = document.createElement('canvas'); o.width = c.width + 2; o.height = c.height + 2; const g = o.getContext('2d');
+  for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(c, x, y); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#968eac'; g.fillRect(0, 0, o.width, o.height);
+  g.globalCompositeOperation = 'source-over'; g.drawImage(c, 1, 1); return o;
 }
 
 /* ---------- in the text ----------

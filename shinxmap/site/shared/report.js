@@ -29,7 +29,7 @@ function facePic(m, T) {
   const of = k => T[k][T.like[k][G.game] || G.game], set = picSets[G.game], own = GEN2 && scheme !== 'gray' && scheme !== 'green' && !!(set.c[scheme] || set.c.all);
   if (m.egg) { if (set.at.has('egg')) return monPic('Egg'); const [pic, ink] = of('egg'); return drawPic(pic, own ? ink : picInk(set, 0)); }
   if (!m.dex) return null; const i = m.dex - 1; if (!(m.shiny && own) && m.letter < 1) return monPic(master.dex[i]);
-  return drawPic(m.letter > 0 ? of('un')[m.letter - 1] : set.sets[set.p][i] || set.first[i], m.shiny && own ? ['ffffff', ...of('sh')[i], '000000'] : picInk(set, i));
+  const c = drawPic(m.letter > 0 ? of('un')[m.letter - 1] : set.sets[set.p][i] || set.first[i], m.shiny && own ? ['ffffff', ...of('sh')[i], '000000'] : picInk(set, i)); return m.letter > 0 ? rim(c) : c;
 }
 
 /* ---------- drawing ---------- */
