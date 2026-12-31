@@ -178,6 +178,8 @@ function drawThingName(ctx, {x, y, w, h, text, k, bg, fade = 1}, faint) { faint(
 /* where every exit goes: a label that touches its frame, above, below or beside it, and covers no item, trainer, sign, exit or other label; where that is not possible the nearest free place, with a line to the exit. In two lines where one is too wide.
    more: other boxes to keep clear of. spare: leave out what would cover something (the open map; the image has them all); 'some': and look at every ninth place only where there is none at the exit itself (the overworld: all would take three times as long) */
 const exitText = k => { const l = [...new Set(names(k))]; if (l.length < 2) return l[0]; const w = l[0].split(' ').slice(0, -1).join(' ') + ' '; return w.length > 1 && l.every(n => n.startsWith(w)) ? w + l.map(n => n.slice(w.length)).join(', ') : l.length > 3 ? markLabel(k) : l.join(', '); };
+/* the middle of a name of width w at x, kept on a map of width W. At the side of the map it ends in one line with the frame b of its exit, which is one pixel out there (delta) */
+const brimmed = (x, w, W, b) => x < w / 2 + .01 ? w / 2 + Math.min(0, b[0]) : x > W - w / 2 - .01 ? W - w / 2 + Math.max(0, b[2] - W) : x;
 function exitPlaces(...a) { const work = exitWork(...a); for (;;) { const q = work.next(); if (q.done) return q.value; } }
 function* exitWork(v, ctx, more = [], spare = false) {      // stops after every name, so that a map with many can be spread over some frames
   const m = v.maps[0], c = CELL * v.s, px = wordSize(c, v.less), h = px + 5, out = [], icon = new Map(v.marks.map(k => { const [x, y] = v.markPos(k), l = [0, 1].map(i => k.c.map(q => q[i])), b = [Math.min(...l[0]) * c - 1, Math.min(...l[1]) * c - 1, (Math.max(...l[0]) + 1) * c + 1, (Math.max(...l[1]) + 1) * c + 1]; return [k, k.c.length < 5 ? b : [x - c / 2 - 1, y - c / 2 - 1, x + c / 2 + 1, y + c / 2 + 1]]; }));      // with the frame drawMarker() puts around the tiles
@@ -193,7 +195,7 @@ function* exitWork(v, ctx, more = [], spare = false) {      // stops after every
     for (const [i, l] of forms.entries()) {
       const w = Math.max(...l.map(wide)), t = (l.length * px + 5 + (l.length - 1) * 2) / 2; if (w > v.w && i < forms.length - 1) continue;
       let nr = 0; const one = {l, t, still: null}, box = [Infinity, Infinity, -Infinity, -Infinity], half = (b[3] - b[1]) / 2, slide = Math.max(0, half - t), by = full.slice(0, fixed), put = (to, one, box, nr, x, y, more) => {
-        const X = clamp(x, w / 2, v.w - w / 2), Y = clamp(y, t, v.h - t), a = [X - w / 2, Y - t, X + w / 2, Y + t]; to.push({one, X, Y, a, nr: i * 1e3 + nr, cost: gap(a, b) + Math.abs(X - mx) * .15 + i * c * .4 + more, was: -1}); for (const n of [0, 1]) { box[n] = Math.min(box[n], a[n]); box[n + 2] = Math.max(box[n + 2], a[n + 2]); }
+        const X = v.brim ? brimmed(x, w, v.w, b) : clamp(x, w / 2, v.w - w / 2), Y = clamp(y, t, v.h - t), a = [X - w / 2, Y - t, X + w / 2, Y + t]; to.push({one, X, Y, a, nr: i * 1e3 + nr, cost: gap(a, b) + Math.abs(X - mx) * .15 + i * c * .4 + more, was: -1}); for (const n of [0, 1]) { box[n] = Math.min(box[n], a[n]); box[n + 2] = Math.max(box[n + 2], a[n + 2]); }
       };
       for (const y of [b[1] - t, b[3] + t]) if (y >= t && y <= v.h - t) for (let q = -12; q <= 12; q++) put(near, one, box, nr++, mx + q / 12 * (w / 2 + (b[2] - b[0]) / 2 - c / 2), y, 0);
       for (const x of [b[0] - w / 2, b[2] + w / 2]) if (x >= w / 2 && x <= v.w - w / 2) for (const q of [0, -1, 1]) put(near, one, box, nr++, x, my + q * slide, Math.abs(q));
@@ -233,18 +235,51 @@ function* roomyWork(v, ctx, more, n) {
   const b = v.marks.filter(k => has.has(k)).map(k => markBox(k, 0, 0, v.s)), w = Object.assign(Object.create(v), {marks: left, used: v.used.slice(n)});
   return [...l, ...yield* exitWork(w, ctx, [...more, ...b, ...l.map(q => q.a)], 'some')];
 }
+/* Arranged beforehand (names_build.js; delta: what can be baked should be, the page only moves what does not fit): what roomyWork() finds for the overworld with nothing ticked, for every map at the zoom steps of common screens. It does not depend on the window. Kept are choices only, which exit, where its lines break, the number of its place around the exit; the positions come from the letters as this browser measures them.
+   G.arranged (askArranged()): c: pixels a tile, of: map -> its row in `runs`: for each of c the number of a column in `text`, 0: none, -1 - n and a number: n times. A column: the maps whose names of places lie on this one ('' its own, '-' none), '|', three characters an exit. null: not there. For another scale the nearest one */
+const spotNr = q => { const n = q.charCodeAt(0); return n > 160 ? n - 70 : n > 92 ? n - 36 : n - 35; };
+function columnOf(m, c) {
+  const A = G.arranged; if (!A || m.look || A.of[m.id] === undefined) return null; let i = A.at.get(c); if (i === undefined) { i = 0; for (let j = 1; j < A.c.length; j++) if (Math.abs(Math.log(A.c[j] / c)) < Math.abs(Math.log(A.c[i] / c))) i = j; A.at.set(c, i); }      // look: the other state of a map of FireRed has other exits
+  let l = A.rows[m.id]; if (!l) { l = A.rows[m.id] = []; for (let r = A.runs[A.of[m.id]], j = 0; j < r.length; j++) if (r[j] < 0) { for (let n = -1 - r[j]; n; n--) l.push(r[j + 1]); j++; } else l.push(r[j]); }
+  if (!l[i]) return null; const [who, codes] = A.text[l[i] - 1].split('|'); return {who, codes, same: Math.abs(Math.log(A.c[i] / c)) < .002};
+}
+/* has a tick taken away a sign for what can be missed? */
+const unsigned = m => [...m.vk, ...m.hk, ...m.xk, ...[...m.pm, ...stands(m), ...m.td, ...markedEvents(m)].map(q => q.k)].some(k => m.mi[k] && (hidden(k) || !markOf(m, k)));
+const insideMap = (v, {a}) => a[0] > -1.1 && a[1] > -.1 && a[2] < v.w + 1.1 && a[3] < v.h + .1;
+/* place number nr around the box b of an exit, for a name of width w and half height t, as `ways` in exitWork() counts them: 25 above, 25 below, 3 on the left, 3 on the right, then 9 rows of 9 further away */
+function spotAt(nr, b, w, t, c, W, H) {
+  const mx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2, half = (b[3] - b[1]) / 2, side = [0, -1, 1][(nr - 50) % 3], dy = -12 + 3 * ((nr - 56) / 9 | 0), dx = -12 + 3 * ((nr - 56) % 9);
+  const [x, y] = nr < 50 ? [mx + (nr % 25 - 12) / 12 * (w / 2 + (b[2] - b[0]) / 2 - c / 2), nr < 25 ? b[1] - t : b[3] + t] : nr < 56 ? [nr < 53 ? b[0] - w / 2 : b[2] + w / 2, my + side * Math.max(0, half - t)] : [mx + dx * c / 2, my + dy * c / 4 + Math.sign(dy) * (half + t + 2 - c / 4)];
+  return [brimmed(x, w, W, b), clamp(y, t, H - t)];
+}
+/* The names of a map from there. Those that would cover something now (another scale, other letters, a thing that is shown elsewhere, the mark of a save) are arranged anew between the others, and so are those left out for want of room when there may be more of it: something is hidden or not there with the tracker on (setMode()), a sign or a name of a place is gone (with its count it can be too wide for its map), or the scale is another. If one still has no place, the page arranges the whole map by itself, and that counts if it has more names: none is missing that it would have found (delta). Names of places are no obstacle here, slideNames() moves what they come over. n: how many of v.used those are */
+function* nudgeWork(v, ctx, more, n, {who, codes, same}) {
+  const m = v.maps[0], c = CELL * v.s, px = wordSize(c, v.less), h = px + 5, box = k => markBox(k, 0, 0, v.s), at = (x, y) => [x * c, y * c, (x + 1) * c, (y + 1) * c], out = [], known = new Map(), left = [], pressed = [], marks = new Set(v.marks), mine = new Set(v.loops.flatMap(q => q.both ? [q.k, q.to] : [q.k])), used = v.used.slice(n);
+  const boxOf = ([x, y, w, high]) => { const t = (high || (w === c ? c : h)) / 2; return [x - w / 2, y - t, x + w / 2, y + t]; }, places = opts.on ? v.used.slice(0, n).map(boxOf) : [], full = [...used.map(boxOf), ...entries(m).map(q => at(q.x, q.y)), ...[...m.vi, ...m.hi].map(i => at(i[0], i[1])), ...m.xt.map(i => at(i[1], i[2])), ...(m.hl || []).map(q => at(...q)), ...more], icons = v.marks.map(box);
+  for (let i = 0; i < codes.length; i += 3) {
+    const k = m.m[spotNr(codes[i])], breaks = spotNr(codes[i + 1]), l = []; if (!marks.has(k)) continue; known.set(k, 1); exitText(k).split(' ').forEach((t, n) => { if (!n || breaks >> n - 1 & 1) l.push(t); else l[l.length - 1] += ' ' + t; });
+    const b = box(k), w = Math.max(...l.map(t => wordWide(ctx, t, px) + 8)), t = (l.length * px + 5 + (l.length - 1) * 2) / 2, [X, Y] = spotAt(spotNr(codes[i + 2]), b, w, t, c, v.w, v.h), a = [X - w / 2, Y - t, X + w / 2, Y + t];
+    if (!insideMap(v, {a}) || full.some(u => hits(a, u, 1)) || icons.some(u => hits(a, u, 0)) || out.some(q => hits(a, q.a, 1))) { left.push(k); continue; }
+    const q = {a, l, X, Y, t, k, px, mx: (b[0] + b[2]) / 2, my: (b[1] + b[3]) / 2, b, off: apart(a, b), far: apart(a, b) > .01}; (places.some(u => hits(a, u, 1)) ? pressed : out).push(q);
+  }
+  /* with counts behind them the names of places are wider: what they come over looks for room beside them first, and stays where it was only if there is none */
+  if (pressed.length) { const anew = new Set(pressed.map(q => q.k)), l = yield* exitWork(Object.assign(Object.create(v), {marks: [...anew]}), ctx, [...more, ...v.marks.filter(k => !anew.has(k)).map(box), ...out.map(q => q.a)], 'some'); for (const q of l) anew.delete(q.k); out.push(...l); for (const q of pressed) if (anew.has(q.k)) out.some(u => hits(q.a, u.a, 1)) ? left.push(q.k) : out.push(q); }
+  const now = shownOn(m), roomy = !same || n < (who === '-' ? 0 : who.split(',').length) || opts.on && (m.every && ['tr', 'pm', 'xt'].some(q => m[q].length < m.every[q].length) || lockLabels(m).length < m.lk.filter(l => !l.sw).length || unsigned(m)) || now.trs.length < stands(m).length || ['pm', 'vi', 'hi', 'xt'].some(q => now[q].length < m[q].length); if (roomy) left.push(...v.marks.filter(k => !known.has(k) && !mine.has(k))); if (!left.length) return out;
+  const w = Object.assign(Object.create(v), {marks: left, used}), kept = new Set(left), l = [...out, ...yield* exitWork(w, ctx, [...more, ...v.marks.filter(k => !kept.has(k)).map(box), ...out.map(q => q.a)], 'some')]; const there = l => l.filter(q => insideMap(v, q)).length; if (there(l) === out.length + left.length) return l;
+  const own = yield* n ? roomyWork(v, ctx, more, n) : exitWork(v, ctx, more, 'some'); return there(own) > there(l) ? own : l;
+}
 const tagStore = new WeakMap(), tagStore2 = new WeakMap(), begun = new WeakMap(), begun2 = new WeakMap(); let tagInk = null;
 function tagsOf(m, s, turn, place = null, until = Infinity) {
   const store = place ? tagStore2 : tagStore; let by = store.get(m.m); if (!by || by.size > 24) store.set(m.m, by = new Map()); const was = by.get(s); if (was && was.turn === turn || until < Infinity && performance.now() >= until) return was;
-  const ctx = tagInk || (tagInk = document.createElement('canvas').getContext('2d')), c = CELL * s, v = Object.assign(Object.create(View.prototype), {maps: [m], marks: m.m.filter(k => k.c.length && (!place || c >= SHOW[k.k === 'edge' ? 'edges' : 'exits'])), loops: loopsOf(m).loops, x: 0, y: 0, s, w: m.pw * s, h: m.ph * s, o: {}, less: place ? LESS : 0, used: place ? place.slice() : [], flush: true});
+  const ctx = tagInk || (tagInk = document.createElement('canvas').getContext('2d')), c = CELL * s, v = Object.assign(Object.create(View.prototype), {maps: [m], marks: m.m.filter(k => k.c.length && (!place || c >= SHOW[k.k === 'edge' ? 'edges' : 'exits'])), loops: loopsOf(m).loops, x: 0, y: 0, s, w: m.pw * s, h: m.ph * s, o: {}, less: place ? LESS : 0, used: place ? place.slice() : [], flush: true, brim: true});      // brim: the name of an exit at the side of the map goes as far out as the frame of its tile, one pixel, so that both end in one line (delta)
   if (place) for (const [x, y] of signedAt(m)) { const r = clamp(c * .3, 5, 10); v.used.push([x * c + c - r * .45, y * c + r * .45, r * 2.4, r * 2.4]); }      // the names lie over the signs there
   const things = c >= (place ? SHOW : OPEN).things ? thingNames(v, ctx, m, v.used, !!place) : [], me = place ? savedAt() : savedSpot(), more = me && me[0] === m ? [[(me[1] + .5) * c - 42, (me[2] + .5) * c - 30, (me[1] + .5) * c + 42, (me[2] + .5) * c + 9]] : []; if (opts.hb && m.hb && myId() !== null) for (const [x, y] of m.hb) more.push([x * c, y * c, (x + 1) * c, (y + 1) * c]);
   ctx.font = font(15, 600); const sign = JSON.stringify([v.used, more, ctx.measureText('Route 10').width]), q = {m: m.m, s, turn, less: v.less, things, sign, exits: was && was.sign === sign ? was.exits : null};
   if (!q.exits) {
-    const jobs = place ? begun2 : begun; let l = jobs.get(m.m); if (!l) jobs.set(m.m, l = new Map()); let job = l.get(s); if (!job || job.sign !== sign) l.set(s, job = {sign, work: place && place.length ? roomyWork(v, ctx, more, place.length) : exitWork(v, ctx, more, place ? 'some' : true)});
+    const jobs = place ? begun2 : begun; let col, l = jobs.get(m.m); if (!l) jobs.set(m.m, l = new Map()); let job = l.get(s); if (!job || job.sign !== sign) l.set(s, job = {sign, work: place && (col = columnOf(m, c)) ? nudgeWork(v, ctx, more, place.length, col) : place && place.length ? roomyWork(v, ctx, more, place.length) : exitWork(v, ctx, more, place ? 'some' : true)});
     for (;;) { const r = job.work.next(); if (r.done) { q.exits = r.value; l.delete(s); break; } if (performance.now() >= until) return was; }
   }
-  if (place && q.exits !== (was && was.exits)) q.exits = q.exits.filter(({a}) => a[0] > -.1 && a[1] > -.1 && a[2] < v.w + .1 && a[3] < v.h + .1); by.set(s, q); return q;
+  if (place && q.exits !== (was && was.exits)) q.exits = q.exits.filter(q => insideMap(v, q)); by.set(s, q); return q;
 }
 const wordy = m => !!(m.vi.length || m.hi.length || m.xt.length || m.pm.length || m.lk.some(l => !l.sw) || m.m.some(k => k.c.length && !loopsOf(m).tint.has(k)));      // is there any name on this map?
 /* where they are in the window. At the scale they were made for all move by the same whole number of canvas pixels, as the picture does; on the way to another one each keeps its distance from the edge of its tile, but for a name with a line to its exit: that line grows and shrinks with the map, or the name would slide over it (B35). They are written as large as at a zoom step (delta), v.letters or that of their own, around the same middle */
@@ -342,8 +377,8 @@ function plainTags(m, turn, less) {
   const things = thingNames(v, ctx, m, v.used, true), exits = [], full = v.used.map(([x, y, w, high]) => { const t = (high || (w === CELL ? CELL : h)) / 2; return [x - w / 2, y - t, x + w / 2, y + t]; });
   for (const k of m.m) if (k.c.length && !tint.has(k)) {
     const l = [0, 1].map(i => k.c.map(q => q[i] * CELL)), mx = (Math.min(...l[0]) + Math.max(...l[0]) + CELL) / 2, my = (Math.min(...l[1]) + Math.max(...l[1]) + CELL) / 2, few = k.c.length < 5, b = few ? [Math.min(...l[0]) - 1, Math.min(...l[1]) - 1, Math.max(...l[0]) + CELL + 1, Math.max(...l[1]) + CELL + 1] : [mx - 9, my - 9, mx + 9, my + 9];
-    const text = exitText(k), w = wordWide(ctx, text, px) + 8; if (w > W || h > H) continue; const X = clamp(mx, w / 2, W - w / 2), Y = clamp(my, h / 2, H - h / 2);
-    const spots = [[X, b[1] - h / 2], [X, b[3] + h / 2], [b[2] + w / 2, Y], [b[0] - w / 2, Y]].map(([x, y]) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2]).filter(a => a[0] > -.1 && a[1] > -.1 && a[2] < W + .1 && a[3] < H + .1), a = spots.find(a => !full.some(f => a[0] < f[2] && f[0] < a[2] && a[1] < f[3] && f[1] < a[3])) || spots[0]; if (!a) continue;
+    const text = exitText(k), w = wordWide(ctx, text, px) + 8; if (w > W || h > H) continue; const X = clamp(mx, w / 2 + Math.min(0, b[0]), W - w / 2 + Math.max(0, b[2] - W)), Y = clamp(my, h / 2, H - h / 2);
+    const spots = [[X, b[1] - h / 2], [X, b[3] + h / 2], [b[2] + w / 2, Y], [b[0] - w / 2, Y]].map(([x, y]) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2]).filter(a => a[0] > -1.1 && a[1] > -.1 && a[2] < W + 1.1 && a[3] < H + .1), a = spots.find(a => !full.some(f => a[0] < f[2] && f[0] < a[2] && a[1] < f[3] && f[1] < a[3])) || spots[0]; if (!a) continue;
     full.push(a); exits.push({a, l: [text], k, px, X: (a[0] + a[2]) / 2, Y: (a[1] + a[3]) / 2, mx, my, b, far: false});
   }
   const q = {m: m.m, s: 1, turn, less, things, exits}; store.set(m.m, q); return q;
@@ -352,8 +387,9 @@ function plainTags(m, turn, less) {
 let takenKept = [];
 function placesTaken(v, s) {
   const key = [G.game, v.turnOf, s, v.inside].join(), had = takenKept.find(q => q.key === key && q.G === G); if (had) return had.on;
-  const ctx = tagInk || (tagInk = document.createElement('canvas').getContext('2d')), had2 = new Map(), l = placeNames({maps: v.maps, x: 0, y: 0, s, d: v.d, w: Infinity, h: Infinity}, ctx, -Infinity, -Infinity);
-  const on = m => { let q = had2.get(m); if (!q) { const x = m.rx * s, y = m.ry * s, w = m.pw * s, h = m.ph * s; had2.set(m, q = l.filter(q => q.cx + q.w / 2 > x && q.cx - q.w / 2 < x + w && q.cy + q.h / 2 > y && q.cy - q.h / 2 < y + h).map(q => [q.cx - x, q.cy - y, q.w, q.h])); } return q; };
+  const ctx = tagInk || (tagInk = document.createElement('canvas').getContext('2d')), had2 = new Map(), whole = {maps: v.maps, x: 0, y: 0, s, d: v.d, w: Infinity, h: Infinity}; let all = null;      // whose names those are is in G.arranged for the scales it has, or else all names of the region are looked at
+  const over = m => { const col = columnOf(m, s * CELL); if (!col || !col.same) return all ||= placeNames(whole, ctx, -Infinity, -Infinity); const {who} = col; return (who === '-' ? [] : who ? who.split(',').map(id => G.maps[id]) : [m]).filter(m => v.inside || m.out).map(m => placeName(whole, ctx, m, -Infinity, -Infinity)).filter(Boolean); };
+  const on = m => { let q = had2.get(m); if (!q) { const x = m.rx * s, y = m.ry * s, w = m.pw * s, h = m.ph * s; had2.set(m, q = over(m).filter(q => q.cx + q.w / 2 > x && q.cx - q.w / 2 < x + w && q.cy + q.h / 2 > y && q.cy - q.h / 2 < y + h).map(q => [q.cx - x, q.cy - y, q.w, q.h])); } return q; };
   takenKept = [{key, G, on}, ...takenKept.slice(0, 15)]; return on;
 }
 /* which exit's name is here? A name smaller than 11 pixels is as easy to hit as an exit: the nearest within the same reach */

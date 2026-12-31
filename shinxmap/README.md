@@ -1,4 +1,4 @@
-# shinxmap 2.19.17
+# shinxmap 2.19.27
 
 Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver (Japanese and US) and Crystal (US). A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -20,6 +20,7 @@ Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver 
 | `site/gen1/data/rg.json`, `bj.json`, `yj.json`, `site/gen2/data/gsj.json`, `cj.json`, `site/shared/jp.json` | the Japanese games: only what differs from `rb.json`, `y.json`, `gs.json`, `c.json`, `saves.json`, `comp.json` and `tips.json`. Written by `jp.py`, put together by `change()` in `data.js` |
 | `site/gen1/data/spr-rb.json`, `spr-rg.json`, `spr-y.json`, `site/gen2/data/spr-g.json`, `spr-s.json`, `spr-c.json` | the front pictures of the Pokemon and their colors in battle, one file per set. Only that of the open game is loaded. Written by `sprites_build.py` |
 | `site/gen1/data/mon.json`, `site/gen2/data/mon.json`, `site/gen1/textfont-jp.png`, `site/gen2/textfont-jp.png` | what the image of a save needs: types, moves, items, growth, gender, shiny colors, egg and Unown; the kana of the Japanese games. Loaded with the first such image. Written by `report_build.py` |
+| `site/gen1/data/names-rb.json`, `names-y.json`, `site/gen2/data/names-gs.json`, `names-c.json`, `site/gen3/frlg/data/names-frlg.json` | where the names of exits stand on the overworld, worked out beforehand. Written by `names_build.js` with the page's own code |
 | `site/shared/types.png` | the icons of the types in the image of a save, from Emerald |
 | `site/shared/app.css` | the style of all three pages, one section per part of the page |
 | `site/shared/*.js` | the page script, see below |
@@ -89,6 +90,7 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
                                     # which maps and their names: `frlg_maps.py`; exits: `frlg_exits.py`; maps with two states: `frlg_states.py`, `python3 frlg_states.py POKEFIRERED` lists them; places of the interiors: `frlg_place.py`, `frlg_places.json`
     python3 frlg_place.py export problem.json; python3 solve_interiors.py problem.json best.json; python3 frlg_place.py use best.json
                                     # packs its interiors anew (4 minutes, 8 processes), after a change of maps, exits or frames; then frlg_build.py again. `check` only compares
+    NODE_PATH=../.tools/canvas/node_modules node names_build.js      # after any change to maps, names, fonts or the arranging in draw.js: the names of the overworld, about 25 minutes, needs @napi-rs/canvas. Then pack.py
     python3 pack.py                 # the .gz copies again, after a change by hand to a JSON file; the scripts above write their own
     python3 pack.py check           # fails when a .gz is not its JSON
 
@@ -147,6 +149,9 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     python3 tests/gen3_states.py ROM POKEFIRERED OUT.json      # maps with two states: runs the scripts of all maps from the ROM's bytes and compares every state a map can have; a hash of the pixels of both for the next one. 10 seconds
     node tests/gen3_states.js OUT.json    # what the page draws of both, there and back, the overworld, exits, lines, storage, what a swap costs. No browser, 15 seconds; `ALT=1` before gen3_anim.js: the moving tiles of the second states
     node tests/gen3_exits.js [REPORT.txt]      # every exit: its way back or the reason it has none, all maps reached from Pallet Town, nothing overlaps, names, list, lines, a tap on each. No browser
+    node tests/over.js webkit phone       # a save of the other generation imported on an open page: the right page opens with it
+    node tests/arranged.js same webkit phone red      # names of the overworld from the file against the page's own arranging: missing, elsewhere, over each other, every map and step. `cost`: ms a frame before and after; `node GAME RATIO`: without a browser, needs @napi-rs/canvas; 1.1 is a browser at 110%, 1.125 an iPhone at 75%
+    node tests/drawcost.js webkit phone red           # where the time of a frame goes, draw() part by part, while dragging and zooming. A report. `node phone red`: without a browser
     node tests/loops.js                   # colored exits and lines of the open map against the data and the image, all games; `names`: where names stand, taps, the buttons. No browser
     node tests/loops.js taps [OLD_SITE]   # a tap on or beside every exit and thing of all games, against an older build; what lies under the buttons. No browser, some minutes
     node tests/loops.js dots [OLD_SITE]   # the squares of the overworld on a touch screen: 3 px furthest out, growing without a jump; with a mouse as in an older build; the counts behind the names of places. No browser, some minutes

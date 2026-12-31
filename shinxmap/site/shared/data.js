@@ -98,8 +98,14 @@ const fileOf = f => {
   }
   return files[f];
 };
+/* where the names of exits stand on the overworld, worked out beforehand (names_build.js, arrangedExits() in draw.js). Nothing waits for it: until it is there, or without it, the page works them all out itself */
+const arranged = {};
+function askArranged(game) {
+  const f = BASE[FILE[game]] || FILE[game]; if (!arranged[f]) { arranged[f] = readJson(`data/names-${f}.json`); arranged[f].catch(() => { arranged[f] = null; }); }
+  return arranged[f].then(({c, text, rows, games}) => ({c, text, runs: rows, of: games[game], rows: {}, at: new Map()}));
+}
 async function load(game) {
-  const d = await fileOf(FILE[game]); return games[game] || (games[game] = only(d, game));
+  const names = askArranged(game); names.catch(() => {}); const d = await fileOf(FILE[game]), g = games[game] || (games[game] = only(d, game)); names.then(q => { g.arranged ||= q; }, () => {}); return g;
 }
 
 /* ---------- words ---------- */

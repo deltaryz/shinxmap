@@ -7,7 +7,7 @@
 Every picture is unpacked from the ROM as the game does it and laid beside the PNG of the disassembly; for the Japanese Crystal beside the one of the US game.
 A file: {n: [names by number, letters only, m and f for the signs], p: {set: [[width, height, pixels], ...] by number}: cut to what can be seen, 4 pixels a byte, the first one highest, base64. The first set is whole, another one is {number: picture}, only what differs,
  g: {game: {p: set, c: {scheme: [[4 colors], ...]}, i: [which of these, by number]}}}. Crystal has the Egg behind the last number, for the Odd Egg.
-Color 0 around a drawing is the background; sprites.js clears it from the edges, white inside stays.
+Color 0 around a drawing is the background; sprites.js clears it from the edges, white inside stays. But for the gaps the outline closes, as inside Mankey's arms: sprite_holes.json, picked by delta one by one, a pixel in each. Their numbers (y * width + x) are the fourth of a picture. Its fifth are the pixels under "keep": there the outline is open, and without them the white behind would be cleared from the edge, as in Rapidash's tail.
 The palettes are those of the battle screen: MonsterPalettes with SuperPalettes, in the US Yellow also CGBBasePalettes; PokemonPalettes between white and black in Gen 2. A scheme that is missing in c has one palette for everything: Gray and GB, and a Game Boy Color with a game that knows nothing of it (`gbc` of the map file)."""
 import base64, gzip, hashlib, json, re, sys
 from pathlib import Path
@@ -69,6 +69,25 @@ def tiles(b, n):
 def cut(a):
     y, x = np.nonzero(a); a = a[y.min():y.max() + 1, x.min():x.max() + 1]; f = a.flatten(); f = np.append(f, np.zeros(-len(f) % 4, np.uint8)).reshape(-1, 4)
     return [a.shape[1], a.shape[0], base64.b64encode((f[:, 0] << 6 | f[:, 1] << 4 | f[:, 2] << 2 | f[:, 3]).tobytes()).decode()]
+
+
+HOLES = json.loads((HERE / 'sprite_holes.json').read_text())
+
+
+def holes(sets, names):
+    """the picked gaps into the pictures of each set. Each must be white, with an outline all around, and named once"""
+    for s, pics in sets.items():
+        for n, spots in HOLES.get(s, {}).items():
+            i = names.index(n); w, h, b = pics[i]; a = np.unpackbits(np.frombuffer(base64.b64decode(b), np.uint8)); a = (a[::2] << 1 | a[1::2])[:w * h]; done = set()
+            for x, y in spots:
+                k = y * w + x; assert a[k] == 0 and k not in done, (s, n, x, y); todo = [k]
+                while todo:
+                    q = todo.pop()
+                    if a[q] or q in done: continue
+                    assert 0 < q % w < w - 1 and 0 < q // w < h - 1, (s, n, x, y, 'open to the edge'); done.add(q); todo += [q - 1, q + 1, q - w, q + w]
+            pics[i] = [w, h, b, [y * w + x for x, y in spots]]
+        for n, spots in HOLES['keep'].get(s, {}).items():
+            i = names.index(n); w, h, b, *more = pics[i]; pics[i] = [w, h, b, more[0] if more else [], [y * w + x for x, y in spots]]
 
 
 def gray(p): return 3 - np.asarray(Image.open(p).convert('L')) // 85
@@ -160,7 +179,7 @@ def build():
                 if c.get('gbc') is c.get('sgb') and 'gbc' in c: c = {'all': c['gbc']}      # Gold and Silver: the same on both
                 same = next((g for g in games.values() if g['c'] == c and g['i'] == at), None)
                 games[v] = {'p': v if v in sets else next(iter(sets)), 'c': c, 'i': at} if not same or v in sets and same['p'] != v else same; print(f, v, 'own pictures:', len(pics) if sets.get(v) is pics else [DEX[i] if i < len(DEX) else 'Egg' for i in own])
-            names = [flat(n) for n in [*DEX[:151 if gen == 1 else 251], *(['Egg'] if f == 'spr-c' else [])]]; first = games[vers[0]]
+            names = [flat(n) for n in [*DEX[:151 if gen == 1 else 251], *(['Egg'] if f == 'spr-c' else [])]]; first = games[vers[0]]; holes(sets, names)
             for v in vers[1:]:
                 g = games[v]; games[v] = {k: q for k, q in g.items() if first[k] != q}      # what is not there is that of the first game
             out[SITE / f'gen{gen}/data/{f}.json'] = json.dumps({'n': names, 'p': {k: q for k, q in sets.items()}, 'g': games}, separators=(',', ':'))
@@ -176,8 +195,10 @@ def sheet(folder):
             for s, cols in g['c'].items():
                 W = 21; im = Image.new('RGB', (W * 58, -(-len(first) // W) * 58), (18, 60, 60))
                 for i in range(len(first)):
-                    w, h, b = own[i] if isinstance(own, list) else own.get(str(i), first[i]); q = np.frombuffer(base64.b64decode(b), np.uint8); a = np.stack([q >> 6, q >> 4 & 3, q >> 2 & 3, q & 3], 1).flatten()[:w * h].reshape(h, w)
+                    w, h, b, *more = own[i] if isinstance(own, list) else own.get(str(i), first[i]); q = np.frombuffer(base64.b64decode(b), np.uint8); a = np.stack([q >> 6, q >> 4 & 3, q >> 2 & 3, q & 3], 1).flatten()[:w * h].reshape(h, w)
                     out = np.pad(a == 0, 1, constant_values=True); seen = np.zeros_like(out); seen[0] = True
+                    for k in more[0] if more else (): seen[k // w + 1, k % w + 1] = True
+                    for k in more[1] if len(more) > 1 else (): out[k // w + 1, k % w + 1] = False
                     while True:
                         n = seen.copy(); n[1:] |= seen[:-1]; n[:-1] |= seen[1:]; n[:, 1:] |= seen[:, :-1]; n[:, :-1] |= seen[:, 1:]; n &= out
                         if (n == seen).all(): break

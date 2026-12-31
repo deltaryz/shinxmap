@@ -60,11 +60,14 @@ async function applyImport(merge) {
   writeSave(g, next); ats[g] = {p: s.pos, r: s.roam, of: [s.name, s.badges, clock(s)]}; put(AT + g, JSON.stringify(ats[g]));
   setOpt({on: true, ...(!isGen1(g) ? {id: {...opts.id, [g]: s.id}, hb: opts.hb || lastUndo.id !== s.id} : {})});      // a new trainer: the scores of the headbutt trees go on (delta). The same one again: as it was left
   let now = null; try { now = s.holds(); } catch (e) { /* damaged */ } lastReport = {g, r: reportOf(g)}; keep(REPORT + 'undo', lastReport); keepReport(g, now);
-  said = ''; imp = null; card(`${SAVES[g]} imported`, broken ? `<p class="warn">${NOSAVE}</p>` : '', [['undo', 'Undo'], ['no', 'Done']]);
-  if (!GAMES.includes(g)) store.set('ver', g, !GEN2);            // opens there next time
-  else if (g !== G.game) await setVersion(g);
+  said = ''; imp = null; if (!GAMES.includes(g)) { store.set('ver', g, !GEN2); if (goOver(g)) return; }
+  imported(g); if (GAMES.includes(g) && g !== G.game) await setVersion(g);
   refresh();
 }
+const imported = g => card(`${SAVES[g]} imported`, broken ? `<p class="warn">${NOSAVE}</p>` : '', [['undo', 'Undo'], ['no', 'Done']]);
+/* a save of the other generation: its page opens at that game and says there what was imported (delta). Not where nothing can be stored: the progress would be gone */
+const LANDED = 'shinxmap.imported', goOver = g => { if (broken || !/\/gen[12]\/(index\.html)?$/.test(location.pathname)) return false; try { sessionStorage.setItem(LANDED, g); } catch (e) { return false; } closeImport(); location.href = `../gen${GEN2 ? 1 : 2}/index.html`; return true; };
+function landed() { let g = null; try { g = sessionStorage.getItem(LANDED); sessionStorage.removeItem(LANDED); } catch (e) { /* private mode */ } if (g && G && g === G.game) imported(g); }
 function undoImport() {
   const u = undoOf(); if (!u) return;
   writeSave(u.g, new Set(u.k.filter(k => typeof k === 'string' && KEY.test(k)))); ats = {}; if (u.at) put(AT + u.g, JSON.stringify(u.at)); else drop(AT + u.g);
