@@ -42,9 +42,10 @@ const withSlot = () => picsOn() ? ' wp' : '';               // the class of what
 const picStep = r => { const q = 52 * r / FRAME; return q < 1.35 ? 1 : q < 2.6 ? 2 : Math.round(q); };
 let picSize = '', picsSeen = null;
 function placePics() {
-  const box = $('info'), l = box.getElementsByClassName ? box.getElementsByClassName('sp') : []; if (!l.length || !G) return;
+  const box = $('info'), l = box.getElementsByClassName ? box.getElementsByClassName('sp') : []; if (!l.length || !G) { if (G && balls) balls.place(); return; }
   const r = realRatio(), k = picStep(r), size = `${FRAME * k / r}px`, set = picSets[G.game], css = document.documentElement.style; if (size !== picSize) css.setProperty('--sp', picSize = size);
   const pad = getComputedStyle(box); box.classList.toggle('tight', box.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight) < 400);      // no room for name, Seen and Caught side by side
+  if (balls) balls.place();                                 // sets how high the rows are, so before the pictures are placed
   if (set) {
     const all = [...l];
     for (const e of all) {

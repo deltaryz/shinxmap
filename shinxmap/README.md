@@ -1,4 +1,4 @@
-# shinxmap 2.19.27
+# shinxmap 2.19.42
 
 Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver (Japanese and US) and Crystal (US). A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -51,6 +51,8 @@ The page script is fifteen plain files that share one global scope and load in t
 | `comp.js` | the completion pane |
 | `main.js` | ticking, the tooltip, buttons on top, resizing, start |
 
+`balls.js` (chances of a catch and their rows, "Show per-ball catch rates") is loaded only when that option is on, with `balls.json` and `balls.png`: `askBalls()` in `info.js`.
+
 `gen3/frlg/frlg.js` loads before `main.js`, on its own page only. `sav.js` and `fzstd.js` load with the first save file, `pass.js` hands a file from the front page to a game page, `pwa.js` registers `sw.js` and picks the moment a new version takes over (all three pages).
 
 ## From the ROM to the page
@@ -76,6 +78,8 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
     python3 sprites_build.py        # only the pictures of the Pokemon (`spr-*.json`), from the ROMs, each compared with the disassembly. `check` only compares, `sheet FOLDER` draws them
     python3 report_build.py         # only `mon.json` and `textfont-jp.png`, from the ROMs, the tables compared in all 13 games. `check` only compares
     python3 type_icons.py FOLDER     # only `site/shared/types.png`, from `graphics/types` of pret/pokeemerald
+    python3 ball_icons.py           # only `site/shared/balls.png`, the balls beside the catch rates
+    python3 balls_build.py          # only `site/shared/balls.json` for the catch rates, from the ROMs: base HP, Heavy Ball, how often each level comes. After changes to wild tables; after it `pwa.py`. `check` only compares
     python3 anim.py                 # only the moving tiles (`an` in the map files), from the ROMs: seconds. `check` only compares
     python3 interiors.py            # only the places of the interiors on the overworld, after a change in its tables: seconds, no ROM needed. `check` only compares
     python3 interiors.py export problem.json; python3 solve_interiors.py problem.json best.json; python3 interiors.py use best.json
@@ -130,6 +134,9 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     python3 tests/carry.py OLD_SITE       # a full save of an older version stays full, no key lost or counted twice
     node tests/region.js webkit phone     # Japanese and US games: the bubble, progress, saves, backups and links apart, in both generations; also desktop, chromium
     node tests/tips.js chromium desktop   # tooltips: a line for every name in all twelve games, place, clicks, Tab; phone: nothing on touch
+    node tests/balls.js webkit phone      # catch rates per ball: option on and off, columns, one line, row heights, pictures in tests/shots/; also desktop, chromium. `balls.js worst webkit`: the longest rows, made up and real, in every size, with pictures
+    node tests/balls.js node [OLD_SITE]   # the same chances against brute force and the code of the ROMs, no browser, some minutes; OLD_SITE: with the option off every page is byte for byte the same
+    node tests/balls_dom.js [gen1|gen2]   # its switches and columns on every map without a browser, needs jsdom 22 and @napi-rs/canvas on NODE_PATH
     node tests/audit/labels.js            # what the page says on every map of all six games
     python3 tests/water_reach.py          # fishing, surfing, grass, trees and rocks are on the page exactly where a player gets to a tile for them; open cases are in KEEP
     python3 tests/emu/rods.py gold        # the game's own check for a rod, from every tile in reach, against the page; one game, about a minute

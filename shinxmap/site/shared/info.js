@@ -4,7 +4,14 @@
 const nm = s => `<x-name>${esc(s)}</x-name>`;
 const told = s => { const l = G.nm || []; return l.length ? s.split(G.nmx || (G.nmx = new RegExp(`\\b(${l.map(n => n.replace(/\./g, '\\.')).join('|')})\\b(?! Train| maker| Badge)`))).map((t, i) => i % 2 ? nm(t) : esc(t)).join('') : esc(s); };
 /* ---------- tables ---------- */
-const mon = e => `<div${opts.on ? cls('own' + dexOf(e[0]), 'mon' + withSlot()) : ` class="mon${withSlot()}"`}>${slot(e[0])}<div><b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><br><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small></div>${dexCheck(e[0])}</div>`;
+/* "Show per-ball catch rates": balls.js, its numbers and its pictures come when the option is first on. Until they are there, and without them, the rows are as they are without the option */
+let balls = null, ballsAsked = false, ballKind = '', ballTable = [], safari = false;      // ballKind and ballTable: what the table being written is, and its rows
+function askBalls() {
+  if (!opts.balls || balls || ballsAsked || !PICS[G.game]) return; ballsAsked = true; const sheet = new URL(`../shared/balls.png?v=${VERSION}`, location.href).href;
+  Promise.all([readJson('../shared/balls.json'), script('balls.js'), new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = sheet; })]).then(([d]) => { shinxBalls.start(d, sheet); balls = shinxBalls; if (cur && opts.balls) redraw(); }, () => { ballsAsked = false; });
+}
+/* with "Show per-ball catch rates" another text (balls.js), else exactly the one from before there was the option */
+const mon = e => { const b = opts.balls && balls ? balls.row(e, ballKind, ballTable) : '', c = 'mon' + withSlot() + (b && ' bl'); return `<div${opts.on ? cls('own' + dexOf(e[0]), c) : ` class="${c}"`}>${slot(e[0])}<div>${b || `<b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><br><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small>`}</div>${dexCheck(e[0])}</div>`; };
 /* checkboxes. With the tracker off all of these return nothing. */
 const cls = (k, c = '') => { const l = [c, has(k) ? 'done' : fateOf(k), back2(k) ? 'was' : ''].filter(Boolean).join(' '); return ` data-row="${k}"${l ? ` class="${l}"` : ''}`; };
 const tick = (k, name, text = '', fate = fateOf(k)) => !opts.on || !k ? '' : `<label class="ck"><input type="checkbox" data-k="${esc(k)}"${fate ? ` class="${fate}"` : ''} aria-label="${esc(name + (fate ? fateSay(k) : ''))}"${has(k) ? ' checked' : ''}${implied(k) ? ' disabled' : ''}>${text ? `<span>${text}</span>` : ''}</label>`;
@@ -16,7 +23,7 @@ const listed = (rows, wrap = h => h) => { const left = rows.filter(q => !hidden(
 const mons = l => listed(l.map(e => ['own' + dexOf(e[0]), mon(e)]));
 /* one wild table: [encounter rate, rows]. The rate belongs behind the section title (delta), so table() only notes it and ratedTitle() writes it. */
 let shownRate = '';
-const table = ([rate, l] = [0, []]) => { shownRate = rate ? ratePct(rate) : ''; return `<div class="cols"><div>${l.length ? mons(l) : ''}</div></div>`; };
+const table = ([rate, l] = [0, []], kind = '') => { ballKind = safari ? 'safari' : kind; ballTable = l; shownRate = rate ? ratePct(rate) : ''; return `<div class="cols"><div>${l.length ? mons(l) : ''}</div></div>`; };
 const ratedTitle = (name, html, note, rate = shownRate) => `<h3>${name}</h3>${rate ? `<i class="rate">Rate ${rate}</i>` : ''}${note ? `<p class="note">${note}</p>` : ''}${html}`;
 const team = p => p.map(p => `<div class="pk${withSlot()}">${slot(p[0])}<b>${rich(p[0])}</b> L${p[1]}${p[3] ? ` <em>holds ${nm(p[3])}</em>` : ''}<ul>${p[2].map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
 /* rematches: r2:<key>, r3:<key> ... beside the key of the first battle. They have checkboxes but no part in any total. */
@@ -63,12 +70,12 @@ const roamers = e => [0, e.roam.map(n => [n, 25 / 2.56, '40', 3])];
 const grassName = m => (GEN2 ? !m.cave : m.t === 0 || m.t === 3 || m.t === 23) ? 'Grass' : 'Wild Pok\u00e9mon';
 function gen2Wild(m, h) {
   const e = m.e, sec = (id, name, html, note, rate) => h.push(`<section data-s="${id}">${ratedTitle(name, html, note, rate)}</section>`);
-  if (e.bug) sec('bug', 'Bug-Catching Contest', table([0, e.bug]), 'Tuesday, Thursday, Saturday');
+  if (e.bug) sec('bug', 'Bug-Catching Contest', table([0, e.bug], 'bug'), 'Tuesday, Thursday, Saturday');
   const SWARM = `<p class="note">After ${m.sw}\u2019s phone call</p>`;
   const swarm = (id, normal, key, show) => variants(id, 'swarm', [e[normal], e[key]], i => (i ? SWARM : '') + show(i ? key : normal));
   if (e.g || e.sg) sec('grass', grassName(m), swarm('grass', 'g', 'sg', k => byTime(e, 'grass', k)));
   if (e.s || e.ss) sec('surf', 'Surfing', swarm('surf', 's', 'ss', k => table(e[k])));
-  const rod = (k, i) => { const at = [0, 0, 1].map(t => e[k][i] && [0, e[k][i][t]]); return variants('fish', 'time', at, t => table(at[t])); };      // fish know only day and night
+  const rod = (k, i) => { const at = [0, 0, 1].map(t => e[k][i] && [0, e[k][i][t]]); return variants('fish', 'time', at, t => table(at[t], 'fish')); };      // fish know only day and night
   if (e.r || e.sr) sec('fish', 'Fishing', swarm('fish', 'r', 'sr', k => variants('fish', 'rod', [0, 1, 2].map(i => e[k][i]), i => rod(k, i))), '', '50%');
   if (e.tree) sec('tree', nm('Headbutt') + ' trees', variants('tree', 'tree', [1, 0, 0].map((j, i) => [i, e.tree[j]]), i => { const t = table([0, e.tree[i ? 0 : 1]]); shownRate = ['80%', '50%', '10%'][i]; return t; }));
   if (e.rock) sec('rock', nm('Rock Smash'), table([0, e.rock[0]]), '', '40%');
@@ -130,7 +137,7 @@ const BROKEN = 'Broken hidden item (<a href="https://bulbapedia.bulbagarden.net/
 const brokenRow = (k, html) => isBroken(k) ? `<div class="broken">${html}<small><span>${BROKEN}</span></small></div>` : html;
 const hiddenLabel = (k, n) => `${n} (${isBroken(k) ? 'broken hidden item' : 'hidden'})`;      // on the maps
 function renderInfo(m) {
-  const e = m.e, h = [], key = [];
+  const e = m.e, h = [], key = []; askBalls(); safari = !GEN2 && m.id >= 217 && m.id <= 220;      // init_battle_variables.asm: SAFARI_ZONE_EAST to SAFARI_ZONE_CENTER
   if (m.m.some(k => k.c.length && k.k !== 'edge' && k.k !== 'hole')) key.push(['#ffd23f', 'door or warp']);
   if (m.m.some(k => k.k === 'edge')) key.push(['#ff5fa2', 'map edge']);
   if (m.m.some(k => k.k === 'hole')) key.push(['#ff5fa2', 'hole']);
@@ -160,7 +167,7 @@ function renderInfo(m) {
   const items = (l, ks, c) => listed(l.map((i, j) => [ks[j], brokenRow(ks[j], item(ks[j], itemName(i[2]), `${i[0]},${i[1]}`, nm(itemName(i[2])) + mark(m, ks[j])))]), h => `<div class="items ${c}">${h}</div>`), notes = (l, ks) => missNote(m, l.map((i, j) => [ks[j], itemName(i[2])]));
   if (m.tr.length) {
     h.push(`<section data-s="trainers"><h3>Trainers</h3>` + listed(m.tr.map(t => [cardKey(m, t),
-      entry(cardKey(m, t), 't' + t.id, '', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${battles(t)}</header>${missLine(markOf(m, t.k))}${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Trainer-Fly glitch tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p>` : ''}${condLine(m, t.k)}${wonList(m, t)}` +
+      entry(cardKey(m, t), 't' + t.id, '', `${t.fl ? '<div class="hf"><div>' : ''}<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show number ${t.id} on the map">${t.id}</button><b>${rich(trainerName(t))}</b>${t.fl ? '' : battles(t)}</header>${t.fl ? `<p class="fly"><button type="button" data-at="${t.fl[0]},${t.fl[1]}">${FLYICON}Trainer-Fly glitch tile</button>${t.fl[3] ? `<span>#${t.fl[3].join(', #')} sees it too</span>` : ''}</p></div>${battles(t)}</div>` : ''}${missLine(markOf(m, t.k))}${condLine(m, t.k)}${wonList(m, t)}` +
       teams(m, t))]), h => `<div class="trs">${h}</div>`) + '</section>');
   }
   if (m.vi.length) h.push(`<section data-s="items"><h3>Items</h3>${notes(m.vi, m.vk)}${items(m.vi, m.vk, '')}</section>`);
@@ -191,7 +198,7 @@ function writeParts(m, h) {
   const old = [...$('info').children], same = written.m === m && old.length === h.length;
   if (same) h.forEach((t, i) => { if (t !== written.h[i]) old[i].outerHTML = t; }); else $('info').innerHTML = h.join('');
   for (const e of $('info').querySelectorAll('.on')) e.classList.remove('on');
-  written = {m, h, sig: markSig(m)};
+  written = {m, h, sig: markSig(m)}; if (balls) balls.place(true);
 }
 function progress(m) {
   if (!opts.on || !$('prog')) return;

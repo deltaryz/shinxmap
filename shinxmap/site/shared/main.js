@@ -133,12 +133,12 @@ let lines = null, asking = null, upFor = null;             // upFor: the name wh
 const askLines = () => { const l = asking || (asking = readJson('data/tips.json').then(d => { lines = d; }, () => { asking = null; })); return isJP(G.game) && !tipsJP ? Promise.all([l, loadInfo().catch(() => {})]) : l; };
 /* the name under the mouse; anywhere on a button or row that holds just one, that one */
 function nameAt(t) {
-  if (!t.closest || t.closest('.ck, a')) return null;
+  if (!t.closest || t.closest('.ck, a')) return null; const ball = t.closest('.ball'); if (ball) return ball;
   const n = t.closest('x-name, .pk li'), b = n || t.closest('button, li'); if (n || !b) return n;
   const l = b.querySelectorAll('x-name'); return l.length === 1 ? l[0] : null;
 }
 function placeLine() {
-  const n = upFor, text = n && n.isConnected && lineOf(n.textContent); if (!text) return tell(null);
+  const n = upFor, text = n && n.isConnected && lineOf(n.dataset.tip || n.textContent); if (!text) return tell(null);
   const b = n.closest('button'), r = (b && b.querySelectorAll('x-name').length === 1 ? b : n).getBoundingClientRect(); showTip(text, r.left, r.bottom + 6, r.top - 6);
 }
 function tell(n) {
@@ -228,7 +228,7 @@ async function setVersion(key) {
   }
   clearTimeout(slow); if (wanted !== key) return;
   $('status').textContent = '';
-  const first = !G, at = cur && sectionAt(); G = d; fate = null; setMode(); wantPics(true); store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
+  const first = !G, at = cur && sectionAt(); G = d; fate = null; setMode(); wantPics(true); askBalls(); store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
   if (opts.on) loadInfo().then(() => { if (level === 1) quick(); region.dirty(); local.dirty(); }, () => {});
   if (first) { readSave(G.game); if (GEN2 && opts.roam) setRoam(true, true); }
   if (level === 2) renderOpts(); if (level === 3) renderPane(); limitSchemes();

@@ -23,7 +23,8 @@ GEN1 = {
     'HP Up': 'Raises the HP of one Pokémon.', 'Protein': 'Raises the Attack of one Pokémon.', 'Iron': 'Raises the Defense of one Pokémon.', 'Carbos': 'Raises the Speed of one Pokémon.', 'Calcium': 'Raises the Special of one Pokémon.', 'Rare Candy': 'Raises a Pokémon by one level.',
     'X Attack': 'Raises Attack in battle.', 'X Defend': 'Raises Defense in battle.', 'X Speed': 'Raises Speed in battle.', 'X Special': 'Raises Special in battle.', 'X Accuracy': 'The user’s moves never miss in this battle.', 'Dire Hit': PUMP, 'Guard Spec.': 'Keeps the foe from lowering stats in this battle.',
     'Fire Stone': 'Evolves Vulpix, Growlithe and Eevee.', 'Water Stone': 'Evolves Poliwhirl, Shellder, Staryu and Eevee.', 'Thunderstone': 'Evolves Pikachu and Eevee.', 'Leaf Stone': 'Evolves Gloom, Weepinbell and Exeggcute.', 'Moon Stone': 'Evolves Nidorina, Nidorino, Clefairy and Jigglypuff.',
-    'Poké Ball': 'Catches wild Pokémon.', 'Poké Balls': 'Catch wild Pokémon.', 'Great Ball': 'Catches better than a Poké Ball.', 'Ultra Ball': 'Catches better than a Great Ball.', 'Master Ball': 'Catches any wild Pokémon without fail.', 'Safari Balls': 'Catch Pokémon in the Safari Zone.',
+    # the balls: ItemUseBall, notes/details.md, "Per-ball catch rates"
+    'Poké Ball': 'Catches wild Pokémon. Damage stops helping below 1/3 HP.', 'Poké Balls': 'Catch wild Pokémon.', 'Great Ball': 'Beats an Ultra Ball above about 44% HP. Damage stops helping below 1/2 HP.', 'Ultra Ball': 'Loses to a Great Ball above about 44% HP. Damage stops helping below 1/3 HP.', 'Safari Ball': 'Catches like an Ultra Ball at full HP. Only for the Safari Zone.', 'Master Ball': 'Catches any wild Pokémon without fail.', 'Safari Balls': 'Catch Pokémon in the Safari Zone.',
     'Repel': 'Keeps weaker wild Pokémon away for 100 steps.', 'Super Repel': 'Keeps weaker wild Pokémon away for 200 steps.', 'Max Repel': 'Keeps weaker wild Pokémon away for 250 steps.', 'Escape Rope': 'Leads out of a cave, back to the last Pokémon Center.', 'Poké Doll': 'Ends a battle with a wild Pokémon.', 'Nugget': 'Sells for ¥5000.',
     'Coins': 'For the games and prizes of the Game Corner. Coin Case needed.', 'Coin Case': 'Holds up to 9999 coins.', 'Exp.All': 'Shares Exp. Points with the whole party.', 'Itemfinder': 'Tells whether a hidden item is nearby.', 'Town Map': 'Shows the map of Kanto.', 'Bicycle': 'Moves twice as fast as walking.', 'Bike Voucher': 'Pays for the Bicycle in Cerulean City.',
     'Old Rod': 'Fishes for Magikarp, level 5.', 'Good Rod': 'Fishes for Goldeen and Poliwag, level 10.', 'Super Rod': 'Fishes for Pokémon that differ from place to place.', 'Poké Flute': 'Wakes sleeping Pokémon, also a Snorlax in the way.',
@@ -71,7 +72,9 @@ GEN2 = {
     'Nugget': 'Sells for ¥5000.', 'Coins': 'For the games and prizes of the Game Corner. Coin Case needed.', 'Bicycle': 'Moves twice as fast as walking.',
     # wrong or half the truth
     'Secretpotion': 'Medicine for the sick Ampharos in the Olivine Lighthouse.', 'Dragon Fang': 'Does nothing when held. The Dragon Scale has its effect.', 'Dragon Scale': 'Powers up Dragon moves when held. Evolves Seadra when traded.', 'Metal Coat': 'Powers up Steel moves when held. Evolves Onix and Scyther when traded.', 'King’s Rock': 'May make the foe flinch when held. Evolves Poliwhirl and Slowpoke when traded.',
-    'Love Ball': 'Catches better when the wild Pokémon is the same species and gender.', 'Moon Ball': 'Meant for Moon Stone evolvers, but catches like a Poké Ball.', 'Fast Ball': 'Catches better only against Magnemite, Grimer and Tangela.', 'X Accuracy': GEN1['X Accuracy'],
+    'Love Ball': 'Catches better when the wild Pokémon is the same species and gender.', 'Moon Ball': 'Meant for Moon Stone evolvers, but catches like a Poké Ball.', 'Fast Ball': 'Catch rate × 4 on Magnemite, Grimer and Tangela only, a bug.',
+    'Poké Ball': 'Catches wild Pokémon at their own catch rate.', 'Great Ball': 'Catch rate × 1.5, up to 255.', 'Ultra Ball': 'Catch rate × 2, up to 255.', 'Park Ball': 'Catch rate × 1.5, up to 255. Only for the Bug-Catching Contest.', 'Lure Ball': 'Catch rate × 3, up to 255, on Pokémon hooked by a Rod.',
+    'Heavy Ball': 'Catch rate −20 below 102.4 kg, +20 from 204.8, +30 from 307.2, +40 from 409.6.', 'X Accuracy': GEN1['X Accuracy'],
     'Roar': 'Ends a wild battle, or makes a Trainer switch Pokémon.', 'Whirlwind': 'Ends a wild battle, or makes a Trainer switch Pokémon.', 'Spikes': 'Hurts foes when they switch in.', 'Foresight': 'Ignores evasiveness. Normal and Fighting moves then hit Ghosts.',
     'Curse': 'Raises Attack and Defense, lowers Speed. A Ghost curses the foe instead.', 'Tri Attack': 'An attack that may paralyze, burn or freeze.', 'DragonBreath': 'An attack that may cause paralysis.', 'Steel Wing': 'An attack that may raise the user’s Defense.', 'Twister': 'An attack that may cause flinching.', 'Twineedle': 'Jabs the foe twice and may poison it.',
     'Rolling Kick': 'An attack that may cause flinching.', 'Skull Bash': '1st turn: Raises Defense. 2nd turn: Attack.', 'Rapid Spin': 'An attack that also gets rid of Spikes, Leech Seed and Wrap.', 'Sandstorm': 'Hurts both sides for 5 turns, except Rock, Ground and Steel.', 'Swagger': 'Confuses the foe, but sharply raises its Attack.',
@@ -209,11 +212,12 @@ def on_page(d):
     return out
 
 
+BALLS = {1: ('Poké Ball', 'Great Ball', 'Ultra Ball', 'Safari Ball'), 2: ('Poké Ball', 'Great Ball', 'Ultra Ball', 'Park Ball', 'Fast Ball', 'Heavy Ball', 'Lure Ball')}      # in the wild rows, ballsFor() in balls.js
 def shown(gen):
     """Every item and move name of the page: {name: where}"""
     out = {}
     for f in FILES[gen]: out = {**on_page(json.loads((SITE / f'gen{gen}/data/{f}.json').read_text())), **out}
-    return {n: w for n, w in out.items() if n != 'No Item'}
+    return {**{n: 'ball' for n in BALLS[gen]}, **{n: w for n, w in out.items() if n != 'No Item'}}
 
 
 def main(write):

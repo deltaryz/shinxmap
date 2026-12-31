@@ -2,7 +2,7 @@
 
 Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`, `EFFECT1`, `GEN2`) and run it again.
 
-## Gen 1, items: written for shinxmap (72)
+## Gen 1, items: written for shinxmap (73)
 
 - **Antidote**: Cures poison.
 - **Awakening**: Wakes a sleeping Pokémon.
@@ -26,7 +26,7 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Full Restore**: Restores all HP and cures any status problem.
 - **Gold Teeth**: The Safari Zone Warden gives HM04 Strength for them.
 - **Good Rod**: Fishes for Goldeen and Poliwag, level 10.
-- **Great Ball**: Catches better than a Poké Ball.
+- **Great Ball**: Beats an Ultra Ball above about 44% HP. Damage stops helping below 1/2 HP.
 - **Guard Spec.**: Keeps the foe from lowering stats in this battle.
 - **HP Up**: Raises the HP of one Pokémon.
 - **Helix Fossil**: Revived as Omanyte in the lab on Cinnabar Island.
@@ -50,7 +50,7 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Old Rod**: Fishes for Magikarp, level 5.
 - **PP Up**: Raises the maximum PP of one move.
 - **Parlyz Heal**: Cures paralysis.
-- **Poké Ball**: Catches wild Pokémon.
+- **Poké Ball**: Catches wild Pokémon. Damage stops helping below 1/3 HP.
 - **Poké Balls**: Catch wild Pokémon.
 - **Poké Doll**: Ends a battle with a wild Pokémon.
 - **Poké Flute**: Wakes sleeping Pokémon, also a Snorlax in the way.
@@ -60,6 +60,7 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Repel**: Keeps weaker wild Pokémon away for 100 steps.
 - **Revive**: Revives a fainted Pokémon with half its HP.
 - **S.S. Ticket**: Lets the player board the S.S. Anne in Vermilion City.
+- **Safari Ball**: Catches like an Ultra Ball at full HP. Only for the Safari Zone.
 - **Safari Balls**: Catch Pokémon in the Safari Zone.
 - **Secret Key**: Opens the gym on Cinnabar Island.
 - **Silph Scope**: Reveals the ghosts in Pokémon Tower.
@@ -69,7 +70,7 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Super Rod**: Fishes for Pokémon that differ from place to place.
 - **Thunderstone**: Evolves Pikachu and Eevee.
 - **Town Map**: Shows the map of Kanto.
-- **Ultra Ball**: Catches better than a Great Ball.
+- **Ultra Ball**: Loses to a Great Ball above about 44% HP. Damage stops helping below 1/3 HP.
 - **Water Stone**: Evolves Poliwhirl, Shellder, Staryu and Eevee.
 - **X Accuracy**: The user’s moves never miss in this battle.
 - **X Attack**: Raises Attack in battle.
@@ -236,7 +237,7 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Withdraw**: Raises the user’s Defense.
 - **Wrap**: Normal attack, power 15. The foe cannot move for 2 to 5 turns.
 
-## Gen 2, items: written for shinxmap (42)
+## Gen 2, items: written for shinxmap (48)
 
 - **Basement Key**: Opens the locked door in the Goldenrod Underground.
 - **Bicycle**: Moves twice as fast as walking.
@@ -248,20 +249,25 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Coins**: For the games and prizes of the Game Corner. Coin Case needed.
 - **Dragon Fang**: Does nothing when held. The Dragon Scale has its effect.
 - **Dragon Scale**: Powers up Dragon moves when held. Evolves Seadra when traded.
-- **Fast Ball**: Catches better only against Magnemite, Grimer and Tangela.
+- **Fast Ball**: Catch rate × 4 on Magnemite, Grimer and Tangela only, a bug.
 - **Fire Stone**: Evolves Vulpix, Growlithe and Eevee.
 - **GS Ball**: Show this to Kurt, then bring it to the shrine in Ilex Forest.
+- **Great Ball**: Catch rate × 1.5, up to 255.
 - **Grn Apricorn**: Kurt in Azalea Town makes a Friend Ball from this.
+- **Heavy Ball**: Catch rate −20 below 102.4 kg, +20 from 204.8, +30 from 307.2, +40 from 409.6.
 - **King's Rock**: May make the foe flinch when held. Evolves Poliwhirl and Slowpoke when traded.
 - **Leaf Stone**: Evolves Gloom, Weepinbell and Exeggcute.
 - **Love Ball**: Catches better when the wild Pokémon is the same species and gender.
+- **Lure Ball**: Catch rate × 3, up to 255, on Pokémon hooked by a Rod.
 - **Metal Coat**: Powers up Steel moves when held. Evolves Onix and Scyther when traded.
 - **Moon Ball**: Meant for Moon Stone evolvers, but catches like a Poké Ball.
 - **Moon Stone**: Evolves Nidorina, Nidorino, Clefairy and Jigglypuff.
 - **Mystery Egg**: An Egg from Mr. Pokémon to bring to Prof. Elm.
 - **Nugget**: Sells for ¥5000.
+- **Park Ball**: Catch rate × 1.5, up to 255. Only for the Bug-Catching Contest.
 - **Pearl**: A beautiful pearl. Sells for a low price.
 - **Pnk Apricorn**: Kurt in Azalea Town makes a Love Ball from this.
+- **Poké Ball**: Catches wild Pokémon at their own catch rate.
 - **Rainbow Wing**: Lets the player meet Ho-Oh on top of the Tin Tower.
 - **Red Apricorn**: Kurt in Azalea Town makes a Level Ball from this.
 - **Red Scale**: Mr. Pokémon gives the Exp.Share for this.
@@ -275,6 +281,7 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Sun Stone**: Evolves Gloom and Sunkern.
 - **Thunderstone**: Evolves Pikachu and Eevee.
 - **TinyMushroom**: An ordinary mushroom. Sells for a low price.
+- **Ultra Ball**: Catch rate × 2, up to 255.
 - **Up-Grade**: Evolves Porygon when it is traded holding this.
 - **Water Stone**: Evolves Poliwhirl, Shellder, Staryu and Eevee.
 - **Wht Apricorn**: Kurt in Azalea Town makes a Fast Ball from this.
@@ -310,7 +317,7 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Whirlpool**: Water attack, power 15, traps 2-5 turns. Crosses whirlpools outside battle.
 - **Whirlwind**: Ends a wild battle, or makes a Trainer switch Pokémon.
 
-## Gen 2, items: the games’ own text, joined to one line (99)
+## Gen 2, items: the games’ own text, joined to one line (94)
 
 - **Amulet Coin**: Doubles monetary earnings (when held).
 - **Antidote**: Cures poisoned Pokémon.
@@ -345,12 +352,10 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Full Restore**: Fully restores HP and status.
 - **Gold Berry**: A self-restore item (30 HP, when held).
 - **Good Rod**: A good Rod for catching Pokémon.
-- **Great Ball**: A Ball with a decent success rate.
 - **Guard Spec.**: Prevents stats reduction (one battle).
 - **HP Up**: Raises the HP of one Pokémon.
 - **Hard Stone**: Powers up rock-type moves (when held).
 - **Heal Powder**: Cures all status problems. Bitter.
-- **Heavy Ball**: A Ball for catching heavy Pokémon.
 - **Hyper Potion**: Restores Pokémon HP by 200.
 - **Ice Berry**: A self-heal for a burn (when held).
 - **Ice Heal**: Defrosts frozen Pokémon.
@@ -362,7 +367,6 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **LiteBlueMail**: Dratini-print Mail (when held).
 - **Lost Item**: The Poké Doll lost by the Copycat.
 - **Lovely Mail**: Heart-print Mail (when held).
-- **Lure Ball**: A Ball for Pokémon hooked by a Rod.
 - **Machine Part**: A machine part for the Power Plant.
 - **Magnet**: Boosts electric-type moves (when held).
 - **Master Ball**: The best Ball. It never misses.
@@ -385,7 +389,6 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Pass**: A ticket for the Magnet Train.
 - **Pink Bow**: Powers up normal-type moves (when held).
 - **Poison Barb**: Powers up poison-type moves (when held).
-- **Poké Ball**: An item for catching Pokémon.
 - **Poké Doll**: Use to escape from a wild Pokémon.
 - **PortraitMail**: Mail featuring the holder’s likeness.
 - **Potion**: Restores Pokémon HP by 20.
@@ -406,7 +409,6 @@ Made by `tips.py`, do not edit here. Change a line in `tips.py` (`GEN1`, `MOVE1`
 - **Super Repel**: Repels weak Pokémon for 200 steps.
 - **Super Rod**: The best Rod for catching Pokémon.
 - **Surf Mail**: Lapras-print Mail (when held).
-- **Ultra Ball**: A Ball with a high rate of success.
 - **X Attack**: Raises Attack (one battle).
 - **X Defend**: Raises Defense (one battle).
 - **X Special**: Raises Special Attack (one battle).

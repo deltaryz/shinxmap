@@ -19,6 +19,7 @@ function renderOpts() {
   h.push(sw('oWorld', opts.world, 'Animate world map'));
   h.push(sw('oDetails', opts.details, 'Animate map details screen'));
   h.push(sw('oSpr', opts.spr, 'Display Pok\u00e9mon sprites'));
+  h.push(sw('oBalls', opts.balls, 'Show per-ball catch rates')); if (opts.balls) h.push(sw('oTenths', opts.tenths, 'Show decimals in catch rates'));
   if (dense()) h.push(sw('oHd', opts.hd, 'Use retina resolution'));
   if (!mouse.matches) h.push(sw('oSmall', opts.small, 'Small buttons'));
   h.push('<section id="trackOpts"><h3>Progress tracker</h3>');                          // also while tracking is off (delta)
@@ -56,6 +57,8 @@ $('optBody').addEventListener('change', e => {
   else if (id === 'oVig') setOpt({vig: i.checked});
   else if (id === 'oWorld') { setOpt({world: i.checked}); region.dirty(); }
   else if (id === 'oSpr') { setOpt({spr: i.checked}); wantPics(true); if (cur) redraw(); }
+  else if (id === 'oBalls') { setOpt({balls: i.checked}); askBalls(); refresh(); }
+  else if (id === 'oTenths') { setOpt({tenths: i.checked}); refresh(); }
   else if (id === 'oDetails') { setOpt({details: i.checked}); local.dirty(); }
   else if (id === 'oHide') { setOpt({hide: i.checked}); refresh(); }
   else if (id === 'oTree') { setOpt({hb: i.checked}); refresh(); if (i.checked && myId() === null) $('oId').focus(); return; }

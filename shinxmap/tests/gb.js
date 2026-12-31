@@ -87,7 +87,7 @@ exports.play = (game, tileset, cgb, frames) => {
 /* The same without ROMs, which are in no repository: anim_rom.json.gz is what play() gave for every tileset, written by `node tests/gb.js write` (`check` compares it with the ROMs).
    {pics: [tiles], runs: {"game tileset cgb": {still: [number of the picture], n: [[frame, color, [tile, picture]...]], frames}}}; from: a run that is the same */
 const KEPT = path.join(__dirname, 'anim_rom.json.gz'), HEAD = {gen1: {rb: ['red', 'blue'], y: ['yellow']}, gen2: {gs: ['gold', 'silver'], c: ['crystal']}}; let kept = null;
-exports.FILES = HEAD; exports.roms = () => Object.values(FILES).every(f => fs.existsSync(path.join(ROOT, f)));
+exports.GB = GB; exports.FILES = HEAD; exports.roms = () => Object.values(FILES).every(f => fs.existsSync(path.join(ROOT, f)));
 function record() {
   const pics = new Map(), runs = {}, seen = {}, no = h => { if (!pics.has(h)) pics.set(h, pics.size); return pics.get(h); };
   for (const [gen, files] of Object.entries(HEAD)) for (const [f, games] of Object.entries(files)) {

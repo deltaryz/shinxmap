@@ -205,9 +205,34 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .mon>:is(:first-child,.sp+*){flex:1;min-width:0}
 .mon:nth-of-type(odd),.shop li:nth-child(odd){background-color:rgba(255,255,255,.045)}
 .mon b{font-weight:600}
+:is(.mon,.pk) b{text-shadow:1px 1px 2px rgba(0,0,0,.9)}      /* only the names (delta) */
 .mon i{font-style:normal}
 .mon :is(i,small+small)::before{content:'\2022';margin:0 6px;color:var(--muted)}
 .mon small{font-size:13px;color:var(--muted)}
+
+/* "Show per-ball catch rates" (balls.js, which sets --bp: one pixel of a picture, --bh: a line, --bg2: the distance to the next line, --bt: a ball from the top of its line, --b3 to --b6 and --b4t: the columns of a row of that many balls, each with the distance to the next one).
+   .stack: Seen and Caught one above the other, and the row no higher for it: its box counts for 44 px, as when they stand side by side. .four: rows of four are tight, .every: all are */
+:root{--ball-gap:12px;--ball-text:4px;--ball-gap-tight:8px;--ball-text-tight:4px;--ball-dash:.08em}      /* between two columns, between a ball and its text; around the dash */
+.nl{width:max-content;white-space:nowrap;line-height:21px}
+.mon .nl small{font-size:inherit;opacity:.8}
+.mon .nl i{opacity:.85}
+.mon:is(.done,.shut,.lost) .nl small{opacity:.4}
+.mon:is(.done,.shut,.lost) .nl i{opacity:.425}
+.mon .nl :is(small,i)::before{content:'\2022';margin:0 .4em;color:var(--muted)}
+.balls{display:grid;width:max-content;margin-top:3px;row-gap:var(--bg2,2px);font-size:10.5px;line-height:var(--bh);color:var(--muted);white-space:nowrap}
+.balls.n3{grid-template-columns:var(--b3)}
+.balls.n4{grid-template-columns:var(--b4)}
+.balls.n5{grid-template-columns:var(--b5)}
+.balls.n6{grid-template-columns:var(--b6)}
+.ball{display:flex;align-items:center;gap:var(--ball-text);height:var(--bh)}
+.ball s{flex:none;width:calc(20*var(--bp));height:calc(18*var(--bp));align-self:flex-start;margin:var(--bt,0) calc(-1*var(--bp)) 0;background:var(--balls) calc(-20*var(--i)*var(--bp)) 0/calc(140*var(--bp)) calc(18*var(--bp)) no-repeat;image-rendering:pixelated;filter:drop-shadow(1px 1px 1px rgba(0,0,0,.225))}
+.ball span{opacity:.85}
+.balls u{text-decoration:none;margin:0 var(--ball-dash)}
+.four .balls.n4{grid-template-columns:var(--b4t)}
+:is(.every .balls,.four .balls.n4) .ball{gap:var(--ball-text-tight)}
+.stack .mon.wp .dex{flex-direction:column;margin:-8px -4px -8px 0}
+.stack .mon.wp .ck{min-height:min(30px,calc((max(var(--sp,56px),44px) + 10px)/2))}
+.mon:is(.done,.shut,.lost) .balls{opacity:.5}
 
 /* the picture of a Pokemon (sprites.js): a slot at the left of its name, as wide in every row. --sp is a whole number of real pixels for each of the picture's */
 .sp{position:relative;flex:none!important;display:block;width:var(--sp,56px);height:var(--sp,56px);pointer-events:none}
@@ -260,13 +285,16 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .miss+.items,.miss+.trs{margin-top:8px}
 
 /* trainers; trades and Pokemon use the same box. The whole title row belongs to the number button. Its line is as high as the button: Firefox does not center the number after a column break */
-.trs{display:flow-root}
-.tr{padding:12px 0;border-top:1px solid var(--line);break-inside:avoid}
-.tr.on{background-color:var(--line);border-top-color:transparent;border-radius:var(--r);box-shadow:0 0 0 8px var(--line),0 0 0 10px var(--yellow);animation:lit .5s ease-in-out .35s 2}
-@keyframes lit{50%{box-shadow:0 0 0 8px var(--line),0 0 0 14px var(--pink)}}
+.trs{display:flow-root;margin-top:12px}
+.trs:last-child{margin-bottom:-20px}      /* the gap under the last card is the one between sections */
+.tr{display:inline-block;vertical-align:top;width:100%;margin-bottom:20px;padding:12px;border-radius:8px;background-color:rgba(12,6,18,.2);break-inside:avoid}      /* a soft card for each, no lines between them (delta). inline-block: the space under the last one of a column does not move to the top of the next */
+.tr.on{background-color:var(--line);box-shadow:0 0 0 2px var(--yellow);animation:lit .5s ease-in-out .35s 2}
+@keyframes lit{50%{box-shadow:0 0 0 6px var(--pink)}}
 .tr header{position:relative;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .tr header button{flex:none;min-width:32px;height:30px;line-height:30px;padding:0 6px;border-radius:2px;background-color:#c25400;color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
 .tr header button::after{content:'';position:absolute;inset:-10px -6px -6px}
+.tr:not(.mon1,.swap) header>button{margin-right:4px}      /* 12 px from the number to the name (delta) */
+.tr:not(.mon1,.swap)>:is(header,.hf){margin-bottom:5px}
 .tr header .ck{position:relative;z-index:1}
 .tr header b{font-family:Grotesk,Inter,sans-serif;color:var(--yellow)}
 .tr header span{font-size:13px;color:var(--muted)}
@@ -278,6 +306,10 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .tr.swap header b{flex:1;min-width:0}
 .tr.swap header svg.gl{width:26px;height:26px}
 .fly{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:4px;font-size:13px;color:var(--muted)}
+.hf{--h:44px;display:flex;align-items:flex-start;gap:0}      /* a trainer with a glitch tile: its button stands at the right of the name line, beside the checkbox, and under the name where it does not fit (delta) */
+.hf>div{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
+.hf:has(>.ck) header{min-height:var(--h);align-items:center}
+.hf .fly{position:relative;top:1px;margin:0}
 .fly button{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--text);font-weight:600}
 svg.fg{flex:none;width:16px;height:16px;box-sizing:border-box;border:1px solid #c82d00;background-color:#d9793a;fill:none;stroke:#1b1026;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}
 svg.fg path+path{stroke:#00e5ff;stroke-width:2}
@@ -290,8 +322,10 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .pk ul:has(li:nth-child(3)) li:nth-child(-n+2){border-bottom:1px solid var(--line)}
 .tr.on .pk ul,.tr.on .pk li{border-color:var(--muted)}
 .pk.wp{margin-top:8px}
-.tr.wp{padding-block:15px;min-height:calc(var(--sp,56px) + 14px)}
-.trs>.tr.mon1:first-child{border-top-color:transparent;margin-top:-8px}
+.tr>.pk.wp{margin-left:-3px}      /* pictures and names in line with those of the tables of Pokemon (delta) */
+section>.tr:last-child{margin-bottom:0}
+.tr.wp{padding:15px 12px 15px calc(var(--sp,56px) + 24px);min-height:calc(var(--sp,56px) + 14px)}
+.tr.wp>.sp{left:12px}
 .ty{margin-top:8px;font-size:14px;color:var(--muted)}
 .ty b{color:var(--text);font-weight:600}
 .st{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));margin:4px 0 0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
@@ -354,7 +388,7 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 .again{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 10px;margin-left:auto}
 .tr .again .ck{margin-left:0;width:auto;min-width:44px;justify-content:flex-start}
 .mon:is(.done,.shut,.lost) :is(b,i,small,.sp),.it:is(.done,.shut,.lost)>button{opacity:.5}
-.tr:is(.done,.shut,.lost):not(.on) :is(.pk,h5,header b,header>span,header button,.st,.ty,.facts,.miss,.prize,:not(.pk)>.sp){opacity:.5}
+.tr:is(.done,.shut,.lost):not(.on) :is(.pk,h5,.fly,header b,header>span,header button,.st,.ty,.facts,.miss,.prize,:not(.pk)>.sp){opacity:.5}
 .tr:is(.shut,.lost):not(.on) .miss{opacity:1}
 .mon.was b{color:var(--lime);opacity:1}
 .it.was>button,.tr.was header>button{border-color:var(--lime);background-color:var(--lime);color:#1b1026;opacity:1!important}
@@ -582,7 +616,8 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
   /* and every other button of the texts and windows. Not those over the maps: zoom, layers, roamers */
   .items button,.shop header button,.ways button,.fly button,#chooserList button,#chooserCancel,.acts button,.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,#optBtn,#home,#comp .on button,#cAgain,#status button{height:auto;min-height:30px;padding:3px 10px;font-size:13px}
   .wText,#oId{min-height:30px;padding:3px 10px}
-  .it .ck,.tr header .ck,.tr .again .ck{min-height:30px}
+  .it .ck,.tr header .ck,.tr .again .ck,.hf>.ck{min-height:30px}
+  .hf{--h:30px}
   .items{gap:6px 8px}
 }
 @media (hover:hover){
@@ -647,10 +682,11 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
 .low .days span{height:30px;font-size:13px}
 .low :is(.items button,.shop header button,.ways button,.fly button,#chooserList button,#chooserCancel,.acts button,.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,#optBtn,#home,#comp .on button,#cAgain,#status button){height:auto;min-height:30px;padding:3px 10px;font-size:13px}
 .low :is(.wText,#oId){min-height:30px;padding:3px 10px}
-.low :is(.it .ck,.tr header .ck,.tr .again .ck){min-height:30px}
+.low :is(.it .ck,.tr header .ck,.tr .again .ck,.hf>.ck){min-height:30px}
+.low .hf{--h:30px}
 .low .items{gap:6px 8px}
 /* ---- tabs with their content, one box. A list of Pokemon without tabs is the same box (delta) ---- */
-.tabs,section>.cols:has(.mon){border:1px solid var(--line);border-radius:var(--r);background-color:rgba(12,6,18,.28);box-shadow:var(--lift);overflow:hidden}
+.tabs,section>.cols:has(.mon){border:1px solid var(--line);border-radius:var(--r);background-color:rgba(12,6,18,.28);box-shadow:0 1px 3px rgba(0,0,0,.5),0 1px 1px rgba(0,0,0,.35);overflow:hidden}      /* --lift without the light line along its top: that is for buttons, here it looked like a second border (delta) */
 .note+.tabs,.miss+.tabs,.tr header+.tabs,.note+.cols{margin-top:8px}
 .tabs .days{margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
 .tabs .tabs{margin:0;border:0;border-radius:0;background:none;box-shadow:none}
