@@ -8,7 +8,7 @@ function context(canvas) {
   const put = (k, ...a) => ctx.ops.push({k, a, m: [...ctx.m], ...Object.fromEntries(STATE.map(s => [s, ctx[s]]))}); let now = [];
   for (const k of ['moveTo', 'lineTo', 'arc', 'rect', 'closePath']) ctx[k] = (...a) => { now.push([k, ...a]); };
   Object.assign(ctx, {beginPath() { now = []; }, save() { stack.push([ctx.m, STATE.map(s => ctx[s])]); }, restore() { const s = stack.pop(); ctx.m = s[0]; STATE.forEach((k, i) => { ctx[k] = s[1][i]; }); },
-    translate(x, y) { const [s, a, b] = ctx.m; ctx.m = [s, a + x * s, b + y * s]; }, scale(x) { const [s, a, b] = ctx.m; ctx.m = [s * x, a, b]; }, rotate() {}, clip() {}, setLineDash() {},
+    translate(x, y) { const [s, a, b] = ctx.m; ctx.m = [s, a + x * s, b + y * s]; }, scale(x) { const [s, a, b] = ctx.m; ctx.m = [s * x, a, b]; }, setTransform(a, b, c, d, x, y) { ctx.m = [a, x, y]; }, rotate() {}, clip() {}, setLineDash() {},
     fill(p) { put('fill', p || [...now]); }, stroke(p) { put('stroke', p || [...now]); }, fillRect(...a) { put('fillRect', ...a); }, strokeRect(...a) { put('strokeRect', ...a); }, clearRect() {},
     fillText(...a) { put('fillText', ...a); }, strokeText(...a) { put('strokeText', ...a); }, drawImage(img, ...a) { put('drawImage', img.ctx ? img.ctx.ops : null, ...a); }, measureText: t => ({width: String(t).length * parseFloat(/([\d.]+)px/.exec(ctx.font)[1]) * .56}),
     createImageData: (w, h) => ({width: w, height: h, data: new Uint8ClampedArray(w * h * 4)}), putImageData() {}, getImageData: (x, y, w, h) => ({data: new Uint8ClampedArray(w * h * 4)}), createRadialGradient: () => ({addColorStop() {}}),
@@ -20,7 +20,7 @@ function element(id = '') {
     classList: {add: (...a) => a.forEach(k => set.add(k)), remove: (...a) => a.forEach(k => set.delete(k)), toggle: (k, on = !set.has(k)) => { on ? set.add(k) : set.delete(k); return on; }, contains: k => set.has(k)},
     addEventListener(t, f) { (heard[t] ||= []).push(f); }, dispatchEvent(e) { for (const f of heard[e.type] || []) f(e); return true; }, removeEventListener() {}, setAttribute() {}, removeAttribute() {}, getAttribute: () => null, append() {}, prepend() {}, after() {}, before() {}, remove() {}, replaceChildren() {}, insertAdjacentHTML() {}, focus() {}, blur() {}, closest: () => null, matches: () => false, contains: () => false, scrollIntoView() {}, setPointerCapture() {},
     getAnimations: () => [], getBoundingClientRect: () => ({left: 0, top: 0, width: 400, height: 600, right: 400, bottom: 600}), getContext() { return e.ctx || (e.ctx = context(e)); }};
-  const none = new Map(); e.querySelector = q => { if (!none.has(q)) none.set(q, element()); return none.get(q); }; e.querySelectorAll = () => []; Object.defineProperty(e, 'firstElementChild', {get: () => null}); Object.defineProperty(e, 'lastElementChild', {get: () => null}); return e;
+  const none = new Map(); e.querySelector = q => { if (!none.has(q)) none.set(q, q === '.load p' ? Object.assign(element(), {firstChild: {data: ''}}) : element()); return none.get(q); }; e.querySelectorAll = () => []; Object.defineProperty(e, 'firstElementChild', {get: () => null}); Object.defineProperty(e, 'lastElementChild', {get: () => null}); return e;
 }
 function page(gen, more = {}) {
   const ids = new Map(), kept = new Map(), html = fs.readFileSync(path.join(SITE, gen, 'index.html'), 'utf8'), files = [...html.matchAll(/<script src="([\w./-]+\.js)/g)].map(q => path.join(SITE, gen, q[1])).filter(f => !/(pass|pwa)\.js$/.test(f));

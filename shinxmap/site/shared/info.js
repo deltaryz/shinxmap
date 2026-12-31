@@ -4,11 +4,14 @@
 const nm = s => `<x-name>${esc(s)}</x-name>`;
 const told = s => { const l = G.nm || []; return l.length ? s.split(G.nmx || (G.nmx = new RegExp(`\\b(${l.map(n => n.replace(/\./g, '\\.')).join('|')})\\b(?! Train| maker| Badge)`))).map((t, i) => i % 2 ? nm(t) : esc(t)).join('') : esc(s); };
 /* ---------- tables ---------- */
-/* "Show per-ball catch rates": balls.js, its numbers and its pictures come when the option is first on. Until they are there, and without them, the rows are as they are without the option */
-let balls = null, ballsAsked = false, ballKind = '', ballTable = [], safari = false;      // ballKind and ballTable: what the table being written is, and its rows
-function askBalls() {
-  if (!opts.balls || balls || ballsAsked || !PICS[G.game]) return; ballsAsked = true; const sheet = new URL(`../shared/balls.png?v=${VERSION}`, location.href).href;
-  Promise.all([readJson('../shared/balls.json'), script('balls.js'), new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = sheet; })]).then(([d]) => { shinxBalls.start(d, sheet); balls = shinxBalls; if (cur && opts.balls) redraw(); }, () => { ballsAsked = false; });
+/* "Show per-ball catch rates": balls.js, its numbers and its pictures. With the option on they are part of the first load: the page's head asks for them, setVersion() in main.js waits for them. Else they come when it is switched on. Until they are there, and without them, the rows are as they are without the option */
+let balls = null, ballsAsked = null, ballKind = '', ballTable = [], safari = false;      // ballKind and ballTable: what the table being written is, and its rows
+const ballsLeft = new Set();                                // the files still on their way, for the bar of the loading screen
+/* null: nothing to wait for. Else a promise, kept when all are there or one has failed; the next call after that tries again */
+function askBalls(game = G.game) {
+  if (!opts.balls || balls || !PICS[game]) return null; if (ballsAsked) return ballsAsked; const asked = early.balls; early.balls = null;
+  const got = (f, p) => { ballsLeft.add(f); hear(`Loading ${f}`); return p.then(v => { ballsLeft.delete(f); hear(`Loaded ${f}`); return v; }); }, sheet = new URL(`../shared/balls.png?v=${VERSION}`, location.href).href;
+  return ballsAsked = Promise.all([got('balls.json', readJson('../shared/balls.json', asked, undefined, 0)), got('balls.js', script('balls.js')), got('balls.png', new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = sheet; }))]).then(([d]) => { shinxBalls.start(d, sheet); balls = shinxBalls; if (cur && opts.balls) keepRow(redraw); }).catch(() => { ballsAsked = null; });
 }
 /* with "Show per-ball catch rates" another text (balls.js), else exactly the one from before there was the option */
 const mon = e => { const b = opts.balls && balls ? balls.row(e, ballKind, ballTable) : '', c = 'mon' + withSlot() + (b && ' bl'); return `<div${opts.on ? cls('own' + dexOf(e[0]), c) : ` class="${c}"`}>${slot(e[0])}<div>${b || `<b>${rich(species(e[0]))}</b><i>${e[1].toFixed(1)}%</i><br><small>Lv ${e[2].replace('-', '\u2013')}</small><small>catch ${e[3] === null ? '?' : e[3]}</small>`}</div>${dexCheck(e[0])}</div>`; };
@@ -115,11 +118,13 @@ const entry = (k, id, c, html) => `<article class="tr${c && ' ' + c}${has(k) ? '
 const tradeList = m => `<section data-s="trades"><h3>Trades</h3>${listed(m.td.map((t, i) => { const say = `Gives ${species(t.get)}, wants ${species(t.want)}`; return [t.k, entry(t.k, 'd' + i, 'swap', `<header><button type="button" data-at="${t.x},${t.y}" aria-label="Show this trade on the map">${signIcon('trade')}</button><b>${rich(say)}</b>${tick(t.k, 'Trade: ' + plain(say))}</header>${missLine(markOf(m, t.k))}${stats(t.get)}${t.evo ? stats(t.evo) : ''}<ul class="facts">${[`Nickname ${t.nick}`, ...t.f].map(x => `<li>${told(x)}</li>`).join('')}</ul>${dexCheck(t.get)}${t.evo && opts.on ? dexRow(t.evo) : ''}`)]; }))}</section>`;
 function pmList(m, gift) {
   const l = m.pm.map((p, i) => [p, i]).filter(([p]) => (p.t === 'gift') === gift && !p.by), traps = l.filter(([p]) => p.h === TRAP);
-  const row = ([p, i]) => { const n = species(p.n); return hidden(p.k) ? null : entry(p.k, 'p' + i, (gift ? 'mon1 gift' : 'mon1') + (isFled(p.k) ? ' lost' : '') + withSlot(), `${slot(p.n)}<header><button type="button" data-at="${p.x},${p.y}">${rich(n)} L${p.l}</button>${p.h ? `<span>${told(p.h)}</span>` : ''}${isFled(p.k) ? tick(p.k, plain(n) + ', fought and not caught').replace('<input ', '<input class="fled" ') : tick(p.k, plain(n))}</header>${missLine(markOf(m, p.k))}${p.sp ? opts.on || picsOn() ? p.sp.map(dexRow).join('') : `<p class="note">${p.sp.map(rich).join(', ')}</p>` : p.t === 'battle' ? '' : dexCheck(p.n)}`); };
+  const rate = p => opts.balls && balls ? balls.stationary(p) : '';
+  const row = ([p, i]) => { const n = species(p.n); return hidden(p.k) ? null : entry(p.k, 'p' + i, (gift ? 'mon1 gift' : 'mon1 stationary') + (isFled(p.k) ? ' lost' : '') + withSlot(), `${slot(p.n)}<header><button type="button" data-at="${p.x},${p.y}">${rich(n)} L${p.l}</button>${p.h ? `<span>${told(p.h)}</span>` : ''}${isFled(p.k) ? tick(p.k, plain(n) + ', fought and not caught').replace('<input ', '<input class="fled" ') : tick(p.k, plain(n))}</header>${rate(p)}${missLine(markOf(m, p.k))}${p.sp ? opts.on || picsOn() ? p.sp.map(dexRow).join('') : `<p class="note">${p.sp.map(rich).join(', ')}</p>` : p.t === 'battle' ? '' : dexCheck(p.n)}`); };
   const rows = l.filter(q => !traps.includes(q)).map(row), left = rows.filter(q => q !== null), h = [left.length || !rows.length ? left.join('') : allDone(rows.length)];
   if (traps.length) {
     const chips = l => l.map(([p, i]) => [p.k, `<span class="trap" id="p${i}">${slot(p.n)}${item(p.k, `${p.n}, floor trap ${p.x},${p.y}`, `${p.x},${p.y}`, `${rich(species(p.n))} L${p.l}`)}</span>`]), kinds = [...new Set(traps.map(([p]) => p.n))], all = [...new Set(traps.map(([p]) => `${plain(species(p.n))} L${p.l}`))].join('\\a '), ow = q => `<div class="items ow" style="--all:&quot;${esc(all)}&quot;">${q}</div>`;      // --all: every label, for app.css to make all buttons as wide as the widest
-    h.push(`<h4>Floor traps</h4>${missLine(traps.map(([p]) => markOf(m, p.k)).find(Boolean))}${listed(chips(traps), ow)}${opts.on ? kinds.map(dexRow).join('') : ''}`);
+    const odds = [...new Map(traps.filter(([p]) => !hidden(p.k)).map(([p]) => [`${p.n}|${p.l}`, p])).values()].map(p => { const b = rate(p); return b ? `<div class="trap-odds"><b>${rich(species(p.n))} L${p.l}</b>${b}</div>` : ''; }).join('');
+    h.push(`<h4>Floor traps</h4>${missLine(traps.map(([p]) => markOf(m, p.k)).find(Boolean))}${listed(chips(traps), ow)}${odds}${opts.on ? kinds.map(dexRow).join('') : ''}`);
   }
   return `<section data-s="${gift ? 'gifts' : 'overworld'}"><h3>${gift ? 'Gift Pok\u00e9mon' : 'Overworld Pok\u00e9mon'}</h3><div class="trs">${h.join('')}</div></section>`;
 }
@@ -190,15 +195,24 @@ function renderInfo(m) {
   for (const s of $('info').querySelectorAll('section[data-s]')) {   // from what was really rendered
     const t = s.querySelector('h3'), b = document.createElement('button'); t.tabIndex = -1; b.type = 'button'; b.dataset.to = s.dataset.s; b.textContent = t.textContent; toc.append(b);
   }
-  progress(m);
+  progress(m); if (balls) balls.place(true);                // last: the balls stand on whole pixels of the screen, and what is above the rows moves them by parts of one
 }
 /* Laying out a long list of trainers takes far longer than making its HTML. So on the same map only the parts that differ from what was last written are replaced; each part is one element */
 let written = {};
+/* A map that opens on a phone: the text is all there at once, but what lies far below the window is laid out in the frames after the first, BRIEF characters of HTML at a time. brief: show() in nav.js is at it */
+const BRIEF = 6000; let brief = false, tail = [], tailLater = 0;
+function shorten(h) {
+  cancelAnimationFrame(tailLater); tail = []; const l = $('info').children; let n = 0; h.forEach((t, i) => { if (i > 3 && n > BRIEF && l[i]) { l[i].toggleAttribute('data-wait', true); tail.push([l[i], t.length]); } n += t.length; });
+  const next = () => { let n = 0; while (tail.length && n < BRIEF) { const [e, k] = tail.shift(); e.removeAttribute('data-wait'); n += k; } if (tail.length) tailLater = requestAnimationFrame(next); }; if (tail.length) tailLater = requestAnimationFrame(() => { tailLater = requestAnimationFrame(next); });
+}
+/* before anything below is looked for. The rows with balls get their final form here, as renderInfo() could not measure those that waited */
+function wholeText() { if (!tail.length) return; cancelAnimationFrame(tailLater); for (const [e] of tail.splice(0)) e.removeAttribute('data-wait'); if (balls) balls.place(true); }
 function writeParts(m, h) {
+  letGo();
   const old = [...$('info').children], same = written.m === m && old.length === h.length;
-  if (same) h.forEach((t, i) => { if (t !== written.h[i]) old[i].outerHTML = t; }); else $('info').innerHTML = h.join('');
+  if (same) h.forEach((t, i) => { if (t !== written.h[i]) old[i].outerHTML = t; }); else { $('info').innerHTML = h.join(''); if (brief) shorten(h); }
   for (const e of $('info').querySelectorAll('.on')) e.classList.remove('on');
-  written = {m, h, sig: markSig(m)}; if (balls) balls.place(true);
+  written = {m, h, sig: markSig(m)};
 }
 function progress(m) {
   if (!opts.on || !$('prog')) return;

@@ -10,6 +10,7 @@ SAVES.firered = 'FireRed'; FILE.firered = 'frlg';           // the one game of t
 const words = s => { const b = bytes(s), out = new Uint16Array(b.length >> 1); for (let i = 0; i < out.length; i++) out[i] = b[i * 2] | b[i * 2 + 1] << 8; return out; };
 /* what else the shared scripts expect of a map. None of it is known yet */
 const bare = () => ({tr: [], td: [], pm: [], sh: [], vi: [], hi: [], xt: [], xk: [], vk: [], hk: [], lk: [], ev: [], ob: [], sv: [], pr: [], pi: [], rp: [], mi: {}, cd: {}, e: {}});
+warming = function* () {};                                  // its tiles are unpacked in another way
 prepare = d => {
   d.list = Object.entries(d.maps).map(([id, m]) => Object.assign(m, bare(), {id: +id, blk: typeof m.b === 'number' ? d.maps[m.b].blk : words(m.b), b: null, pw: m.w * CELL, ph: m.h * CELL}));      // a number: the same room as that map
   for (const t of d.tilesets) {
@@ -251,11 +252,11 @@ const find = findOnRegion; findOnRegion = () => {
 };
 
 /* ---------- options are shared with the other pages. Here all that has no data is off, whatever it is there, and only what this page shows is ever written ---------- */
-const OFF = {on: false, hide: false, hb: false, roam: false, spot: false, all: false}, MINE = ['layers', 'lines', 'labels', 'names', 'rooms', 'vig', 'world', 'details', 'hd', 'small'], read = readOpts, write = put, json = readJson;
+const OFF = {on: false, hide: false, hb: false, roam: false, spot: false, all: false}, MINE = ['layers', 'lines', 'labels', 'names', 'rooms', 'vig', 'world', 'details', 'loop', 'hd', 'small'], read = readOpts, write = put, json = readJson;
 readOpts = () => ({...read(), ...OFF}); opts = readOpts(); layersTo = on => ({layers: on});      // `all` would ask for finished tiles, which know no GBA blocks
 put = (k, v) => { if (k === OPTS) { const now = JSON.parse(v); v = JSON.stringify({...plainObj(parse(OPTS, q => q && typeof q === 'object')), ...Object.fromEntries(MINE.map(q => [q, now[q]]))}); } return write(k, v); };
 store.get = () => null; store.set = () => {};               // one game, one set of colors: nothing to remember
-renderOpts = () => { $('optBody').innerHTML = [sw('oVig', opts.vig, 'Selection vignette'), sw('oWorld', opts.world, 'Animate world map'), sw('oDetails', opts.details, 'Animate map details screen'), dense() && sw('oHd', opts.hd, 'Use retina resolution'), !mouse.matches && sw('oSmall', opts.small, 'Small buttons')].filter(Boolean).join(''); };
+renderOpts = () => { $('optBody').innerHTML = [sw('oVig', opts.vig, 'Selection vignette'), dense() && sw('oHd', opts.hd, 'Use retina resolution'), !mouse.matches && sw('oSmall', opts.small, 'Small buttons'), animOpts()].filter(Boolean).join(''); };
 readJson = (path, ...a) => path === 'data/tips.json' ? Promise.resolve({}) : json(path, ...a);      // no items, no lines about them
 takeFiles = () => {}; shinxPass.waiting = () => false;      // no saves
 })();

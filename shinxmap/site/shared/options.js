@@ -1,7 +1,19 @@
 /* shinxmap, 10 of 15: the options screen, backups and the five numbers above the list. */
 'use strict';
 /* ---------- options ---------- */
-const sw = (id, on, text) => `<label class="sw"><span>${text}</span><input type="checkbox" role="switch" id="${id}"${on ? ' checked' : ''}><i></i></label>`;
+/* the tooltips of the switches (delta), one line each: id: text. sw() puts it on the switch, main.js shows it: to a mouse and the keyboard as over a name, to a finger with the tap that switches */
+const SAYS = {
+  oTree: 'Headbutt encounters are determined with your Trainer ID',
+  oVig: 'Highlighted objects darken the map around them',
+  oHd: 'Render at full screen resolution, may reduce performance',
+  oLoop: 'Only affects games with animated sprites (Crystal)',
+  oSpot: 'Marks where you last saved, from an imported save',
+};
+const sw = (id, on, text) => `<label class="sw"${SAYS[id] ? ` data-line="${SAYS[id]}"` : ''}><span>${text}</span><input type="checkbox" role="switch" id="${id}"${on ? ' checked' : ''}><i></i></label>`;
+/* a part of the options under a heading of its own */
+const group = (id, name, l) => `<section class="group" id="${id}"><h3>${name}</h3>${l.join('')}</section>`;
+/* in every game, also where no picture moves, with the pictures off or with reduced motion (delta): the setting holds for Crystal */
+const animOpts = () => group('animOpts', 'Animation', [sw('oWorld', opts.world, 'Animate world map'), sw('oDetails', opts.details, 'Animate map details screen'), sw('oLoop', opts.loop, 'Continuous sprite animations')]);
 /* every game with progress, imported or ticked by hand: what the import window shows, always in view, and a reset that asks for the name (delta) */
 const wipeOf = g => `<div class="wipe" data-g="${g}"><b>${SAVES[g]}</b>${facts((spotOf(g) || {}).of)}<div class="quick"></div><details><summary>Reset ${SAVES[g]}</summary><p class="note">Type ${SAVES[g]} to erase</p><div class="row"><input class="wText" type="text" aria-label="Type ${SAVES[g]} to erase" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button type="button" class="wGo" disabled>Erase ${SAVES[g]}</button></div></details></div>`;
 const wipeNumbers = () => { for (const d of $('optBody').querySelectorAll('.wipe')) d.querySelector('.quick').innerHTML = fourHtml(four(d.dataset.g, kept(d.dataset.g))); };
@@ -16,13 +28,11 @@ function renderOpts() {
     if (opts.hb) h.push(`<div class="sub"><label class="id">Trainer ID<input id="oId" type="text" inputmode="numeric" maxlength="5" placeholder="0 to 65535" value="${myId() === null ? '' : myId()}"></label><p id="idBad" class="warn" role="status"></p></div>`);
   }
   h.push(sw('oVig', opts.vig, 'Selection vignette'));
-  h.push(sw('oWorld', opts.world, 'Animate world map'));
-  h.push(sw('oDetails', opts.details, 'Animate map details screen'));
   h.push(sw('oSpr', opts.spr, 'Display Pok\u00e9mon sprites'));
-  h.push(sw('oBalls', opts.balls, 'Show per-ball catch rates')); if (opts.balls) h.push(sw('oTenths', opts.tenths, 'Show decimals in catch rates'));
   if (dense()) h.push(sw('oHd', opts.hd, 'Use retina resolution'));
   if (!mouse.matches) h.push(sw('oSmall', opts.small, 'Small buttons'));
-  h.push('<section id="trackOpts"><h3>Progress tracker</h3>');                          // also while tracking is off (delta)
+  h.push(group('detOpts', 'Details', [sw('oBalls', opts.balls, 'Show per-ball catch rates'), opts.balls ? sw('oTenths', opts.tenths, 'Show decimals in catch rates') : '', touchy() ? sw('oTips', opts.tips, 'Show descriptive tooltips') : '']), animOpts());
+  h.push('<section class="group" id="trackOpts"><h3>Progress tracker</h3>');                          // also while tracking is off (delta)
   h.push(sw('oHide', opts.hide, 'Hide completed items')); if (spotOf(g)) h.push(sw('oSpot', opts.spot, 'Save position'));
   h.push(`<h4>Save file</h4><div class="row"><label class="file">Import save<input type="file" id="iFile"></label>${undoOf() ? '<button type="button" id="iUndo">Undo import</button>' : ''}</div>`);
   h.push(`<h4>Backup</h4>${SAFARI ? '<p class="note">Safari can clear progress after 7 days of use without a visit here. Home Screen apps exempt.</p>' : ''}<div class="row"><button type="button" id="bCopy">Copy</button><button type="button" id="bSave">Download</button><button type="button" id="bLoad" aria-expanded="${pasted !== null}">Restore</button></div>`);
@@ -57,8 +67,10 @@ $('optBody').addEventListener('change', e => {
   else if (id === 'oVig') setOpt({vig: i.checked});
   else if (id === 'oWorld') { setOpt({world: i.checked}); region.dirty(); }
   else if (id === 'oSpr') { setOpt({spr: i.checked}); wantPics(true); if (cur) redraw(); }
-  else if (id === 'oBalls') { setOpt({balls: i.checked}); askBalls(); refresh(); }
-  else if (id === 'oTenths') { setOpt({tenths: i.checked}); refresh(); }
+  else if (id === 'oLoop') { setOpt({loop: i.checked}); loopNow(); }
+  else if (id === 'oBalls') { setOpt({balls: i.checked}); askBalls(); keepRow(refresh); }
+  else if (id === 'oTenths') { setOpt({tenths: i.checked}); keepRow(refresh); }
+  else if (id === 'oTips') setOpt({tips: i.checked});
   else if (id === 'oDetails') { setOpt({details: i.checked}); local.dirty(); }
   else if (id === 'oHide') { setOpt({hide: i.checked}); refresh(); }
   else if (id === 'oTree') { setOpt({hb: i.checked}); refresh(); if (i.checked && myId() === null) $('oId').focus(); return; }

@@ -1,13 +1,14 @@
 // The browser part of balls.js, which starts it. Nothing here is part of the site: the made-up rows are written into an open page.
-const L = require('./lib.js'), fs = require('fs');
+const L = require('./lib.js'), {shadesOff} = require('./lib_ok.js'), fs = require('fs');
 /* 500: delta's iPhone at 75% page zoom, 2.25 real pixels for each CSS px. 1920_110: what a 1920 px wide window has left at 110% */
 const box = (w, h, dpr) => ({viewport: {width: w, height: h}, screen: {width: w, height: h}, deviceScaleFactor: dpr});
 const SIZES = {phone: [['500', 500, 839, 2.25], ['375', 375, 629, 3], ['320', 320, 568, 2]], desktop: [['1920', 1920, 1000, 1], ['1920_110', 1745, 909, 1.1], ['1280', 1280, 800, 1]]};
 const open = (eng, dev, [, w, h, dpr], gen, tall = h) => L.start(eng, dev === 'phone' ? box(w, tall, dpr) : {...box(w, tall, dpr), isMobile: false, hasTouch: false, userAgent: undefined}, dpr, gen + '/index.html');
-const show = async (p, game, map, v = {}) => { await p.evaluate(g => { if (kanto.game.game !== g) setVersion(g); }, game); await p.waitForFunction(g => kanto.game.game === g, game); await p.evaluate(([map, v]) => { setOpt({v: {...opts.v, ...v}}); kanto.open(kanto.game.list.find(q => q.n === map).id); }, [map, v]); await p.waitForTimeout(700); };
+const show = async (p, game, map, v = {}) => { await p.evaluate(g => { if (kanto.game.game !== g) setVersion(g); }, game); await p.waitForFunction(g => kanto.game.game === g, game); await p.evaluate(([map, v]) => { setOpt({v: {...opts.v, ...v}}); kanto.open(kanto.game.list.find(q => q.n === map).id); }, [map, v]); await p.waitForTimeout(700); await p.waitForFunction(() => kanto.idle, null, {timeout: 8000}); };
+/* without the pictures: what is in their slots, and the shadow in the style of these. shadesOff() looks after that */
 /* the switch of the menu itself, while the map stays open */
 const flip = async (p, id, on) => { await p.evaluate(([id, on]) => { renderOpts(); const i = $(id); if (i && i.checked !== on) i.click(); }, [id, on]); if (id === 'oBalls' && on) await p.waitForFunction(() => balls && document.querySelector('.mon.bl')); await p.waitForTimeout(250); };
-const heights = p => p.evaluate(() => [...document.querySelectorAll('#info section .cols .mon')].map(e => e.getBoundingClientRect().height)), text = p => p.evaluate(() => $('info').innerHTML.replace(/(<span class="sp"[^>]*>).*?<\/span>/g, '$1</span>').replace(/ style=""/g, ''));      // an empty style is left on every input by Playwright's own screenshot, which hides the caret for its duration
+const heights = p => p.evaluate(() => [...document.querySelectorAll('#info section .cols .mon')].map(e => e.getBoundingClientRect().height)), text = p => p.evaluate(() => $('info').innerHTML.replace(/<span class="sp"([^>]*?)(?: style="[^"]*")?>.*?<\/span>/g, '<span class="sp"$1></span>').replace(/ style=""/g, ''));      // an empty style is left on every input by Playwright's own screenshot, which hides the caret for its duration
 /* where everything in the wild rows stands */
 const look = p => p.evaluate(() => {
   const r = realRatio(), info = $('info'), R = e => e.getBoundingClientRect(), down = scroller().scrollTop, unit = parseFloat(info.style.getPropertyValue('--bp')) * r;
@@ -69,6 +70,8 @@ exports.run = async (mode, arg, only, ok) => {
   if (mode === 'worst') return worst(arg || 'webkit', ok); const eng = mode, dev = arg || 'phone', fits = new Set();
   for (const size of SIZES[dev]) for (const [gen, maps] of Object.entries(MAPS)) {
     const s = await open(eng, dev, size, gen), p = s.page, asked = () => s.sent.some(q => /\/balls\./.test(q[0])); let first = true;
+    /* the option is on by default: a page that has it off from the start, and what that one asks for */
+    await p.evaluate(() => localStorage.setItem('shinxmap.v1.options', '{"balls":false}')); await p.goto('about:blank'); s.sent.length = 0; await p.goto(s.url); await p.waitForFunction(() => window.kanto && kanto.game && kanto.idle);
     for (const track of [true, false]) {
       await p.evaluate(on => { setOpt({on}); refresh(); }, track);
       for (const [game, map, v] of maps) {
@@ -83,8 +86,8 @@ exports.run = async (mode, arg, only, ok) => {
           await p.evaluate(() => document.querySelector('.ball').scrollIntoView({block: 'center'})); await p.waitForTimeout(200); await p.locator('.ball').nth(1).hover(); await p.waitForFunction(() => document.querySelector('#tip.line:not([hidden])'), null, {timeout: 4000}).catch(() => {});
           const [got, want] = await p.evaluate(async () => [$('tip').hidden ? '' : $('tip').textContent, (await (await fetch('data/tips.json')).json())['Great Ball']]); ok(got === want, '  hovering a ball shows its line', got); await p.mouse.move(2, 2);
         }
-        if (first && dev === 'phone') { await p.locator('.ball').first().tap(); await p.sleep(200); ok(await p.evaluate(() => !document.querySelector('#tip.line:not([hidden])')), '  a finger brings up no tooltip, as everywhere'); }
-        await flip(p, 'oTenths', false); await flip(p, 'oBalls', false); const now = await heights(p), then = await text(p), at = [...was].findIndex((c, i) => then[i] !== c), other = now.length !== before.length ? `${before.length} rows, now ${now.length}` : now.map((h, i) => h - before[i]).filter(d => Math.abs(d) >= .01).map(d => d.toFixed(3)).slice(0, 5).join(); ok(then === was && !other, '  switched off again everything is as before, text and heights', then === was && !other ? undefined : [then === was ? 'the text is the same' : [was.slice(Math.max(0, at - 60), at + 80), then.slice(Math.max(0, at - 60), at + 80)], other || 'the heights are the same']); first = false;
+        if (first && dev === 'phone') { const up = () => p.evaluate(() => !!document.querySelector('#tip.line:not([hidden])')), b = p.locator('.ball').first(); await b.tap(); await p.waitForFunction(() => !document.querySelector('#tip').hidden, null, {timeout: 4000}).catch(() => {}); const first = await up(); await b.tap(); await p.sleep(200); ok(first && !await up(), '  the first tap on a ball shows its line, the second closes it'); }
+        await flip(p, 'oTenths', false); await flip(p, 'oBalls', false); const now = await heights(p), then = await text(p), at = [...was].findIndex((c, i) => then[i] !== c), other = now.length !== before.length ? `${before.length} rows, now ${now.length}` : now.map((h, i) => h - before[i]).filter(d => Math.abs(d) >= .01).map(d => d.toFixed(3)).slice(0, 5).join(); ok(then === was && !other, '  switched off again everything is as before, text and heights', then === was && !other ? undefined : [then === was ? 'the text is the same' : [was.slice(Math.max(0, at - 60), at + 80), then.slice(Math.max(0, at - 60), at + 80)], other || 'the heights are the same']); const off = await p.evaluate(shadesOff); ok(!off.length, '  every shadow lies under its picture', off.slice(0, 5)); first = false;
       }
     }
     ok(!s.errors.length && !s.external.length, `${size[0]} ${gen}: no script errors, nothing from outside`, s.errors.slice(0, 3)); await s.end();

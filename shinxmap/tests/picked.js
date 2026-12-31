@@ -3,6 +3,7 @@ const L = require('./lib.js'), {ok} = L, [eng = 'webkit', dev = 'phone', gen = '
 (async () => {
   const s = await L.start(eng, phone, phone ? 3 : 1, gen + '/index.html'), p = s.page, wait = n => p.waitForTimeout(n); await p.emulateMedia({reducedMotion: 'reduce'}); await wait(300);
   const hit = (x, y) => phone ? p.touchscreen.tap(x, y) : p.mouse.click(x, y);
+  const twice = async (...q) => { await hit(...q); if (phone && await p.evaluate(() => !!held)) { await p.sleep(120); await hit(...q); } };      // a finger: the first tap on a thing shows its bubble (taps_map.js)
   // a map with a trainer, an item and an exit that stand alone
   const m = await p.evaluate(() => { const lone = (m, x, y) => ![...entries(m), ...m.vi.map(i => ({x: i[0], y: i[1]})), ...m.hi.map(i => ({x: i[0], y: i[1]})), ...m.m.flatMap(k => k.c.map(c => ({x: c[0], y: c[1]})))].some(q => (q.x !== x || q.y !== y) && Math.abs(q.x - x) + Math.abs(q.y - y) < 3);
     for (const m of kanto.game.list) { const t = m.tr.find(t => lone(m, t.x, t.y)), i = m.vi.find(i => lone(m, i[0], i[1])), k = m.m.find(k => k.k !== 'edge' && k.c.length > 1 && k.d[0][0] !== m.id); if (!t || !i || !k || m.m.some(q => q.k === 'edge')) continue;
@@ -14,8 +15,8 @@ const L = require('./lib.js'), {ok} = L, [eng = 'webkit', dev = 'phone', gen = '
     const r = h.getBoundingClientRect(), b = v.c.getBoundingClientRect(); return {sides: [px(Math.max(x0 - 3, 3), my), px(Math.min(x1 + 3, v.w - 3), my), px(mx, Math.max(y0 - 3, 3)), px(mx, Math.min(y1 + 3, v.h - 3))].filter(a => a === '255,210,63').length, halo: !h.hidden && Math.abs(r.left - b.left - x0 + 6) < 1 && Math.abs(r.right - b.left - x1 - 6) < 1 && Math.abs(r.top - b.top - y0 + 6) < 1 && Math.abs(r.bottom - b.top - y1 - 6) < 1}; }, c);
   const good = r => r.sides === 4 && r.halo, open = () => p.evaluate(id => { kanto.open(id); }, m.id).then(() => wait(300));
   await open(); let r = await look(null); ok(r.none && !r.halo, `${m.n}: nothing marked at first`, r);
-  await hit(...await at(m.t)); await wait(700); r = await look([m.t]); ok(good(r), 'a trainer on the map', r); await s.shot(`picked_${eng}_${dev}`);
-  await hit(...await at(m.i)); await wait(700); r = await look([m.i]); ok(good(r), 'then an item: the mark moves there', r);
+  await twice(...await at(m.t)); await wait(700); r = await look([m.t]); ok(good(r), 'a trainer on the map', r); await s.shot(`picked_${eng}_${dev}`);
+  await twice(...await at(m.i)); await wait(700); r = await look([m.i]); ok(good(r), 'then an item: the mark moves there', r);
   await hit(...await at(m.none)); await wait(300); r = await look(null); ok(r.none && !r.halo && !await p.locator('#info .on').count(), 'a click on nothing takes it away, in the text too', r);
   const press = async q => { await p.evaluate(q => document.querySelector(q).click(), q); await wait(700); };
   await press(`#t${m.t[2]} header button`); r = await look([m.t]); ok(good(r), 'the button of a trainer in the text', r);

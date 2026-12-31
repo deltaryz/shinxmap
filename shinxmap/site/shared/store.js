@@ -2,7 +2,7 @@
    These files are plain scripts that share one global scope and load in this order: store, data, view, anim, draw, sprites, info, mech, nav, options, import, export, report, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
-const VERSION = '2.19.42', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.19.67', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? 14e6 : 64e6;   // 56 MB of canvases for iPhone Safari, 256 MB on a computer: rebuilding them while panning is slow
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -17,7 +17,7 @@ const store = {
 };
 
 /* ---------- options and progress, shared by both pages ----------
-   shinxmap.v1.options       {on, hide, hb, roam, spot, world, small: low buttons on a phone, details: moving tiles on the overworld and on an open map, spr: pictures of the Pokemon in the text, balls: catch rates per ball, tenths: those with a decimal, rooms: the button for the interiors, null until it is used, id: {game: trainer ID}}; merge: [games]; f: filter of the pane; until 2.3.0 also pick: {file: game}, and id by file; until 2.19.42 also full, which is ignored
+   shinxmap.v1.options       {on, hide, hb, roam, spot, world, small: low buttons on a phone, details: moving tiles on the overworld and on an open map, spr: pictures of the Pokemon in the text, loop: those with an animation (Crystal) play without end, balls: catch rates per ball, tenths: those with a decimal, tips: the bubble at the first tap of a finger in the text or on the picture of an open map, rooms: the button for the interiors, null until it is used, id: {game: trainer ID}}; merge: [games]; f: filter of the pane; until 2.3.0 also pick: {file: game}, and id by file; until 2.19.47 also full, which is ignored
    A game without a region in its name is the US one; the Japanese ones are red-jp, green, blue-jp, yellow-jp, gold-jp, silver-jp and crystal-jp. kanto.region and gen2.region: us or jp, the one used last on that page (main.js)
    shinxmap.v1.save.<game>   {"k": [keys]}; keys name bits of the game's own save (README), seen25 and own25 are dex numbers; sav: a save file was imported
    shinxmap.v1.report.<game>, shinxmap.v1.report.undo: the team and boxes of that file, for the exported image (import.js)
@@ -41,13 +41,15 @@ function readOpts() {
   const o = parse(OPTS, v => v && typeof v === 'object') || {};
   /* layers: everything on the map, on until it is switched off by hand (delta). Until 2.4.43 only `all`, whose false was also written when nobody had touched the button */
   const layers = typeof o.layers === 'boolean' ? o.layers : o.all === true ? true : null;
-  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, vig: o.vig !== false, lines: o.lines !== false, labels: o.labels !== false, names: o.names !== false, world: o.world !== false, details: o.details !== false, spr: o.spr !== false, balls: !!o.balls, tenths: !!o.tenths, hd: !!o.hd, small: !!o.small, layers, all: layers !== false, rooms: typeof o.rooms === 'boolean' ? o.rooms : null, inside: typeof o.rooms === 'boolean' ? o.rooms : INSIDE, merge: Array.isArray(o.merge) ? o.merge.filter(g => SAVES[g]) : [], f: ['all', 'miss', 'have'].includes(o.f) ? o.f : null, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
+  return {on: !!o.on, hide: !!o.hide, hb: !!o.hb, roam: !!o.roam, spot: o.spot !== false, vig: o.vig !== false, lines: o.lines !== false, labels: o.labels !== false, names: o.names !== false, world: o.world !== false, details: o.details !== false, spr: o.spr !== false, loop: !!o.loop, balls: o.balls !== false, tenths: !!o.tenths, tips: o.tips !== false, hd: !!o.hd, small: !!o.small, layers, all: layers !== false, rooms: typeof o.rooms === 'boolean' ? o.rooms : null, inside: typeof o.rooms === 'boolean' ? o.rooms : INSIDE, merge: Array.isArray(o.merge) ? o.merge.filter(g => SAVES[g]) : [], f: ['all', 'miss', 'have'].includes(o.f) ? o.f : null, v: plainObj(o.v), pick: plainObj(o.pick), id: plainObj(o.id)};
 }
 /* the layers button of the overworld: off, there is nothing but the picture of the map (delta). FireRed has it too, though no `all` */
 const layered = () => opts.layers !== false; let layersTo = on => ({all: on, layers: on});
 const done = {};                                            // game -> Set of keys
 let opts = readOpts();
 const mouse = matchMedia('(hover:hover) and (pointer:fine)');      // the buttons are low already
+const touchy = () => !mouse.matches || navigator.maxTouchPoints > 0 || matchMedia('(any-pointer:coarse)').matches;      // a finger can come, also beside a mouse
+const soft = () => !mouse.matches && !calm.matches;         // on a screen for fingers a map that opens gets its pictures and names in a short ripple
 const sizes = () => document.documentElement.classList.toggle('low', opts.small && !mouse.matches); sizes();
 function readSave(g) { fate = null; const v = parse(SAVE + g, v => v && Array.isArray(v.k)); return done[g] = v ? new Set(v.k.filter(k => typeof k === 'string' && KEY.test(k))) : broken && done[g] || new Set(); }
 const writeSave = (g, set) => { fate = null; done[g] = set; return put(SAVE + g, JSON.stringify({k: [...set].sort()})); };

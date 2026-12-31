@@ -25,12 +25,15 @@ function tilePixels(t) {
 const REWARDS = new Set(GEN2 ? ['e8', 'e9', 'e10', 'e11', 'e12', 'e13', 'e14', 'e20', 'e97', 'e112', 'e120', 'e121', 'e220', 'e221', 'e1395'] : ['e80', 'e118', 'e190', 'e358', 'e424', 'e600', 'e664', 'e864', 'o6', 'o7']);
 const wonFrom = (m, t) => [...m.xt.map((i, j) => ({k: m.xk[j], n: i[3], x: i[1], y: i[2], by: i.by})), ...m.pm.map((p, i) => ({...p, i, mon: true}))].filter(q => q.by === t);
 const numbered = m => m.tr.forEach((t, i) => { t.id = i + 1; for (const q of t.also || []) q.id = t.id; });
-function prepare(d) {
+function prepare(d) { for (const work = preparing(d);;) { const q = work.next(); if (q.done) return q.value; } }
+const asEver = prepare;                                     // FireRed has its own
+function* preparing(d) {
   for (const m of Object.values(d.maps)) { for (const k of ['sh', 'td', 'pm', 'hl', 'xt', 'xk', 'lk', 'ev', 'ob', 'sv', 'pr', 'pi']) m[k] = m[k] || []; m.mi = m.mi || {}; m.cd = m.cd || {}; m.rp = m.rp || []; }
   for (const m of Object.values(d.maps)) if (m.vk) { const ok = m.vi.map(i => i[2] !== 'NO_ITEM'); m.vk = m.vk.filter((_, i) => ok[i]); m.vi = m.vi.filter((_, i) => ok[i]); }   // Blue's House: Daisy and the map on the table
   for (const t of Object.values(d.tilesets)) t.lv = {};     // the shrunk blocks, see blockPixels()
-  d.list = [];
+  d.list = []; const all = Object.keys(d.maps).length;
   for (const [id, m] of Object.entries(d.maps)) {
+    yield [`Preparing ${m.n}`, .5 + .1 * d.list.length / all];
     m.id = +id; m.blk = bytes(m.b); m.b = null;
     m.pw = m.w * 32; m.ph = m.h * 32;
     /* one battle that several tiles start (the rival, Lance, grunts in Team Rocket's base) is one trainer with one number on all of them (delta). Twins stay two: two people, each with a team in an order of their own */
@@ -65,13 +68,26 @@ function setMode() {
     m.tr = a.tr.filter(t => ok(t.k)); if (m.tr.length < a.tr.length || every) numbered(m); m.pm = a.pm.filter(p => ok(p.k)); m.xt = a.xt.filter((_, i) => ok(a.xk[i])); m.xk = a.xk.filter(ok); m.mi = Object.fromEntries(Object.entries(a.mi).filter(q => ok(q[0])));
   }
 }
+/* What the page is at while a game loads, one line per thing, for the bar and the line on the screen (loader in main.js). Nothing waits for them. telling(line, part): part of the whole that is done, 0 to 1 */
+let telling = null; const hear = (line, part) => { if (telling) telling(line, part); };
+/* lets the browser paint, and take a touch, in the middle of long work. A timer would wait 4 ms each time */
+let post = null; const posted = [], breath = () => new Promise(ok => { if (typeof MessageChannel !== 'function') return setTimeout(ok); if (!post) { post = new MessageChannel(); post.port1.onmessage = () => posted.shift()(); } posted.push(ok); post.port2.postMessage(0); });
+/* work: a generator that yields [line, part] before each thing it does. 8 ms at a time; stops for good after `most` ms, or when gone() */
+async function inSlices(work, most = Infinity, gone = () => false) {
+  const t0 = performance.now(); let t = t0; for (;;) { const q = work.next(); if (q.done) return q.value; const now = performance.now(); if (now - t0 > most || gone()) return; if (now - t > 8) { hear(...q.value); await breath(); t = performance.now(); } }
+}
+/* the bytes of an answer as they come. The size is only known when the server sends the file as it is */
+async function bytesOf(r, name, share) {
+  const code = r.headers && r.headers.get('content-encoding'), all = !code || code === 'none' || code === 'identity' ? +(r.headers && r.headers.get('content-length')) || 0 : 0, kb = n => Math.ceil(n / 1024); if (!r.body || !r.body.getReader) return r.arrayBuffer();
+  const from = r.body.getReader(), l = []; let n = 0; for (;;) { const {done, value} = await from.read(); if (done) return new Blob(l).arrayBuffer(); l.push(value); n += value.length; hear(`Loading ${name}, ${kb(n)}${all ? ' of ' + kb(all) : ''} KB`, all ? .4 * share * Math.min(1, n / all) : 0); }
+}
 /* A JSON file of the site. The host sends files as they are, so beside each NAME.json lies a gzip copy (pack.py), unpacked here.
-   A browser that cannot unpack, or a copy that does not arrive whole, gets the plain file. asked: the answer the page's head has asked for. keep: gets the text */
-async function readJson(path, asked, keep) {
-  const got = t => { const d = JSON.parse(t); if (keep) keep(t); return d; };
+   A browser that cannot unpack, or a copy that does not arrive whole, gets the plain file. asked: the answer the page's head has asked for. keep: gets the text. loud: says how far it is, and moves the bar that much of its way (true: all of it, 0: only the line) */
+async function readJson(path, asked, keep, loud) {
+  const name = path.split('/').pop(), got = t => { const d = JSON.parse(t); if (keep) keep(t); return d; };
   if (window.DecompressionStream) try {
     const r = await (asked || fetch(`${path}.gz?v=${VERSION}`)); asked = null; if (!r.ok) throw new Error(r.status);
-    const b = new Blob([await r.arrayBuffer()]), [x, y] = new Uint8Array(await b.slice(0, 2).arrayBuffer());
+    const b = new Blob([await (loud !== undefined ? bytesOf(r, name + '.gz', loud) : r.arrayBuffer())]), [x, y] = new Uint8Array(await b.slice(0, 2).arrayBuffer()); if (loud !== undefined) hear(`Unpacking ${name}, ${Math.ceil(b.size / 1024)} KB`, .42 * loud);
     return got(await new Response(x === 0x1f && y === 0x8b ? b.stream().pipeThrough(new DecompressionStream('gzip')) : b).text());      // a server may have unpacked it on the way
   } catch (e) { asked = null; }
   const r = await (asked || fetch(`${path}?v=${VERSION}`)); if (!r.ok) throw new Error(r.status); return got(await r.text());
@@ -92,8 +108,8 @@ function japanese(d, p) {
 const files = {}, games = {}, texts = {};                   // texts: the US files as they came, the Japanese ones are made from them
 const fileOf = f => {
   if (!files[f]) {
-    const q = readJson(`data/${f}.json`, early[f], t => { texts[f] = t; }), of = BASE[f]; early[f] = null;      // the page's head has asked for one already
-    files[f] = (of ? Promise.all([q, fileOf(of)]).then(([p]) => japanese(JSON.parse(texts[of]), p)) : q).then(prepare);
+    const q = readJson(`data/${f}.json`, early[f], t => { texts[f] = t; }, true), of = BASE[f]; early[f] = null;      // the page's head has asked for one already
+    files[f] = (of ? Promise.all([q, fileOf(of)]).then(([p]) => { hear(`Putting ${f}.json over ${of}.json`, .48); return japanese(JSON.parse(texts[of]), p); }) : q).then(d => prepare === asEver ? inSlices(preparing(d)) : prepare(d));
     files[f].catch(() => { files[f] = null; });
   }
   return files[f];
@@ -101,7 +117,7 @@ const fileOf = f => {
 /* where the names of exits stand on the overworld, worked out beforehand (names_build.js, arrangedExits() in draw.js). Nothing waits for it: until it is there, or without it, the page works them all out itself */
 const arranged = {};
 function askArranged(game) {
-  const f = BASE[FILE[game]] || FILE[game]; if (!arranged[f]) { arranged[f] = readJson(`data/names-${f}.json`); arranged[f].catch(() => { arranged[f] = null; }); }
+  const f = BASE[FILE[game]] || FILE[game]; if (!arranged[f]) { arranged[f] = readJson(`data/names-${f}.json`, undefined, undefined, true); arranged[f].catch(() => { arranged[f] = null; }); }
   return arranged[f].then(({c, text, rows, games}) => ({c, text, runs: rows, of: games[game], rows: {}, at: new Map()}));
 }
 async function load(game) {

@@ -5,7 +5,7 @@
 const wide = matchMedia('(min-width:1100px) and (min-height:560px) and (orientation:landscape)');
 const scroller = () => wide.matches ? $('info') : $('body');
 const jump = top => scroller().scrollTo({top, behavior: calm.matches ? 'auto' : 'smooth'});
-const offsetIn = el => scroller().scrollTop + el.getBoundingClientRect().top - scroller().getBoundingClientRect().top;
+const offsetIn = el => (wholeText(), scroller().scrollTop + el.getBoundingClientRect().top - scroller().getBoundingClientRect().top);
 document.addEventListener('click', e => { if (e.isTrusted && performance.now() - tapped < 150) { e.stopPropagation(); e.preventDefault(); } }, true);
 let stack = [], cur = null;
 const barH = () => $('bar').offsetHeight;
@@ -15,11 +15,16 @@ const region = new View($('regionCanvas'), {
 });
 let paged = 0;                                              // when the wheel last moved the text: a map that slides under the pointer meanwhile does not zoom
 $('sheet').addEventListener('wheel', e => { if (e.target !== $('mapCanvas')) paged = performance.now(); }, {passive: true, capture: true});
-let strip = 0;                                              // CSS pixels below an open map for the buttons, in layoutPane()
+let strip = 0;                                              // CSS pixels at the bottom for the buttons, where an open map is smaller than its window: in layoutPane()
+/* the boxes of the buttons over an open map, from the corner of its canvas, for dodge() in draw.js. Read from the page once for every size of the window and every set of buttons, never while the map only moves */
+const rowParts = [...document.querySelectorAll('#mapRow .zoom, #labelBtn')]; let rowSeen = '', rowBoxes = [];
+function readRow() { const c = $('mapCanvas').getBoundingClientRect(); return [...document.querySelectorAll('#mapRow .zoom')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height).map(r => [r.left - c.left, r.top - c.top, r.right - c.left, r.bottom - c.top]); }
+function floats(v) { const key = `${v.w} ${v.h} ${rowParts.map(e => +e.hidden)}`; if (key !== rowSeen) { rowSeen = key; rowBoxes = readRow(); } return rowBoxes; }
+new ResizeObserver(() => { if (!cur || !rowSeen) return; const l = readRow(); if (l.length && l.join() !== rowBoxes.join()) { rowBoxes = l; local.dirty(true); } }).observe($('mapRow'));      // its letters have come
 const local = new View($('mapCanvas'), {
-  max: 5, pad: () => [0, 0, strip, 0], pageWheel: () => { if (wide.matches) return false; const t = performance.now(), on = t - paged < 250; if (on) paged = t; return on || local.locked(); }, hidden: () => !cur,
-  moved: v => { v.c.style.touchAction = !wide.matches && v.H * v.s <= v.h - strip + 1 ? 'pan-y' : 'none'; const no = v.locked(); if ($('mapZoom').hidden !== no) $('mapZoom').hidden = no; },   // short maps let the page scroll
-  tap: h => h.mark ? follow(h.mark, false) : h.entry ? (showEntry(h.entry), pick(h.x, h.y)) : showThing(h),
+  max: 5, floats, keep: () => strip, pageWheel: () => { if (wide.matches) return false; const t = performance.now(), on = t - paged < 250; if (on) paged = t; return on || local.locked(); }, hidden: () => !cur,
+  moved: v => { v.c.style.touchAction = !wide.matches && v.H * v.s <= v.h + 1 ? 'pan-y' : 'none'; const no = v.locked(); if ($('mapZoom').hidden !== no) $('mapZoom').hidden = no; },   // short maps let the page scroll
+  tap: (h, touch, e) => firstOnMap(h, touch, e) ? null : h.mark ? follow(h.mark, false) : h.entry ? (showEntry(h.entry), pick(h.x, h.y)) : showThing(h),
   miss: () => { light(null); pick(); }, over: v => throb(v),
 });
 
@@ -142,8 +147,8 @@ function show(id, arrive, saved, spot) {
   backLabel();
   local.stop(); local.pts.clear(); local.hover = local.press = local.pulse = null;
   local.t0 = performance.now(); local.f = 0;                 // its tiles begin to move from the still picture, as on entering it in the game
-  onlyMap = false; local.picked = null; local.maps = [m]; local.marks = m.m.filter(k => k.c.length); local.W = m.pw; local.H = m.ph;
-  labelBtns(); freeze(); renderInfo(m); layoutPane();
+  onlyMap = false; local.wash = null; picsWash = +soft(); local.picked = null; local.maps = [m]; local.marks = m.m.filter(k => k.c.length); local.W = m.pw; local.H = m.ph;
+  labelBtns(); freeze(); brief = soft() && !wide.matches && !(saved && saved.top); const early = brief; if (early) { $('body').scrollTop = 0; layoutPane(); slotSizes(); } renderInfo(m); brief = false; if (!early) layoutPane();      // early: on a phone the sizes do not depend on the text, so they are read before it is there
   if (saved && saved.v) local.center(...saved.v);
   else {
     const at = arrive && arrive[1] !== null, s = at ? 1.5 : startScale();      // close to the exit or thing that was clicked, as from the text; all of the map after a click on the ground (delta)
@@ -151,7 +156,8 @@ function show(id, arrive, saved, spot) {
     local.center(p[0], p[1], s);
     if (at) local.pulse = {x: p[0], y: p[1], t: performance.now()};
   }
-  $('body').scrollTop = 0; scroller().scrollTop = saved && saved.top || 0;
+  if (soft() && opts.labels) { const [x, y] = arrive && arrive[1] !== null ? [(arrive[1] + .5) * CELL, (arrive[2] + .5) * CELL] : spot || local.mid(); local.wash = {x, y, t: 0}; }
+  if (early) placePics(); else { $('body').scrollTop = 0; scroller().scrollTop = saved && saved.top || 0; }
   if (first || document.activeElement === document.body) $('title').focus({preventScroll: true});
 }
 /* Making the open map unreachable below a menu, or reachable again, restyles everything in it: one frame later, so that the menu itself comes and goes at once */
@@ -200,7 +206,7 @@ function showMenu(l) {
 function closeMenu() { hideMenu(); const q = here(); if (q && q.menu) leave(q.menu === 2 ? 2 : 1); }
 function hideMenu() {
   level = 0; clearTimeout(unveiling); unveiling = 0;
-  $('menu').hidden = true; $('search').blur(); $('bar').inert = false; blockSheet(); $('region').inert = !!cur;
+  $('menu').hidden = true; $('search').blur(); $('bar').inert = false; blockSheet(); $('region').inert = !!cur; if (opts.loop && moves) moves.wake();
   if (byKey) $('menuBtn').focus({preventScroll: true});
 }
 const pickMap = id => { const same = cur && cur === G.maps[id]; if (same || depth > DEEP) closeMenu(); else hideMenu(); if (!same) openMap(id, null, false); };
@@ -211,7 +217,7 @@ $('search').addEventListener('keydown', e => { const b = $('list').firstElementC
 $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickMap(+b.dataset.map); });
 $('list').addEventListener('touchmove', () => $('search').blur(), {passive: true});
 
-/* the row of buttons has a strip of its own below the map, or it would lie over doors: most rooms have theirs in the middle of the last row, and a lift has no other. A map larger than the window goes on under it. In the wide layout and on a phone on its side (460 px, as in app.css) there is room beside them */
+/* the row of buttons has a strip of its own below a map that leaves room for it, or it would lie over doors: most rooms have theirs in the middle of the last row, and a lift has no other. Zoom and scrolling do not know the strip: a larger map has the whole window and ends at its lower edge as at the upper one, the buttons lie over it there (delta). In the wide layout and on a phone on its side (460 px, as in app.css) there is room beside them */
 const stripNow = () => wide.matches || document.documentElement.clientHeight <= 460 ? 0 : $('mapRow').offsetHeight + 8;
 function layoutPane() {
   if (!cur) return; strip = stripNow();

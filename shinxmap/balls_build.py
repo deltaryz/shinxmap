@@ -3,7 +3,7 @@
     python3 -W ignore balls_build.py          # writes the file. Needs the ROMs of README.md, "Inputs for a data build"
     python3 -W ignore balls_build.py check    # writes nothing: exit 1 when the file is not the one of a new build
 
-{hp: {1: [base HP by Pokedex number - 1], 2: ...}, all games of a generation agree; heavy: {file of a game (FILE in store.js): {Pokedex number: what a Heavy Ball adds to the catch rate}}, only where it adds something;
+{hp: {1: [base HP by Pokedex number - 1], 2: ...}, all games of a generation agree; catch: {file: [base catch rate in the same order]}; heavy: {file of a game (FILE in store.js): {Pokedex number: what a Heavy Ball adds to the catch rate}}, only where it adds something;
  lv: {generation: {"number|levels|percent of a row": how often each level from the lowest to the highest comes, as shares}}, only where these are not all alike}. A row in the page is found by these three. Few rows share them and differ in their levels: theirs have the US file of the game and the numbers of all Pokemon of the table behind them, sorted, as in "21|13-17|34.8|rb.16.21.43". When that does not tell them apart either, the build stops.
 Levels: the slots of the wild tables with their chances. Surfing in Gen 2 adds 0 to 4 levels, in 35, 30, 20, 10 and 5 percent of the battles (ChooseWildEncounter); the contest takes a random byte modulo the number of levels (ChooseWildEncounter_BugContest).
 The Heavy Ball reads the weight as HeavyBallMultiplier does. The US Crystal takes the bank of the Pokedex entry from the species number without subtracting 1, so for numbers 64, 128 and 192 (Kadabra, Tauros, Sunflora) it reads other bytes than their weight.
@@ -21,13 +21,13 @@ US = {v: 'y' if v.startswith('yellow') else 'rb' for v in D1} | {v: 'c' if v.sta
 far = lambda bank, a: bank * 0x4000 + a - 0x4000
 
 
-def hp1(v):
+def stats1(v, byte=1):
     rom = rom_of(v); s = table(rom, 150, 28); at = [s + i * 28 for i in range(150)]
     mew = [s + 150 * 28] if v.startswith('yellow') else [p for p in range(0x4000, 0x8000) if rom[p:p + 6] == bytes([151, 100, 100, 100, 100, 100])]; assert len(mew) == 1
-    return [rom[p + 1] for p in at + mew]
+    return [rom[p + byte] for p in at + mew]
 
 
-def hp2(v): rom = rom_of(v); s = table(rom, 251, 32); return [rom[s + i * 32 + 1] for i in range(251)]
+def stats2(v, byte=1): rom = rom_of(v); s = table(rom, 251, 32); return [rom[s + i * 32 + byte] for i in range(251)]
 
 
 def code(rom, start):
@@ -114,7 +114,11 @@ def levels():
 def main(write):
     by = {}
     for v, f in G2.items(): q = heavy(v); assert by.setdefault(f, q) == q, v
-    d = {'hp': {'1': agree({v: hp1(v) for v in D1}, 'HP'), '2': agree({v: hp2(v) for v in G2}, 'HP')}, 'heavy': by, 'lv': levels()}; text = json.dumps(d, separators=(',', ':')); p = SITE / 'shared/balls.json'
+    stat = lambda a, b, name: {'1': agree({v: stats1(v, a) for v in D1}, name), '2': agree({v: stats2(v, b) for v in G2}, name)}
+    files1 = dict(zip(D1, ('rb', 'rb', 'y', 'rg', 'rg', 'bj', 'yj'))); catch = {}
+    for files, stats, byte in ((files1, stats1, 8), (G2, stats2, 9)):
+        for v, f in files.items(): q = stats(v, byte); assert catch.setdefault(f, q) == q, v
+    d = {'hp': stat(1, 1, 'HP'), 'catch': catch, 'heavy': by, 'lv': levels()}; text = json.dumps(d, separators=(',', ':')); p = SITE / 'shared/balls.json'
     if write: p.write_text(text); pack.pack(p); print(len(text), 'bytes', {f: len(q) for f, q in by.items()}, {g: len(q) for g, q in d['lv'].items()}, 'leaves the ROM:', LOST); return 0
     same = p.is_file() and p.read_text() == text; print('balls.json', 'is' if same else 'is NOT', 'what the ROMs say'); return not same
 

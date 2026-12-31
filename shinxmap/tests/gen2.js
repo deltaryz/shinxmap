@@ -3,6 +3,7 @@ const L = require('./lib'), {ok} = L;
 (async () => {
   const eng = process.argv[2] || 'chromium', phone = process.argv[3] !== 'desktop', tag = `${eng}_${phone ? 'phone' : 'desktop'}_gen2`;
   let s = await L.start(eng, phone, 3, ''), p = s.page; const wait = t => p.waitForTimeout(t), tap = q => phone ? p.tap(q) : p.click(q), hit = q => phone ? p.touchscreen.tap(...q) : p.mouse.click(...q);
+  const twice = async q => { await hit(q); if (phone && await p.evaluate(() => !!held)) { await p.sleep(120); await hit(q); } };      // a finger: the first tap on a thing shows its bubble (taps_map.js)
   const pic = await p.$eval('.land img', i => [i.naturalWidth, i.naturalHeight, Math.round(i.getBoundingClientRect().width), getComputedStyle(i).imageRendering]);
   ok(pic.slice(0, 3).join() === (phone ? '176,176,59' : '176,176,112'), 'landing mascot: the 4x image at its size', pic); ok(await p.title() === 'shinxmap', 'page title');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'landing: no sideways overflow'); await s.shot(tag + '_landing');
@@ -24,7 +25,7 @@ const L = require('./lib'), {ok} = L;
     // trainers
     for (const c of ['ROUTE_35', 'VIOLET_GYM', 'ROUTE_25', 'BURNED_TOWER_1F']) { await go(c); const ids = await p.evaluate(() => kanto.current.tr.map(t => t.id)), bad = [];
       for (const t of ids) { const q = await p.evaluate(t => { kanto.scroller().scrollTop = 0; const v = kanto.local, k = kanto.current.tr.find(x => x.id === t); v.stop(); v.center(k.x * 16 + 8, k.y * 16 + 8, v.s); const b = v.c.getBoundingClientRect(); return [b.left + (k.x * 16 + 8 - v.x) * v.s, b.top + (k.y * 16 + 8 - v.y) * v.s]; }, t);
-        await wait(400); await hit(q); await wait(120); const y = await p.evaluate(async t => { const b = kanto.scroller(); let y = -1, n = 0, B, q; const end = performance.now() + 4000, see = () => { B = b.getBoundingClientRect(); q = document.getElementById('t' + t).getBoundingClientRect(); return q.top >= B.top - 1 && q.top < B.bottom - 40; }; while ((n < 4 || !see()) && performance.now() < end) { await new Promise(f => setTimeout(f, 60)); n = b.scrollTop === y ? n + 1 : 0; y = b.scrollTop; } see();
+        await wait(400); await twice(q); await wait(120); const y = await p.evaluate(async t => { const b = kanto.scroller(); let y = -1, n = 0, B, q; const end = performance.now() + 4000, see = () => { B = b.getBoundingClientRect(); q = document.getElementById('t' + t).getBoundingClientRect(); return q.top >= B.top - 1 && q.top < B.bottom - 40; }; while ((n < 4 || !see()) && performance.now() < end) { await new Promise(f => setTimeout(f, 60)); n = b.scrollTop === y ? n + 1 : 0; y = b.scrollTop; } see();
           return {lit: [...document.querySelectorAll('.tr.on')].map(x => x.id).join(), see: q.top >= B.top - 1 && q.top < B.bottom - 40}; }, t); if (y.lit !== 't' + t || !y.see) bad.push([t, y]); }
       ok(ids.length && !bad.length, `${v}: ${c} ${ids.length - bad.length}/${ids.length} trainers scroll to their team and light it`, bad); if (c === 'VIOLET_GYM') await s.shot(`${tag}_${v}_gym`); }
     }

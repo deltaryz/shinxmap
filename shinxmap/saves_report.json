@@ -6,9 +6,9 @@
    "e2289": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
    "e2297": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
    "e2305": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
-   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:AERODACTYL": "no flag",
-   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:KABUTO": "no flag",
-   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:OMANYTE": "no flag",
+   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:AERODACTYL": "no flag, but the fossil is gone",
+   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:KABUTO": "no flag, but the fossil is gone",
+   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:OMANYTE": "no flag, but the fossil is gone",
    "x:OAKS_LAB:gift:BULBASAUR": "no flag",
    "x:OAKS_LAB:gift:CHARMANDER": "no flag",
    "x:OAKS_LAB:gift:SQUIRTLE": "no flag"
@@ -19,9 +19,9 @@
    "e2289": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
    "e2297": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
    "e2305": "Elite Four: cleared after every run, taken from the Hall of Fame instead",
-   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:AERODACTYL": "no flag",
-   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:KABUTO": "no flag",
-   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:OMANYTE": "no flag"
+   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:AERODACTYL": "no flag, but the fossil is gone",
+   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:KABUTO": "no flag, but the fossil is gone",
+   "x:CINNABAR_LAB_FOSSIL_ROOM:gift:OMANYTE": "no flag, but the fossil is gone"
   },
   "gs": {
    "e236": "comes back every week",

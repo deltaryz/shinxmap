@@ -3,6 +3,8 @@ const http = require('http'), fs = require('fs'), path = require('path'), pw = r
 const SITE = process.env.SITE || path.join(__dirname, '../site'), SHOTS = path.join(__dirname, 'shots');
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.gz': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png'};
 exports.SHOTS = SHOTS;
+/* the largest difference of two pictures of the screen, 0 to 255 */
+exports.apart = (page, a, b) => page.evaluate(async l => { const [p, q] = await Promise.all(l.map(async t => { const i = new Image(); i.src = 'data:image/png;base64,' + t; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; })); if (p.length !== q.length) return 255; let d = 0; for (let k = 0; k < p.length; k++) d = Math.max(d, Math.abs(p[k] - q[k])); return d; }, [a, b].map(q => q.toString('base64')));
 // phone: true, or an object with other context settings
 // The moving tiles stand still in every test (kanto.hold(0): the picture of frame 0) unless moving is true: they never end, and a picture taken twice has to be the same. tests/anim.js looks after them. The names of the overworld are all there in the first frame, not a few in every one: tests/labels.js has them as they come
 exports.start = async (engine = 'webkit', phone = true, dpr = 3, at = 'gen1/index.html', desk = 1, site = SITE, moving = false) => {

@@ -154,7 +154,7 @@ function goomba(d) {                                        // goombasav.h: id, 
 
 /* ---------- layouts ----------
    seg: [from, to, where it is in this layout]; from and to are English offsets. sum: [parts, stored at, bits]. */
-const G1 = {fam: 'gen1', name: 0x2598, own: 0x25A3, seen: 0x25B6, dex: 151, money: 0x25F3, badge: 0x2602, id: 0x2605, map: 0x260A, y: 0x260D, x: 0x260E, hof: 0x284E, tog: 0x2852, hid: 0x299C, coin: 0x29AA, flags: 0x29D4, trade: 0x29E3, starter: 0x29C3, ev: 0x29F3, hour: 0x2CED, min: 0x2CEF, sec: 0x2CF0, party: 0x2F2C, mon: 44, end: 0x3524};
+const G1 = {fam: 'gen1', name: 0x2598, own: 0x25A3, seen: 0x25B6, dex: 151, money: 0x25F3, badge: 0x2602, id: 0x2605, map: 0x260A, y: 0x260D, x: 0x260E, hof: 0x284E, tog: 0x2852, hid: 0x299C, coin: 0x29AA, flags: 0x29D4, trade: 0x29E3, starter: 0x29C3, bag: 0x25C9, pc: 0x27E6, lab: 0x29BB, ev: 0x29F3, hour: 0x2CED, min: 0x2CEF, sec: 0x2CF0, party: 0x2F2C, mon: 44, end: 0x3524};
 const GS = {fam: 'gs', id: 0x2009, name: 0x200B, hour: 0x2053, min: 0x2055, sec: 0x2056, status: 0x23D9, badge: 0x23E4, trade: 0x24ED, ev: 0x261F, map: 0x2868, y: 0x286A, x: 0x286B, party: 0x288A, own: 0x2A4C, seen: 0x2A6C, dex: 251, roam: 0x2B82, mon: 48, end: 0x2D6C};
 const CR = {fam: 'c', id: 0x2009, name: 0x200B, hour: 0x2052, min: 0x2054, sec: 0x2055, status: 0x23DA, badge: 0x23E5, trade: 0x24EE, ev: 0x2600, map: 0x2843, y: 0x2845, x: 0x2846, party: 0x2865, own: 0x2A27, seen: 0x2A47, dex: 251, roam: 0x2B5D, mon: 48, end: 0x2D10};
 const same = [[0, 0x8000, 0]];
@@ -293,7 +293,18 @@ function describe(h, img, fname) {
       return bit(base, n);
     },
     byte: p => A(p),
+    revived: T => o.lab ? revived(A, o, T, bit, h.live && at === T.room) : [],
   };
+}
+/* The Pokemon from the fossils of Gen 1: the lab clears its own flags when it hands one over, so what is left is that the item is gone. T: lab in saves.json, {gave: flag, room: the lab's map, of: {key: [flag of getting the item, item, Pokemon as the game numbers it, in the Pokedex]}}.
+   No fossil can be tossed, sold or used, so one that was given, is in neither list and is not at the lab came back as a Pokemon, and that sets its bit in the Pokedex. Any doubt: nothing.
+   The top bit of the item at the lab is not part of it: Red and Green (JP) keep a hidden item there (jp.py).
+   live: a running game in that room. The item goes a text before the flag comes, so the one chosen last says nothing there */
+function revived(A, o, T, bit, live) {
+  const list = (p, cap) => { const n = A(p), l = []; if (!(n <= cap) || A(p + 1 + 2 * n) !== 255) return null; for (let i = 0; i < n; i++) l.push(A(p + 1 + 2 * i)); return l.includes(255) || l.includes(0) ? null : l; };
+  const bag = list(o.bag, 20), pc = list(o.pc, 50), all = Object.entries(T.of), item = A(o.lab) & 127, mon = A(o.lab + 1), got = q => bit(o.ev, +q[0].slice(1)), there = bit(o.ev, +T.gave.slice(1));
+  if (!bag || !pc || there && !all.some(([, q]) => q[1] === item && q[2] === mon && got(q)) || got(all[0][1]) && got(all[1][1])) return [];      // the first two are the pair of Mt Moon, of which a game gives one
+  return all.filter(([, q]) => got(q) && !bag.includes(q[1]) && !pc.includes(q[1]) && !((there || live) && q[2] === mon) && bit(o.own, q[3] - 1)).map(q => q[0]);
 }
 
 /* ---------- the team and the boxes, for the picture of a save (report.js) ----------
@@ -373,6 +384,7 @@ function keys(save, T) {
   const out = T.k.filter(k => save.has(k) && (T.need[k] || []).every(yes));
   if (save.hof) out.push(...T.hof);
   for (const [k, l] of Object.entries(T.is || {})) if (l.every(yes)) out.push(k);
+  if (T.lab) out.push(...save.revived(T.lab));
   for (const [k, l] of Object.entries(T.or || {})) if (l.some(q => save.has(q)) && !out.includes(k)) out.push(k);      // the open door proves its key
   for (const [k, q] of Object.entries(T.no || {})) if (!save.has(q)) out.push(k);      // on from the start of the game, cleared by the event
   for (const n of save.seen) out.push('seen' + n); for (const n of save.own) out.push('own' + n);

@@ -92,7 +92,9 @@ function teamCard(ctx, m, x0, y0, T, top) {
   if (five) { const y = at(0); hollow(ctx, M, y, R - M, h, 4); const n = say('Item', M + 16, y + base, 16, INK.dim, 600); say(m.item, M + n + 28, y + base, 18, INK.text, 700, 'l', R - M - n - 40); }
 }
 /* everything, from top to bottom. Returns the height; paint false: only that */
-function drawReport(ctx, r, T, {font, kana, logo}, paint) {
+function drawReport(...a) { for (const work = reportWork(...a);;) { const q = work.next(); if (q.done) return q.value; } }
+/* yields after every few things it has painted: paced() in export.js */
+function* reportWork(ctx, r, T, {font, kana, logo}, paint) {
   const team = r.p.map(q => knownMon(q, T)), boxes = r.x.map(([i, name, l]) => ({i, name, l: l.map(q => knownMon(q, T))})); let y = 200;
   if (paint) {
     titleBox(ctx, r.n || shortName(G.game).toUpperCase(), font, kana); const edge = (y, h) => { ctx.fillStyle = INK.edge; ctx.fillRect(0, y, SHEET, h); }, bar = y + LID, tw = logo ? logo.width * 2 + 40 : 0; edge(y, LID); raised(ctx, 0, bar, SHEET, 68, tintOf(G.game), 0);      // the dark line under the title is that of the maps
@@ -104,18 +106,18 @@ function drawReport(ctx, r, T, {font, kana, logo}, paint) {
   y += 106;
   if (team.length) {
     const l = team.filter(m => m.stats), top = Array.from(STAT, (_, i) => l.length > 1 ? Math.max(...l.map(m => m.stats[i])) : -1); top.high = Math.max(1, ...l.flatMap(m => m.stats).filter(v => v < 1000)) / .95;      // the best of the team in yellow. A stat ends at 999 in the games: a larger one, left by a glitch, does not set the scale
-    if (paint) { bandAt(ctx, y, 'Party', `${team.length} of 6`); team.forEach((m, i) => { const x = i % 2 * 960, y0 = y + 44 + (i >> 1) * TALL; teamCard(ctx, m, x, y0, T, top); ctx.fillStyle = INK.line; if (i % 2) ctx.fillRect(959, y0, 1, TALL); }); }
+    if (paint) { bandAt(ctx, y, 'Party', `${team.length} of 6`); for (const [i, m] of team.entries()) { yield; const x = i % 2 * 960, y0 = y + 44 + (i >> 1) * TALL; teamCard(ctx, m, x, y0, T, top); ctx.fillStyle = INK.line; if (i % 2) ctx.fillRect(959, y0, 1, TALL); } }
     y += 44 + Math.ceil(team.length / 2) * TALL;
   }
   for (const b of boxes) {
     const plain = !b.name || /^(BOX|ボックス)\s*\d+$/i.test(b.name.normalize('NFKC')); if (paint) bandAt(ctx, y, 'Box ' + b.i, `${plain ? '' : b.name + ' \u00b7 '}${b.l.length} of ${r.z}`); y += 54;
     for (let i = 0; i < b.l.length; i += 6) {
       const row = b.l.slice(i, i + 6), high = row.some(m => m.item) ? 86 : 66; if (paint && i % 12 === 0) { ctx.fillStyle = '#19191d'; ctx.fillRect(8, y, SHEET - 16, high); }
-      if (paint) row.forEach((m, k) => {
-        const x = k * 320, X = x + 84; stick(ctx, facePic(m, T), x + 44, y + high / 2, 1); if (m.egg) { writeAt(ctx, m.name, X, y + high / 2 + 7, 20, INK.name, 600); return; }
+      if (paint) for (const [k, m] of row.entries()) {
+        yield; const x = k * 320, X = x + 84; stick(ctx, facePic(m, T), x + 44, y + high / 2, 1); if (m.egg) { writeAt(ctx, m.name, X, y + high / 2 + 7, 20, INK.name, 600); continue; }
         const at = y + (m.item ? 0 : (high - 66) / 2), w = writeAt(ctx, m.nick, X, at + 29, 20, INK.name, 600, 'l', 200); if (m.shiny) starAt(ctx, X + w + 14, at + 22, 7);
         const s = writeAt(ctx, m.name, X, at + 52, 17, INK.text); writeAt(ctx, 'L' + m.lv, X + s + 10, at + 52, 17, INK.lv); if (m.item) writeAt(ctx, m.item, X, at + 74, 15, INK.dim);
-      });
+      }
       y += high;
     }
     y += 14;
@@ -126,13 +128,13 @@ async function reportCanvas() {
   marks = await art('../shared/types.png').catch(() => null);
   const game = G.game, r = reportOf(game); if (!r) throw new Error('no save');
   const [T, font, logo, kana] = await Promise.all([askMons(), titleFont(), credit(), isJP(game) ? art('textfont-jp.png').catch(() => null) : null, loadInfo(), askPics(game), ...[500, 600, 700].map(w => document.fonts.load(F(20, w)))]); if (G.game !== game) throw new Error('another game');
-  const c = document.createElement('canvas'); c.width = c.height = 1; const ctx = c.getContext('2d', {alpha: false}), H = drawReport(ctx, r, T, {}, false);
-  c.width = SHEET; c.height = H; ctx.fillStyle = INK.back; ctx.fillRect(0, 0, SHEET, H); drawReport(ctx, r, T, {font, kana, logo}, true); return c;
+  const c = document.createElement('canvas'); c.width = c.height = 1; const ctx = c.getContext('2d', {alpha: false, willReadFrequently: true});
+  await paced(function* () { const H = drawReport(ctx, r, T, {}, false); yield; c.width = SHEET; c.height = H; ctx.fillStyle = INK.back; ctx.fillRect(0, 0, SHEET, H); yield; yield* reportWork(ctx, r, T, {font, kana, logo}, true); }(), ctx); return c;
 }
 /* a browser that runs out of room gives an empty canvas or no file: then once more */
 async function reportFile() {
   const name = `shinxmap-${G.game.replace(/^green$/, 'green-jp')}-save.png`;
-  for (let i = 0; i < 2; i++) { const c = await reportCanvas(); try { const px = c.getContext('2d').getImageData(SHEET >> 1, 1, 1, 1).data, blob = px[0] > 200 && await new Promise(f => c.toBlob(f, 'image/png')); if (blob && blob.size > 1000) return {blob, name}; } finally { c.width = c.height = 0; } drawnPics.clear(); }
+  for (let i = 0; i < 2; i++) { const c = await reportCanvas(); try { const px = c.getContext('2d').getImageData(SHEET >> 1, 1, 1, 1).data, blob = px[0] > 200 && await pngOf(c); if (blob && blob.size > 1000) return {blob, name}; } finally { c.width = c.height = 0; } drawnPics.clear(); }
   throw new Error('no image');
 }
 /* from renderPane(): there only with something to draw */

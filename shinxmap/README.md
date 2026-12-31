@@ -1,4 +1,4 @@
-# shinxmap 2.19.42
+# shinxmap 2.19.67
 
 Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver (Japanese and US) and Crystal (US). A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -16,9 +16,10 @@ Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver 
 | `site/index.html` | front page: pick a game or a save file |
 | `site/gen1/`, `site/gen2/` | one page per generation: `index.html`, `data/*.json`, their gzip copies `*.json.gz` (what the page loads; the plain ones are the fallback) and `textfont.png` (the game's letters, made by `title_font.py`) |
 | `site/gen3/frlg/` | FireRed and LeafGreen, all maps with their exits, moving tiles and the second state of 44 maps and nothing else yet, on no menu and not in the offline store: `index.html`, `frlg.js` (what differs from the shared scripts) and `data/frlg.json` (`frlg_build.py`) |
-| `site/gen1/data/tips.json`, `site/gen2/data/tips.json` | one line on every item and move, for the tooltip. Loaded when a mouse or the Tab key is first used, never on touch |
+| `site/gen1/data/tips.json`, `site/gen2/data/tips.json` | one line on every item and move, for the tooltip. Loaded when a mouse or the Tab key is first used, or a finger while "Show descriptive tooltips" is on |
 | `site/gen1/data/rg.json`, `bj.json`, `yj.json`, `site/gen2/data/gsj.json`, `cj.json`, `site/shared/jp.json` | the Japanese games: only what differs from `rb.json`, `y.json`, `gs.json`, `c.json`, `saves.json`, `comp.json` and `tips.json`. Written by `jp.py`, put together by `change()` in `data.js` |
 | `site/gen1/data/spr-rb.json`, `spr-rg.json`, `spr-y.json`, `site/gen2/data/spr-g.json`, `spr-s.json`, `spr-c.json` | the front pictures of the Pokemon and their colors in battle, one file per set. Only that of the open game is loaded. Written by `sprites_build.py` |
+| `site/gen2/data/ani-c.json` | the other frames of Crystal's pictures and their times, for row hover or sprite tap. Loaded in idle time with a mouse, otherwise on first interaction. Written by `anim_mon.py` |
 | `site/gen1/data/mon.json`, `site/gen2/data/mon.json`, `site/gen1/textfont-jp.png`, `site/gen2/textfont-jp.png` | what the image of a save needs: types, moves, items, growth, gender, shiny colors, egg and Unown; the kana of the Japanese games. Loaded with the first such image. Written by `report_build.py` |
 | `site/gen1/data/names-rb.json`, `names-y.json`, `site/gen2/data/names-gs.json`, `names-c.json`, `site/gen3/frlg/data/names-frlg.json` | where the names of exits stand on the overworld, worked out beforehand. Written by `names_build.js` with the page's own code |
 | `site/shared/types.png` | the icons of the types in the image of a save, from Emerald |
@@ -40,7 +41,7 @@ The page script is fifteen plain files that share one global scope and load in t
 | `view.js` | map pixels, zoom steps, `View` (one canvas you can pan and zoom) |
 | `anim.js` | the tiles that move, as in the games |
 | `draw.js` | everything drawn over the pixels, and where the names on a map go |
-| `sprites.js` | the pictures of the Pokemon, beside their names in the text and in the exported image |
+| `sprites.js` | the pictures of the Pokemon, beside their names in the text, in the completion pane and in the exported image |
 | `info.js` | the data of an open map as HTML |
 | `mech.js` | locks, events, obstacles, services, prerequisites: on the map and as HTML |
 | `nav.js` | open and close a map, list of maps, browser history |
@@ -51,7 +52,7 @@ The page script is fifteen plain files that share one global scope and load in t
 | `comp.js` | the completion pane |
 | `main.js` | ticking, the tooltip, buttons on top, resizing, start |
 
-`balls.js` (chances of a catch and their rows, "Show per-ball catch rates") is loaded only when that option is on, with `balls.json` and `balls.png`: `askBalls()` in `info.js`.
+`balls.js` (chances of a catch and their rows, "Show per-ball catch rates") is loaded only when that option is on, with `balls.json` and `balls.png`: `askBalls()` in `info.js`. As the option is on by default they are part of the first load: the page's head asks for them, `setVersion()` waits for them. `moves.js` (the animation of Crystal's pictures under a mouse) comes with `ani-c.json`: `askMoves()` in `sprites.js`; with "Continuous sprite animations" on, without waiting for a mouse or a tap.
 
 `gen3/frlg/frlg.js` loads before `main.js`, on its own page only. `sav.js` and `fzstd.js` load with the first save file, `pass.js` hands a file from the front page to a game page, `pwa.js` registers `sw.js` and picks the moment a new version takes over (all three pages).
 
@@ -76,6 +77,7 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
     python3 build.py --no-fonts     # data only
     python3 build.py                # also subsets the fonts (needs fonttools, brotli)
     python3 sprites_build.py        # only the pictures of the Pokemon (`spr-*.json`), from the ROMs, each compared with the disassembly. `check` only compares, `sheet FOLDER` draws them
+    python3 anim_mon.py             # only `ani-c.json`, the animated pictures of Crystal, from both ROMs and `anim_times.json`; after changes to `sprite_holes.json`. `check` only compares, `list` prints lengths, `gaps FOLDER` and `pick FOLDER NUMBERS`: white areas in the frames
     python3 report_build.py         # only `mon.json` and `textfont-jp.png`, from the ROMs, the tables compared in all 13 games. `check` only compares
     python3 type_icons.py FOLDER     # only `site/shared/types.png`, from `graphics/types` of pret/pokeemerald
     python3 ball_icons.py           # only `site/shared/balls.png`, the balls beside the catch rates
@@ -91,9 +93,10 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
     python3 tips.py                 # last: the tooltips and notes/tooltips.md; exit 1 when a name has no line. `check` only compares
     python3 jp.py                   # after all of these: the Japanese games. `check` compares every table with the bytes of the seven ROMs (`jp_check.py`, `jp2_check.py`) and the files with a new build; `revs`: what the earlier revisions show differently. Some minutes each
     python3 frlg_build.py ROM POKEFIRERED SEVII site/gen3/frlg/data/frlg.json      # FireRed and LeafGreen, from FireRed (USA) 1.0, the whole of pokefirered and the places of the Sevii groups: 15 seconds. `check` behind it only compares, `report` lists what is left out and why
-                                    # which maps and their names: `frlg_maps.py`; exits: `frlg_exits.py`; maps with two states: `frlg_states.py`, `python3 frlg_states.py POKEFIRERED` lists them; places of the interiors: `frlg_place.py`, `frlg_places.json`
+                                    # which maps and their names: `frlg_maps.py`; exits: `frlg_exits.py`; maps with two states: `frlg_states.py`, `python3 frlg_states.py POKEFIRERED` lists them; places of the interiors: `frlg_place.py`, `frlg_mirror.py`, `frlg_places.json`
+    python3 frlg_mirror.py best.json; python3 frlg_place.py use best.json      # Kanto's interiors anew, as near to their places on the Gen 1 page as they fit, after a change of maps or of the large blocks in `frlg_place.py`: 6 minutes, 5 processes. `frlg_mirror.py report` compares them with that page
     python3 frlg_place.py export problem.json; python3 solve_interiors.py problem.json best.json; python3 frlg_place.py use best.json
-                                    # packs its interiors anew (4 minutes, 8 processes), after a change of maps, exits or frames; then frlg_build.py again. `check` only compares
+                                    # packs those of the Sevii Islands anew (4 minutes, 8 processes), after a change of maps, exits or frames. After either: frlg_build.py, then names_build.js. `frlg_place.py check` only compares
     NODE_PATH=../.tools/canvas/node_modules node names_build.js      # after any change to maps, names, fonts or the arranging in draw.js: the names of the overworld, about 25 minutes, needs @napi-rs/canvas. Then pack.py
     python3 pack.py                 # the .gz copies again, after a change by hand to a JSON file; the scripts above write their own
     python3 pack.py check           # fails when a .gz is not its JSON
@@ -116,8 +119,10 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/anim.js webkit phone gen2  # moving tiles: tables, pixels, page. `node tests/anim.js data`: only the tables, no browser
     node tests/gb.js check                # the recording anim_rom.json.gz against the ROMs' own code (`write` renews it)
     node tests/animperf.js webkit phone gen2      # what moving tiles cost at rest, panning and pinching (SITE=folder for another build)
-    node tests/sameexport.js chromium OLD_SITE    # the exported images of two builds are the same files
+    node tests/sameexport.js chromium OLD_SITE    # the exported images of two builds have the same pixels
     node tests/sav.js                     # every save format, good and damaged; 3 minutes
+    node tests/fossils.js                 # the Pokemon from the fossils after an import, half a minute; `page` adds the summary and the rows on the page (jsdom on NODE_PATH)
+    python3 tests/emu/fossils.py red      # the same in the running game; also blue, yellow (PyBoy)
     node tests/report.js                  # the image of a save, 13 games, made-up saves, good and damaged: what is read, kept and drawn. With @napi-rs/canvas on NODE_PATH also its layout, 1 minute; `draw FOLDER [GAME ...]` writes examples. No browser
     node tests/rods.js                    # how often the rods bite, in the code of the Gen 1 ROMs, against page and image. No browser, needs the ROMs
     node tests/mechanics.js               # locks, events, obstacles, services, prerequisites on every map of all twelve games, their ticks, totals and saves. No browser (tests/page.js)
@@ -133,9 +138,20 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/trade.js webkit phone gen1 # Trade required, Unobtainable, Merge in the pane, all games (add shots: screenshots). `trade.js node`: the counts of every pair, three and four games, plain Node; `trade.js dom gen1`: the pane without a browser, needs jsdom 22 on NODE_PATH
     python3 tests/carry.py OLD_SITE       # a full save of an older version stays full, no key lost or counted twice
     node tests/region.js webkit phone     # Japanese and US games: the bubble, progress, saves, backups and links apart, in both generations; also desktop, chromium
-    node tests/tips.js chromium desktop   # tooltips: a line for every name in all twelve games, place, clicks, Tab; phone: nothing on touch
+    node tests/tips.js chromium desktop   # tooltips: a line for every name in all twelve games, place, clicks, Tab; phone: nothing on touch with the option off
+    node tests/options.js webkit phone    # the options of all games: headings and their order, the tooltips of the switches under a finger, a mouse, Tab; pictures in tests/shots/options_menu_*. Also chromium, desktop; `node`: without a browser
+    node tests/taps.js webkit phone gen1  # "Show descriptive tooltips": first and second tap in the text of a map, at 375 and 500 px (add shots: pictures at 500 px in tests/shots/); also gen2, desktop. `taps.js node`: every button on every map of all games, jsdom on NODE_PATH, some minutes
+    node tests/taps_map.js webkit phone gen1  # the same on the picture of an open map; also gen2, firered, desktop. `taps_map.js node GAME`: every thing and exit of every map. OLD=folder of 2.19.56: with the option off every tap as there, picture and text
     node tests/balls.js webkit phone      # catch rates per ball: option on and off, columns, one line, row heights, pictures in tests/shots/; also desktop, chromium. `balls.js worst webkit`: the longest rows, made up and real, in every size, with pictures
     node tests/balls.js node [OLD_SITE]   # the same chances against brute force and the code of the ROMs, no browser, some minutes; OLD_SITE: with the option off every page is byte for byte the same
+    node tests/loop.js webkit phone       # "Continuous sprite animations": all in sight play, each frame when due, round after round; scrolling, closed, hidden, reduced motion, remembered. Also chromium, desktop; `node`: without a browser, jsdom on NODE_PATH
+    node tests/moves.js webkit            # Crystal's animated pictures under a real mouse, some 40 seconds; also chromium, crystal-jp. `moves.js node`: without a browser, every frame against the ROM, needs jsdom and @napi-rs/canvas on NODE_PATH
+    node tests/pane_pics.js webkit phone gen2   # the pictures in the completion pane: one real pixel each, only near the window, no row jumps, opening; also desktop, chromium, gen1. `node` instead: all 13 games and the row heights, jsdom and @napi-rs/canvas on NODE_PATH
+    python3 tests/emu/picanim.py check 4  # their frames and times in the running game, all 251, the Unown and the Egg; some minutes. `write` renews `anim_times.json`
+    node tests/balls_first.js webkit phone   # its files as part of the first load: a direct link, files late or missing, the switch; rows do not jump. also desktop, chromium; `node` instead of a browser: jsdom on NODE_PATH
+    node tests/dodge.js [GAME [list]]     # names of an open map that would lie under its buttons lie beside them: every exit one can arrive at, dragging, cost. No browser, a minute a game; @napi-rs/canvas on NODE_PATH for the real letters
+    node tests/dodge_page.js webkit phone red      # the same on the page, with taps; also desktop, chromium, node; pictures in tests/shots
+    node tests/bottom.js [OLD_SITE]       # an open map ends at the lower edge of its window; what the buttons lie over, counted for all games. No browser, some minutes; GAME=red before it: one game
     node tests/balls_dom.js [gen1|gen2]   # its switches and columns on every map without a browser, needs jsdom 22 and @napi-rs/canvas on NODE_PATH
     node tests/audit/labels.js            # what the page says on every map of all six games
     python3 tests/water_reach.py          # fishing, surfing, grass, trees and rocks are on the page exactly where a player gets to a tile for them; open cases are in KEEP
@@ -159,6 +175,9 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/over.js webkit phone       # a save of the other generation imported on an open page: the right page opens with it
     node tests/arranged.js same webkit phone red      # names of the overworld from the file against the page's own arranging: missing, elsewhere, over each other, every map and step. `cost`: ms a frame before and after; `node GAME RATIO`: without a browser, needs @napi-rs/canvas; 1.1 is a browser at 110%, 1.125 an iPhone at 75%
     node tests/drawcost.js webkit phone red           # where the time of a frame goes, draw() part by part, while dragging and zooming. A report. `node phone red`: without a browser
+    node tests/once.js node phone red [OLD_SITE]   # a flight to a known scale (buttons, a jump) places names and things once; the last frame is the picture at rest; what comes in between. A table of the cost, with OLD_SITE before and after. Also webkit, chromium (SLOWER=4), desktop
+    node tests/early.js [SITE]            # nothing the browser may call between two scripts reads a variable of a later one. No browser, seconds
+    node tests/ripple.js node red         # the loading screen, tilesets ahead of time, a map that opens in pieces. No browser, alone on the machine, or its times mean nothing
     node tests/loops.js                   # colored exits and lines of the open map against the data and the image, all games; `names`: where names stand, taps, the buttons. No browser
     node tests/loops.js taps [OLD_SITE]   # a tap on or beside every exit and thing of all games, against an older build; what lies under the buttons. No browser, some minutes
     node tests/loops.js dots [OLD_SITE]   # the squares of the overworld on a touch screen: 3 px furthest out, growing without a jump; with a mouse as in an older build; the counts behind the names of places. No browser, some minutes

@@ -15,9 +15,9 @@ import frlg_maps
 import frlg_states
 
 EDGE = 4                                                    # tiles of air around everything
-KANTO = (EDGE, EDGE + 15); SEVII_AT = (KANTO[0] + 424, EDGE + 13)
-FOREST = (KANTO[0] + 45, KANTO[1] - 13)                     # Viridian Forest is 6 tiles too wide for its place beside Route 2
-SAFARI = (KANTO[0] + 244, KANTO[1] + 334)                   # the four areas in a row, 4 tiles apart
+KANTO = (EDGE, EDGE + 25); SEVII_AT = (KANTO[0] + 522, KANTO[1] + 64)      # the Sevii square stands 14 tiles off the last interior of Kanto (Pokemon Tower)
+FOREST = (KANTO[0] + 26, KANTO[1] - 25)                     # Viridian Forest is 10 tiles too wide for the place beside Route 2 that it has in Gen 1: north-west of Pewter City, its gates below it
+SAFARI = {'NORTH': (KANTO[0] + 292, KANTO[1] + 332), 'WEST': (KANTO[0] + 242, KANTO[1] + 362), 'CENTER': (KANTO[0] + 295, KANTO[1] + 374), 'EAST': (KANTO[0] + 351, KANTO[1] + 362)}      # as on the Gen 1 page: below Route 15, the exits of Center opposite those of the others
 FAKE, REAL = 'MAP_SAFFRON_CITY_CONNECTION', 'MAP_SAFFRON_CITY'      # the routes lead to a part of the city with no events; the whole one does not fit between them
 ODD = ('MAP_ROUTE6', FAKE)                                   # says 0, the way back says 12. The way back fits what stands around it
 CUT = (10, 7)                                               # where that part begins in the whole one
@@ -93,8 +93,8 @@ def build(rom, src, sevii, report=None):
                 if t in P: assert P[t] == q or (a, t) == ODD, (a, t)
                 else: P[t] = q; todo.append(t)
         x0, y0 = (min(p[i] for p in P.values()) for i in (0, 1)); place.update({k: (x + p[0] - x0, y + p[1] - y0) for k, p in P.items()})
-    put('MAP_PALLET_TOWN', *KANTO); put('MAP_VIRIDIAN_FOREST', *FOREST); x, y = SAFARI
-    for z in ('NORTH', 'CENTER', 'EAST', 'WEST'): put('MAP_SAFARI_ZONE_' + z, x, y); x += size('MAP_SAFARI_ZONE_' + z)[0] + 4
+    put('MAP_PALLET_TOWN', *KANTO); put('MAP_VIRIDIAN_FOREST', *FOREST)
+    for z, q in SAFARI.items(): put('MAP_SAFARI_ZONE_' + z, *q)
     for a, (x, y) in read(sevii).items(): put(a, SEVII_AT[0] + x, SEVII_AT[1] + y)
     boxes = [(k, *p, *size(k)) for k, p in place.items()]
     for i, a in enumerate(boxes):

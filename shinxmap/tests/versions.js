@@ -11,10 +11,12 @@ const {whole} = require('./tables.js'), US = {red: 'Red', blue: 'Blue', yellow: 
     const G4 = gen === 'gen1' ? ['red', 'green', 'blue', 'yellow'] : games;
     for (const g of [...games, ...(gen === 'gen1' ? ['red-jp', 'green', 'blue-jp', 'yellow-jp'] : ['gold-jp', 'silver-jp', 'crystal-jp'])]) {
       const raw = whole(g), jp = !US[g], NAME = !jp ? US : gen === 'gen2' ? {...US, [g]: US[g.slice(0, -3)]} : {red: 'Red', green: 'Green', blue: 'Blue', yellow: 'Yellow', [g]: g === 'green' ? 'Green' : US[g.slice(0, -3)]};
-      if (jp) { await p.evaluate(g => { setVersion(g); }, g); await p.waitForFunction(g => kanto.game.game === g, g); } else await pick(g); await opts({on: true});
+      if (jp) { await p.evaluate(g => { setVersion(g); }, g); await p.waitForFunction(g => kanto.game.game === g, g); } else await pick(g); await opts({on: true}); await p.waitForFunction(() => !!balls);      // "Show per-ball catch rates" is on by default
       for (const m of Object.values(raw.maps)) { const ok = k => !(raw.nv || []).includes(k); m.xt = (m.xt || []).filter((_, i) => ok(m.xk[i])); m.xk = (m.xk || []).filter(ok); for (const q of ['tr', 'pm']) m[q] = (m[q] || []).filter(t => ok(t.k)); }      // Unobtainable: on no map with the tracker on
       const r = await p.evaluate(([raw, g, NAME, G2]) => {
-        const $$ = q => [...document.querySelectorAll('#info ' + q)], bad = [], n = {maps: 0, tables: 0, rows: 0, items: 0, trainers: 0, moves: 0, gifts: 0, goods: 0, trades: 0}, others = Object.values(NAME).filter(x => x !== NAME[g]);
+        const $$ = q => [...document.querySelectorAll('#info ' + q)], bad = [], n = {maps: 0, balls: 0, tables: 0, rows: 0, items: 0, trainers: 0, moves: 0, gifts: 0, goods: 0, trades: 0}, others = Object.values(NAME).filter(x => x !== NAME[g]);
+        /* the rows of the page as it is by default, with the catch rates per ball, against the same rows with the one number: [key, name, percent, levels]. What follows compares those with the data, the number too */
+        const both = () => $$('.mon').filter(e => e.querySelector('i')).map(e => [e.querySelector('input[data-k^=own]').dataset.k, ...['b', 'i', 'small'].map(q => e.querySelector(q).textContent)].join()), unlike = () => $$('.mon').filter(e => e.querySelector('i') && (e.querySelector('.ball') ? /catch/.test(e.textContent) : !/catch \?/.test(e.textContent))).length;
         const dash = s => s.replace('-', '\u2013'), dex = raw.dex, sexless = t => t.replace(/[\u2640\u2642]/g, '').replace(/\s+/g, ' ').trim();
         const nice = q => sexless(({NIDORAN_M: 'Nidoran', NIDORAN_F: 'Nidoran', MR_MIME: 'Mr. Mime', FARFETCHD: "Farfetch'd"})[q] || q.replace(/_/g, ' ').toLowerCase().replace(/(^|[^a-z'])([a-z])/g, (_, a, b) => a + b.toUpperCase()));
         const rows = sec => $$(`[data-s=${sec}] .mon`).filter(e => e.querySelector('i')).map(e => [e.querySelector('input[data-k^=own]').dataset.k.slice(3), e.querySelector('i').textContent, ...[...e.querySelectorAll('small')].map(q => q.textContent)].join());
@@ -23,7 +25,7 @@ const {whole} = require('./tables.js'), US = {red: 'Red', blue: 'Blue', yellow: 
         // every option of the rows of buttons in a section, as [labels, rows]
         const walk = (sec, kinds, seen = []) => { if (!kinds.length) return [[seen.join('/'), rows(sec)]]; const [k, ...rest] = kinds, vals = $$(`[data-s=${sec}] input[data-pick=${k}]`).map(i => i.value); if (!vals.length) return walk(sec, rest, seen); return vals.flatMap(v => { document.querySelector(`#info [data-s=${sec}] input[data-pick=${k}][value="${v}"]`).click(); return walk(sec, rest, [...seen, k + v]); }); };
         for (const [id, m] of Object.entries(raw.maps)) {
-          kanto.open(+id); n.maps++; const e = m.e[g], check = (sec, kinds, opts) => { const got = walk(sec, kinds), all = opts.map(l => JSON.stringify(want(l))); n.tables += got.length; n.rows += got.reduce((a, q) => a + q[1].length, 0);
+          setOpt({balls: true}); kanto.open(+id); { const now = both(), odd = unlike(); setOpt({balls: false}); renderInfo(kanto.current); same(m, 'rows with catch rates per ball', now, both()); if (odd) bad.push([m.n, 'rows without balls', odd]); n.balls += now.length; } n.maps++; const e = m.e[g], check = (sec, kinds, opts) => { const got = walk(sec, kinds), all = opts.map(l => JSON.stringify(want(l))); n.tables += got.length; n.rows += got.reduce((a, q) => a + q[1].length, 0);
             for (const q of got) if (!all.includes(JSON.stringify(q[1]))) bad.push([m.n, sec + ' ' + q[0], JSON.stringify(q[1]).slice(0, 200)]); for (const [i, w] of all.entries()) if (!got.some(q => JSON.stringify(q[1]) === w)) bad.push([m.n, sec + ' lacks table ' + i, w.slice(0, 200)]); };
           if (!G2) { const f = [m.water && raw.rods.old, m.water && raw.rods.good, e.r.length && e.r].filter(Boolean); same(m, 'sections', ['grass', 'surf', 'fish'].map(q => !!$$(`[data-s=${q}]`).length), [!!e.g[1].length, !!e.s[1].length, !!f.length]); if (e.g[1].length) check('grass', [], [e.g[1]]); if (e.s[1].length) check('surf', [], [e.s[1]]); if (f.length) check('fish', ['rod'], f); same(m, 'rates', $$(':is([data-s=grass], [data-s=surf]) > h3 + .rate').map(q => q.textContent), [e.g, e.s].filter(q => q[1].length && q[0]).map(q => `Rate ${+(q[0] * 100 / 256).toFixed(1)}%`)); }
           else {
@@ -41,7 +43,7 @@ const {whole} = require('./tables.js'), US = {red: 'Red', blue: 'Blue', yellow: 
         }
         return {n, bad};
       }, [raw, g, NAME, gen === 'gen2']);
-      ok(!r.bad.length && r.n.maps === Object.keys(raw.maps).length, `${NAME[g]}${jp ? ' (JP)' : ''}: every table, team, item, gift, trade and shop is that game's`, r.bad.length ? r.bad : r.n);
+      ok(!r.bad.length && r.n.balls > 100 && r.n.maps === Object.keys(raw.maps).length, `${NAME[g]}${jp ? ' (JP)' : ''}: every table, team, item, gift, trade and shop is that game's`, r.bad.length ? r.bad : r.n);
     }
     await p.evaluate(g => { setVersion(g); }, games[0]); await p.waitForFunction(g => kanto.game.game === g, games[0]);
     // the button row

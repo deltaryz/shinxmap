@@ -13,12 +13,12 @@ const [eng = 'webkit', dev = 'phone', gen = 'gen1'] = process.argv.slice(2), SIT
     if (before) await p.addInitScript(before);
     await p.addInitScript(() => localStorage.setItem('shinxmap.v1.options', '{"on":true}'));
     await p.goto(s.url); await p.waitForFunction(() => window.kanto && kanto.game && kanto.master);
-    await p.click(`#ver [data-v=${other[1]}]`); await p.waitForFunction(v => kanto.game.game === v, other[1]);
+    await p.click(`#ver [data-v=${other[1]}]`); await p.waitForFunction(v => kanto.game.game === v && !!balls, other[1]);      // the catch rates per ball are on by default
     const got = await p.evaluate(async other => { const h = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(v))))].join();
       return [await h(kanto.game.list), await h(kanto.master), await h(await readJson(`data/${other}.json`)), await h(await (await fetch(`data/${other}.json`)).json())]; }, other[0]);
     await ctx.close(); return {asked, errors, got};
   };
-  const names = [first, other[0], 'saves', 'comp'].map(n => n + '.json'), has = (l, n) => l.includes(n), count = (l, n) => l.filter(q => q === n).length;
+  const names = [first, other[0], 'saves', 'comp', 'balls'].map(n => n + '.json'), has = (l, n) => l.includes(n), count = (l, n) => l.filter(q => q === n).length;
   const a = await open(); ok(names.every(n => has(a.asked, n + '.gz') && !has(a.asked, n)), 'the copies are used, no plain file is asked for', a.asked);
   ok(count(a.asked, first + '.json.gz') === 1 && a.asked[0] === first + '.json.gz', "the page's head asks for the data, once", a.asked); ok(!a.errors.length && a.got[2] === a.got[3], 'an unpacked copy is its JSON');
   const same = r => !r.errors.length && r.got.join() === a.got.join(), plain = r => names.every(n => has(r.asked, n));

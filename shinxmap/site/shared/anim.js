@@ -44,7 +44,8 @@ function kindsOf(m, size) {
 }
 /* where they are on a map: rectangles of one kind, [kind, x, y, w, h] in cells, by square of 512 map pixels. turn: goes up with every frame in which something on this map changes; next: how many frames until then */
 function motion(m, level) {
-  const K = kindsOf(m, level > 3 ? 2 : 1); if (!K) return null; let all = rectMap.get(m); if (!all) rectMap.set(m, all = new Map()); if (all.has(K)) return all.get(K);
+  const K = kindsOf(m, level > 3 ? 2 : 1); if (!K) return null; let all = rectMap.get(m.blk); if (!all) rectMap.set(m.blk, all = new Map());      // by the blocks: the two games of a file share them
+  if (all.has(K)) return all.get(K);
   const {size, n, of, list} = K, per = 4 / size, W = m.w * per, H = m.h * per, A = 16 / size, S = CHUNK / 8 / size, squares = new Map(), used = new Set(), free = new Int16Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) free[y * W + x] = of[m.blk[(y / per | 0) * m.w + (x / per | 0)] * per * per + y % per * per + x % per];
   for (let Y = 0; Y < H; Y += A) for (let X = 0; X < W; X += A) for (let y = Y; y < Math.min(H, Y + A); y++) for (let x = X; x < Math.min(W, X + A); x++) {
@@ -85,6 +86,29 @@ function changes(m, R, level, cx, cy, from, to, put) {
 function movingChunk(m, R, level, cx, cy, f) {
   const c = chunk(m, level, cx, cy, true), was = c.f || 0; if (was === f) return c;
   const ctx = c.getContext('2d'); changes(m, R, level, cx, cy, was, f, (S, sx, sy, w, h, x, y) => ctx.drawImage(S, sx, sy, w, h, x, y, w, h)); c.f = f; return c;
+}
+
+/* what the first picture of a game takes longest with, made while the loading screen is up: the small canvases of the overworld for the scale it will have, and the lines between the interiors. region is what it will be for a moment */
+const firstLevel = (W, H) => levelOf(region.w ? region.s * region.d : floorStep(Math.min(innerWidth / W, (innerHeight - barH()) / H) * density()));
+function* firstWork(d) {
+  if (d.between || !loader.on) return; const {inside} = opts, e = extentOf(d, inside), level = firstLevel(e.W, e.H); if (level > 2) for (const inn of inside ? [false, true] : [false]) yield () => { const {maps, X0, Y0, W, H} = region, was = {maps, X0, Y0, W, H, d: region.d}; try { Object.assign(region, e, {d: region.d || density()}); world(level, inn); } finally { Object.assign(region, was); } };
+  if (inside && opts.lines) yield () => linesOf();
+}
+/* ---------- ahead of time: what a zoom, a drag or an open map would have to work out at first sight ----------
+   The tiles of every tileset, unpacked, shrunk and in the colors of every map that uses them, and what moves where. Some of it while a game loads, the rest while nobody touches the page (main.js). d: the game, colors: the
+   scheme on top, it need not be on screen yet. Yields [line, part] before each. No canvases: numbers in memory only, the same ones as without this, only sooner */
+function* warming(d, colors) {
+  const all = [], had = new Set(), once = (key, f) => { if (!had.has(key)) { had.add(key); all.push(f); } }, maps = [...d.list.filter(m => m.out), ...d.list.filter(m => !m.out && m.rx !== undefined)];
+  /* what follows asks for the game and the colors on screen: they are put in place for one step only */
+  const as = f => { const was = [G, scheme]; G = d; scheme = colors; try { return f(); } finally { [G, scheme] = was; } };
+  for (const l of [4, 3, 2, 1]) {
+    if (l === 2) for (const m of maps) once(m.t, () => !d.tilesets[m.t].px && [`Unpacking the tiles of ${m.n}`, () => tilePixels(d.tilesets[m.t])]);
+    for (const m of maps) { const pal = as(() => palKey(m)); once(`${m.t}|${pal}|${l}`, () => { const t = d.tilesets[m.t]; return !t.lv[colors + pal + l] && [`${t.sh && t.sh[Math.min(l, 3)] ? 'Coloring' : 'Shrinking'} the tiles of ${m.n}, 1/${1 << l}`, () => blockPixels(m.t, pal, l)]; }); }
+    if (l === 3) for (const f of firstWork(d)) all.push(() => loader.on && ['Drawing the overworld', f]);
+  }
+  if (!calm.matches) for (const m of maps) all.push(() => [`Looking for what moves on ${m.n}`, () => motion(m, 0)]);
+  for (const m of d.list) once(m.t, () => !d.tilesets[m.t].px && [`Unpacking the tiles of ${m.n}`, () => tilePixels(d.tilesets[m.t])]);      // maps that are not on the overworld
+  for (const [i, f] of all.entries()) { const q = f(); if (!q) continue; yield [q[0], i / all.length]; as(q[1]); }
 }
 
 /* ---------- View: one step of the moving tiles while nothing else is drawn ----------

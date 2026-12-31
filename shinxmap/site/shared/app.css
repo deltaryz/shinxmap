@@ -99,8 +99,18 @@ body.open #bar{background-color:var(--bg);overflow:hidden}
 #tip:is(.line,:has(i)){max-width:calc(100vw - 12px)}
 #tip i{font-weight:400}
 #tip i::before{content:'\2022';margin:0 6px;font-style:normal;color:var(--muted)}
+/* what a finger has tapped once in the text of an open map, while its bubble is up (main.js). Nothing here may take room */
+#info .tipped{outline:2px solid var(--yellow);outline-offset:2px;box-shadow:inset 0 0 0 99px rgba(255,255,255,.11);opacity:1}      /* also when it is done and faint */
+#info li.tipped{outline-offset:-2px}
+#info :is(.tr,.shop).tipped{outline:0;background-color:var(--line);box-shadow:0 0 0 2px var(--yellow)}
+#info .shop.tipped{border-radius:var(--r);background-color:transparent;box-shadow:0 0 0 6px var(--panel),0 0 0 8px var(--yellow)}      /* as .shop.on */
 #status{position:fixed;z-index:60;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:4px;background-color:var(--toast);border:1px solid var(--edge);box-shadow:var(--drop);text-align:center}
 #status:empty{display:none}
+/* the loading screen: always the same size, and nothing outside it is laid out when the line changes */
+.load{width:min(300px,calc(100vw - 64px));text-align:left}
+.load div{height:8px;border:1px solid var(--line);overflow:hidden}
+.load i{display:block;height:100%;background-color:var(--yellow);transform:scaleX(0);transform-origin:0 0}
+.load p{contain:strict;height:18px;margin:8px 0 0;font-size:13px;line-height:18px;white-space:nowrap;overflow:hidden}
 #status button{display:block;margin:10px auto 0;color:var(--yellow);font-weight:600;min-height:44px;padding:0 14px}
 
 /* roamers (gen 2): a round button with two Suicune frames, and the message box */
@@ -148,6 +158,7 @@ body.open #roam{display:none}
 /* ---- the data of an open map ---- */
 #info{padding:16px calc(var(--sr) + 14px) calc(var(--sb) + 28px) calc(var(--sl) + 14px)}
 #info section+section{margin-top:26px}
+#info>[data-wait]{display:none}      /* shorten() in info.js: for a frame or two */
 #info h3{font-size:18px;margin-bottom:10px}
 #info h3:has(+.rate){display:inline-block}
 .rate{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -181,7 +192,7 @@ body.open #roam{display:none}
 
 /* small signs: headbutt tier, missable, shop and trade. The same paths are drawn on the map */
 svg.ti{display:inline-block;width:18px;height:18px;margin-right:6px;padding:1px;border-radius:4px;vertical-align:-4px;background-color:var(--bg);stroke-width:3}
-canvas.glow{position:absolute;pointer-events:none;animation:throb 1.6s ease-in-out infinite alternate}
+canvas.glow{position:absolute;pointer-events:none;transform-origin:0 0;animation:throb 1.6s ease-in-out infinite alternate}
 canvas.glow[hidden]{display:none}
 #halo{position:absolute;left:0;top:0;border-radius:4px;pointer-events:none;box-shadow:0 0 18px 5px rgba(255,210,63,.95);animation:halo 1.5s ease-in-out infinite alternate}      /* around the tile clicked last (delta) */
 @keyframes halo{from{opacity:.25}to{opacity:.9}}
@@ -236,7 +247,15 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 
 /* the picture of a Pokemon (sprites.js): a slot at the left of its name, as wide in every row. --sp is a whole number of real pixels for each of the picture's */
 .sp{position:relative;flex:none!important;display:block;width:var(--sp,56px);height:var(--sp,56px);pointer-events:none}
-.sp img{position:absolute;display:block;max-width:none;image-rendering:pixelated;filter:drop-shadow(calc(var(--sp,56px)/28) calc(var(--sp,56px)/28) 1px rgba(0,0,0,.48))}
+.sp :is(img,canvas){position:absolute;pointer-events:none;display:block;max-width:none;image-rendering:pixelated}
+/* its shadow, painted beforehand (shadeOf() in sprites.js): a filter on each picture has to be worked out again whenever it is painted */
+.sp::before{content:'';position:absolute;pointer-events:none;left:var(--sx);top:var(--sy);width:var(--sw,0);height:var(--sh,0);background:var(--shade,none) 0 0/100% 100% no-repeat}
+.sp.live::before{display:none}      /* it plays (moves.js) */
+.sp canvas{filter:drop-shadow(calc(var(--sp,56px)/28) calc(var(--sp,56px)/28) 1px rgba(0,0,0,.48))}      /* on iOS 17 a canvas without a filter did not show at all while it played (delta) */
+.sp x-ani{position:absolute;pointer-events:none;display:block;contain:strict;background-repeat:no-repeat;image-rendering:pixelated}      /* "Continuous animations": all frames in one image, no canvas and no filter */
+.sp x-ani.shade{image-rendering:auto}
+.lively .sp{pointer-events:auto}      /* Crystal: a tap or a mouse on its row plays it */
+.lively .ck input:disabled{pointer-events:none}      /* a disabled box tells no one of a tap, its label does */
 .mon.wp{padding-block:5px}
 .wp:not(.mon){position:relative;padding-left:calc(var(--sp,56px) + 12px);min-height:var(--sp,56px)}
 .wp:not(.mon)>.sp{position:absolute;left:0;top:calc(50% - var(--sp,56px)/2)}
@@ -326,6 +345,13 @@ svg.fg path+path{stroke:#00e5ff;stroke-width:2}
 section>.tr:last-child{margin-bottom:0}
 .tr.wp{padding:15px 12px 15px calc(var(--sp,56px) + 24px);min-height:calc(var(--sp,56px) + 14px)}
 .tr.wp>.sp{left:12px}
+/* Overworld cards use their own available width (no side-by-side Dex tracker column). */
+:is(.stationary,.trap-odds)>.balls{--bp:var(--static-bp);--bh:var(--static-bh);display:flex;flex-wrap:wrap;width:auto;column-gap:var(--ball-gap);margin-block:8px}
+.trap-odds{margin:8px 0;font-size:14px}
+.stationary.wp{padding-left:calc(var(--ow-width,var(--sp,56px)) + 24px)}
+.stationary.wp>.sp{width:var(--ow-width,var(--sp,56px))}
+.stationary header button{max-width:100%}
+
 .ty{margin-top:8px;font-size:14px;color:var(--muted)}
 .ty b{color:var(--text);font-weight:600}
 .st{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));margin:4px 0 0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
@@ -488,6 +514,10 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #comp li>:is(button,p){flex:1;min-width:0;min-height:44px;padding:4px 0;display:flex;flex-direction:column;justify-content:center;text-align:left;font-weight:600}
 #comp li>:is(button,p):first-child{padding-left:8px}
 #comp li>button{outline-offset:-2px}
+/* the picture (sprites.js): one real pixel for each of its own, --sp is set on #comp. Closer to its name than the gap of the row */
+#comp li>.sp{margin:0 -1px 0 6px}
+#comp .sp{contain:layout size}      /* a picture put in or taken out moves nothing around it */
+#comp li>.ck+.sp{margin-left:0}
 /* the link stands below the name, so it cannot be in the button: the button reaches over the whole row, the link lies on it and its target ends with the row */
 #comp .broken{flex:1;min-width:0;min-height:44px;padding:4px 0;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:center}
 #comp .broken button{text-align:left;font-weight:600}
@@ -500,7 +530,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #comp li>em{display:flex;gap:3px;font-style:normal}
 #comp li>em b{width:18px;border:1px solid var(--lime);border-radius:2px;font-size:11px;line-height:16px;text-align:center;color:var(--lime)}
 #comp li>em b.caught{background-color:var(--lime);color:var(--bg)}
-#comp li:is(.done,.shut,.lost)>:is(button,p,.broken){opacity:.5}
+#comp li:is(.done,.shut,.lost)>:is(button,p,.broken,.sp){opacity:.5}
 #comp li.lost small,#comp li.shut small{color:var(--text)}
 /* a choice that counts once: its label, and a line down its rows */
 #comp li.one{min-height:32px;padding:6px 8px 0;font-weight:600;font-size:13px;color:var(--muted);box-shadow:inset 3px 0 var(--edge)}
@@ -523,10 +553,10 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #version{padding-right:6px;font-size:13px;color:var(--muted);opacity:.6;font-variant-numeric:tabular-nums}
 #optBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 14px calc(var(--sb) + 24px)}
 #optBody h4{margin:14px 0 2px;font-size:15px}
-#trackOpts{padding-top:24px;border-top:1px solid var(--line)}
-#trackOpts h3{font-size:16px}
+.group{padding-top:24px;border-top:1px solid var(--line)}
+.group h3{font-size:16px}
 .sw{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;font-weight:600;cursor:pointer;border-top:1px solid var(--line)}
-.sub .sw,#trackOpts .sw,#optBody>:is(.sw,#trackOpts):first-child{border-top:0}
+.sub .sw,.group .sw,#optBody>:is(.sw,.group):first-child{border-top:0}
 .sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .sw i{flex:none;width:38px;height:16px;margin:0 4px;border-radius:8px;background-color:var(--line);box-shadow:var(--sink);position:relative}
 .sw i::after{content:'';position:absolute;left:-3px;top:-4px;width:24px;height:24px;border-radius:50%;background-color:var(--muted);background-image:var(--up);box-shadow:var(--lift);transition:transform .15s}

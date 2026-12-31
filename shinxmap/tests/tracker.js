@@ -1,11 +1,13 @@
 // Progress tracker, driven as a player would: tracker.js webkit|chromium phone|desktop gen1|gen2
-const L = require('./lib.js'), {ok} = L, [eng = 'chromium', dev = 'phone', gen = 'gen1'] = process.argv.slice(2), G1 = gen === 'gen1';
+const L = require('./lib.js'), {ok} = L, {shadesOff} = require('./lib_ok.js'), [eng = 'chromium', dev = 'phone', gen = 'gen1'] = process.argv.slice(2), G1 = gen === 'gen1';
 const [A, B, V1, V2, MAP] = G1 ? ['red', 'blue', 'red', 'yellow', 'Route 25'] : ['gold', 'silver', 'gold', 'crystal', 'Route 32'], T3 = G1 ? 'yellow' : 'crystal';
 (async () => {
   const s = await L.start(eng, dev === 'phone', 1, gen + '/index.html'), p = s.page, tap = async q => { await p.locator(q).first().scrollIntoViewIfNeeded(); dev === 'phone' ? await p.locator(q).first().tap() : await p.locator(q).first().click(); await p.waitForTimeout(120); };
   await p.emulateMedia({reducedMotion: 'reduce'});
   const ready = async () => { await p.waitForFunction(() => window.kanto && kanto.game); await p.waitForTimeout(250); };
-  const open = async n => { await p.evaluate(n => kanto.open(Object.values(kanto.game.maps).find(m => m.n === n).id), n); await p.waitForTimeout(250); };
+  const still = () => p.waitForFunction(() => kanto.idle, null, {timeout: 8000}), open = async n => { await p.evaluate(n => kanto.open(Object.values(kanto.game.maps).find(m => m.n === n).id), n); await p.waitForTimeout(250); await still(); };
+  /* the text to the letter, the places of the pictures too. The shadow of a picture stands in the style of its slot, with an image that each load of the page makes anew: shadesOff() looks after it */
+  const html = async () => (await p.locator('#info').innerHTML()).replace(/(<span class="sp"[^>]*?) style="[^"]*"/g, '$1');
   const options = async () => { if (!await p.locator('#optBody').isVisible()) { if (!await p.locator('#optBtn').isVisible()) await tap('#menuBtn'); await tap('#optBtn'); } };
   const away = async () => { while (await p.evaluate(() => kanto.level) > 0) { await p.keyboard.press('Escape'); await p.waitForTimeout(250); } };
   const track = async () => { await away(); await tap('#menuBtn'); await tap('#oTrack'); await options(); };      // the switch sits above the Options button
@@ -13,7 +15,8 @@ const [A, B, V1, V2, MAP] = G1 ? ['red', 'blue', 'red', 'yellow', 'Route 25'] : 
   const boxes = () => p.locator('#info input[data-k]').count(), text = q => p.locator(q).first().innerText();
   // off: nothing to see
   await open(MAP); ok(await boxes() === 0 && !await p.locator('#prog, .ck, .done').count(), 'off by default: no checkbox, no progress line');
-  const plainHtml = await p.locator('#info').innerHTML(); await p.evaluate(() => document.querySelector('#close').click()); await p.waitForTimeout(300);
+  await p.waitForFunction(() => !opts.balls || !!balls); await p.waitForTimeout(100); await still();      // the rows are written again when the numbers for the balls have come
+  const plainHtml = await html(); await p.evaluate(() => document.querySelector('#close').click()); await p.waitForTimeout(300);
   await tap('#menuBtn'); const place = await p.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), a = r('#track'), b = r('#optBtn'); return [a.bottom <= b.top + 1, a.height >= 44, a.left >= 0 && a.right <= innerWidth, !document.querySelector('#oTrack').checked]; }); ok(place.every(Boolean), 'the switch is above the Options button, off', place); await p.screenshot({path: require('path').join(L.SHOTS, `switch_${gen}_${dev}.png`)});
   await tap('#optBtn'); const last = await p.evaluate(() => { const l = [...document.querySelectorAll('#optBody>*')], t = document.querySelector('#trackOpts'); return [l[l.length - 1] === t, !!t.querySelector('#oHide') && !!t.querySelector('#iFile') && !!t.querySelector('#bCopy') && !!t.querySelector('#bSaid'), !document.querySelector('#optBody #oTrack')]; }); ok(last.every(Boolean), 'off: the tracker settings are at the bottom of the options all the same', last); await p.screenshot({path: require('path').join(L.SHOTS, `options_${gen}_${dev}.png`)}); await track(); await away();
   // check one of each kind
@@ -64,7 +67,7 @@ const [A, B, V1, V2, MAP] = G1 ? ['red', 'blue', 'red', 'yellow', 'Route 25'] : 
   ok(await p.evaluate(() => { const c = getComputedStyle(document.querySelector('#bText')), b = getComputedStyle(document.querySelector('#optBody')); return (c.userSelect || c.webkitUserSelect) === 'text' && (b.userSelect || b.webkitUserSelect) === 'none'; }), 'the page is not selectable, the text field is');
   await p.locator('#bText').fill(file); await tap('#bGo'); const back = {}; for (const g of [A, B, T3]) back[g] = (await saved(g)).sort().join(); ok(JSON.stringify(back) === JSON.stringify(all), 'restore brings back all games', await text('#bSaid'));
   // off and on again
-  await track(); await away(); await open(MAP); ok(await p.locator('#info').innerHTML() === plainHtml && !await p.evaluate(k => kanto.hidden(k), kinds[0]), 'off again: the page is exactly as before, hide has no effect'); ok((await saved(A)).sort().join() === all[A], 'off keeps the data');
+  await track(); await away(); await open(MAP); { const now = await html(), at = [...plainHtml].findIndex((c, i) => now[i] !== c), hid = await p.evaluate(k => kanto.hidden(k), kinds[0]); ok(now === plainHtml && !hid, 'off again: the page is exactly as before, hide has no effect', now === plainHtml ? {hid} : [plainHtml.length, now.length, plainHtml.slice(Math.max(0, at - 90), at + 90), now.slice(Math.max(0, at - 90), at + 90)]); const off = await p.evaluate(shadesOff); ok(!off.length, 'every shadow lies under its picture', off.slice(0, 5)); } ok((await saved(A)).sort().join() === all[A], 'off keeps the data');
   await p.evaluate(() => document.querySelector('#close').click()); await p.waitForTimeout(300); await track(); await tap('#oHide'); await away(); await open(MAP); ok(await p.locator(`#info input[data-k="${kinds[0]}"]`).first().isChecked(), 'on again: everything is back');
   // rows of variants
   await open(G1 ? 'Route 6' : 'Route 35'); const pick = async (k, v) => { const q = `#info input[data-pick=${k}][value="${v}"]`; await p.locator(q).first().scrollIntoViewIfNeeded(); const y = await p.locator(q).first().evaluate(e => e.getBoundingClientRect().top); await p.locator(q).first().click({force: true}); await p.waitForTimeout(80); return Math.abs(await p.locator(q).first().evaluate(e => e.getBoundingClientRect().top) - y); };

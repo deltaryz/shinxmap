@@ -6,6 +6,7 @@
   is    keys proved by a value instead of a bit: the Red and Blue starter; Crystal's rematches (r2:<key> ...), see again()
   s<n> is a bit counted from wStatusFlags1 (Gen 1's rods, the drink of the Saffron guards)
   alt   {key: [[keys], ...]} all of one group ticked count as the key itself (altOn() in mech.js)
+  lab   Gen 1: {gave, room, of} for the Pokemon from the three fossils, proved by an item that is gone, see lab() here and revived() in sav.js
   or    {key: [flags]} one set bit proves the key too: an open door proves its Card Key
   no    {key: flag} proved by a bit that is off: on from the start of the game, cleared by the event. Both from mechanics.py
   n     the lists behind the numbers in the menu:  i, t  items and trainers a player can tick on the site
@@ -84,6 +85,21 @@ GYM1 = ('EVENT_GOT_TM34', 'EVENT_GOT_TM11', 'EVENT_GOT_TM24', 'EVENT_GOT_TM21', 
 CONST = {"Oak's Parcel": 'OAKS_PARCEL', 'S.S. Ticket': 'S_S_TICKET', 'Exp.All': 'EXP_ALL', 'Pok\u00e9 Flute': 'POKE_FLUTE'}
 
 
+def lab(g, ev, keys):
+    """The lab on Cinnabar Island clears its flags when it hands a Pokemon over. But a fossil that was given and is gone can only have become one: checked here in the scripts"""
+    read = lambda f: re.sub(r'[ \t]*;.*', '', (g.src / f).read_text()); const = lambda f, n: only(re.findall(rf'^\s*const {n}\s*; \$(\w\w)', (g.src / f).read_text(), re.M))
+    def only(l): assert len(l) == 1, l; return l[0]
+    pocket = dict((b, a) for a, b in re.findall(r'dbit (\w+)\s*; (\w+)', (g.src / 'data/items/key_items.asm').read_text())); of = {}
+    for item, mon, dex in (('DOME_FOSSIL', 'KABUTO', 140), ('HELIX_FOSSIL', 'OMANYTE', 138), ('OLD_AMBER', 'AERODACTYL', 142)):      # the pair of Mt Moon first
+        k = f'x:CINNABAR_LAB_FOSSIL_ROOM:gift:{mon}'; assert k in keys and pocket[item] == 'TRUE', item      # a key item: no toss, no sale
+        t = only([q for q in map(lambda p: read(p.relative_to(g.src)), sorted((g.src / 'scripts').glob('*.asm'))) if f'SetEvent EVENT_GOT_{item}\n' in q])
+        assert re.search(rf'lb bc, {item}, 1\n\s*call GiveItem\n\s*j[rp] nc, \S+\n(?:(?!SetEvent|GiveItem)[\s\S])*SetEvent EVENT_GOT_{item}\n', t), item      # the flag only with the item
+        of[k] = [f"e{ev['EVENT_GOT_' + item]}", int(const('constants/item_constants.asm', item), 16), int(const('constants/pokemon_constants.asm', mon), 16), dex]
+    t = read('scripts/CinnabarLabFossilRoom.asm'); assert re.search(r'call GivePokemon\n\s*jr nc, \.done\n\s*ResetEvents EVENT_GAVE_FOSSIL_TO_LAB,', t)      # no room: the lab keeps it
+    room = re.findall(r'^\s*map_const\s+(\w+)', (g.src / 'constants/map_constants.asm').read_text(), re.M).index('CINNABAR_LAB_FOSSIL_ROOM')
+    return {'gave': f"e{ev['EVENT_GAVE_FOSSIL_TO_LAB']}", 'room': room, 'of': of}
+
+
 def gen1(key, src):
     import gen1_track
     class G: pass
@@ -97,7 +113,7 @@ def gen1(key, src):
     off = {k for k in keys if k[0] == 'o' and states[int(k[1:])] == 'OFF'}; assert off == set(need), (key, off ^ set(need))
     hof = [e(f'EVENT_BEAT_{r}_ROOM_TRAINER_0') for r in ('LORELEIS', 'BRUNOS', 'AGATHAS', 'LANCES')] + [e('EVENT_BEAT_CHAMPION_RIVAL')]
     skip = {k: 'Elite Four: cleared after every run, taken from the Hall of Fame instead' for k in hof}; assert set(skip) <= set(keys)
-    skip |= {k: 'no flag' for k in keys if k[0] == 'x'}
+    fossils = lab(g, ev, keys); skip |= {k: 'no flag, but the fossil is gone' if k in fossils['of'] else 'no flag' for k in keys if k[0] == 'x'}
     ball = [] if key in ('y', 'yj') else ['CHARMANDER', 'SQUIRTLE', 'BULBASAUR']; ids = dict(re.findall(r'^\s*const (\w+)\s*; \$(\w\w)', (g.src / 'constants/pokemon_constants.asm').read_text(), re.M))
     starter = {f'x:OAKS_LAB:gift:{n}': [f'b{0x29C3}={int(ids[n], 16)}'] for n in ball}; assert set(starter) <= set(keys)            # wPlayerStarter
     pocket = {b for a, b in re.findall(r'dbit (\w+)\s*; (\w+)', (g.src / 'data/items/key_items.asm').read_text()) if a == 'TRUE'}; gym = {e(n) for n in GYM1}
@@ -113,7 +129,7 @@ def gen1(key, src):
         k = [q for o in c['o'] for q in o['k'] if ':hidden:' in q]
         if k:
             for l in (n['i'], n['xi']): l[l.index(k[0])] = '|'.join(k); l.remove(k[1])
-    return {'k': [k for k in keys if k not in skip], 'need': need, 'hof': hof, 'is': starter, 'n': n}, skip, out
+    return {'k': [k for k in keys if k not in skip], 'need': need, 'hof': hof, 'is': starter, 'lab': fossils, 'n': n}, skip, out
 
 
 RESETS = {'MOUNT_MOON_SQUARE_HIDDEN_MOON_STONE': 'comes back every week'}

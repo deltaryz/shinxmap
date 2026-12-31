@@ -17,9 +17,9 @@ function chance2(ball, rate, max, hp, down, heavy = 0) {
   return (top((Math.floor(TIMES[ball](rate, heavy) * (m - h & 255) / m) & 255 || 1) + (down ? 10 : 0)) + 1) / 256;      // only sleep and freezing count, a bug
 }
 /* [full HP and healthy, 1 HP and asleep or frozen] of one ball: the mean over the levels of the row, each as often as it comes, and the 16 HP DVs, all as likely. levels: [[level, share]] */
-function rates(gen, ball, rate, base, levels, heavy) {
+function rates(gen, ball, rate, base, levels, heavy, fixedDV) {
   const f = gen === 1 ? chance1 : chance2, sum = [0, 0]; let n = 0;
-  for (const [level, share] of levels) for (let dv = 0; dv < 16; dv++, n += share) { const max = HP(base, dv, level); sum[0] += share * f(ball, rate, max, max, false, heavy); sum[1] += share * f(ball, rate, max, 1, true, heavy); }
+  for (const [level, share] of levels) for (let d = 0; d < (fixedDV === undefined ? 16 : 1); d++, n += share) { const max = HP(base, fixedDV ?? d, level); sum[0] += share * f(ball, rate, max, max, false, heavy); sum[1] += share * f(ball, rate, max, 1, true, heavy); }
   return sum.map(v => v / n);
 }
 /* which balls a row has. kind: fish, bug (the contest), safari or nothing */
@@ -34,15 +34,24 @@ if (typeof module === 'object') { module.exports = {HP, chance1, chance2, rates,
 const SHEET = ['Pok\u00e9 Ball', 'Great Ball', 'Ultra Ball', 'Safari Ball', 'Fast Ball', 'Heavy Ball', 'Lure Ball'];      // balls.png. No picture of a Park Ball: it takes that of the Poke Ball
 let data = null; const known = new Map();
 function row(e, kind, table) {
-  if (e[3] === null) return ''; const gen = GEN2 ? 2 : 1, dex = dexOf(e[0]), file = FILE[G.game], levels = levelsOf(data.lv[gen], dex, e[2], e[1], BASE[file] || file, table.map(q => dexOf(q[0]))), id = [file, kind, dex, e[3], opts.tenths, levels].join(); let h = known.get(id);
+  if (e[3] === null) return ''; const gen = GEN2 ? 2 : 1, dex = dexOf(e[0]), file = FILE[G.game], levels = levelsOf(data.lv[gen], dex, e[2], e[1], BASE[file] || file, table.map(q => dexOf(q[0])));
+  return `<div class="nl"><b>${rich(species(e[0]))}</b><small>Lv ${e[2].replace('-', '\u2013')}</small><i>${e[1].toFixed(1)}%</i></div>${odds(e[0], dex, e[3], levels, kind)}`;
+}
+function stationary(p) {
+  const dex = dexOf(p.n), rate = data.catch?.[FILE[G.game]]?.[dex - 1];
+  // The Red Gyarados has fixed DVs $ea/$aa, i.e. HP DV 0 (BATTLETYPE_FORCESHINY).
+  return p.t === 'wild' && p.l > 0 && rate != null ? odds(p.n, dex, rate, [[p.l, 1]], '', p.h?.startsWith('Always shiny') ? 0 : undefined) : '';
+}
+function odds(name, dex, rate, levels, kind, dv) {
+  const gen = GEN2 ? 2 : 1, file = FILE[G.game], id = [file, kind, dex, rate, opts.tenths, levels, dv].join(); let h = known.get(id);
   if (!h) {
-    const heavy = gen === 2 && data.heavy[file][dex] || 0, l = ballsFor(gen, kind, e[0], heavy);
+    const heavy = gen === 2 && data.heavy[file][dex] || 0, l = ballsFor(gen, kind, name, heavy);
     h = `<div class="balls n${l.length}">${l.map(b => {
-      const [low, high] = rates(gen, b, e[3], data.hp[gen][dex - 1], levels, heavy).map(p => show(p, opts.tenths)), one = low === high || kind === 'safari';      // no HP and no status in the Safari Zone
+      const [low, high] = rates(gen, b, rate, data.hp[gen][dex - 1], levels, heavy, dv).map(p => show(p, opts.tenths)), one = low === high || kind === 'safari';      // no HP and no status in the Safari Zone
       return `<div class="ball" role="img" data-tip="${b}" aria-label="${b}, ${one ? '' : low + ' to '}${one ? low : high}%"><s style="--i:${Math.max(0, SHEET.indexOf(b))}"></s><span>${one ? '' : low + '<u>\u2013</u>'}${one ? low : high}%</span></div>`;
     }).join('')}</div>`; known.set(id, h);
   }
-  return `<div class="nl"><b>${rich(species(e[0]))}</b><small>Lv ${e[2].replace('-', '\u2013')}</small><i>${e[1].toFixed(1)}%</i></div>${h}`;
+  return h;
 }
 
 /* ---------- columns and sizes ----------
@@ -57,12 +66,14 @@ function measure() {
   ink = {of, seen, caught, gap: px('--ball-gap'), text: px('--ball-text'), gapT: px('--ball-gap-tight'), textT: px('--ball-text-tight')};
 }
 function place(again) {
-  if (settled && !again) return;        // writeParts() has just done it
-  const box = $('info'), rows = [...box.getElementsByClassName('bl')]; if (!rows.length) { box.classList.remove('stack', 'four', 'every'); wrote = ''; return; }
+  if (settled && !again) return;        // renderInfo() has just done it
+  const box = $('info'), r = realRatio(), unit = Math.max(1, Math.round(17 * r / 18)) / r;
+  const staticSize = unit + 'px'; if (box.style.getPropertyValue('--static-bp') !== staticSize) { box.style.setProperty('--static-bp', staticSize); box.style.setProperty('--static-bh', Math.ceil(Math.max(17, 18 * unit) * r - .01) / r + 'px'); }
+  const rows = [...box.getElementsByClassName('bl')]; if (!rows.length) { box.classList.remove('stack', 'four', 'every'); wrote = ''; return; }
   const css = getComputedStyle(box), inner = box.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight); if (!(inner > 0)) return;
-  if (!ink) measure(); const r = realRatio(), up = v => Math.ceil(v * r - .01) / r, near1 = v => Math.max(1, Math.round(v * r)) / r, unit = Math.max(1, Math.round(17 * r / 18)) / r, gap = near1(ink.gap), gapT = near1(ink.gapT);      // the distances too are whole real pixels, or the second ball of a row is off
+  if (!ink) measure(); const up = v => Math.ceil(v * r - .01) / r, near1 = v => Math.max(1, Math.round(v * r)) / r, gap = near1(ink.gap), gapT = near1(ink.gapT);      // the distances too are whole real pixels, or the second ball of a row is off
   const pics = rows[0].classList.contains('wp'), track = !!rows[0].querySelector('.dex'), all = inner - 2 - PAD - (pics ? FRAME * picStep(r) / r + GAP : 0), under = !pics && innerWidth < 350;      // under: Seen and Caught stand below the text
-  let text = Math.max(...(opts.tenths ? ['88.8\u2013100.0%'] : ['88\u2013100%', '8.8\u20138.8%']).map(ink.of)); const met = new Set(); for (const e of box.getElementsByClassName('ball')) { const t = e.textContent; if (!met.has(t)) { met.add(t); text = Math.max(text, ink.of(t)); } }
+  let text = Math.max(...(opts.tenths ? ['88.8\u2013100.0%'] : ['88\u2013100%', '8.8\u20138.8%']).map(ink.of)); const met = new Set(); for (const e of box.querySelectorAll('.bl .ball')) { const t = e.textContent; if (!met.has(t)) { met.add(t); text = Math.max(text, ink.of(t)); } }
   const w = up(18 * unit + ink.text + text), wT = up(18 * unit + ink.textT + text), near = track && !under ? GAP - gapT : 0;      // near: how much closer the last ball may come to the checkboxes when it is tight
   const roomy = (n, room) => n * w + (n - 1) * gap <= room, tight = (n, room) => n * wT + (n - 1) * gapT <= room + near;
   /* Seen beside Caught, or the two of them stacked when more balls fit then or the long first lines would be made smaller */
@@ -85,5 +96,5 @@ function place(again) {
   if (again && (!pics || picSize === `${FRAME * picStep(r) / r}px` && box.classList.contains('tight') === narrow)) { settled = true; queueMicrotask(() => { settled = false; }); }      // placePics() comes before that, as the text has changed
 }
 if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { ink = null; names.clear(); wrote = ''; placePics(); });
-root.shinxBalls = {row, place, start: (d, sheet) => { data = d; document.documentElement.style.setProperty('--balls', `url("${sheet}")`); }};
+root.shinxBalls = {row, stationary, place, start: (d, sheet) => { data = d; document.documentElement.style.setProperty('--balls', `url("${sheet}")`); }};
 })(typeof window === 'object' ? window : globalThis);

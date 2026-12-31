@@ -4,6 +4,7 @@
 //  - size: all names of exits and things in a frame have one, that of the zoom step the scale has come to. Two fingers have 5% of slack. Names of places have the size the scale says, evenly between two steps
 //  - which: on the overworld exits from 6 pixels a tile on, those at a map's edge from 10, things from 7; on an open map things from 12, exits always. Names of places with the room there is, in full from 5 on. No name comes and goes without the scale having moved
 //  - names of places lie at the top of their map, in the middle of what the window shows of it, and nothing that is there to stay lies under one: it slides out, 56 pixels at most (a side once taken: a fifth further), and is hidden only where no place within that is free
+//  - on an open map a name that would lie under the floating buttons is moved beside them (dodge() in draw.js), up to 230 pixels, onto no other name. What is moved never lies under one. That none is left there without need: dodge.js
 //  - reduced motion: no fades, all else as above
 module.exports = function setup() {
   const FADE = 160, SLACK = 1.05, NEAR = 1.06, TILE = 16, SLIDE = 56, EDGE = 20, FROM = {region: {exits: 6, edges: 10, things: 7}, local: {exits: 0, edges: 0, things: 12}}, FULL = 5;
@@ -21,7 +22,7 @@ module.exports = function setup() {
     if (window.seen.off) { draw(); return {names: {}, t, s: v.s}; }      // for measuring times
     names = {}; live = null; try { draw(); } finally { var got = names; names = null; }
     const region = !!v.o.region, all = v.tags && (region || v.dressed()) ? wordsHere(v) : {things: [], exits: []};
-    return {names: got, t, s: v.s, x: v.x, y: v.y, w: v.w, h: v.h, d: v.d, top: region ? v.pad()[0] : 0, fingers: v.pts.size > 1, to: v.easing ? v.easing.s : v.anim && v.anim.s || null, late: !!(v.tags && v.tags.late),
+    return {names: got, t, s: v.s, x: v.x, y: v.y, w: v.w, h: v.h, d: v.d, top: region ? v.pad()[0] : 0, fingers: v.pts.size > 1, to: v.easing ? v.easing.s : v.anim && v.anim.s || null, late: !!(v.tags && v.tags.late), buttons: !region && v.o.floats ? v.o.floats(v) : [],
       all: [...all.things.map(q => ['t' + q.key, 'things', q.text, boxOf(q)]), ...all.exits.map(q => [id(q.k), kindOf(q), q.l.join(' '), boxOf(q)])]};
   };
   /* ---- the rules ---- */
@@ -72,7 +73,7 @@ module.exports = function setup() {
       for (const [key, q] of labels) {
         n.followed++; if (!near(b, s => TILE * s >= from[q.kind] - 1e-6, true)) log('stays too long', i, q.text, b.s * TILE);
         if (region) { const p = places.find(([, p]) => hits(q.box, p.box)); if (p) log('under the name of a place', i, q.text, p[1].text); }
-        if (q.slid) { const far = Math.hypot(...q.slid); n.slid++; n.far = Math.max(n.far, far); if (far > SLIDE * 1.2 + .1) log('slid too far', i, q.text, far); const o = labels.find(([k, o]) => k !== key && hits(q.box, o.box)); if (o) log('slid onto another name', i, q.text, o[1].text); }
+        if (q.slid) { const far = Math.hypot(...q.slid); n.slid++; n.far = Math.max(n.far, far); if (far > (region ? SLIDE * 1.2 : 230) + .1) log('slid too far', i, q.text, far); if (b.buttons.some(r => hits(q.box, r))) log('moved below a button', i, q.text); const o = labels.find(([k, o]) => k !== key && hits(q.box, o.box, region ? -.05 : -1.1)); if (o) log('slid onto another name', i, q.text, o[1].text); }
         const way = q.stop.split(' ')[1] || '', s = sides.get(key); if (!s) sides.set(key, [[i, way]]); else if (s[s.length - 1][1] !== way) { s.push([i, way]); if (s.length > 2 && way && s[s.length - 3][1] === way && s[s.length - 2][1] && i - s[s.length - 3][0] < 20 && still(s[s.length - 3][0], i) && s.slice(-3).every(q => l[q[0]].home.has(key)) && !shaken(key, i)) log('to and fro', i, q.text); }
       }
       /* arranged, but not there: only under the name of a place, and only without a free place within reach */

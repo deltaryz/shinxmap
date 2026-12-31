@@ -60,11 +60,19 @@ function teamSeen(k) {
 addEventListener('storage', e => {
   if (!G || (e.key !== null && !e.key.startsWith('shinxmap.v1.'))) return;
   const was = JSON.stringify(opts); opts = readOpts(); setMode(); sizes(); ats = {}; reports = {}; for (const g of Object.keys(done)) readSave(g);
-  if (JSON.stringify(opts) !== was) { wantPics(true); refresh(); relayout(); } else syncChecks();
+  if (JSON.stringify(opts) !== was) { wantPics(true); askBalls(); refresh(); relayout(); } else syncChecks();
 });
 /* the second column of trainers starts on a whole pixel of the screen, at any zoom of the browser: else its buttons are one pixel wider than those of the first */
 new ResizeObserver(([e]) => { const w = e.contentRect.width, d = devicePixelRatio, at = (w + 36) / 2 * d; document.documentElement.style.setProperty('--gap', 36 + (Math.round(at) - at) * 2 / d + 'px'); }).observe($('info'));
 const redraw = () => { const y = scroller().scrollTop; renderInfo(cur); scroller().scrollTop = y; };
+/* does what writes the open map again with rows of another height (the catch rates per ball): the first row whose upper edge is in sight stays where it is, also when others above it come or go. When there is none, the one that fills the window */
+function keepRow(work) {
+  if (!cur) return work(); const m = cur, top = e => e.getBoundingClientRect().top;
+  const rows = () => { const n = {}; return [...$('info').querySelectorAll('h3, .mon, .tr, .wk, .shop, .items button, .ways button')].map(e => { const s = e.closest('section'), k = [s && s.dataset.s, e.className.split(' ')[0], e.id || (e.querySelector('b, button') || e).textContent].join('|'); n[k] = (n[k] || 0) + 1; return [`${k}|${n[k]}`, e]; }); };
+  const {top: edge, bottom: end} = scroller().getBoundingClientRect(), was = rows().map(([k, e]) => [k, e.getBoundingClientRect()]).filter(q => q[1].height && q[1].bottom > edge), at = was.findIndex(q => q[1].top >= edge - .5), first = at < 0 || at > 0 && was[at][1].top >= end ? 0 : at;
+  work(); if (cur !== m || !was.length) return; placePics(); const now = new Map(rows()), q = was.slice(first).find(q => now.has(q[0])); if (!q) return;
+  const by = top(now.get(q[0])) - q[1].top; if (Math.abs(by) > .01) scroller().scrollTop += by;
+}
 const trackers = [$('oTrack'), $('hTrack').querySelector('input')];      // the same switch in the menu and, on a computer, above an open map
 function refresh() {                                        // after an option changed: the same map, the same place
   allBtn(); compBtn(); labelBtns();
@@ -99,6 +107,7 @@ function throb(v) {
   if (halo.style.width !== w) halo.style.width = w; if (halo.style.height !== h) halo.style.height = h; if (halo.style.transform !== t) halo.style.transform = t;
 }
 $('info').addEventListener('click', e => {
+  if (firstTap(e)) return;
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.to) { const h = $('info').querySelector(`section[data-s="${b.dataset.to}"] h3`); jump(offsetIn(h) - 12); h.focus({preventScroll: true}); flash(h.parentNode); return; }
   if (b.id === 'reveal') { reveal = !reveal; redraw(); local.dirty(); $('reveal').focus({preventScroll: true}); return; }
@@ -121,7 +130,7 @@ function showTip(text, x, y, over) {
   const w = tip.offsetWidth, h = tip.offsetHeight; if (over !== undefined && y + h > innerHeight - 6) y = over - h;
   tip.style.left = clamp(x, 6, innerWidth - w - 6) + 'px'; tip.style.top = clamp(y, 6, innerHeight - h - 6) + 'px';
 }
-/* The lines are data/tips.json (tips.py), {name: line}, asked for when a mouse or the Tab key is first used. A finger never gets here */
+/* The lines are data/tips.json (tips.py), {name: line}, asked for when a mouse or the Tab key is first used, or a finger with "Show descriptive tooltips" on */
 const linesUp = () => lines && (!isJP(G.game) || tipsJP);
 const lineOf = n => { const k = linesUp() && n && n.replace(/^([TH]M\d\d|\d+) /, ''); return k && (isJP(G.game) && tipsJP[k] || lines[k]); };      // a TM has the line of its move
 /* of a hit on a map: its label, and behind the name of an item what it does (delta) */
@@ -133,28 +142,113 @@ let lines = null, asking = null, upFor = null;             // upFor: the name wh
 const askLines = () => { const l = asking || (asking = readJson('data/tips.json').then(d => { lines = d; }, () => { asking = null; })); return isJP(G.game) && !tipsJP ? Promise.all([l, loadInfo().catch(() => {})]) : l; };
 /* the name under the mouse; anywhere on a button or row that holds just one, that one */
 function nameAt(t) {
-  if (!t.closest || t.closest('.ck, a')) return null; const ball = t.closest('.ball'); if (ball) return ball;
+  if (!t.closest || t.closest('.ck, a')) return null; const own = t.closest('[data-line]'); if (own) return own; const ball = t.closest('.ball'); if (ball) return ball;
   const n = t.closest('x-name, .pk li'), b = n || t.closest('button, li'); if (n || !b) return n;
   const l = b.querySelectorAll('x-name'); return l.length === 1 ? l[0] : null;
 }
+const textOf = n => n.dataset.line || lineOf(n.dataset.tip || n.textContent);      // data-line: a switch of the options with its own text (SAYS in options.js), which waits for no file
 function placeLine() {
-  const n = upFor, text = n && n.isConnected && lineOf(n.dataset.tip || n.textContent); if (!text) return tell(null);
+  const n = upFor, text = n && n.isConnected && textOf(n); if (!text) return tell(null);
   const b = n.closest('button'), r = (b && b.querySelectorAll('x-name').length === 1 ? b : n).getBoundingClientRect(); showTip(text, r.left, r.bottom + 6, r.top - 6);
 }
 function tell(n) {
-  if (n === upFor) return; if (upFor) $('tip').hidden = true;
-  upFor = n; if (n) linesUp() ? placeLine() : askLines().then(() => { if (upFor === n) placeLine(); });
+  if (n) letGo(); if (n === upFor) return; if (upFor) $('tip').hidden = true;
+  upFor = n; if (n) n.dataset.line || linesUp() ? placeLine() : askLines().then(() => { if (upFor === n) placeLine(); });
 }
-/* WebKit moves a made-up mouse to where the finger last was, at the tap or whenever the page changes later: a mouse on that very spot is none */
-let lastTouch = null; const madeUp = e => lastTouch && Math.hypot(e.clientX - lastTouch[0], e.clientY - lastTouch[1]) < 2; for (const t of ['pointerover', 'pointerdown', 'pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerType === 'touch') lastTouch = [e.clientX, e.clientY]; }, true);
+/* WebKit moves a made-up mouse to where a finger was, at the tap or whenever the page changes later: a mouse on such a spot is none, over the maps too (View.move()): one that has slid under it would keep a tile lit, or take a bubble away.
+   Not only the last spot: a tap on a map makes no mouse (its touchend is prevented, view.js), so WebKit's stays where the last tap in the text was. Where no mouse can be, every one is made up. A real button pressed forgets them all.
+   And wherever WebKit's stands, it stands still: after a finger the first spot where a mouse turns up (resting) counts for nothing until it is seen at another one. A real one is there with its next movement */
+let lastTouch = null, resting = null, mouseMoves = false; const touchedAt = [], anyMouse = matchMedia('(any-hover:hover)'), madeUp = e => {
+  const by = q => Math.hypot(e.clientX - q[0], e.clientY - q[1]) < 2; if (!lastTouch) return false; if (!anyMouse.matches || touchedAt.some(by)) return true;
+  if (!mouseMoves) { if (!resting) resting = [e.clientX, e.clientY]; if (by(resting)) return true; mouseMoves = true; } return false;
+};
+for (const t of ['pointerover', 'pointerdown', 'pointerup', 'pointercancel', 'click']) addEventListener(t, e => {
+  if (e.pointerType === 'touch' || t === 'click' && finger && e.detail) { lastTouch = [e.clientX, e.clientY]; resting = null; mouseMoves = false; if (t === 'click') touchedAt.kept = lastTouch; touchedAt.push(lastTouch); if (touchedAt.length > 40) { touchedAt.splice(0, 20); if (touchedAt.kept) touchedAt.push(touchedAt.kept); } }
+  else if (t === 'pointerdown' && e.pointerType === 'mouse' && !madeUp(e)) { lastTouch = null; touchedAt.length = 0; touchedAt.kept = null; }
+}, true);
 addEventListener('pointerover', e => {
   if (e.pointerType !== 'mouse' || madeUp(e)) return;
-  if (G) askLines(); tell(nameAt(e.target));
+  letGo(); if (G) askLines(); tell(nameAt(e.target));
 });
 addEventListener('pointerout', e => { if (!e.relatedTarget) tell(null); });
 addEventListener('pointerdown', () => tell(null), true); addEventListener('popstate', () => tell(null)); addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Enter') tell(null); }, true);
 addEventListener('focusin', e => { if (byKey && G) { askLines(); tell(nameAt(e.target)); } }); addEventListener('focusout', () => tell(null));
 addEventListener('scroll', () => { if (upFor) byKey ? placeLine() : tell(null); }, {capture: true, passive: true});
+
+/* ---------- the same for a finger, in the text of an open map (delta; the option "Show descriptive tooltips") ----------
+   The first tap on a name or on what leads to a place shows what a mouse gets there: the line of the name, else the label of its tile, with that tile lit on the map. The second one does what a tap does without the option; where that is nothing, the bubble goes.
+   Decided by what made the click, never by the device: a mouse and the keyboard go on as they were. Checkboxes, choices, links, the buttons of the sections and the Trainer-Fly button do their work at the first tap */
+let finger = false, held = null, heldKey = null;             // held: {el: what was tapped, box: what is outlined, n: its name, hit: its tile, label, y: of the finger, top: how far the text was scrolled}; on the picture {key, at: [x, y] of the tile, hit, y, top}. heldKey: that of the thing on the picture whose bubble was up when the finger came down
+const byFinger = e => e.detail > 0 && finger;      // what the last press was, not what the click says: older Safari says nothing there, WebKit can call a tap a mouse. detail 0: a key
+function letGo() {
+  if (!held) return; const {box, hit} = held; held = null; if (box) box.classList.remove('tipped'); $('tip').hidden = true;
+  if (hit && local.hover === hit) { local.hover = null; local.dirty(true); }
+}
+/* the place a button of the text leads to: its tile as pick() in view.js finds it under a mouse, and the label */
+function goalOf(b) {
+  const to = b.dataset.go; if (to) return {label: `${VERB.warp} ${G.maps[+to.split(',')[0]].n}`};
+  if (b.dataset.way) { const [i, j] = b.dataset.way.split(','), k = cur.m[i]; return {label: `${VERB[k.k]} ${names(k)[j]}`}; }
+  const [x, y] = b.dataset.at.split(',').map(Number), on = k => k.c.some(c => c[0] === x && c[1] === y), way = b.closest('.ways'), q = !way && entries(cur).find(q => q.x === x && q.y === y && !hidden(q.k));
+  const k = !q && (way && cur.m.find(k => on(k) && names(k).includes(b.textContent)) || cur.m.find(on));
+  return {hit: withWords(k ? {key: 'm' + k.from + ':' + cur.m.indexOf(k), mark: k} : {key: (q ? q.el : 'i') + x + ',' + y, x, y, b: q ? q.b : undefined})};
+}
+/* a hit with what a mouse reads on its tiles, nothing twice */
+function withWords(hit) {
+  const k = hit.mark, seen = new Set(), parts = partsAt(cur, k ? k.c : [[hit.x, hit.y]]).filter(p => !seen.has(p[0]) && seen.add(p[0])); if (k) parts.unshift([markLabel(k)]);
+  return Object.assign(hit, {parts, label: parts.map(p => p[0]).join(', ')});
+}
+/* true: this click has shown a bubble and does nothing else */
+function firstTap(e) {
+  const was = held; letGo(); if (!opts.tips || !cur || !byFinger(e)) return false; unpick(e.target);
+  const t = e.target, b = t.closest('button'), n = t.closest('.days') ? null : nameAt(t); if (b ? b.closest('.fly') || !(b.dataset.at || b.dataset.go || b.dataset.way) : !n) return false;
+  const li = n && !b && n.closest('li'), el = b || (li && li.querySelectorAll('x-name').length === 1 ? li : n); if (was && was.el === el) return false;
+  const h = {el, n, ...b && goalOf(b), y: e.clientY, top: scroller().scrollTop}; if (!wordsOf(h) && (linesUp() || !n)) return false;
+  const card = b && b.closest('header') && b.closest('.tr, .shop'); h.box = card || el; putUp(h); return true;
+}
+/* the option on: a finger that taps elsewhere, on a row that starts its animation too, also takes away the mark the second tap has left on a thing and on its tile (delta). el: what was tapped in the text, or at: the tile on the picture. The thing itself, its checkbox and all of a trainer's card keep it. Without the option it stays until another is picked */
+function unpick(el, at) {
+  const on = $('info').querySelector('.on'), p = local.picked; if (!on && !p) return; const b = el && el.closest('button[data-at]'), [x, y] = at || (b ? b.dataset.at.split(',').map(Number) : []);
+  if (on && el && (on.closest('.it') || on).contains(el) || p && x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) return; light(null); pick();
+}
+/* never an outline without a bubble: both come together in placeHeld(). While the lines are on their way the label is there, or nothing yet; where there are no words in the end the tap does its work after all. Whatever else hides the bubble takes the outline along */
+function putUp(h) { tell(null); letGo(); held = h; const late = !linesUp() && !h.pane; placeHeld(late); if (late) askLines().then(() => { if (held === h) placeHeld(); }); }
+new MutationObserver(() => { if (held && held.up && $('tip').hidden) letGo(); }).observe($('tip'), {attributes: true, attributeFilter: ['hidden']});
+/* The same on the picture of an open map (delta): the first tap on a trainer, item or other thing shows its bubble, the second does what one tap does without the option. The finger that comes down lets go of the bubble (below), so a pan, a pinch or a tap elsewhere ends it.
+   touch: what the pointerdown said (View.down()). All tiles of a door or a battle are one thing */
+const EXITS_AT_ONCE = true;                                 // doors and exits on the picture go through at the first tap; false: a bubble first there too
+function firstOnMap(h, touch, e) {
+  const was = heldKey; heldKey = null; if (!touch || !opts.tips || EXITS_AT_ONCE && h.mark) return false;
+  const key = !h.entry ? h.key : h.b ? h.entry : h.entry + together(cur, {el: h.entry, x: h.x, y: h.y})[0]; if (was === key) return false;
+  const hit = withWords({...h, tipped: true}), q = {key, hit, at: h.mark ? h.mark.c[0] : [h.x, h.y], y: e.clientY, top: scroller().scrollTop}; if (!hit.label) return false;
+  unpick(null, q.at); putUp(q); return true;
+}
+const wordsOf = h => h.n && textOf(h.n) || (h.hit ? h.hit.label && tipOf(h.hit) : h.label) || '';
+function placeHeld(late) {
+  const h = held, text = wordsOf(h); if (!text) { if (late) return; letGo(); if (h.el && h.el.matches('button')) h.el.click(); return; }
+  h.up = true; if (h.box) h.box.classList.add('tipped'); if (h.hit && local.hover !== h.hit) { local.hover = h.hit; local.dirty(true); }
+  const tip = $('tip'), of = e => e.getBoundingClientRect(); tip.classList.add('line'); tip.replaceChildren(text); tip.hidden = false; tip.style.left = tip.style.top = 0;
+  const c = CELL * local.s, on = h.at && of(local.c), x0 = on && on.left + (h.at[0] * CELL - local.x) * local.s, y0 = on && on.top + (h.at[1] * CELL - local.y) * local.s, {left, right} = on ? {left: x0, right: x0 + c} : of(h.n || h.el), {top, bottom} = on ? {top: y0, bottom: y0 + c} : of(h.el), rows = h.pane ? [] : [...document.querySelectorAll('#mapRow .zoom')].map(of).filter(r => r.width);
+  const [x, y] = clearSpot(tip.offsetWidth, tip.offsetHeight, {left, right, top, bottom}, h.y, of(h.pane || scroller()).top, rows); tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+/* where a bubble of this size goes: above the thing and the fingertip; below both where that would leave the text's window or lie on the buttons over the map */
+function clearSpot(w, h, r, finger, edge, rows) {
+  const x = clamp((r.left + r.right - w) / 2, 6, Math.max(6, innerWidth - w - 6)), up = Math.min(r.top - 8, finger - 24) - h, down = Math.max(r.bottom + 8, finger + 36), end = innerHeight - h - 6;
+  const free = y => !rows.some(q => x < q.right + 4 && x + w > q.left - 4 && y < q.bottom + 4 && y + h > q.top - 4);
+  return [x, up >= edge + 4 && free(up) || down > end ? clamp(up, 6, Math.max(6, end)) : down];
+}
+addEventListener('pointerdown', e => {
+  finger = e.pointerType !== 'mouse'; heldKey = held && held.key || null; if (held && !$('info').contains(e.target)) letGo();      // in the text the click decides, so that a tap on another thing moves the bubble
+  if (finger && opts.tips && G && !linesUp() && (cur || !isJP(G.game))) askLines();      // on their way before the first tap has ended. A Japanese game needs larger files for it: not while the overworld is moved
+}, true);
+addEventListener('scroll', () => { if (held && Math.abs((held.pane || scroller()).scrollTop - held.top) > 2) letGo(); }, {capture: true, passive: true});
+/* A switch of the options (delta): the tap switches and shows its tooltip, one tap for both. Heard after the listener in options.js, which may have written the options again. pane: what it scrolls with */
+$('optBody').addEventListener('change', e => {
+  const i = $(e.target.id), n = i && i.closest('[data-line]'); if (!n || !finger || byKey || !opts.tips) return;
+  const r = n.getBoundingClientRect(), pane = $('optBody'); putUp({el: n, n, pane, y: lastTouch ? lastTouch[1] : (r.top + r.bottom) / 2, top: pane.scrollTop});
+});
+addEventListener('popstate', letGo); addEventListener('resize', letGo);
+addEventListener('keydown', e => { if (held && e.key === 'Escape') { letGo(); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+for (const t of ['wheel', 'keydown']) addEventListener(t, () => { if (held && held.at) letGo(); }, {capture: true, passive: true});      // they may move the map under its bubble
 
 /* ---------- roamer paths (gen 2) ---------- */
 let roamOn = false, roamAt = null;
@@ -180,8 +274,11 @@ $('allBtn').onclick = () => { setOpt(layersTo(!layered())); allBtn(); region.hov
 /* what stands on the overworld, and how far it reaches: the interiors go around the outdoor maps, whose places never change */
 function layRegion(inside) {
   region.slack = null; region.inside = inside; region.core = inside && [G.size[0] * 32, G.size[1] * 32]; region.maps = G.list.filter(m => inside ? m.rx !== undefined : m.out); region.marks = region.maps.flatMap(m => m.m.filter(k => k.c.length)); region.hover = region.press = null;
-  const edge = inside ? 32 : 0, l = [{rx: 0, ry: 0, pw: G.size[0] * 32, ph: G.size[1] * 32}, ...region.maps], least = k => Math.min(...l.map(m => m[k])) - edge;
-  region.X0 = least('rx'); region.Y0 = least('ry'); region.W = Math.max(...l.map(m => m.rx + m.pw)) + edge - region.X0; region.H = Math.max(...l.map(m => m.ry + m.ph)) + edge - region.Y0;
+  Object.assign(region, extentOf(G, inside));
+}
+function extentOf(d, inside) {
+  const maps = d.list.filter(m => inside ? m.rx !== undefined : m.out), edge = inside ? 32 : 0, l = [{rx: 0, ry: 0, pw: d.size[0] * 32, ph: d.size[1] * 32}, ...maps], least = k => Math.min(...l.map(m => m[k])) - edge, X0 = least('rx'), Y0 = least('ry');
+  return {maps, X0, Y0, W: Math.max(...l.map(m => m.rx + m.pw)) + edge - X0, H: Math.max(...l.map(m => m.ry + m.ph)) + edge - Y0};
 }
 function setInside() {
   $('roomBtn').setAttribute('aria-pressed', opts.inside); if (!G || region.inside === opts.inside) return;
@@ -214,21 +311,45 @@ function sectionAt() {
   return s ? [s.dataset.s, y - offsetIn(s)] : null;
 }
 function toSection(at) { const s = at && $('info').querySelector(`section[data-s="${at[0]}"]`); if (s) scroller().scrollTop = Math.round(offsetIn(s) + Math.min(at[1], s.offsetHeight)); }
+/* the loading screen: a bar, and below it what is being done right now (delta: every line of it, however fast they go by). It is written when the work stops to breathe anyway, into one text node in a box of fixed size, so no other part of the page is laid out for it. What a screen reader says is one line for all of it */
+const loader = {
+  on: false,
+  show() {
+    this.part = this.full = this.files = 0; this.text = ''; telling = (line, part) => this.say(line, part); if (this.on) return; const s = $('status'); this.on = true;      // the first one is in the page from the start
+    if (!s.querySelector('.load')) s.innerHTML = '<span class="sr">Loading the map</span><div class="load" aria-hidden="true"><div><i></i></div><p>\u00a0</p></div>'; [this.bar, this.line] = [s.querySelector('.load i'), s.querySelector('.load p').firstChild];
+  },
+  say(line, part = 0) { if (line !== this.text) this.line.data = this.text = line; this.part = Math.max(this.part, part);
+    const full = this.part * (1 - .03 * this.files) + .03 * (this.files && this.files - ballsLeft.size); if (full > this.full) this.bar.style.transform = `scaleX(${(this.full = full).toFixed(3)})`;      // files: those of the catch rates, when the page waits for them
+  },
+  end() { this.on = false; telling = null; $('status').textContent = ''; },
+};
+/* Tilesets ahead of time (warming() in anim.js): on a phone up to WARM ms of the loading screen, the first time a game is shown. The rest, and all of it on a computer, 3 ms at a time while nobody touches the page and nothing moves on it */
+const WARM = 950, colorsOf = d => d.crystal ? 'gbc' : liked; let coldJob = null, coldWait = 0, stirred = 0;
+for (const t of ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'keydown', 'scroll']) addEventListener(t, () => { stirred = performance.now(); }, {capture: true, passive: true});
+async function warmUp(d, gone) {
+  if (mouse.matches) return; const t0 = performance.now(); await inSlices(function* () { for (const [line, part] of warming(d, colorsOf(d))) yield [line, .6 + .4 * Math.max(part, Math.min(1, (performance.now() - t0) / WARM))]; }(), WARM, gone);
+}
+function warmLater() {
+  coldJob = {d: G, work: warming(G, scheme)}; clearTimeout(coldWait); const go = () => {
+    const {d, work} = coldJob; if (G !== d) return; const t = performance.now(); if (loader.on || document.hidden || t - stirred < 400 || [region, local].some(v => v.pts.size || v.anim || v.easing || v.q || v.rough)) { coldWait = setTimeout(go, 250); return; }
+    while (performance.now() - t < 3) if (work.next().done) { coldJob = null; return; } coldWait = setTimeout(go, 12);
+  }; coldWait = setTimeout(go, 600);
+}
+/* the catch rates per ball are there before the first text of a map is written, so its rows never jump. But no longer than PATIENCE after all the rest: then, or without a file, the page goes on and they follow (askBalls()) */
+const PATIENCE = 1500, patient = p => { let t; hear(`Loading ${[...ballsLeft].join(', ')}`); return Promise.race([p, new Promise(ok => { t = setTimeout(ok, PATIENCE); })]).then(() => clearTimeout(t)); };
 async function setVersion(key) {
   wanted = key; press('ver', key.replace('-jp', '')); keepSide(key);
-  const slow = setTimeout(() => { $('status').textContent = 'Loading the map'; }, G ? 200 : 0);
-  let d;
-  try { d = await load(key); }
+  loader.show(); let d; const odds = askBalls(key); if (odds && !G) loader.files = 3;
+  try { d = await load(key); if (wanted === key) await warmUp(d, () => wanted !== key); if (odds && !G && !balls && ballsAsked && wanted === key) await patient(odds); }
   catch (e) {
-    clearTimeout(slow); if (wanted !== key) return;
+    if (wanted !== key) return; loader.end();
     if (G) { wanted = G.game; press('ver', wanted.replace('-jp', '')); keepSide(wanted); }
     $('status').innerHTML = 'The map data did not load.<button type="button">Try again</button>';
     $('status').firstElementChild.onclick = () => { $('status').textContent = ''; setVersion(key); };
     return;
   }
-  clearTimeout(slow); if (wanted !== key) return;
-  $('status').textContent = '';
-  const first = !G, at = cur && sectionAt(); G = d; fate = null; setMode(); wantPics(true); askBalls(); store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
+  if (wanted !== key) return; loader.end();
+  const first = !G, at = cur && sectionAt(); G = d; fate = null; setMode(); wantPics(true); store.set('ver', key); if (roamOn) { roamAt = null; $('roamNow').textContent = ''; }
   if (opts.on) loadInfo().then(() => { if (level === 1) quick(); region.dirty(); local.dirty(); }, () => {});
   if (first) { readSave(G.game); if (GEN2 && opts.roam) setRoam(true, true); }
   if (level === 2) renderOpts(); if (level === 3) renderPane(); limitSchemes();
@@ -252,7 +373,7 @@ function limitSchemes() {
   const only = !!G.crystal; for (const b of $('pal').children) b.disabled = only && b.dataset.v !== 'gbc';
   setScheme(only ? 'gbc' : liked, true);
 }
-function setScheme(v, auto) { scheme = v; press('pal', v); if (!auto) { liked = v; store.set('pal', v); } region.dirty(); local.dirty(); placePics(); }
+function setScheme(v, auto) { scheme = v; press('pal', v); if (!auto) { liked = v; store.set('pal', v); } region.dirty(); local.dirty(); placePics(); if (G) warmLater(); }
 $('ver').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const key = gameAt(b.dataset.v, side); if (key !== wanted) setVersion(key); openBubble(b); });
 
 /* ---------- the region of a game, in a bubble below its button (delta) ----------
@@ -364,4 +485,4 @@ if (shinxPass.waiting()) ready.then(() => shinxPass.take()).then(l => { if (l.le
 /* for the tests: the moving tiles stop at frame n, 0 is the still picture; null: they go on. They are no part of `idle` below, since they never end and no drawing waits for them */
 function hold(n) { beats.held = n; for (const v of [region, local]) if (n && v.mv && v.flows()) v.tick(0); else v.dirty(true); }
 /* read-only handle for the acceptance tests. idle: nothing moves, nothing waits to be drawn, and the guard against ghost clicks is over */
-window.kanto = {hold, get idle() { return !!G && ![region, local].some(v => v.anim || v.easing || v.q || v.pts.size) && !leaving && !behind && !pending && !unveiling && !sliding() && performance.now() - tapped > 160; }, four: () => info && four(G.game, checks()), get info() { return info; }, savedSpot, get master() { return master; }, VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }, get opts() { return opts; }, get level() { return level; }, get wide() { return wide.matches; }, checks: () => [...checks()], scroller, treeTier, hidden, myId, open: id => { from = null; show(id, null, null); }};
+window.kanto = {hold, get idle() { return !!G && !loader.on && ![region, local].some(v => v.anim || v.easing || v.q || v.pts.size) && !leaving && !behind && !pending && !picsLater && !tail.length && !unveiling && !sliding() && performance.now() - tapped > 160; }, four: () => info && four(G.game, checks()), get info() { return info; }, savedSpot, get master() { return master; }, VERSION, region, local, chunk, sightTiles, get game() { return G; }, get current() { return cur; }, get depth() { return stack.length; }, get entry() { return {depth, over, leaving}; }, get roam() { return {on: roamOn, at: roamAt}; }, get opts() { return opts; }, get level() { return level; }, get wide() { return wide.matches; }, checks: () => [...checks()], scroller, treeTier, hidden, myId, open: id => { from = null; show(id, null, null); }};

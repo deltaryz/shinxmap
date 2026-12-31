@@ -66,7 +66,12 @@ const SEX = {'\u2642': new Path2D('M4.6 4.2A3.2 3.2 0 1 0 4.7 4.2M7 5l3.6-3.6M7.
 const ARROW = new Path2D('M12 8H4M7.5 4.5L4 8l3.5 3.5');
 const F = (px, w = 500) => w === 700 ? `700 ${px}px ${INK.heads}` : `${w === 500 ? INK.weight : w} ${px}px Inter`;      // as on the page: headings and names of trainers in Grotesk, the rest in Inter
 /* text with the two gender signs drawn, since the site's fonts do not have them. Returns the width; col null only measures */
+const measured = new Map();                                 // widths: planning an image asks for each some twenty times
 function write1(ctx, text, x, y, px, col, w = 500) {
+  if (!col) { const k = px + '|' + w + '|' + text; let n = measured.get(k); if (n === undefined) { if (measured.size > 4000) measured.clear(); measured.set(k, n = writing(ctx, text, 0, 0, px, null, w)); } return n; }
+  return writing(ctx, text, x, y, px, col, w);
+}
+function writing(ctx, text, x, y, px, col, w) {
   let at = x; ctx.font = F(px, w); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   for (const p of String(text).split(/([\u2642\u2640])/)) if (SEX[p]) {
     if (col) { ctx.save(); ctx.translate(at + px * .08, y - px * .78); ctx.scale(px * .85 / 12, px * .85 / 12); ctx.strokeStyle = typeof col === 'string' ? col : INK.head; ctx.lineWidth = 1.7; ctx.lineCap = ctx.lineJoin = 'round'; ctx.stroke(SEX[p]); ctx.restore(); ctx.font = F(px, w); } at += px * .95;
@@ -83,9 +88,7 @@ function box(ctx, x, y, w, h, r, col) { ctx.fillStyle = col; ctx.beginPath(); ct
 let SLOT = 0;
 /* the picture around a place in layout units, n pixels of the image for each of its own, on whole ones */
 function putPic(ctx, name, x, y, n = 1) {
-  const c = monPic(name); if (!c) return; const t = ctx.getTransform(), w = c.width * n, h = c.height * n; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
-  ctx.shadowColor = 'rgba(0,0,0,.48)'; ctx.shadowOffsetX = ctx.shadowOffsetY = 2 * n; ctx.shadowBlur = n;      // as on the page
-  ctx.drawImage(c, Math.round(t.e + x * t.a - w / 2), Math.round(t.f + y * t.d - h / 2), w, h); ctx.restore();
+  const c = monPic(name); if (!c) return; const t = ctx.getTransform(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); stick(ctx, c, t.e + x * t.a, t.f + y * t.d, n); ctx.restore();      // with a shadow, as on the page
 }
 const flyText = l => l.slice(1).filter(Boolean).join(', '), flyWide = (ctx, l) => 20 + write1(ctx, flyText(l), 0, 0, 13, null), kindOf = t => t.replace(/^Reward: | L\d+$/g, '');
 function flyIcon(ctx, x, y) { ctx.save(); ctx.translate(x, y); ctx.scale(.9, .9); ctx.fillStyle = '#c82d00'; ctx.fillRect(0, 0, 16, 16); ctx.fillStyle = '#d9793a'; ctx.fillRect(1, 1, 14, 14); ctx.lineCap = ctx.lineJoin = 'round'; for (const [lw, col] of [[4.5, '#1b1026'], [2, FLY]]) { ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke(ARROW); } ctx.restore(); }
@@ -126,12 +129,13 @@ function cell(ctx, lines, x, y0, w, paint) {
   shut(); return y + 8 - y0;
 }
 /* every section is a bar, then its cells, each in the column that is shortest so far. */
-function grid(ctx, secs, w, cols, paint, top = 0) {
+function grid(...a) { for (const work = gridWork(...a);;) { const q = work.next(); if (q.done) return q.value; } }
+function* gridWork(ctx, secs, w, cols, paint, top = 0) {
   let y = top; const cw = w / cols;
   for (const s of secs) {
     if (paint) { raised(ctx, 0, y, w, 26, INK.bar, 10); write1(ctx, s.title, 10, y + 18, 14, INK.title, 700); if (s.note) { const q = write1(ctx, s.title, 0, 0, 14, null, 700); write1(ctx, s.note, q + 24, y + 18, 13, INK.dim); } }
     y += 26; const h = Array(cols).fill(y), small = s.cells.every(c => c.length === 1);
-    for (const c of s.cells) { const i = h.indexOf(Math.min(...h)); if (!small && h[i] > y && paint) { ctx.fillStyle = INK.line; ctx.fillRect(i * cw + 10, h[i], cw - 20, 1); } h[i] += cell(ctx, c, i * cw, h[i], cw, paint) - (small ? 6 : 0); }
+    for (const c of s.cells) { const i = h.indexOf(Math.min(...h)); if (!small && h[i] > y && paint) { ctx.fillStyle = INK.line; ctx.fillRect(i * cw + 10, h[i], cw - 20, 1); } h[i] += cell(ctx, c, i * cw, h[i], cw, paint) - (small ? 6 : 0); if (paint) yield; }
     const end = Math.max(...h) + 6; if (paint) { ctx.fillStyle = INK.line; for (let i = 1; i < cols; i++) ctx.fillRect(i * cw, y, 1, end - y); } y = end;
   }
   return y;
@@ -139,6 +143,41 @@ function grid(ctx, secs, w, cols, paint, top = 0) {
 /* where everything goes. The map always fills its part from edge to edge, no empty strips (delta), at a whole step, the largest that keeps the image within what a phone can hold.
    Under each other: title, map, bar, grid. A map taller than wide: title and map on the left, bar and grid on the right, the text as large as makes both sides equally high (two to four times its size at most, by the height of the image); with too little data to fill a quarter of that side, under each other, unless the map is twice as tall as wide */
 const EDGE = 8192;
+/* Long work for an image, a piece at a time, so that the page goes on meanwhile: 8 ms, then a frame may come. The browser puts off what is drawn, so every 2 ms of work it is made to do it. A piece finds the game, the colors, the options and the place of pictures as they were at the start, whatever is touched in between */
+async function paced(work, ctx) {
+  let own = [G, scheme, opts, SLOT], t = performance.now(), at = t, drew = 0, often = 2;
+  /* where reading back alone is slow (it may copy the whole image) it is done as much less often: at most a fifth of the time goes into it */
+  const read = () => ctx.getImageData(0, 0, 1, 1), settle1 = () => { const a = performance.now(), q = read(), b = performance.now(); if (b - a < 4) return; ctx.putImageData(q, 0, 0); const c = performance.now(); read(); often = Math.max(2, (performance.now() - c) * 5); };
+  for (;;) {
+    const page = [G, scheme, opts, SLOT]; let q; [G, scheme, opts, SLOT] = own; try { q = work.next(); } finally { own = [G, scheme, opts, SLOT]; [G, scheme, opts, SLOT] = page; }
+    if (q.done) return q.value; const now = performance.now(); drew += now - at; if (ctx && drew > often) { settle1(); drew = 0; } if (performance.now() - t > 8) { await breath(); t = performance.now(); } at = performance.now();
+  }
+}
+/* the canvas as a PNG file. toBlob() holds up the page for as long as it takes, in Safari and for a large image; here only the rows are prepared, the browser packs them beside the page. Without CompressionStream (before Safari 16.4) as before */
+let crcs = null; const crcOf = (l, c = -1) => { if (!crcs) crcs = Int32Array.from({length: 256}, (_, n) => { for (let i = 0; i < 8; i++) n = n & 1 ? n >>> 1 ^ 0xedb88320 : n >>> 1; return n; }); for (let i = 0; i < l.length; i++) c = crcs[(c ^ l[i]) & 255] ^ c >>> 8; return c; };
+async function pngOf(c) {
+  const old = () => new Promise(f => c.toBlob(f, 'image/png')); if (typeof CompressionStream !== 'function') return old();
+  try {
+    const {width: w, height: h} = c, ctx = c.getContext('2d'), pack = new CompressionStream('deflate'), done = new Response(pack.readable).arrayBuffer(), pen = pack.writable.getWriter(), high = Math.max(1, Math.floor(65536 / w)); done.catch(() => {}); let bad = null; const put = l => { pen.write(l).catch(e => { bad = e; }); };
+    await paced(function* () {
+      let above = new Uint32Array(w);
+      for (let y = 0; y < h; y += high) {
+        const n = Math.min(high, h - y), px = new Uint32Array(ctx.getImageData(0, y, w, n).data.buffer), out = new Uint8Array(n * (3 * w + 1)); if (bad) throw bad;
+        for (let r = 0, o = 0; r < n; r++) {                // a row like the one above is all zeros. Else each pixel less the one at its left or above it, whichever leaves more zeros
+          const row = px.subarray(r * w, r * w + w); let left = 0, up = 0, was = 0; for (let x = 0; x < w; x++) { const q = row[x]; if (q !== was) left++; if (q !== above[x]) up++; was = q; }
+          out[o++] = up <= left ? 2 : 1; was = 0;
+          if (!up) o += 3 * w; else for (let x = 0; x < w; x++) { const q = row[x], p = up <= left ? above[x] : was; if (q !== p) { out[o] = (q & 255) - (p & 255); out[o + 1] = (q >> 8 & 255) - (p >> 8 & 255); out[o + 2] = (q >> 16 & 255) - (p >> 16 & 255); } o += 3; was = q; }
+          above = row;
+        }
+        put(out); yield;
+      }
+    }());
+    pen.close().catch(() => {}); const data = new Uint8Array(await done), part = (name, l) => { const o = new Uint8Array(l.length + 12), v = new DataView(o.buffer); v.setUint32(0, l.length); for (let i = 0; i < 4; i++) o[4 + i] = name.charCodeAt(i); o.set(l, 8); v.setInt32(l.length + 8, ~crcOf(o.subarray(4, l.length + 8))); return o; };
+    const head = new Uint8Array(13), v = new DataView(head.buffer); v.setUint32(0, w); v.setUint32(4, h); head[8] = 8; head[9] = 2; const l = [Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10), part('IHDR', head), part('sRGB', new Uint8Array(1))];
+    await paced(function* () { for (let i = 0; i < data.length; i += 1 << 17) { l.push(part('IDAT', data.subarray(i, i + (1 << 17)))); yield; } }()); l.push(part('IEND', new Uint8Array(0)));
+    return new Blob(l, {type: 'image/png'});
+  } catch (e) { return old(); }
+}
 /* the image without pictures is planned first: how many columns, and where the grid goes. The pictures keep to that */
 function exportPlan(m, ctx, secs, area) {
   SLOT = 0; const p = planOf(m, ctx, secs, area); if (!picSets[G.game] || !secs.length) return p;
@@ -179,23 +218,28 @@ const gameSaid = () => `${shortName(G.game)} (${isJP(G.game) ? 'JP' : 'US'})`.to
 const barStep = (u, cols) => { const k = Math.max(1, Math.round(u)); return k > 1 && cols * 400 * u < NARROW * k ? k - 1 : k; }, barHigh = (k, lines) => 34 * k + RIM * lines;
 async function exportCanvas(m, area) {
   await Promise.all([titleFont(), credit(), askPics(G.game).catch(() => { throw new Error('font'); }), document.fonts.load(font(15, 600)), ...[500, 600, 700].map(w => document.fonts.load(F(15, w)))]);
-  const c = document.createElement('canvas'); c.width = c.height = 1; const ctx = c.getContext('2d', {alpha: false}), secs = exportSections(m), p = exportPlan(m, ctx, secs, area), {W, H, s, u, unit, mw} = p;
+  if (G.maps[m.id] !== m) throw new Error('font');         // another game by now
+  const img = await titleFont(), q = await credit(), c = document.createElement('canvas'); c.width = c.height = 1; const ctx = c.getContext('2d', {alpha: false, willReadFrequently: true});      // in main memory: it is read back in pieces
+  return paced(exportWork(m, area, c, ctx, img, q), ctx);
+}
+function* exportWork(m, area, c, ctx, img, q) {
+  const secs = exportSections(m); yield; const p = exportPlan(m, ctx, secs, area), {W, H, s, u, unit, mw} = p; yield;
   c.width = W; c.height = H; ctx.fillStyle = INK.back; ctx.fillRect(0, 0, W, H); ctx.imageSmoothingEnabled = false;
   // title bar: five rows of tiles, the name in the third
-  const t = unit * 8, img = await titleFont(), put = (i, x, y) => ctx.drawImage(img, i % 16 * 8, (i >> 4) * 8, 8, 8, x, y, t, t), n = Math.floor(mw / t), pad = (mw - n * t) >> 1;
+  const t = unit * 8, put = (i, x, y) => ctx.drawImage(img, i % 16 * 8, (i >> 4) * 8, 8, 8, x, y, t, t), n = Math.floor(mw / t), pad = (mw - n * t) >> 1;
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, mw, p.bar - LID);
   for (let i = 0; i < n; i++) for (const [r, l, mid, e] of [[0, 128, 129, 130], [4, 132, 129, 133]]) put(i ? i === n - 1 ? e : mid : l, pad + i * t, r * t);
   for (let r = 1; r < 4; r++) { put(131, pad, r * t); put(131, pad + (n - 1) * t, r * t); }
   const name = [...m.n.toUpperCase()], l = 8 * clamp(Math.floor((n - 4) * t / name.length / 8), 1, unit), tx = Math.round((mw - name.length * l) / 2), ty = Math.round((p.bar - LID - l) / 2);      // a long name in smaller letters
   name.forEach((q, i) => { const c = CODES(q); if (c !== undefined) ctx.drawImage(img, c % 16 * 8, (c >> 4) * 8, 8, 8, tx + i * l, ty, l, l); });
   // the map, with the page's own marks as they look with the tracker off
-  for (let cy = 0; cy * CHUNK < m.ph; cy++) for (let cx = 0; cx * CHUNK < m.pw; cx++) { const q = chunk(m, 0, cx, cy); ctx.drawImage(q, cx * CHUNK * s, p.bar + cy * CHUNK * s, q.width * s, q.height * s); }
+  for (let cy = 0; cy * CHUNK < m.ph; cy++) for (let cx = 0; cx * CHUNK < m.pw; cx++) { yield; const q = chunk(m, 0, cx, cy); ctx.drawImage(q, cx * CHUNK * s, p.bar + cy * CHUNK * s, q.width * s, q.height * s); } yield;
   const d = clamp(s / 2, 1, 2), v = Object.assign(Object.create(View.prototype), {maps: [m], marks: m.m.filter(k => k.c.length), x: 0, y: 0, s: s / d, d, w: m.pw * s / d, h: m.ph * s / d, o: {}, hover: null, press: null, glow: [], used: [], flush: true}), was = opts;
   ctx.save(); ctx.beginPath(); ctx.rect(0, p.bar, mw, m.ph * s); ctx.clip(); ctx.setTransform(d, 0, 0, d, 0, p.bar);
-  try { opts = {...opts, on: false, hb: false}; drawLoops(v, ctx); drawMapOverlay(v, ctx); p.loops = v.loops; const l = exitPlaces(v, ctx); drawExitNames(ctx, l); p.exits = l.map(({a, l, hit, far, off}) => ({a, t: l.join(' '), hit, far, off})); } finally { opts = was; }
-  ctx.restore(); trimChunks();
+  try { opts = {...opts, on: false, hb: false}; drawLoops(v, ctx); yield; drawMapOverlay(v, ctx); p.loops = v.loops; yield; const l = yield* exitWork(v, ctx); drawExitNames(ctx, l); p.exits = l.map(({a, l, hit, far, off}) => ({a, t: l.join(' '), hit, far, off})); } finally { opts = was; }
+  ctx.restore(); trimChunks(); yield;
   // the game, then the grid
-  const {gx, gw, headY: y} = p, k = barStep(u, p.cols), px = 18 * k, said = gameSaid(), wide = write1(ctx, said, 0, 0, px, null, 700), q = await credit();
+  const {gx, gw, headY: y} = p, k = barStep(u, p.cols), px = 18 * k, said = gameSaid(), wide = write1(ctx, said, 0, 0, px, null, 700);
   const rim = p.side ? 0 : RIM, mid = y + (p.head - RIM + rim) / 2;      // a dark line below it, and above it where it lies under the map (delta)
   raised(ctx, gx, y + rim, gw, p.head - RIM - rim, tintOf(G.game), 0); ctx.fillStyle = INK.edge; ctx.fillRect(gx, y + p.head - RIM, gw, RIM); if (rim) ctx.fillRect(gx, y, gw, rim);
   // the site's name in a black tile at the right end, and mirrored at the left end where the game's name still has room between them (delta)
@@ -206,15 +250,15 @@ async function exportCanvas(m, area) {
     to -= w + RIM; tile(to + RIM, to, [0, 1]); if (two) { tile(gx, gx + w, [1, 0]); from += w + RIM; }
   }
   write1(ctx, said, (from + to - wide) / 2, mid + px * .36, px, '#fff', 700);
-  ctx.save(); ctx.translate(gx, y + p.head); ctx.scale(u, u); grid(ctx, secs, gw / u, p.cols, true); ctx.restore();
+  ctx.save(); ctx.translate(gx, y + p.head); ctx.scale(u, u); yield* gridWork(ctx, secs, gw / u, p.cols, true); ctx.restore();
   ctx.fillStyle = INK.edge; ctx.fillRect(0, p.bar - LID, mw, LID); if (p.side) ctx.fillRect(mw, 0, RIM, H);      // the same dark line between title and map, and between them and the grid beside them (delta)
   return {c, plan: p};
 }
 /* the finished file. A browser that runs out of room gives an empty canvas or no file: then again, smaller */
 async function exportFile(m) {
-  let area = matchMedia('(pointer:coarse)').matches ? 9e6 : 16e6;
+  let area = matchMedia('(pointer:coarse)').matches ? 9e6 : 16e6; const name = `shinxmap-${G.game.replace(/^green$/, 'green-jp')}-${slug(m)}.png`;
   for (let i = 0; i < 4; i++, area /= 2) {
-    let r = null; try { r = await exportCanvas(m, area); const {c} = r, px = c.getContext('2d').getImageData(r.plan.mw >> 1, 1, 1, 1).data, blob = px[0] > 200 && await new Promise(f => c.toBlob(f, 'image/png')); if (blob && blob.size > 1000) return {blob, plan: r.plan, name: `shinxmap-${G.game.replace(/^green$/, 'green-jp')}-${slug(m)}.png`}; }
+    let r = null; try { r = await exportCanvas(m, area); const {c} = r, px = c.getContext('2d').getImageData(r.plan.mw >> 1, 1, 1, 1).data, blob = px[0] > 200 && await pngOf(c); if (blob && blob.size > 1000) return {blob, plan: r.plan, name}; }
     catch (e) { if (e.message === 'font') throw e; } finally { if (r) r.c.width = r.c.height = 0; }
   }
   throw new Error('no image');

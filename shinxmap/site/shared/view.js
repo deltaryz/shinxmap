@@ -122,11 +122,12 @@ function trimChunks() {                                     // after a frame, dr
 /* canvas pixels per CSS pixel. Dense screens (2x, 3x) get half of what they could show, unless "Retina resolution" is on: a quarter of the pixels to draw */
 const dense = () => (window.devicePixelRatio || 1) >= 2;
 /* real pixels per CSS pixel. Safari on iPhone keeps devicePixelRatio at 3 whatever page zoom is set, but the page gets wider or narrower */
+/* asked for some times whenever a text is written, and every time the browser had to lay out all of it first: kept until the window changes */
+let zoomWas = 0; for (const t of ['resize', 'orientationchange', 'pageshow']) addEventListener(t, () => { zoomWas = 0; }, true);
 function pageZoom() {   // Safari's aA zoom on iPhone, which devicePixelRatio leaves out. clientWidth, because innerWidth also shrinks when the page is pinched
-  const w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
-  if (!/iPhone/.test(navigator.userAgent) || !w) return 1;
+  if (!/iPhone/.test(navigator.userAgent)) return 1; if (zoomWas) return zoomWas; const w = document.documentElement.clientWidth, h = document.documentElement.clientHeight; if (!w) return 1;
   const side = w > h ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), z = side / w;
-  return [.5, .75, .85, 1, 1.15, 1.25, 1.5, 1.75, 2, 2.5, 3].find(q => Math.abs(z / q - 1) < .01) || (z > .4 && z < 3.1 ? z : 1);   // Safari's own steps: the width is rounded
+  return zoomWas = [.5, .75, .85, 1, 1.15, 1.25, 1.5, 1.75, 2, 2.5, 3].find(q => Math.abs(z / q - 1) < .01) || (z > .4 && z < 3.1 ? z : 1);   // Safari's own steps: the width is rounded
 }
 function realRatio() {
   const r = (window.devicePixelRatio || 1) * pageZoom();
@@ -152,7 +153,16 @@ function glowDot() {
   x.fillStyle = g; x.fillRect(0, 0, 120, 120); return c;
 }
 /* how many canvas pixels make a whole number of CSS pixels: 3 at a density of 1.5. Browsers only place an element exactly on such a spot. 0: none */
+const ROUGH = 6;
+/* WebKit pays for a canvas once more when it is first copied from, by its size: 5 ms for a chunk and 20 for a window where no graphics chip helps. warm() has that happen between two frames, or in one of its own, and not when a frame needs it. Any change to the canvas afterwards and it is paid again */
+const COPIES = /^Apple/.test(navigator.vendor || ''), speck = {x: null, n: 0};
+function warm(c) { if (!COPIES || !c || !c.width) return; const x = speck.x = speck.x || document.createElement('canvas').getContext('2d'); if (speck.n++ % 16 === 0) x.canvas.width = x.canvas.height = 1; x.drawImage(c, 0, 0, 1, 1, 0, 0, 1, 1); }
 const evenly = d => { for (let n = 1; n <= 128; n++) if (Math.abs(n / d - Math.round(n / d)) < 1e-6) return n; return 0; };
+/* the background from #1b1026 to #120a1a: over a whole window these are only some 25 colors. As stripes of one color each it is the same picture as the gradient, and plain color is the cheapest thing to paint in every browser: [from, to, color] */
+function duskOf(h) { const l = []; for (let y = 0; y < h; y++) { const t = (y + .5) / h, col = `rgb(${Math.round(27 - 9 * t)},${Math.round(16 - 6 * t)},${Math.round(38 - 12 * t)})`, q = l[l.length - 1]; if (q && q[2] === col) q[1] = y + 1; else l.push([y, y + 1, col]); } return l; }
+/* giving back the memory of some forty tiles takes ms of the very frame that has most to do: they are out of the store at once, their pixels go a few at a time */
+const binned = []; let binLater = 0;
+function emptyBin() { for (const c of binned.splice(0, 5)) c.width = c.height = 0; binLater = binned.length ? setTimeout(emptyBin, 16) : 0; }
 class View {
   constructor(canvas, opt) {
     this.c = canvas; this.ctx = canvas.getContext('2d', {alpha: false}); this.o = opt;
@@ -164,7 +174,7 @@ class View {
     canvas.addEventListener('pointerdown', e => this.down(e));
     canvas.addEventListener('pointermove', e => this.move(e));
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, e => this.up(e, t));
-    canvas.addEventListener('pointerleave', () => this.setHover(null));
+    canvas.addEventListener('pointerleave', () => { if (!held) this.setHover(null); else if (this.hover !== held.hit) { this.hover = null; this.dirty(true); } });      // a finger that lifts leaves too, and WebKit's made-up mouse at any time: the bubble of a finger stays (main.js)
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     // Safari sends a click after the finger lifts; by then a sheet may be under it. Stop it here, and see ghost guard below.
     canvas.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, {passive: false});
@@ -190,7 +200,10 @@ class View {
   pad() { return this.o.pad ? this.o.pad() : [0, 0, 0, 0]; }
   fitScale() { const [t, r, b, l] = this.pad(); return Math.min((this.w - l - r) / this.W, (this.h - t - b) / this.H); }
   /* smallest and largest scale. Fit may go below the smallest step (Johto and Kanto on a phone), and so may a gesture that starts there */
-  floor() { return floorStep(Math.min(this.fitScale(), this.o.max) * (this.d || 1)) / (this.d || 1); }
+  floor() {
+    const d = this.d || 1, step = s => floorStep(Math.min(s, this.o.max) * d) / d, s = step(this.fitScale()), keep = this.o.keep && this.maps[0] && !this.maps[0].out ? this.o.keep() : 0;
+    return keep && this.H * s > this.h - keep + .5 ? step(Math.min(this.w / this.W, (this.h - keep) / this.H)) : s;      // a room that would fill its window down into the buttons cannot be dragged out from under them, and a lift has its only door there: one step smaller
+  }
   limits() {
     const d = this.d || 1, lo = this.floor(), least = this.fitted || this.pts.size || this.anim || this.easing ? Math.min(lo, this.fitScale()) : lo;
     return [this.slack ? Math.min(least, this.slack.s) : least, Math.max(lo * d, nearest(this.o.max * d)) / d];
@@ -202,8 +215,8 @@ class View {
   stay() { if (Math.abs(nearest(this.s * this.d) - this.s * this.d) < 1e-6) this.stop(); this.fitted = false;      // a zoom on its way goes on to its step
     this.dropTiles(); this.kept = this.s; this.slack = {s: this.s, x: null, y: null}; this.clamp(); this.dirty(); }
   clamp() {
-    const [lo, hi] = this.limits(), [t, r, b, l] = this.pad();
-    this.s = clamp(this.s, lo, hi);
+    const [lo, hi] = this.limits(), [t, r, b0, l] = this.pad();
+    this.s = clamp(this.s, lo, hi); const b = b0 + (this.o.keep ? clamp(this.h - this.H * this.s, 0, this.o.keep()) : 0);      // keep: what a map with room to spare leaves free at the bottom. It runs to 0 as the map grows, so nothing jumps
     const k = this.slack, ax = (from, size, core, view, a, z, p, key) => {
       const vis = view - a - z, mid = (f, n) => f - (a + (vis - n * this.s) / 2) / this.s;
       let least = size * this.s <= vis + .5 ? mid(from, size) : from - a / this.s, most = size * this.s <= vis + .5 ? least : from + size - (view - z) / this.s;
@@ -227,7 +240,7 @@ class View {
     this.stop(); this.easing = null; this.fitted = fit; s = fit ? clamp(this.fitScale(), ...this.limits()) : this.snapped(s);
     if (calm.matches) return this.center(x, y, s, fit);
     const [x0, y0] = this.mid(), s0 = this.s; let t0 = 0;
-    this.anim = {s, go: now => {
+    this.anim = {s, from: {x: this.x, y: this.y, s: s0}, to: [x, y, s, fit], go: now => {
       t0 = t0 || now - 16; const k = clamp((now - t0) / 420, 0, 1), e = 1 - Math.pow(1 - k, 3);      // the first frame already moves
       if (k === 1) { this.anim = null; return this.center(x, y, s, fit); }
       this.place(x0 + (x - x0) * e, y0 + (y - y0) * e, s0 * Math.pow(s / s0, e));
@@ -279,7 +292,7 @@ class View {
   }
   move(e) {
     const p = this.pts.get(e.pointerId);
-    if (!p) { if (e.pointerType === 'mouse') this.setHover(this.pick(e.offsetX, e.offsetY, false), e); return; }
+    if (!p) { if (e.pointerType === 'mouse' && !madeUp(e)) { letGo(); this.setHover(this.pick(e.offsetX, e.offsetY, false), e); } return; }
     const all = [...this.pts.values()], two = all.length > 1 && all.slice(0, 2);
     const before = two && [(two[0].x + two[1].x) / 2, (two[0].y + two[1].y) / 2, Math.hypot(two[0].x - two[1].x, two[0].y - two[1].y)];
     const dx = e.offsetX - p.x, dy = e.offsetY - p.y, {x, y, press} = this;
@@ -305,7 +318,7 @@ class View {
     const {tap, t, touch} = this.g; this.press = null; this.c.style.cursor = ''; this.dirty(true);
     if (type !== 'pointerup') return;
     if (tap && !this.dressed()) return;
-    if (tap) { if (e.timeStamp - t < 700) { const hit = this.pick(p.x, p.y, touch); if (hit) { tapped = performance.now(); this.o.tap(hit); } else if (this.o.miss) this.o.miss(); } return; }
+    if (tap) { if (e.timeStamp - t < 700) { const hit = this.pick(p.x, p.y, touch); if (hit) { tapped = performance.now(); this.o.tap(hit, touch, e); } else if (this.o.miss) this.o.miss(); } return; }
     // speed over the last 90 ms, not between two events: on a slow frame those can be 1 ms and many pixels apart
     if (!this.v || calm.matches) return; const l = this.v.trail, a = l[0], z = l[l.length - 1], dt = Math.max(16, z[2] - a[2]), cap = Math.min(1, 5 / (Math.hypot(z[0] - a[0], z[1] - a[1]) / dt || 1));
     const seen = this.drawn && this.drawn.x === this.x && this.drawn.y === this.y;      // a frame has shown the finger's last position
@@ -343,7 +356,7 @@ class View {
     const parts = partsAt(this.maps[0], h.mark ? h.mark.c : [[h.x, h.y]]); h.parts = h.mark ? [[h.label], ...parts] : parts; h.label = h.parts.map(q => q[0]).join(', '); return h;
   }
   hit(px, py, touch) {
-    let best = null, bd = 1e9;
+    let best = null, bd = 1e9; if (!this.o.region) { const w = wordAt(this, px, py, 0, true); if (w) return wordHit(this, w); }      // a name that had to go from under the buttons: it covers nothing, but may be nearer to other things than to its own
     const cell = CELL * this.s, r = clamp(cell * .45, 7, 13), reach = touch ? 20 : 3;
     if (!(this.o.region && (touch || !layered()))) for (const m of this.maps) for (const k of m.m) {      // a finger on the overworld always means the place, never a door in it
       if (!k.c.length || !this.near(k) || this.o.region && this.away(m, px, py)) continue;
@@ -374,7 +387,7 @@ class View {
       const t = thingAt(this, px, py, reach); if (t && t.d < bd) return t;
     }
     if (best && bd <= reach) return {key: 'm' + best.from + ':' + G.maps[best.from].m.indexOf(best), mark: best, label: markLabel(best)};
-    if (!this.o.region) { const k = tagAt(this, px, py, reach); if (k) return {key: 'm' + k.from + ':' + G.maps[k.from].m.indexOf(k), mark: k, label: markLabel(k)}; }      // the name of an exit last of all: it takes no tap that means a thing or another exit
+    if (!this.o.region) { const w = wordAt(this, px, py, reach); if (w) return wordHit(this, w); }      // the names last of all: they take no tap that means a thing or an exit
     if (this.o.region) for (const m of this.maps)
       if (wx >= m.rx && wy >= m.ry && wx < m.rx + m.pw && wy < m.ry + m.ph) return {key: 'a' + m.id, area: m, label: m.n, spot: [wx - m.rx, wy - m.ry]};
     return null;
@@ -397,42 +410,43 @@ class View {
     if (!this.dressed()) this.pulse = this.hover = this.press = null;
     const {ctx, d, x, y} = this, k = this.s * d, level = levelOf(k), hot = this.hover || this.press;
     const mv = this.moving(), on = mv ? this.inSight(k, level) : [], f = mv && this.flows() ? beats.at(this, now) : this.f, turned = mv !== this.mv || on.some(([, R]) => R.turn(f) !== R.turn(this.f));
-    const box = this.stale ? null : focusBox(this, now), at = box && [this.pulse.t, ...box, k, hot && hot.key].join(), ring = box && at === this.ring;      // the frame before showed the same, but for the ring
+    const cast = this.castNow(now), box = cast || this.stale || this.wash ? null : focusBox(this, now), at = box && [this.pulse.t, ...box, k, hot && hot.key].join(), ring = box && at === this.ring;      // the frame before showed the same, but for the ring
     if (ring && this.still && !turned && !this.fading && !(this.tags && this.tags.late)) {
       const {c, at} = this.still; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, box[0], box[1]); ctx.setTransform(d, 0, 0, d, 0, 0);
       [this.x, this.y] = at; drawRing(this, ctx, now); this.x = x; this.y = y; this.dirty(true); return this.ahead(level, k);      // the ring first: building waits until it is over
     }
-    this.ring = at; this.still = null; this.glow = []; this.mv = mv; this.on = on; this.f = f; this.mask = this.stamps = null; this.pen = [ctx.lineJoin, ctx.lineCap]; this.tags = this.o.region || opts.labels ? this.tagsNow() : null;
-    this.clock = now; if (this.tiling()) this.onTiles(k);
+    this.ring = at; this.still = null; this.coarse = false; this.glow = []; this.mv = mv; this.on = on; this.f = f; this.mask = this.stamps = null; this.pen = [ctx.lineJoin, ctx.lineCap]; this.tags = cast ? cast.tags : this.o.region || opts.labels ? this.tagsNow() : null;
+    this.clock = now; if (cast) { this.dropTiles(); this.castThings(cast, ctx, k); } else if (this.tiling()) this.onTiles(k);
     else { this.dropTiles(); this.paint(ctx); }
     this.spot = [this.x, this.y];
     ctx.setTransform(d, 0, 0, d, 0, 0); if (!this.dressed()) drawTags(this, ctx); this.clock = undefined;      // names on their way out over the bare map
     if (hot) drawHot(this, ctx, hot);
-    if (this.o.region) drawNames(this, ctx, now);
+    if (this.o.region) cast ? this.castNames(cast, ctx) : drawNames(this, ctx, now);
     drawFocus(this, ctx, now, ring && (() => { this.still = {c: this.copy(...box), at: [this.x, this.y]}; }));
+    if (this.coarse) this.ring = this.still = null;         // not the whole picture yet
     this.drawGlow(); if (this.o.over) this.o.over(this);
     this.x = x; this.y = y;                                 // onTiles() may have moved them by less than a pixel
     trimChunks();
-    if (!step) this.ahead(level, k); if (mv) this.beat(); if (this.fading || this.tags && this.tags.late) this.dirty(true);      // names on their way in or out; those still missing, some in every frame
+    if (!step) this.ahead(level, k); if (mv) this.beat(); if (this.fading || this.wash || this.coarse || this.tags && this.tags.late) this.dirty(true);      // names on their way in or out; those still missing, some in every frame
   }
   copy(x0, y0, x1, y1) {                                    // a part of the canvas as it is now, on a canvas kept for this
     const c = this.spare = this.spare || document.createElement('canvas'); c.width = x1 - x0; c.height = y1 - y0;
     c.getContext('2d', {alpha: false}).drawImage(this.c, -x0, -y0); return c;
   }
-  /* the map and what stands on it, without names. ox, oy: where the view's corner is on this canvas */
-  paint(ctx, ox = 0, oy = 0) {
+  /* the map and what stands on it, without names. ox, oy: where the view's corner is on this canvas. lid: a finished layer instead of painting what stands on it */
+  paint(ctx, ox = 0, oy = 0, lid = null) {
     const k = this.s * this.d;
     ctx.setTransform(1, 0, 0, 1, ox, oy);
     if (ox && this.mv) ; else if (ox && this.exact(k)) this.slab(ctx, k, -ox); else { if (!this.o.region) drawPaper(this, ctx); else if (!ox) this.sky(ctx);
     this.ground(ctx, k, levelOf(k)); }
     ctx.setTransform(this.d, 0, 0, this.d, ox, oy);
-    if (this.dressed()) this.things(ctx);
+    if (lid) { if (opts.inside && this.o.region) drawRooms(this, ctx); lid(ctx); ctx.setTransform(this.d, 0, 0, this.d, 0, 0); } else if (this.dressed()) { this.hurry = !ox && this.o.region ? ROUGH : 0; this.spent = 0; this.things(ctx); this.hurry = 0; }      // see drawDots()
   }
   tagsNow() { return heldTags(this, !!(this.pts.size || this.anim || this.easing)); }      // the names on the maps (draw.js)
   /* the names for the steps next to this one, while nothing else is to do: some milliseconds each, once */
   nextNames(k) {
     const m = this.maps[0], [lo, hi] = this.limits(), l = [...new Set([stepUp(k), stepDown(k), ...stepsBy(k)])].map(n => n / this.d).filter(s => s >= lo - 1e-9 && s <= hi + 1e-9 && s !== this.s);
-    if (!this.o.region) return !opts.labels ? [] : [...l.map(s => () => { if (cur === m && !this.pts.size) tagsOf(m, s, this.turnOf); }), () => { if (cur === m && !this.pts.size) plainTags(m, this.turnOf, 0); }];
+    if (!this.o.region) return !opts.labels ? [] : [...l.map(s => () => { if (cur !== m || this.pts.size) return true; const t = tagsOf(m, s, this.turnOf, null, performance.now() + 3); return !!t && t.turn === this.turnOf; }), () => { if (cur === m && !this.pts.size) plainTags(m, this.turnOf, 0); }];
     if (!opts.names || !layered()) return []; const [x, y] = this.mid(), near = s => this.maps.filter(q => Math.abs(q.rx + q.pw / 2 - x) < this.w / 2 / s + q.pw / 2 && Math.abs(q.ry + q.ph / 2 - y) < this.h / 2 / s + q.ph / 2);
     const all = []; for (let n = floorStep(lo * this.d); n <= hi * this.d + 1e-6 && all.length < 12; n = stepsBy(n)[0]) if (n / this.d * CELL >= SHOW.exits) all.push(n / this.d);      // for every level what the names of places take: a pinch may run through all of them
     return [...whole(k) ? [[this.s, near(this.s / 1.5)]] : [], ...l.map(s => [s, near(s)])].filter(q => q[0] * CELL >= SHOW.exits).flatMap(([s, maps]) => maps.map(q => () => { if (this.pts.size) return true; const t = tagsOf(q, s, this.turnOf, placesTaken(this, s)(q), performance.now() + 3); return !!t && t.turn === this.turnOf; })).concat(this.maps.map(q => () => { if (this.pts.size) return true; plainTags(q, this.turnOf, LESS); return true; }), all.map(s => () => { if (!this.pts.size) placesTaken(this, s); return true; }));      // here a little further out too, for the next drag. Then plain places for all, for a zoom that is faster (someplace())
@@ -441,8 +455,16 @@ class View {
   things(ctx) { if (this.o.region) return drawRegionThings(this, ctx); drawLoops(this, ctx); drawMapOverlay(this, ctx); }
   /* behind the overworld: a little darker towards the bottom of the window, as on the front page (delta). It stays where it is while the map moves, so finished tiles have no background of their own */
   sky(ctx) {
-    const {width: w, height: h} = this.c; if (!this.dusk || this.dusk.h !== h) { const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1b1026'); g.addColorStop(1, '#120a1a'); this.dusk = {h, g}; }
-    ctx.fillStyle = this.dusk.g; ctx.fillRect(0, 0, w, h);
+    const {width: w, height: h} = this.c; if (!this.dusk || this.dusk.h !== h) this.dusk = {h, l: duskOf(h)};
+    const l = this.covers(w, h); for (const [a, b, col] of this.dusk.l) {
+      let x = 0; ctx.fillStyle = col; for (const q of l) if (q[1] <= a && q[3] >= b) { if (q[0] > x) ctx.fillRect(x, a, q[0] - x, b - a); if (q[2] > x) x = q[2]; } if (x < w) ctx.fillRect(x, a, w - x, b - a);
+    }
+  }
+  /* what the maps cover of the window, [x0, y0, x1, y1] in canvas pixels, from left to right: sky() leaves out what is covered over the whole height of a stripe. Not finer than that, many small pieces cost more than they save. Only at a zoom step, where the edges of the maps are exactly those of ground(). One pixel less on each side */
+  covers(w, h) {
+    const k = this.s * this.d, l = []; if (G.between || !whole(k)) return l; const deep = levelOf(k) > 2;
+    for (const m of this.maps) { if (deep && !m.out) continue; const x0 = Math.round((m.rx - this.x) * k), y0 = Math.round((m.ry - this.y) * k), x1 = Math.round((m.rx + m.pw - this.x) * k), y1 = Math.round((m.ry + m.ph - this.y) * k); if (x0 < w && y0 < h && x1 > 0 && y1 > 0) l.push([x0 > 0 ? x0 + 1 : 0, y0 > 0 ? y0 + 1 : 0, x1 < w ? x1 - 1 : w, y1 < h ? y1 - 1 : h]); }
+    return l.length > 40 ? [] : l.sort((a, b) => a[0] - b[0]);
   }
   /* one canvas pixel is one pixel of the shrunk map */
   exact(k) { return k <= 1 && whole(k); }
@@ -454,6 +476,11 @@ class View {
   }
   ground(ctx, k, level) {
     const {s} = this, span = CHUNK << level;
+    /* on the move a frame makes new chunks for ROUGH ms. Where more are missing (the first frames after a jump) the smallest picture of all maps, if it is there, stands in for a frame or two, as when a photo gets sharp */
+    const t0 = this.o.region && level < 3 && (this.pts.size || this.anim || this.easing) ? performance.now() : 0, spare = (m, cx, cy, x0, y0, x1, y1) => {
+      const L = [3, 4].find(n => chunks.has(worldKey(n, !m.out))); if (!L) return false; const c = chunks.get(worldKey(L, !m.out)), X = (m.rx - (m.out ? 0 : region.X0) + cx * span) >> L, Y = (m.ry - (m.out ? 0 : region.Y0) + cy * span) >> L, on = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(c, X, Y, Math.min(span, m.pw - cx * span) >> L, Math.min(span, m.ph - cy * span) >> L, x0, y0, x1 - x0, y1 - y0); ctx.imageSmoothingEnabled = on; return this.coarse = true;
+    };
     ctx.imageSmoothingEnabled = !whole(k);                  // only on the way from one step to the next
     const all = this.o.region && level > 2 && world(level, false);
     if (all && this.inside) { const c = world(level, true), x = Math.round((this.X0 - this.x) * k), y = Math.round((this.Y0 - this.y) * k); ctx.drawImage(c, x, y, Math.round((this.X0 + this.W - this.x) * k) - x, Math.round((this.Y0 + this.H - this.y) * k) - y); }
@@ -465,7 +492,7 @@ class View {
           // worked out from the place on the overworld, a whole number: two maps side by side get the very same edge, with no gap and no line between them
           const x0 = Math.round((X + cx * span - this.x) * k), y0 = Math.round((Y + cy * span - this.y) * k);
           const x1 = Math.round((X + Math.min(m.pw, (cx + 1) * span) - this.x) * k), y1 = Math.round((Y + Math.min(m.ph, (cy + 1) * span) - this.y) * k);
-          if (all) ctx.drawImage(all, X >> level, Y >> level, m.pw >> level, m.ph >> level, x0, y0, x1 - x0, y1 - y0); else ctx.drawImage(R ? movingChunk(m, R, level, cx, cy, this.f) : chunk(m, level, cx, cy), x0, y0, x1 - x0, y1 - y0);
+          if (all) ctx.drawImage(all, X >> level, Y >> level, m.pw >> level, m.ph >> level, x0, y0, x1 - x0, y1 - y0); else if (t0 && !chunks.has(chunkKey(m, level, cx, cy, !!R)) && performance.now() - t0 > ROUGH && spare(m, cx, cy, x0, y0, x1, y1)) ; else ctx.drawImage(R ? movingChunk(m, R, level, cx, cy, this.f) : chunk(m, level, cx, cy), x0, y0, x1 - x0, y1 - y0);
         }
     }
   }
@@ -485,8 +512,8 @@ class View {
   tiling() { return this.o.region && opts.all && CELL * this.s < 12; }
   dropTiles() {
     this.stale = false; if (!this.hold) return;
-    for (const [key, c] of chunks) if (key.startsWith('tile|')) { chunkPx -= c.width * c.height; c.width = c.height = 0; chunks.delete(key); }
-    this.hold = null;
+    for (const [key, c] of chunks) if (key.startsWith('tile|')) { chunkPx -= c.width * c.height; chunks.delete(key); binned.push(c); }
+    this.hold = null; if (binned.length && !binLater) binLater = setTimeout(emptyBin, 30);
   }
   onTiles(k) {
     const {ctx, c, stale} = this, px = this.x * k, py = this.y * k; let h = this.hold;
@@ -496,7 +523,7 @@ class View {
     }
     // whole pixels from the overworld's corner to the window's, so that the map lies exactly where it would without tiles
     const X = h.X = Math.round(-h.x) - Math.round(-px), Y = h.Y = Math.round(-h.y) - Math.round(-py); this.x = (X + h.x) / k; this.y = (Y + h.y) / k;
-    const l = this.tilesIn(0, 0, 0, 0), fresh = h.fresh; h.fresh = false;
+    const fresh = h.fresh, l = fresh ? null : this.tilesIn(0, 0, 0, 0); h.fresh = false;
     if (fresh || l.filter(q => !chunks.has(tileKey(...q))).length > 3) return this.paint(ctx);      // while zooming, and until ahead() has made them
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; this.sky(ctx); if (this.mv) { this.ground(ctx, k, levelOf(k)); this.stamps = l; }
     for (const [i, j] of l) {
@@ -541,13 +568,18 @@ class View {
     const after = (wait, list, next) => { this.later = setTimeout(() => {
       let l; const build = () => {
         if (G !== game || this.hold !== hold || this.stale || this.o.hidden && this.o.hidden()) return;
-        l = l || list(); const t = performance.now(); while (l.length && performance.now() - t < 3) if (l[0]() !== false) l.shift();      // false: not finished yet
+        l = l || list(); const t = performance.now(); while (l.length && performance.now() - t < 3) { const r = l[0](); if (r === false) continue; l.shift(); if (r && r.getContext) warm(r); }      // false: not finished yet
         trimChunks(); if (l.length) this.later = setTimeout(build, 8); else if (next) next();
       };
       build();
     }, wait); };
-    const rest = () => after(150, () => [...near(0, 0), ...(hold ? this.missing(level, CHUNK / 2 / k, 0, 0) : []), ...this.nextStep(k, true), ...this.nextStep(k, false), ...this.nextNames(k)]);
+    const rest = () => after(150, () => [...near(0, 0), ...(hold ? this.missing(level, CHUNK / 2 / k, 0, 0) : []), ...this.nextStep(k, true), ...this.nextStep(k, false), ...this.nextNames(k), ...this.otherColors(level)], () => after(500, () => this.nextPictures ? this.nextPictures(k) : []));
     moves ? after(0, () => near(x - was.x, y - was.y), rest) : zooms ? after(0, () => this.nextStep(k, k > was.k), rest) : rest();
+  }
+  /* the tiles of the maps in the window in the other palettes, for a tap on one of those */
+  otherColors(level) {
+    if (!this.o.region || !level || G.crystal || G.between) return []; const as = (c, m) => () => { const was = scheme; scheme = c; try { blockPixels(m.t, palKey(m), level); } finally { scheme = was; } return true; };
+    return ['gray', 'green', 'sgb', 'gbc'].filter(c => c !== scheme && G.palettes[c]).flatMap(c => this.maps.filter(m => inWindow(this, m)).map(m => as(c, m)));
   }
   /* this view around the same middle at another scale */
   at(s) { const [x, y] = this.mid(), [t, r, b, l] = this.pad(); return Object.assign(Object.create(this), {s, x: x - (l + (this.w - l - r) / 2) / s, y: y - (t + (this.h - t - b) / 2) / s}); }
@@ -567,7 +599,7 @@ class View {
       for (let cy = Math.max(0, Math.floor((top - oy) / span)); cy * span < Math.min(m.ph, bottom - oy); cy++)
         for (let cx = Math.max(0, Math.floor((left - ox) / span)); cx * span < Math.min(m.pw, right - ox); cx++) {
           const a = ox + cx * span, b = oy + cy * span;
-          if (!chunks.has(chunkKey(m, level, cx, cy, own))) l.push([Math.max(a - x1, x0 - a - span, b - y1, y0 - b - span), () => chunk(m, level, cx, cy, own)]);
+          if (!chunks.has(chunkKey(m, level, cx, cy, own))) l.push([Math.max(a - x1, x0 - a - span, b - y1, y0 - b - span), () => { const c = chunk(m, level, cx, cy, own); return own ? true : c; }]);      // one that moves is painted on again
         }
     }
     return l.sort((a, b) => a[0] - b[0]).map(q => q[1]);
@@ -585,7 +617,7 @@ class View {
     let g = this.g2; const {c, d, glow} = this;
     if (!glow.length) { if (g) g.canvas.hidden = true; return; }
     if (!g) { const e = document.createElement('canvas'); e.className = 'glow'; e.setAttribute('aria-hidden', 'true'); c.after(e); g = this.g2 = e.getContext('2d'); }
-    const e = g.canvas, some = evenly(d), free = !!some && !!(this.pts.size || this.anim), n = !free && (c.width / d % 1 || c.height / d % 1) ? 0 : some, step = n && Math.ceil(128 / n) * n, fit = (size, i) => {      // where it starts and how long it is, in canvas pixels
+    const e = g.canvas, some = evenly(d), free = !!some && !!(this.pts.size || this.anim || this.easing), n = !free && (c.width / d % 1 || c.height / d % 1) ? 0 : some, step = n && Math.ceil(128 / n) * n, fit = (size, i) => {      // where it starts and how long it is, in canvas pixels
       if (!n) return [0, size]; if (free) size = Infinity;
       const from = Math.max(free ? -Infinity : 0, Math.floor(Math.min(...glow.map(q => q[i] - 2.3 * q[2])) * d / n) * n), to = Math.min(size, Math.max(...glow.map(q => q[i] + 2.3 * q[2])) * d);
       return [from, Math.max(1, Math.ceil((to - from) / step)) * step];
@@ -593,7 +625,12 @@ class View {
     // while the map only moves, the finished layer moves with it, by whole canvas pixels: drawing it again took longer than the rest of the frame. At rest it is made for the window
     const X = this.x * this.s * d, Y = this.y * this.s * d, key = q => Math.round(q[0] * d + X) + ',' + Math.round(q[1] * d + Y), was = this.glowAt;
     if (free && was && was.s === this.s && was.d === d && !e.hidden && glow.every(q => was.has.has(key(q)))) { e.style.transform = `translate(${Math.round(was.x - X) / d}px,${Math.round(was.y - Y) / d}px)`; return; }
-    const [x0, w] = fit(c.width, 0), [y0, h] = fit(c.height, 1); e.hidden = false; this.glowAt = free ? {s: this.s, d, x: x0 + X, y: y0 + Y, has: new Set(glow.map(key))} : null;
+    // while the scale changes the finished layer is stretched with the map, by a quarter at most, as long as no other sign has come and each is within 2.5 pixels of where it belongs
+    if (free && was && was.s !== this.s && was.d === d && !e.hidden) {
+      const z = this.s / was.s, off = [this.x, this.y]; let n = 0; const fits = q => { for (; n < was.l.length; n++) { const p = was.l[n]; if (Math.hypot((p[0] - off[0]) * this.s - q[0], (p[1] - off[1]) * this.s - q[1]) < 2.5 && Math.abs(p[2] * z / q[2] - 1) < .25) { n++; return true; } } return false; };
+      if (z < 1.25 && z > .8 && glow.every(fits)) { e.style.transform = `translate(${(was.x * z - X) / d}px,${(was.y * z - Y) / d}px) scale(${z})`; return; }
+    }
+    const [x0, w] = fit(c.width, 0), [y0, h] = fit(c.height, 1); e.hidden = false; this.glowAt = free ? {s: this.s, d, x: x0 + X, y: y0 + Y, has: new Set(glow.map(key)), l: glow.map(q => [this.x + q[0] / this.s, this.y + q[1] / this.s, q[2]])} : null;
     if (e.width !== w || e.height !== h) { e.width = w; e.height = h; }
     e.style.width = w / d + 'px'; e.style.height = h / d + 'px'; e.style.left = c.offsetLeft + 'px'; e.style.top = c.offsetTop + 'px'; e.style.transform = `translate(${Math.round(x0 / d)}px,${Math.round(y0 / d)}px)`;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);

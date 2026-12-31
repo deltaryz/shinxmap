@@ -1,6 +1,6 @@
 // What each item and move does, as a tooltip.  tips.js webkit|chromium phone|desktop [shots]
 // desktop: every name on every map and in the completion pane of all twelve games has its line; the tooltip is one line, off the name, inside the window, and lets clicks through; Tab shows it too.
-// phone: a finger brings up nothing and the lines are never asked for.
+// phone: with "Show descriptive tooltips" off a finger brings up nothing and the lines are never asked for. With it on: tests/taps.js.
 // Japanese games: the lines that differ from the US ones, as the games have them (jp_src: moves.asm, effects.asm, core.asm): Blizzard has FREEZE_SIDE_EFFECT2, 30 percent; Swift's effect is only looked at behind a Substitute, so it can miss.
 const L = require('./lib'), {ok} = L;
 const [eng = 'chromium', dev = 'desktop', shots] = process.argv.slice(2);
@@ -10,14 +10,16 @@ const US = {Blizzard: 'Ice attack, power 120. 10% chance to freeze.', Swift: 'No
     for (const [gen, game] of [['gen1'], ['gen1', 'red-jp'], ['gen2']]) {
       const s = await L.start(eng, true, 3, gen + '/index.html'), p = s.page, asked = () => s.sent.some(q => q[0].includes('tips.json')), up = () => p.evaluate(() => !!document.querySelector('#tip.line:not([hidden])'));      // without .line it is a label of the map
       if (game) { await p.evaluate(g => { setVersion(g); }, game); await p.waitForFunction(g => kanto.game.game === g, game); }
-      await p.evaluate(() => { setOpt({on: true}); refresh(); openMap(kanto.game.list.find(m => m.sh.length && m.sh[0].l.length > 4).id, null, false); }); await p.waitForTimeout(600);
+      /* the switches of the options have tooltips too: tests/options.js */
+      await p.evaluate(() => { setOpt({tips: false}); openMenu(); showOptions(); }); { let seen = 0; for (const id of ['oVig', 'oVig', 'oLoop', 'oLoop']) { await p.locator('#' + id).tap(); await p.sleep(120); seen += await p.evaluate(() => !document.querySelector('#tip').hidden); } ok(!seen, `${game || gen}: nor does a tap on a switch of the options`); } await p.evaluate(() => closeMenu()); await p.waitForTimeout(300);
+      await p.evaluate(() => { setOpt({on: true, tips: false}); refresh(); openMap(kanto.game.list.find(m => m.sh.length && m.sh[0].l.length > 4).id, null, false); }); await p.waitForTimeout(600);
       let seen = 0; const watch = () => p.evaluate(() => { window.tipSeen = 0; new MutationObserver(() => { if (document.querySelector('#tip.line:not([hidden])')) tipSeen++; }).observe(document.getElementById('tip'), {attributes: true}); }); await watch();
       for (const q of ['.shop li x-name']) for (let i = 0; i < 3; i++) { await p.locator(q).nth(i).tap(); await p.sleep(120); seen += await up(); }
       await p.evaluate(() => openMap(kanto.game.list.find(m => m.tr.length && m.xt.some((i, j) => !i.by && !(m.wk || []).some(w => w.k === m.xk[j]))).id, null, false));      // a gift with a section of its own: what a trainer gives stands with him (Cerulean City), what depends on the day under Weekday
       await p.waitForTimeout(600);
       for (const q of ['.items.xt button', '.pk li']) { await p.locator(q).first().tap(); await p.sleep(200); seen += await up(); }
       await p.evaluate(() => { showPane(); }); await p.waitForTimeout(400); await p.locator('[data-c=i] h3 button').tap(); await p.waitForTimeout(400); await p.locator('[data-c=i] li button').first().tap(); await p.sleep(300); seen += await up();
-      ok(!seen && !await p.evaluate(() => tipSeen), `${game || gen}: tapping names brings up no tooltip`); ok(!asked(), `${game || gen}: the lines are never asked for`); ok(!s.errors.length, `${game || gen}: no script errors`, s.errors.slice(0, 3)); await s.end();
+      ok(!seen && !await p.evaluate(() => tipSeen), `${game || gen}: tapping names brings up no tooltip with the option off`); ok(!asked(), `${game || gen}: the lines are never asked for`); ok(!s.errors.length, `${game || gen}: no script errors`, s.errors.slice(0, 3)); await s.end();
     }
     return L.done();
   }
@@ -26,6 +28,7 @@ const US = {Blizzard: 'Ice attack, power 120. 10% chance to freeze.', Swift: 'No
     ok(count() === 0, `${gen}: the lines are not part of the first load`);
     const tip = () => p.evaluate(() => { const t = document.getElementById('tip'), r = t.getBoundingClientRect(); return t.hidden ? null : {text: t.textContent, x: r.left, y: r.top, r: r.right, b: r.bottom, h: r.height}; });
     await p.mouse.move(640, 400); await p.waitForFunction(() => lines); ok(count() === 1, `${gen}: asked for when the mouse first moves`);
+    await p.evaluate(() => { openMenu(); showOptions(); }); { const b = await p.locator('.sw:has(#oVig)').boundingBox(); await p.mouse.move(b.x + 40, b.y + b.height / 2, {steps: 2}); await p.sleep(80); const t = await tip(); ok(t && t.text === 'Highlighted objects darken the map around them' && t.y >= b.y + b.height && t.x >= 0, `${gen}: a switch of the options has its tooltip, below it`, t); await p.mouse.move(b.x + 40, 5); await p.sleep(80); ok(!await tip(), '  gone with the mouse'); } await p.evaluate(() => closeMenu()); await p.waitForTimeout(300);
     // every name of every game
     for (const g of await p.evaluate(() => GAMES)) {
       await p.evaluate(g => { setVersion(g); }, g); await p.waitForFunction(g => kanto.game.game === g, g); await p.evaluate(() => loadInfo());      // the Japanese lines come with it

@@ -11,20 +11,23 @@
 <meta property="og:title" content="shinxmap">
 <meta property="og:description" content="Interactive map browser and progress tracker for Pokémon Gold, Silver, and Crystal with save data import">
 <meta property="og:url" content="https://shinxmap.net/gen2/">
-<meta property="og:image" content="https://shinxmap.net/shared/embed-256.png?v=2.19.42">
+<meta property="og:image" content="https://shinxmap.net/shared/embed-256.png?v=2.19.67">
 <meta property="og:image:width" content="256">
 <meta property="og:image:height" content="256">
 <meta name="twitter:card" content="summary">
-<link rel="icon" type="image/png" sizes="32x32" href="../shared/favicon-32.png?v=2.19.42">
-<link rel="icon" type="image/png" sizes="16x16" href="../shared/favicon-16.png?v=2.19.42">
+<link rel="icon" type="image/png" sizes="32x32" href="../shared/favicon-32.png?v=2.19.67">
+<link rel="icon" type="image/png" sizes="16x16" href="../shared/favicon-16.png?v=2.19.67">
 <link rel="apple-touch-icon" href="../shared/icon-180d.png?v=10">
-<link rel="manifest" href="../manifest.json?v=2.19.42">
+<link rel="manifest" href="../manifest.json?v=2.19.67">
 <meta name="apple-mobile-web-app-title" content="shinxmap">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preload" href="../shared/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../shared/app.css?v=2.19.42">
+<link rel="stylesheet" href="../shared/app.css?v=2.19.67">
 <script>/* ask for the map data of the last game now, next to the scripts, as readJson() in data.js would; load() takes it from here */
-{ let v = ''; try { v = localStorage.getItem('gen2.ver'); } catch (e) { /* private mode */ } window.early = {}; for (const f of {'gold-jp': ['gs', 'gsj'], 'silver-jp': ['gs', 'gsj'], 'crystal-jp': ['c', 'cj'], crystal: ['c'], c: ['c']}[v] || ['gs']) (early[f] = fetch(`data/${f}.json${window.DecompressionStream ? '.gz' : ''}?v=2.19.42`)).catch(() => {}); }</script>
+{ let v = ''; try { v = localStorage.getItem('gen2.ver'); } catch (e) { /* private mode */ } window.early = {}; for (const f of {'gold-jp': ['gs', 'gsj'], 'silver-jp': ['gs', 'gsj'], 'crystal-jp': ['c', 'cj'], crystal: ['c'], c: ['c']}[v] || ['gs']) (early[f] = fetch(`data/${f}.json${window.DecompressionStream ? '.gz' : ''}?v=2.19.67`)).catch(() => {}); }
+/* and for the catch rates per ball, unless they are switched off: askBalls() in info.js */
+{ let on = true; try { on = JSON.parse(localStorage.getItem('shinxmap.v1.options')).balls !== false; } catch (e) { /* nothing stored */ }
+  if (on) { (early.balls = fetch(`../shared/balls.json${window.DecompressionStream ? '.gz' : ''}?v=2.19.67`)).catch(() => {}); for (const [f, as] of [['balls.js', 'script'], ['balls.png', 'image']]) document.head.append(Object.assign(document.createElement('link'), {rel: 'preload', as, href: `../shared/${f}?v=2.19.67`})); } }</script>
 </head>
 <body data-gen="2">
 <header id="bar">
@@ -126,24 +129,24 @@
 <div id="shot" hidden></div>
 <div id="imp" role="dialog" aria-modal="true" aria-labelledby="impTitle" hidden></div>
 <div id="tip" aria-hidden="true" hidden></div>
-<div id="status" role="status">Loading the map</div>
+<div id="status" role="status"><span class="sr">Loading the map</span><div class="load" aria-hidden="true"><div><i></i></div><p>Loading the scripts of the page</p></div></div>
 <noscript><p style="padding:80px 20px">This map is drawn with JavaScript. Turn it on to explore.</p></noscript>
-<script src="../shared/pass.js?v=2.19.42"></script>
-<script src="../shared/pwa.js?v=2.19.42"></script>
-<script src="../shared/store.js?v=2.19.42"></script>
-<script src="../shared/data.js?v=2.19.42"></script>
-<script src="../shared/view.js?v=2.19.42"></script>
-<script src="../shared/anim.js?v=2.19.42"></script>
-<script src="../shared/draw.js?v=2.19.42"></script>
-<script src="../shared/sprites.js?v=2.19.42"></script>
-<script src="../shared/info.js?v=2.19.42"></script>
-<script src="../shared/mech.js?v=2.19.42"></script>
-<script src="../shared/nav.js?v=2.19.42"></script>
-<script src="../shared/options.js?v=2.19.42"></script>
-<script src="../shared/import.js?v=2.19.42"></script>
-<script src="../shared/export.js?v=2.19.42"></script>
-<script src="../shared/report.js?v=2.19.42"></script>
-<script src="../shared/comp.js?v=2.19.42"></script>
-<script src="../shared/main.js?v=2.19.42"></script>
+<script src="../shared/pass.js?v=2.19.67"></script>
+<script src="../shared/pwa.js?v=2.19.67"></script>
+<script src="../shared/store.js?v=2.19.67"></script>
+<script src="../shared/data.js?v=2.19.67"></script>
+<script src="../shared/view.js?v=2.19.67"></script>
+<script src="../shared/anim.js?v=2.19.67"></script>
+<script src="../shared/draw.js?v=2.19.67"></script>
+<script src="../shared/sprites.js?v=2.19.67"></script>
+<script src="../shared/info.js?v=2.19.67"></script>
+<script src="../shared/mech.js?v=2.19.67"></script>
+<script src="../shared/nav.js?v=2.19.67"></script>
+<script src="../shared/options.js?v=2.19.67"></script>
+<script src="../shared/import.js?v=2.19.67"></script>
+<script src="../shared/export.js?v=2.19.67"></script>
+<script src="../shared/report.js?v=2.19.67"></script>
+<script src="../shared/comp.js?v=2.19.67"></script>
+<script src="../shared/main.js?v=2.19.67"></script>
 </body>
 </html>
