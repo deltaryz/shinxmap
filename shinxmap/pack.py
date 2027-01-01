@@ -8,9 +8,12 @@ from pathlib import Path
 SITE = Path(__file__).resolve().parent / 'site'
 
 
+def packed(b): return gzip.compress(b, 9, mtime=0)            # no time in it: the same JSON gives the same file
+
+
 def pack(*paths):
     for p in paths:
-        if p != SITE / 'manifest.json': p.with_name(p.name + '.gz').write_bytes(gzip.compress(p.read_bytes(), 9, mtime=0))      # no time in it: the same JSON gives the same file
+        if p != SITE / 'manifest.json': p.with_name(p.name + '.gz').write_bytes(packed(p.read_bytes()))
 
 
 def check(site=SITE):

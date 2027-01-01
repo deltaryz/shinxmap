@@ -405,7 +405,7 @@ function heldTags(v, moving) {
 function ongoing(v, was, late, most) {
   const kinds = ['exits', 'edges', 'things'], rule = kind => s => CELL * s >= showOf(v)[kind]; was.late = late;
   if (!was.held) { const s = was.level = stepAt(was.s, was.d); was.held = true; was.on = {}; for (const k of kinds) was.on[k] = was.layers && rule(k)(s); was.fit = new Map(was.by); was.from = new Map([...was.by].map(([m, q]) => [m, Object.fromEntries(kinds.filter(k => was.on[k]).map(k => [k, q]))])); }
-  const s = was.level = levelNow(v, was.level), to = heading(v); was.px = wordSize(CELL * s, lessOf(v)); if (!was.layers) return was; for (const k of kinds) was.on[k] = shownNow(v, was.on[k], rule(k));
+  const s = was.level = levelNow(v, was.level), to = heading(v); was.px = wordSize(CELL * s, lessOf(v)); if (!was.layers) return was; const none = !!v.o.region && to !== null && CELL * to < SHOW.exits; for (const k of kinds) was.on[k] = !none && shownNow(v, was.on[k], rule(k));      // none: where it ends there are no such names, so all go together, as it begins (allGo())
   const on = kinds.filter(k => was.on[k]), t = performance.now(), here = v.maps.filter(m => inWindow(v, m)), has = kinds.filter(k => rule(k)(s)), old = has.length ? here.filter(m => { const q = was.fit.get(m); return !q || q.s !== s || q.turn !== v.turnOf; }) : [];
   if (old.length) {
     const rest = restOf(v, s), pass = to !== null && Math.abs(to - s) > 1e-9;      // pass: a level it runs through on its way takes only what is there
@@ -644,6 +644,19 @@ function queued(v, l, edge, now) {
   const wait = new Set(l.length > most ? fromMid(v, l).slice(most) : []); if (edge.length > EDGERS) for (const q of fromMid(v, edge).slice(EDGERS)) wait.add(q); return wait;
 }
 /* Those that go wait in the same way and stay as they are until it is their turn (delta). But not for longer than the picture takes to shrink to HEAP of what it was: there they would lie in a heap, and all go. l: [what, its name, the scale at which it began to wait]. Gives those that stay */
+/* A zoom out to a step that shows no name of an exit or a thing any more has no ripple for what goes: all of it fades in the same FADE ms (delta: "itd jive better if [...] it didnt batch them and just faded all at once"). last: is one of those among them? Where only names of places go they do so one by one, as ever */
+const allGo = (v, last) => (last || !!v.haze) && CELL * (heading(v) ?? v.s * DEBOUNCE) < SHOW.exits;      // under fingers they stay a little longer (shownNow())
+/* They are written once more, on a canvas of their own as large as they need, and from then on that is laid over the map, scaled with it and paler in every frame: one copy instead of some ninety names, half the time in all and no heap of names that run into each other. v.haze: {c, k, x, y, w, h: as for castLay(), t: since when, a: how opaque now}. Given back after FADE ms. None of the other canvases will do, they are all without transparency or still wanted. l: {things, exits, places} as they are in this frame */
+function hazeOf(v, now, l) {
+  let a = Infinity, b = Infinity, e = -Infinity, f = -Infinity; const far = q => { a = Math.min(a, q[0]); b = Math.min(b, q[1]); e = Math.max(e, q[2]); f = Math.max(f, q[3]); }, {d, ctx} = v, k = v.s * d;
+  for (const q of l.things) { far(nameBox(q)); if (q.far) far(q.tile); } for (const q of l.exits) { far(q.a); if (q.far) far(q.b); } for (const q of l.places) far([q.cx - q.w / 2, q.cy - q.h / 2, q.cx + q.w / 2, q.cy + q.h / 2]);
+  const X = Math.floor(a * d) - 4, Y = Math.floor(b * d) - 4, w = Math.ceil(e * d) + 4 - X, h = Math.ceil(f * d) + 4 - Y, x = easel(w, h, true);
+  x.lineJoin = ctx.lineJoin; x.lineCap = ctx.lineCap; x.textAlign = 'center'; x.textBaseline = 'middle'; x.setTransform(d, 0, 0, d, -X, -Y); drawWords(x, l, NOGO, faintOn(x)); for (const q of l.places) drawPlace(x, [q]);
+  v.haze = {c: frozen(x.canvas), G, k, x: v.x + X / k, y: v.y + Y / k, w, h, t: now, a: 1}; return hazy(v, now);
+}
+/* is it still there in this frame? */
+function hazy(v, now) { const q = v.haze; if (!q) return false; q.a = 1 - (now - q.t + 16) / FADE; if (q.a > .004 && q.G === G) return true; bin(q.c); v.haze = null; return false; }
+function layHaze(v, ctx) { if (!v.haze) return; v.castLay(ctx, v.haze, v.s * v.d, v.haze.a); ctx.setTransform(v.d, 0, 0, v.d, 0, 0); }
 const staying = (v, l, now) => { const some = l.filter(q => v.s > q[2] * HEAP); return new Set(fromMid(v, some, q => q[1]).slice(rippled(v, 'goes', some.length, now)).map(q => q[0])); };
 const anchorOf = q => q.at || [q.mx, q.my], nameBox = q => q.a || [q.x - q.w / 2, q.y - q.h / 2, q.x + q.w / 2, q.y + q.h / 2];
 /* the name q of a view at scale s in one at scale S, where the middle of its tiles is at x, y: as tagsHere() moves them */
@@ -684,7 +697,7 @@ function fadeNames(v, ctx, now, live, top) {
   if (now !== undefined && v.o.region && fadeSteady(v, now, live)) return NOGO;
   const was = v.fades, gone = {things: [], exits: [], places: []}, lists = Object.entries(live);
   if (now === undefined) { if (was) { for (const [, l] of lists) for (const q of l) { q.wait = !!v.waits && v.waits.has(q.key); q.fade = q.wait ? 0 : (was.by.get(q.key) || {a: 1}).a; } for (const e of was.by.values()) { for (const o of e.old) gone[e.kind].push(o.q); if (e.out || e.stay) gone[e.kind].push(e.q); } } return gone; }
-  if (calm.matches) { v.fades = v.waits = null; v.fading = false; return gone; }
+  if (calm.matches) { hazy(v, Infinity); v.fades = v.waits = null; v.fading = false; return gone; }
   const world = !!v.o.region, of = world ? G : v.maps, start = !was || was.of !== of || was.start || !world && (was.w !== v.w || was.h !== v.h || was.d !== v.d), jump = !start && (v.x > was.x + was.w / was.s || was.x > v.x + v.w / v.s || v.y > was.y + was.h / was.s || was.y > v.y + v.h / v.s), own = Object.hasOwn(v, 'fades'), by = own && was && was.spare || new Map(), step = start ? 0 : Math.max(0, now - was.t) / FADE, first = 16 / FADE;      // the first frame already shows something. Two maps take turns; a view made out of this one (castFrom()) leaves its alone
   by.clear(); const inside = ([x0, y0, x1, y1], w, air) => x1 > air && y1 > air && x0 < w.w - air && y0 < w.h - air, put = (q, x, y, w, s) => nameMoved(q, (x - w.x) * w.s, (y - w.y) * w.s, s, w.s), again = q => placeName(v, ctx, q.m, 0, top, true, q.full, q);      // jump: nothing of what the window showed is there any more
   const go = start ? 0 : 3 + Math.min(11, v.s === was.s ? Math.hypot(v.x - was.x, v.y - was.y) * v.s : Math.abs(Math.log(v.s / was.s)) * 150);
@@ -708,13 +721,14 @@ function fadeNames(v, ctx, now, live, top) {
     const place = e.kind === 'places', here = q => place ? again(q) : put(q, e.x, e.y, v, was.s), q = here(e.q); if (place && jump) return; const seen = q => inside(place ? [q.cx - q.w / 2, q.cy - q.h / 2, q.cx + q.w / 2, q.cy + q.h / 2] : nameBox(q), v, 0), olds = e.old.map(o => ({q: here(o.q), a: o.a})); if (!seen(q) && !olds.some(o => seen(o.q))) return;      // one it changes over from may still be in the window
     going.push({key, e, q, olds});
   });
-  const stay = world ? staying(v, going.filter(o => !o.e.out && o.e.a === 1 && !o.e.old.length).map(o => [o, o.q, o.e.from || was.s]), now) : new Set();      // one that is not all there yet turns round at once
+  const haze = world && hazy(v, now), all1 = world && allGo(v, going.some(o => !o.e.out && o.e.kind !== 'places')); if (all1 && !haze) { const l = {things: [], exits: [], places: []}; let n = 0; for (const o of going) { const {e, q, olds} = o; if (e.out) { going[n++] = o; continue; } for (const o of olds) l[e.kind].push(Object.assign(o.q, {fade: o.a})); l[e.kind].push(Object.assign(q, {fade: e.a})); } if (n < going.length) hazeOf(v, now, l); going.length = n; }      // those already on their way out go on by themselves
+  const stay = world && !all1 ? staying(v, going.filter(o => !o.e.out && o.e.a === 1 && !o.e.old.length).map(o => [o, o.q, o.e.from || was.s]), now) : new Set();      // one that is not all there yet turns round at once
   for (const o of going) {
     const {key, e, q, olds} = o; q.key = key; if (stay.has(o)) { q.fade = 1; gone[e.kind].push(q); by.set(key, {...e, stay: true, from: e.from || was.s, q}); continue; }
     const all = e.old.reduce((s, o) => s + o.a, e.a), rest = 1 - (e.out ? step : first) / all, a = e.a * rest; if (all * rest <= .001) continue;      // in the middle of a change all of them together
     const old = aged(key, olds, rest); q.fade = a; gone[e.kind].push(...old.map(o => o.q), q); by.set(key, {...e, a, out: true, stay: false, q, old});
   }
-  v.fades = {of, t: now, x: v.x, y: v.y, s: v.s, w: v.w, h: v.h, d: v.d, by, spare: own && was ? was.by : null, start: start && !!(v.tags && v.tags.late)}; v.fading = !!v.waits; if (!v.fading) for (const e of by.values()) if (e.a < 1 || e.stay) { v.fading = true; break; } return gone;
+  v.fades = {of, t: now, x: v.x, y: v.y, s: v.s, w: v.w, h: v.h, d: v.d, by, spare: own && was ? was.by : null, start: start && !!(v.tags && v.tags.late)}; v.fading = !!v.waits || world && !!v.haze; if (!v.fading) for (const e of by.values()) if (e.a < 1 || e.stay) { v.fading = true; break; } return gone;
 }
 /* Two boxes that change over, one at 1 - t and one at t, would let a quarter of the map shine through half way. Where they lie over each other this goes below them, just so opaque that all together are as dark as both opacities added up */
 function plates(ctx, going, coming) {
@@ -767,6 +781,7 @@ function drawNames(v, ctx, now) {
   const alive = new Set(places.map(q => q.key)), fall = new Map(); for (const q of gone.places) fall.set(q.key, [...(fall.get(q.key) || []), q]);
   const rows = [...[...fall].filter(([key]) => !alive.has(key)).map(q => q[1]), ...here(places).map(q => [...(fall.get(q.key) || []), q])], things = here(words.things), exits = here(words.exits);
   const write = on => {                                     // on: only these
+    if (!on) layHaze(v, ctx);
     const some = l => on ? l.filter(q => on.has(q)) : l; drawWords(ctx, {things: some(things), exits: some(exits)}, {things: some(gone.things), exits: some(gone.exits)}, faintOn(ctx));
     for (const l of rows) if (!on || on.has(l)) drawPlace(ctx, l); ctx.globalAlpha = 1; if (!on || on.has('saved')) drawSaved(v, ctx, box);
   };
@@ -780,7 +795,7 @@ function drawNames(v, ctx, now) {
 }
 /* While the view stands still a name is written again only when it changes, or touches one that does (delta: "Dont redraw what isnt changing"). What is on the canvas, in the order of drawNames(): {id, what, box: in whole canvas pixels, with its line, sig: what can change about it}. null: there is more than that, and all is painted */
 function nameUnits(v, gone, things, exits, rows) {
-  if (named() && roamOn && opts.on && opts.spot) return null; const {d} = v, W = v.c.width, H = v.c.height, l = [], nr = new Map(), put = (id, what, boxes, sig) => {
+  if (v.haze || named() && roamOn && opts.on && opts.spot) return null; const {d} = v, W = v.c.width, H = v.c.height, l = [], nr = new Map(), put = (id, what, boxes, sig) => {
     const n = nr.get(id) || 0, at = [0, 1].map(i => Math.max(0, Math.floor(Math.min(...boxes.map(b => b[i])) * d) - 4)), to = [2, 3].map(i => Math.min([W, H][i - 2], Math.ceil(Math.max(...boxes.map(b => b[i])) * d) + 4)); nr.set(id, n + 1); if (to[0] > at[0] && to[1] > at[1]) l.push({id: id + '#' + n, what, box: [...at, ...to], sig});
   };
   const word = (to, q) => put(to + keyIs(q.key), q, q.far ? [nameBox(q), q.tile || q.b, ...q.b ? [q.b] : []] : [nameBox(q)], [q.fade ?? 1, ...nameBox(q)].join());
@@ -1176,14 +1191,16 @@ Object.assign(View.prototype, {
   /* a see-through picture of what stands on the maps as v sees it, and brim times the window more on each side. A finished layer (onVeils()) will do. later: castPaint() goes on with it */
   castPicture(v, brim, later = false) {
     const {d} = this, k = v.s * d, veil = this.o.region && this.veils && this.veils.find(q => Math.abs(q.k / k - 1) < 1e-6 && this.fits.call(v, q, k)); if (veil) return {...veil, veil, brim: .1, work: null};
-    const W = this.c.width, H = this.c.height, X = Math.round(W * brim), Y = Math.round(H * brim), far = this.far(), glow = [], q = {k, x: v.x - X / k, y: v.y - Y / k, w: W + 2 * X, h: H + 2 * Y, brim, glow, veil: null, signs: null, warm: false, pen: [this.ctx.lineJoin, this.ctx.lineCap], turn: this.turnOf, G, W, H}, sheet = () => { const c = document.createElement('canvas'); c.width = q.w; c.height = q.h; const x = c.getContext('2d'); x.lineJoin = this.ctx.lineJoin; x.lineCap = this.ctx.lineCap; x.setTransform(d, 0, 0, d, 0, 0); return x; };
+    const W = this.c.width, H = this.c.height, X = Math.round(W * brim), Y = Math.round(H * brim), far = this.far(), glow = [], q = {k, x: v.x - X / k, y: v.y - Y / k, w: W + 2 * X, h: H + 2 * Y, brim, glow, veil: null, signs: null, warm: false, pen: [this.ctx.lineJoin, this.ctx.lineCap], turn: this.turnOf, G, W, H}, sheet = () => { const c = ICE ? new OffscreenCanvas(q.w, q.h) : document.createElement('canvas'); c.width = q.w; c.height = q.h; const x = c.getContext('2d', ICE ? {willReadFrequently: true} : undefined); x.lineJoin = this.ctx.lineJoin; x.lineCap = this.ctx.lineCap; x.setTransform(d, 0, 0, d, 0, 0); return x; };
     const see = more => Object.assign(Object.create(this), {far: () => far, x: q.x, y: q.y, s: v.s, w: q.w / d, h: q.h / d, glow, ...more}); q.ctx = sheet(); q.c = q.ctx.canvas;
     if (this.o.region) q.work = regionWork(see({}), q.ctx); else q.work = function* () {
       const tags = opts.labels ? {} : null, e = see({tags, pass: 'things'}); drawLoops(e, q.ctx); drawMapOverlay(e, q.ctx); if (signedAt(this.maps[0]).length) { yield 0; q.signs = sheet(); drawMapOverlay(see({tags, pass: 'signs'}), q.signs); }      // these lie over the names
     }.call(this);
     if (!later) while (q.work) this.castPaint(q); return q;
   },
-  castPaint(q) { if (q.work.next().done) { q.work = null; q.glow = q.glow.map(([x, y, r]) => [q.x + x * this.d / q.k, q.y + y * this.d / q.k, r]); } },
+  /* Firefox: the finished canvas becomes a picture (frozen()); of its context only the pen is asked for later */
+  castIce(x) { return x && ICE ? {lineJoin: x.lineJoin, lineCap: x.lineCap, canvas: frozen(x.canvas)} : x; },
+  castPaint(q) { if (q.work.next().done) { q.work = null; if (ICE) { q.ctx = this.castIce(q.ctx); q.signs = this.castIce(q.signs); q.c = q.ctx.canvas; } q.glow = q.glow.map(([x, y, r]) => [q.x + x * this.d / q.k, q.y + y * this.d / q.k, r]); } },
   castLay(ctx, q, k, a, c = q.c) { if (!q || a <= 0 || !c || c.width < 2) return; const r = k / q.k; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = a; ctx.drawImage(c, (q.x - this.x) * k, (q.y - this.y) * k, q.w * r, q.h * r); ctx.globalAlpha = 1; },
   /* both pictures, the end over the start: at 2 - 2n the start goes later than the end comes, so what both have never gets pale */
   castBoth(ctx, c, k, signs) { const n = c.things; for (const [q, a] of [[c.old, Math.min(1, 2 - 2 * n) * (c.inn ? eased(CAST.far, 2, k / c.old.k) : 1)], [c.new, n]]) if (q && (!signs || q.signs)) this.castLay(ctx, q, k, a, signs ? q.signs.canvas : q.c); },
@@ -1221,8 +1238,9 @@ Object.assign(View.prototype, {
       let fade = this.o.region && !to ? e.a : e.a * c.gone; if (fade < .004) continue; let q; if (kind === 'places') { const at = pinned(e); if (!seen(...at, e.q.w, e.q.h)) continue; q = {...e.q, cx: at[0], cy: at[1]}; } else if (!(q = word(e))) continue; Object.assign(q, {key, fade, stay: false}); if (this.o.region && !to) going.push([e, q, c.s0]); else gone[kind].push(q);
     }
     /* those that go: a few a frame, as in fadeNames(), once it is known which. left: name -> since when it fades */
-    if (going.length) { const stay = c.to ? staying(this, going.filter(([e]) => !c.left.has(e) && e.a === 1), c.now) : new Set(going.map(q => q[0])); for (const [e, q] of going) { if (stay.has(e)) { q.stay = true; c.half = true; gone[e.kind].push(q); continue; } if (!c.left.has(e)) c.left.set(e, c.now); q.fade = e.a * (1 - Math.min(1, (c.now - c.left.get(e) + 16) / FADE)); if (q.fade < .004) continue; c.half = true; gone[e.kind].push(q); } }
-    c.last = {live, gone}; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; drawWords(ctx, live, gone, faintOn(ctx)); if (!this.o.region) return;
+    const haze = hazy(this, c.now); if (c.to && !haze && going.length && allGo(this, going.some(q => q[0].kind !== 'places'))) { const l = {things: [], exits: [], places: []}; for (const [e, q] of going) l[e.kind].push(q); hazeOf(this, c.now, l); c.from = c.from.filter(e => e.to); going.length = 0; } if (this.haze) c.half = true;
+    if (going.length) { const stay = c.to ? allGo(this, false) ? new Set() : staying(this, going.filter(([e]) => !c.left.has(e) && e.a === 1), c.now) : new Set(going.map(q => q[0])); for (const [e, q] of going) { if (stay.has(e)) { q.stay = true; c.half = true; gone[e.kind].push(q); continue; } if (!c.left.has(e)) c.left.set(e, c.now); q.fade = e.a * (1 - Math.min(1, (c.now - c.left.get(e) + 16) / FADE)); if (q.fade < .004) continue; c.half = true; gone[e.kind].push(q); } }
+    c.last = {live, gone}; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; layHaze(this, ctx); drawWords(ctx, live, gone, faintOn(ctx)); if (!this.o.region) return;
     const old = new Map(), both = new Set(live.places.map(q => q.key)); for (const q of gone.places) { const {to} = c.from.find(e => e.key === q.key && e.kind === 'places'); if (to && !to.same && both.has(q.key)) { old.set(q.key, [...(old.get(q.key) || []), q]); } else drawPlace(ctx, [q]); }
     for (const q of live.places) { const l = old.get(q.key); drawPlace(ctx, l ? [...l, q] : [q]); } ctx.globalAlpha = 1; drawSaved(this, ctx, m => [(m.rx - x) * s, (m.ry - y) * s, m.pw * s, m.ph * s]);
   },
@@ -1234,13 +1252,13 @@ Object.assign(View.prototype, {
     if (last && (!there || c.half && this.o.region)) {      // half: some names still wait or fade in, they go on from there
       const by = new Map(); for (const [l, out] of [[last.live, false], [last.gone, true]]) for (const kind in l) for (const q of l[kind]) { const [a, b] = kind === 'places' ? [0, 0] : anchorOf(q), e = by.get(q.key), n = {a: q.fade, out: out && !q.stay, stay: out && !!q.stay, from: out ? c.s0 : 0, kind, q, x: at.x + a / at.s, y: at.y + b / at.s, old: []}; if (!e) by.set(q.key, n); else if (n.a > e.a) by.set(q.key, {...n, out: false, stay: n.stay && e.out, old: [...e.old, {q: e.q, a: e.a}]}); else e.old.push({q, a: q.fade}); }
       this.fades = {of: this.o.region ? c.G : c.maps, t: this.time - 16, ...at, w: c.w, h: c.h, d: c.d, by, start: false}; if (!there) this.slides = this.landed = null;
-      if (on) { const v = Object.assign(Object.create(this), at), k = at.s * c.d, make = signs => { const e = document.createElement('canvas'); e.width = this.c.width; e.height = this.c.height; const x = e.getContext('2d'); v.castBoth(x, c, k, signs); return x; }, ctx = make(false), top = c.things > .5 ? c.new : c.old; flat = {k, x: at.x, y: at.y, w: this.c.width, h: this.c.height, brim: 0, ctx, c: ctx.canvas, signs: c.old.signs || c.new && c.new.signs ? make(true) : null, glow: top.glow.map(([x, y, r]) => [x, y, r * k / top.k]), veil: null, work: null}; }
+      if (on) { const v = Object.assign(Object.create(this), at), k = at.s * c.d, make = signs => { const e = ICE ? new OffscreenCanvas(1, 1) : document.createElement('canvas'); e.width = this.c.width; e.height = this.c.height; const x = e.getContext('2d', ICE ? {willReadFrequently: true} : undefined); v.castBoth(x, c, k, signs); return this.castIce(x); }, ctx = make(false), top = c.things > .5 ? c.new : c.old; flat = {k, x: at.x, y: at.y, w: this.c.width, h: this.c.height, brim: 0, ctx, c: ctx.canvas, signs: c.old.signs || c.new && c.new.signs ? make(true) : null, glow: top.glow.map(([x, y, r]) => [x, y, r * k / top.k]), veil: null, work: null}; }
     }
     if (c.new && !c.new.work) ['lineJoin', 'lineCap'].forEach((n, i) => { if (c.new.ctx[n] !== c.new.pen[i]) this.ctx[n] = c.new.ctx[n]; });      // the pen as painting there leaves it: corners of the next outlines depend on it
     for (const q of [c.old, c.new]) if (q && !q.veil && !this.castKeep(q)) this.castDrop(q); return flat;
   },
   /* Finished pictures of the overworld stay for the next flight, four at most, and no more than CAST.keep pixels of them but for the newest two: on an iPad four would take 77 MB: the one where the last flight ended is the start of the next. They are good until something changes (dirty()) */
-  castDrop(q) { for (const x of [q.ctx, q.signs]) if (x) x.canvas.width = x.canvas.height = 0; },
+  castDrop(q) { for (const x of [q.ctx, q.signs]) if (x) giveBack(x.canvas); },
   castSound(q) { return !!q.pen && q.turn === this.turnOf && q.G === G && q.W === this.c.width && q.H === this.c.height; },
   castKeep(q) { if (!this.o.region || q.work || !this.castSound(q)) return false; this.pics = [q, ...(this.pics || []).filter(p => p !== q)]; let n = 0, px = 0; for (const p of this.pics) { px += p.w * p.h; if (n < 2 || n < 4 && px <= CAST.keep) n++; } for (const p of this.pics.splice(n)) this.castDrop(p); return true; },
   /* how far such a picture reaches over the window of this view on the side where it is least, as a part of the window; below 0: it does not cover it */

@@ -1,4 +1,4 @@
-# shinxmap 2.19.82
+# shinxmap 2.19.86
 
 Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver (Japanese and US) and Crystal (US). A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -77,6 +77,7 @@ None of these are in git (`../.gitignore`). They go in the repo root, the folder
     python3 build.py --no-fonts     # data only
     python3 build.py                # also subsets the fonts (needs fonttools, brotli)
     python3 sprites_build.py        # only the pictures of the Pokemon (`spr-*.json`), from the ROMs, each compared with the disassembly. `check` only compares, `sheet FOLDER` draws them
+    python3 gaps_sync.py EXPORT.json   # before every preview: what delta submitted in the gap editor into `sprite_holes.json`, the `spr-*.json` and `ani-c.json` concerned, `sw.js`, `SHA256SUMS`; prints what changed and what was left out. Half a minute; stops before it writes anything. `check` only compares. The export: `curl -fo EXPORT.json https://wendy.monster/game/gaptool/export`
     python3 anim_mon.py             # only `ani-c.json`, the animated pictures of Crystal, from both ROMs and `anim_times.json`; after changes to `sprite_holes.json`. `check` only compares, `list` prints lengths, `gaps FOLDER` and `pick FOLDER NUMBERS`: white areas in the frames
     python3 report_build.py         # only `mon.json` and `textfont-jp.png`, from the ROMs, the tables compared in all 13 games. `check` only compares
     python3 type_icons.py FOLDER     # only `site/shared/types.png`, from `graphics/types` of pret/pokeemerald
@@ -146,6 +147,7 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/balls.js node [OLD_SITE]   # the same chances against brute force and the code of the ROMs, no browser, some minutes; OLD_SITE: with the option off every page is byte for byte the same
     node tests/loop.js webkit phone       # "Continuous sprite animations": all in sight play, each frame when due, round after round; scrolling, closed, hidden, reduced motion, remembered. Also chromium, desktop; `node`: without a browser, jsdom on NODE_PATH
     node tests/moves.js webkit            # Crystal's animated pictures under a real mouse, some 40 seconds; also chromium, crystal-jp. `moves.js node`: without a browser, every frame against the ROM, needs jsdom and @napi-rs/canvas on NODE_PATH
+    python3 tests/gaps.py EXPORT.json     # gaps_sync.py on a copy of the tree: twice, made-up masks as the page draws them (gaps_page.js), an older export, damaged ones, a write that fails. Five minutes, no browser; jsdom and @napi-rs/canvas on NODE_PATH
     node tests/pane_pics.js webkit phone gen2   # the pictures in the completion pane: one real pixel each, only near the window, no row jumps, opening; also desktop, chromium, gen1. `node` instead: all 13 games and the row heights, jsdom and @napi-rs/canvas on NODE_PATH
     python3 tests/emu/picanim.py check 4  # their frames and times in the running game, all 251, the Unown and the Egg; some minutes. `write` renews `anim_times.json`
     node tests/balls_first.js webkit phone   # its files as part of the first load: a direct link, files late or missing, the switch; rows do not jump. also desktop, chromium; `node` instead of a browser: jsdom on NODE_PATH
@@ -180,6 +182,9 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/ipadzoom.js node            # page zoom and narrow windows on an iPad, by measured numbers; a Mac and an iPhone. Also webkit
     node tests/density.js node phone       # an open map always has the screen's full resolution. Also ipad, desktop, webkit
     node tests/ipad.js node gold           # the same on a large screen: no frame paints the whole map, and at rest all tiles are made. Also webkit, then nearly alone on the machine
+    node tests/haze.js node phone crystal  # zooming out to where no exit has a name: all fade together, as one picture. Also webkit, chromium, firefox
+    node tests/fox.js node desktop crystal # what Firefox gets (pictures instead of canvases, prof.js with GECKO=1) against what all others get: the same pixels, nothing copied from a canvas, nothing left over. Node only
+    BEFORE=folder node tests/foxtime.js crystal 3   # in a real Firefox: times of drags and zooms in two builds, memory, the same picture
     node tests/once.js node phone red [OLD_SITE]   # a flight to a known scale (buttons, a jump) places names and things once; the last frame is the picture at rest; what comes in between. A table of the cost, with OLD_SITE before and after. Also webkit, chromium (SLOWER=4), desktop
     node tests/early.js [SITE]            # nothing the browser may call between two scripts reads a variable of a later one. No browser, seconds
     node tests/ripple.js node red         # the loading screen, tilesets ahead of time, a map that opens in pieces. No browser, alone on the machine, or its times mean nothing
@@ -205,6 +210,7 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
 Each test says at its top what it checks and which arguments it takes. `suite.js` writes `tests/last_run.txt`.
 
 ## Release
+0. `python3 gaps_sync.py EXPORT.json` with a fresh export.
 1. Set the version in `build.py`, `store.js`, this file and `?v=` in the four `index.html`.
 2. `python3 pwa.py site VERSION`, again after any later change to a file in `site/`. Run the tests, then write `SHA256SUMS`.
 3. Commit on `main`. Wendy publishes and commits `live`.

@@ -65,7 +65,7 @@ function tileSheet(m, K, level) {
   const key = sheetKey(m, K, level); let c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); return c; }
   const px = 8 * K.size >> level, wide = 512, at = [], ink = inks(palKey(m)), mask = ink.length - 1, f = 1 << level, half = f * f >> 1; let x = 0, y = 0, tall = 0;
   for (const q of K.list) { const s = q.max * px; at.push(q.pictures.map(() => { if (x + s > wide) { x = 0; y += tall; tall = 0; } const p = [x, y]; x += s; tall = Math.max(tall, s); return p; })); }
-  c = document.createElement('canvas'); c.width = wide; c.height = y + tall; const ctx = c.getContext('2d', {alpha: false}), img = ctx.createImageData(wide, c.height), dst = new Uint32Array(img.data.buffer), side = 8 * K.size, one = new Uint32Array(px * px);
+  const ctx = easel(wide, y + tall), img = ctx.createImageData(wide, y + tall), dst = new Uint32Array(img.data.buffer), side = 8 * K.size, one = new Uint32Array(px * px);
   K.list.forEach((q, k) => q.pictures.forEach((p, i) => {
     for (let v = 0; v < px; v++) for (let u = 0; u < px; u++) {
       let r = 0, g = 0, b = 0; for (let j = 0; j < f; j++) for (let l = 0; l < f; l++) { const h = ink[p[(v * f + j) * side + u * f + l] & mask]; r += h & 255; g += h >> 8 & 255; b += h >> 16 & 255; }
@@ -73,13 +73,25 @@ function tileSheet(m, K, level) {
     }
     const [X, Y] = at[k][i], s = q.max * px; for (let v = 0; v < s; v++) for (let u = 0, d = (Y + v) * wide + X; u < s; u++) dst[d + u] = one[v % px * px + u % px];
   }));
-  ctx.putImageData(img, 0, 0); c.at = at; c.px = px; chunks.set(key, c); chunkPx += wide * c.height; return c;
+  ctx.putImageData(img, 0, 0); c = frozen(ctx.canvas); c.at = at; c.px = px; chunks.set(key, c); chunkPx += wide * c.height; return c;
 }
 /* calls put(sheet, sx, sy, w, h, x, y) for every piece of a chunk that is not the same in frame `to` as in frame `from`; x, y: its place on the chunk */
 function changes(m, R, level, cx, cy, from, to, put) {
   if (R.turn(from) === R.turn(to)) return; const {K} = R, {n, list} = K, S = tileSheet(m, K, level), {px, at} = S, a = round(n, from), b = round(n, to);
   for (let j = cy << level; j < cy + 1 << level; j++) for (let i = cx << level; i < cx + 1 << level; i++) for (const [k, x, y, w, h] of R.squares.get(j * 1024 + i) || []) {
     const q = list[k].at; if (q[a] !== q[b]) { const [sx, sy] = at[k][q[b]]; put(S, sx, sy, w * px, h * px, x * px - cx * CHUNK, y * px - cy * CHUNK); }
+  }
+}
+/* Firefox: the same straight onto the window, over the still piece q of View.ground(), from the picture of the sheet. Between two steps every edge is rounded as if it were one of a piece, so none leaves a gap */
+function movesOn(ctx, q, f) {
+  const {m, R, level, cx, cy, at: [x0, y0, x1, y1]} = q; if (R.turn(f) === R.turn(0)) return; const {n, list} = R.K, b = round(n, f), X = cx * CHUNK, Y = cy * CHUNK, {width: W, height: H} = ctx.canvas; let S = null;
+  const kx = (x1 - x0) / Math.min(CHUNK, (m.pw >> level) - X), ky = (y1 - y0) / Math.min(CHUNK, (m.ph >> level) - Y);
+  for (let j = cy << level; j < cy + 1 << level; j++) for (let i = cx << level; i < cx + 1 << level; i++) {
+    const l = R.squares.get(j * 1024 + i); if (l) for (let t = 0; t < l.length; t++) {
+      const r = l[t], k = r[0], a = list[k].at; if (a[0] === a[b]) continue; if (!S) S = tileSheet(m, R.K, level);
+      const {px} = S, u = r[1] * px - X, v = r[2] * px - Y, w = r[3] * px, h = r[4] * px, l0 = x0 + Math.round(u * kx), t0 = y0 + Math.round(v * ky), l1 = x0 + Math.round((u + w) * kx), t1 = y0 + Math.round((v + h) * ky);
+      if (l0 < W && t0 < H && l1 > 0 && t1 > 0) { const p = S.at[k][a[b]]; ctx.drawImage(S, p[0], p[1], w, h, l0, t0, l1 - l0, t1 - t0); }
+    }
   }
 }
 /* the chunk of a moving map as it looks in frame f */
@@ -138,8 +150,8 @@ Object.assign(View.prototype, {
     this.wait = setTimeout(() => requestAnimationFrame(go), Math.max(0, this.t0 + due * 1000 / HZ - performance.now() - 6));
   },
   tick(now) {
-    if (this.q || !this.mv || !this.drawn) return;          // a whole frame is on its way and shows them
-    const k = this.s * this.d; if (this.pulse || !whole(k)) this.draw(now, true); else this.patch(beats.at(this, now), k);
+    if (this.q || !this.mv || !this.drawn) return;          // a whole frame is on its way and shows them. ICE: patch() copies many spots out of one canvas, in Firefox the dearest thing there is
+    const k = this.s * this.d; if (this.pulse || !whole(k) || ICE) this.draw(now, true); else this.patch(beats.at(this, now), k);
   },
   patch(f, k) {
     const {ctx, c, d, x, y} = this, level = levelOf(k), z = Math.round(k * 2 ** level), wet = [], {width: W, height: H} = c, hot = this.hover || this.press; [this.x, this.y] = this.spot;

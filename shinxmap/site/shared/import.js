@@ -61,13 +61,12 @@ async function applyImport(merge) {
   setOpt({on: true, ...(!isGen1(g) ? {id: {...opts.id, [g]: s.id}, hb: opts.hb || lastUndo.id !== s.id} : {})});      // a new trainer: the scores of the headbutt trees go on (delta). The same one again: as it was left
   let now = null; try { now = s.holds(); } catch (e) { /* damaged */ } lastReport = {g, r: reportOf(g)}; keep(REPORT + 'undo', lastReport); keepReport(g, now);
   said = ''; imp = null; if (!GAMES.includes(g)) { store.set('ver', g, !GEN2); if (goOver(g)) return; }
-  imported(g); if (GAMES.includes(g) && g !== G.game) await setVersion(g);
+  if (broken) card(`${SAVES[g]} imported`, `<p class="warn">${NOSAVE}</p>`, [['no', 'Close']]); else closeImport();      // no window after it (delta), the options have Undo import
+  if (GAMES.includes(g) && g !== G.game) await setVersion(g);
   refresh();
 }
-const imported = g => card(`${SAVES[g]} imported`, broken ? `<p class="warn">${NOSAVE}</p>` : '', [['undo', 'Undo'], ['no', 'Done']]);
-/* a save of the other generation: its page opens at that game and says there what was imported (delta). Not where nothing can be stored: the progress would be gone */
-const LANDED = 'shinxmap.imported', goOver = g => { if (broken || !/\/gen[12]\/(index\.html)?$/.test(location.pathname)) return false; try { sessionStorage.setItem(LANDED, g); } catch (e) { return false; } closeImport(); location.href = `../gen${GEN2 ? 1 : 2}/index.html`; return true; };
-function landed() { let g = null; try { g = sessionStorage.getItem(LANDED); sessionStorage.removeItem(LANDED); } catch (e) { /* private mode */ } if (g && G && g === G.game) imported(g); }
+/* a save of the other generation: its page opens at that game (delta). Not where nothing can be stored: the progress would be gone */
+const goOver = g => { if (broken || !/\/gen[12]\/(index\.html)?$/.test(location.pathname)) return false; closeImport(); location.href = `../gen${GEN2 ? 1 : 2}/index.html`; return true; };
 function undoImport() {
   const u = undoOf(); if (!u) return;
   writeSave(u.g, new Set(u.k.filter(k => typeof k === 'string' && KEY.test(k)))); ats = {}; if (u.at) put(AT + u.g, JSON.stringify(u.at)); else drop(AT + u.g);
@@ -79,7 +78,7 @@ $('imp').addEventListener('change', e => { if (e.target.name === 'impGame') { im
 $('imp').addEventListener('click', e => {
   const b = e.target.closest('button'); if (e.target === $('imp')) return closeImport(); if (!b || b.disabled) return;
   if (b.dataset.save) return choose(+b.dataset.save);
-  const d = b.dataset.do; if (d === 'no') closeImport(); else if (d === 'undo') { undoImport(); closeImport(); } else applyImport(d === 'merge');
+  const d = b.dataset.do; if (d === 'no') closeImport(); else applyImport(d === 'merge');
 });
 const dropped = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
 addEventListener('dragover', e => { if (dropped(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; document.body.classList.add('drag'); } });

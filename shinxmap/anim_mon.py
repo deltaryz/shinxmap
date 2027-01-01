@@ -11,7 +11,7 @@ What a wild Pokemon does when a battle begins: ANIM_MON_NORMAL in engine/gfx/pic
 Frames, order and pictures are read from the ROM. How long each stays is measured in the running game (tests/emu/picanim.py -> anim_times.json): the script counts turns of a loop, and a turn that puts a frame together often takes two pictures of the screen, not one.
 The Japanese Crystal has the same scripts, frames and tiles for all, read from its own ROM here, but for the pictures in `v`.
 The file: {n: size of the square in tiles, by number, t: tiles that are not in the still picture, 16 bytes each, base64, one string for each Pokemon, f: [[[place, tile], ...] for each frame], flat, tile below n * n is one of the still picture,
- s: [frame, sixtieths of a second, frame, ...], at: [x, y] of the cut still picture in the square, h: {number of a frame: spots to clear}, k: {the same: spots to keep}, only where a frame needs them, v: {game: {number: the same six}}}."""
+ s: [frame, sixtieths of a second, frame, ...], at: [x, y] of the cut still picture in the square, h: {number of a frame: spots to clear}, k: {the same: spots to keep}, m: {the same: mask of the whole square, as in sprites_build.py, in place of both}, only where a frame needs them, v: {game: {number: the same}}}."""
 import base64, gzip, json, re, sys
 from collections import Counter
 from pathlib import Path
@@ -160,13 +160,30 @@ def entry(rom, i, times, letter=0):
     return e
 
 
-def build():
+def used(q):
+    """the numbers in the game of the frames a script shows, in the order of `f`. q: from Rom.read()"""
+    return sorted({f for f in script(*q) if f})
+
+
+def masks(game, i):
+    """{number of a frame in the game: its mask}: what gaps_sync.py put there for a frame that no spots can say"""
+    return {int(f): m for f, m in B.HOLES.get('masks', {}).get(game, {}).get(B.flat(NAMES[i]), {}).items() if f != '0'}
+
+
+def build(still=None):
+    """still: the text of spr-c.json, when it is not written yet"""
     times = json.loads(TIMES.read_text()); us, jp = Rom('crystal'), Rom('crystal-jp'); T = lambda i: times[f'{i}.0' if i == UNOWN else str(i)]; l = [entry(us, i, T(i)) for i in range(252)]; own = {}
     for i in range(252):
         q = entry(jp, i, T(i))
         if q != l[i]: own[i] = q
     for k in range(26): assert us.read(UNOWN, k) == jp.read(UNOWN, k) and entry(us, UNOWN, times[f'{UNOWN}.{k}'], k)      # all letters are there and measured; the page only ever shows an A
-    d = json.loads((B.SITE / 'gen2/data/spr-c.json').read_text())      # the still pictures beside which these are laid
+    for g, rom, s in (('crystal', us, dict(enumerate(l))), ('crystal-jp', jp, own)):
+        for i in range(252):
+            for f, (w, h, m) in masks(g, i).items():
+                e = s[i]; j = used(rom.read(i)).index(f) + 1; assert w == h == e['n'] * 8, (g, NAMES[i], f, 'mask of another size'); e.setdefault('m', {})[j] = m
+                for k in 'hk':
+                    if j in e.get(k, {}): del e[k][j]; e[k] or e.pop(k)
+    d = json.loads(still or (B.SITE / 'gen2/data/spr-c.json').read_text())      # the still pictures beside which these are laid
     for g, s, e in [('crystal', d['p']['crystal'], dict(enumerate(l))), ('crystal-jp', d['p'].get('crystal-jp', {}), own)]:
         for i, q in e.items():
             pic = s[i] if isinstance(s, list) else s.get(str(i)); n, t, *_ = (us if g == 'crystal' else jp).read(i); assert pic and pic[:3] == B.cut(whole(n, t)), (g, NAMES[i])
@@ -254,7 +271,7 @@ if __name__ == '__main__':
         d = json.loads(build()); out = {}
         for g, rom in (('crystal', Rom('crystal')), ('crystal-jp', Rom('crystal-jp'))):
             for i in range(252) if g == 'crystal' else map(int, d['v'][g]):
-                n, t, cmd, fr = rom.read(i); used = sorted({f for f in script(n, t, cmd, fr) if f}); pics = {f: whole(n, t, fr[f - 1]) for f in used}; got, _ = spots(i, n, whole(n, t), pics); out[f'{g} {i}'] = [''.join(map(str, np.where(ground(a, *got.get(f, ((), ()))), 4, a).ravel().tolist())) for f, a in pics.items()]
+                n, t, cmd, fr = rom.read(i); pics = {f: whole(n, t, fr[f - 1]) for f in used((n, t, cmd, fr))}; got, _ = spots(i, n, whole(n, t), pics); own = {f: np.unpackbits(np.frombuffer(base64.b64decode(m), np.uint8))[:w * h].reshape(h, w) > 0 for f, (w, h, m) in masks(g, i).items()}; out[f'{g} {i}'] = [''.join(map(str, np.where(own[f] if f in own else ground(a, *got.get(f, ((), ()))), 4, a).ravel().tolist())) for f, a in pics.items()]
         print(json.dumps(out)); sys.exit()
     made = build()
     if what == ['check']:

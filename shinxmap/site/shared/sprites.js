@@ -19,10 +19,12 @@ function monPic(name) {
   const own = set.sets[set.p]; c = drawPic(own[i] || set.first[i], ink); if (picKey(name) === 'unown') c = rim(c); if (drawnPics.size > 600) drawnPics.clear(); drawnPics.set(id, c); return c;
 }
 const pixelsOf = (t, n) => { const d = bytes(t), px = new Uint8Array(n); for (let k = 0; k < n; k++) px[k] = d[k >> 2] >> 6 - (k & 3) * 2 & 3; return px; };
-function drawPic([w, h, t, gaps = [], keep = []], ink) {      // t: as in the file, or the pixels (moves.js)
+function drawPic([w, h, t, gaps = [], keep = [], mask], ink) {      // t: as in the file, or the pixels (moves.js). mask: one bit a pixel, 1 is clear, where no flood can say it (gaps_sync.py)
   const px = typeof t === 'string' ? pixelsOf(t, w * h) : t.slice(), out = new Uint32Array(w * h), todo = [];
+  if (mask) { const b = bytes(mask); for (let k = 0; k < px.length; k++) if (b[k >> 3] << (k & 7) & 128) px[k] = 4; } else {
   const clear = k => { if (!px[k] && !keep.includes(k)) { px[k] = 4; todo.push(k); } }; for (let x = 0; x < w; x++) { clear(x); clear((h - 1) * w + x); } for (let y = 0; y < h; y++) { clear(y * w); clear(y * w + w - 1); } gaps.forEach(clear);      // gaps: white closed in by the outline that is ground all the same. keep: where the outline is open, so the white behind it stays
   while (todo.length) { const k = todo.pop(), x = k % w; if (x) clear(k - 1); if (x < w - 1) clear(k + 1); if (k >= w) clear(k - w); if (k < px.length - w) clear(k + w); }
+  }
   const col = ink.map(q => 0xff000000 | parseInt(q.slice(4), 16) << 16 | parseInt(q.slice(2, 4), 16) << 8 | parseInt(q.slice(0, 2), 16)); for (let k = 0; k < px.length; k++) out[k] = px[k] > 3 ? 0 : col[px[k]];
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), m = g.createImageData(w, h); m.data.set(new Uint8Array(out.buffer)); g.putImageData(m, 0, 0); return c;
 }

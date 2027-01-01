@@ -8,6 +8,7 @@ Every picture is unpacked from the ROM as the game does it and laid beside the P
 A file: {n: [names by number, letters only, m and f for the signs], p: {set: [[width, height, pixels], ...] by number}: cut to what can be seen, 4 pixels a byte, the first one highest, base64. The first set is whole, another one is {number: picture}, only what differs,
  g: {game: {p: set, c: {scheme: [[4 colors], ...]}, i: [which of these, by number]}}}. Crystal has the Egg behind the last number, for the Odd Egg.
 Color 0 around a drawing is the background; sprites.js clears it from the edges, white inside stays. But for the gaps the outline closes, as inside Mankey's arms: sprite_holes.json, picked by delta one by one, a pixel in each. Their numbers (y * width + x) are the fourth of a picture. Its fifth are the pixels under "keep": there the outline is open, and without them the white behind would be cleared from the edge, as in Rapidash's tail.
+Its sixth is there only where no flood from any pixels gives what delta cleared ("masks", from gaps_sync.py): one bit a pixel, row by row, the highest first, 1 is clear, base64. Then the fourth and fifth do not count.
 The palettes are those of the battle screen: MonsterPalettes with SuperPalettes, in the US Yellow also CGBBasePalettes; PokemonPalettes between white and black in Gen 2. A scheme that is missing in c has one palette for everything: Gray and GB, and a Game Boy Color with a game that knows nothing of it (`gbc` of the map file)."""
 import base64, gzip, hashlib, json, re, sys
 from pathlib import Path
@@ -88,6 +89,8 @@ def holes(sets, names):
             pics[i] = [w, h, b, [y * w + x for x, y in spots]]
         for n, spots in HOLES['keep'].get(s, {}).items():
             i = names.index(n); w, h, b, *more = pics[i]; pics[i] = [w, h, b, more[0] if more else [], [y * w + x for x, y in spots]]
+        for n, m in HOLES.get('masks', {}).get(s, {}).items():
+            if '0' in m: i = names.index(n); w, h, b, *more = pics[i]; assert m['0'][:2] == [w, h], (s, n, 'mask of another size'); pics[i] = [w, h, b, *(more + [[], []])[:2], m['0'][2]]
 
 
 def gray(p): return 3 - np.asarray(Image.open(p).convert('L')) // 85
@@ -167,10 +170,12 @@ def gen2(ver, base=None):
     return pics, {'gbc': keep, **({} if crystal else {'sgb': keep})}, at
 
 
-def build():
+def build(only=None):
+    """only: names of files, all without it"""
     out = {}
     for gen, files, read in ((1, FILES1, gen1), (2, FILES2, gen2)):
         for f, vers in files.items():
+            if only is not None and f not in only: continue
             sets, games = {}, {}
             for v in vers:
                 pics, c, at = read(v); first = next(iter(sets.values()), None); own = {i: p for i, p in enumerate(pics) if first and first[i] != p}
@@ -203,6 +208,7 @@ def sheet(folder):
                         n = seen.copy(); n[1:] |= seen[:-1]; n[:-1] |= seen[1:]; n[:, 1:] |= seen[:, :-1]; n[:, :-1] |= seen[:, 1:]; n &= out
                         if (n == seen).all(): break
                         seen = n
+                    if len(more) > 2: seen[1:-1, 1:-1] = np.unpackbits(np.frombuffer(base64.b64decode(more[2]), np.uint8))[:w * h].reshape(h, w)
                     c = np.array([[int(x[k:k + 2], 16) for k in (0, 2, 4)] for x in cols[g['i'][i]]], np.uint8)[a]; m = Image.fromarray((~seen[1:-1, 1:-1] * 255).astype(np.uint8)); im.paste(Image.fromarray(c), (i % W * 58 + 1 + (56 - w) // 2, i // W * 58 + 1 + (56 - h) // 2), m)
                 im.save(folder / f'{f.stem}-{v}-{s}.png')
 

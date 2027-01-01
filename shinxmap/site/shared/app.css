@@ -292,7 +292,7 @@ svg.gl{flex:none;width:18px;height:18px;border-radius:4px;stroke-width:2.6}
 .items.xt button{border-color:#5fd08a}
 .items.ow button{border-color:#b98cff;background-color:#5b2f94}
 .items.lk button{background-color:#0a5f5b}
-.items.lk svg.gl{vertical-align:-4px;margin-right:6px}
+.items.lk svg.gl{display:inline-block;vertical-align:-4px;margin-right:6px}
 .items.ob button{background-color:#5d4c3c}
 .items.sv button{background-color:#8f1f3b}
 .items.ev button{background-color:#4a2f66;color:var(--yellow)}

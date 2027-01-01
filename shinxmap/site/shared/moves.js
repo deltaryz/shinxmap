@@ -20,7 +20,7 @@ function framesOf(i) {
 function show(p, f, again) {
   if (p.now === f && !again) return; p.now = f; const {e, all, size, box} = p.of, un = p.name === 'unown', g = p.c.getContext('2d'); g.clearRect(0, 0, p.c.width, p.c.height);
   if (!f) { g.drawImage(p.e.firstChild.pic, e.at[0] - box[0], e.at[1] - box[1]); return; }
-  let c = p.pics[f]; if (!c) { c = drawPic([size, size, all[f], e.h && e.h[f], e.k && e.k[f]], p.ink); p.pics[f] = c = un ? rim(c) : c; } g.drawImage(c, -box[0], -box[1]);
+  let c = p.pics[f]; if (!c) { c = drawPic([size, size, all[f], e.h && e.h[f], e.k && e.k[f], e.m && e.m[f]], p.ink); p.pics[f] = c = un ? rim(c) : c; } g.drawImage(c, -box[0], -box[1]);
 }
 /* onto its slot: beside the picture as it was placed there, so on whole real pixels too */
 function lay(p) {
@@ -79,7 +79,7 @@ function strip(p, spent) {
   const {e, all, size, box} = p.of, drawn = p.of.drawn ||= new Map(), id = p.ink.join() + '|' + p.u.toFixed(4); if (drawn.size > 6 && !drawn.has(id)) drawn.clear();
   let q = drawn.get(id); if (!q) { const edge = p.name === 'unown' ? 2 : 0, w = box[2] - box[0] + edge, h = box[3] - box[1] + edge, m = Math.ceil(3 / p.u), c = document.createElement('canvas'), d = document.createElement('canvas'); c.width = all.length * (w + 2); c.height = h; d.width = all.length * (w + 2 * m + 2); d.height = h + 2 * m; drawn.set(id, q = {w, h, m, c, d, n: 0, there: null}); }
   p.q = q; while (q.n < all.length) {
-    if (spent()) return false; const f = q.n++, c = f ? drawPic([size, size, all[f], e.h && e.h[f], e.k && e.k[f]], p.ink) : p.still, r = f && p.name === 'unown' ? rim(c) : c, x = (f ? 0 : e.at[0]) - box[0], y = (f ? 0 : e.at[1]) - box[1];
+    if (spent()) return false; const f = q.n++, c = f ? drawPic([size, size, all[f], e.h && e.h[f], e.k && e.k[f], e.m && e.m[f]], p.ink) : p.still, r = f && p.name === 'unown' ? rim(c) : c, x = (f ? 0 : e.at[0]) - box[0], y = (f ? 0 : e.at[1]) - box[1];
     for (const [to, pic, W] of [[q.c, r, q.w + 2], [q.d, shadeOf(r, p.u).c, q.w + 2 * q.m + 2]]) { const g = to.getContext('2d'); g.save(); g.beginPath(); g.rect(f * W + 1, 0, W - 2, to.height); g.clip(); g.drawImage(pic, f * W + 1 + x, y); g.restore(); }
   }
   if (q.c) {

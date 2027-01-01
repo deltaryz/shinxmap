@@ -56,6 +56,15 @@ function plant(m, level, x0, y0, w, h, dst = sketch.px, row = CHUNK, from = 0, o
   }
 }
 
+/* where a picture that stays is made: a canvas of its own, which is then the picture. On Firefox (ICE) one that is used for all of them, in main memory, as they are mostly written pixel by pixel; frozen() takes the picture out of it. clear: with transparency */
+const easels = [null, null];
+function easel(w, h, clear = false) {
+  const on = clear ? 1 : 0; let x = ICE && easels[on]; if (!ICE) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', clear ? undefined : {alpha: false}); }
+  if (!x) x = easels[on] = new OffscreenCanvas(w, h).getContext('2d', {alpha: clear, willReadFrequently: true}); x.canvas.width = w; x.canvas.height = h; return x;
+}
+function frozen(c) { if (!ICE) return c; const p = c.transferToImageBitmap(); c.width = c.height = 1; return p; }
+/* gives the memory back at once: waiting for the collector would let it pile up */
+function giveBack(c) { if (c.close) c.close(); else c.width = c.height = 0; }
 const chunks = new Map();
 let chunkPx = 0;
 const sketch = {img: new ImageData(CHUNK, CHUNK)}; sketch.px = new Uint32Array(sketch.img.data.buffer);      // every chunk is put together here
@@ -69,8 +78,7 @@ function chunk(m, level, cx, cy, own = false) {              // own: the one mov
   if (c) { chunks.delete(key); chunks.set(key, c); return c; }
   const size = 32 >> level, per = CHUNK / size, x0 = cx * per, y0 = cy * per;
   const w = Math.min(per, m.w - x0), h = Math.min(per, m.h - y0), W = w * size;
-  c = document.createElement('canvas'); c.width = W; c.height = h * size;
-  const ctx = c.getContext('2d', {alpha: false}), dst = sketch.px, at = (bx, by) => m.blk[(y0 + by) * m.w + x0 + bx] * size * size;
+  const ctx = easel(W, h * size), dst = sketch.px, at = (bx, by) => m.blk[(y0 + by) * m.w + x0 + bx] * size * size;
   if (level) {
     const src = blockPixels(m.t, palKey(m), level);
     for (let by = 0; by < h; by++) for (let bx = 0; bx < w; bx++)
@@ -81,7 +89,7 @@ function chunk(m, level, cx, cy, own = false) {              // own: the one mov
       for (let y = 0, s = at(bx, by), d = by * size * CHUNK + bx * size; y < size; y++, d += CHUNK) for (let x = 0; x < size; x++) dst[d + x] = ink[px[s++] & mask];
   }
   if (GEN2) plant(m, level, x0 * 32, y0 * 32, w * 32, h * 32);
-  ctx.putImageData(sketch.img, 0, 0, 0, 0, W, h * size);
+  ctx.putImageData(sketch.img, 0, 0, 0, 0, W, h * size); c = frozen(ctx.canvas);
   chunks.set(key, c); chunkPx += W * h * size;
   return c;
 }
@@ -90,14 +98,13 @@ function chunk(m, level, cx, cy, own = false) {              // own: the one mov
 const worldKey = (level, inn) => `world|${G.key}|${scheme}|${scheme === 'gbc' && isRed() || scheme === 'sgb' && G.game === 'green'}|${inn && region.d}|${level}`;
 function world(level, inn) {
   const key = worldKey(level, inn); let c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); return c; }
-  c = document.createElement('canvas'); c.width = (inn ? region.W : G.size[0] * 32) >> level; c.height = (inn ? region.H : G.size[1] * 32) >> level;
-  const ctx = c.getContext('2d'), img = ctx.createImageData(c.width, c.height), dst = new Uint32Array(img.data.buffer), size = 32 >> level, x0 = inn ? region.X0 : 0, y0 = inn ? region.Y0 : 0;      // no background: sky() lies under it
+  const ctx = easel((inn ? region.W : G.size[0] * 32) >> level, (inn ? region.H : G.size[1] * 32) >> level, true); c = ctx.canvas; const img = ctx.createImageData(c.width, c.height), dst = new Uint32Array(img.data.buffer), size = 32 >> level, x0 = inn ? region.X0 : 0, y0 = inn ? region.Y0 : 0;      // no background: sky() lies under it
   for (const m of region.maps) if (inn !== !!m.out) {
     const src = blockPixels(m.t, palKey(m), level), from = (m.ry - y0 >> level) * c.width + (m.rx - x0 >> level);
     for (let y = 0, i = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { let s = m.blk[i++] * size * size, d = from + y * size * c.width + x * size; for (let j = 0; j < size; j++, d += c.width) for (let q = 0; q < size; q++) dst[d + q] = src[s++]; }
     if (GEN2) plant(m, level, 0, 0, m.pw, m.ph, dst, c.width, from);
   }
-  ctx.putImageData(img, 0, 0); if (inn) drawEdges(ctx, region.maps, 1 / (1 << level), x0, y0, c.width, c.height, region.d);
+  ctx.putImageData(img, 0, 0); if (inn) drawEdges(ctx, region.maps, 1 / (1 << level), x0, y0, c.width, c.height, region.d); c = frozen(c);
   chunks.set(key, c); chunkPx += c.width * c.height; return c;
 }
 /* the part of a map that lies on a tile, with the map's corner at ox, oy: straight into the tile's pixels. Copying each map's canvas onto the tile took ten times as long in WebKit */
@@ -115,19 +122,20 @@ function lay(m, level, ox, oy) {
   if (GEN2) plant(m, level, 0, 0, m.pw, m.ph, dst, 0, 0, [ox, oy]);
 }
 /* canvases of tiles that are of no use any more, for the next ones: making one and giving its memory back costs more than wiping it. 6 MB at the most, and they count as part of the store. Where there are `most` tiles already, or `need` and the store is full, the one used longest ago is taken. need: as many as lie in and around the window. It was 48 for all, fewer than an iPad shows: each new tile took one that was still in view, and the whole map was painted in every frame (delta, 15 a second) */
+let kiln = null;                                            // Firefox: where tiles are made, one at a time
 const spares = [], SPARE = 3 << 19, ATMOST = 1 << 22, ATLEAST = 3 << 20;      // canvas pixels
-function spare(c) { if ((spares.length + 1) * TILE * TILE <= SPARE) { spares.push(c); return true; } return false; }
+function spare(c) { if (ICE) return false; if ((spares.length + 1) * TILE * TILE <= SPARE) { spares.push(c); return true; } return false; }
 function newTile(W, H, fixed) {                             // W, H: the canvas it is for
   const need = (Math.ceil(W / TILE) + 2) * (Math.ceil(H / TILE) + 2), most = fixed ? Math.max(ATMOST / (TILE * TILE), need + 8) : Infinity, full = Math.max(ATLEAST / (TILE * TILE), need);
   let c = spares.pop(); if (c) chunkPx -= TILE * TILE;
   else { let n = 0, old = null; for (const k of chunks.keys()) if (k.startsWith('tile|')) { old = old || k; n++; } if (n >= most || n >= full && chunkPx > CACHE_PX - 2 * TILE * TILE) { c = chunks.get(old); chunks.delete(old); chunkPx -= TILE * TILE; } }
-  if (!c) c = document.createElement('canvas'); c.width = c.height = TILE; c.glow = null; return c;      // the same size again wipes it and sets its context back
+  if (ICE) { if (c) giveBack(c); c = kiln || (kiln = new OffscreenCanvas(TILE, TILE)); c.getContext('2d', {willReadFrequently: true}); } else if (!c) c = document.createElement('canvas'); c.width = c.height = TILE; c.glow = null; return c;      // the same size again wipes it and sets its context back
 }
 function trimChunks() {                                     // after a frame, drop least recently used canvases
   while (chunkPx > CACHE_PX && spares.length) { const c = spares.pop(); chunkPx -= TILE * TILE; c.width = c.height = 0; }
   for (const [k, c] of chunks) {
     if (chunkPx <= CACHE_PX) break;
-    chunkPx -= c.width * c.height; c.width = c.height = 0; chunks.delete(k);
+    chunkPx -= c.width * c.height; giveBack(c); chunks.delete(k);
   }
 }
 
@@ -181,7 +189,7 @@ function duskOf(h) { const l = []; for (let y = 0; y < h; y++) { const t = (y + 
 /* giving back the memory of some forty tiles takes ms of the very frame that has most to do: they are out of the store at once, their pixels go a few at a time */
 const binned = []; let binLater = 0;
 const bin = c => { binned.push(c); if (!binLater) binLater = setTimeout(emptyBin, 30); };
-function emptyBin() { for (const c of binned.splice(0, 5)) c.width = c.height = 0; binLater = binned.length ? setTimeout(emptyBin, 16) : 0; }
+function emptyBin() { for (const c of binned.splice(0, 5)) giveBack(c); binLater = binned.length ? setTimeout(emptyBin, 16) : 0; }
 class View {
   constructor(canvas, opt) {
     this.c = canvas; this.ctx = canvas.getContext('2d', {alpha: false}); this.o = opt;
@@ -447,7 +455,7 @@ class View {
       [this.x, this.y] = at; drawRing(this, ctx, now); this.x = x; this.y = y; this.dirty(true); return this.ahead(level, k);      // the ring first: building waits until it is over
     }
     this.ring = at; this.still = null; this.coarse = this.busy = false; this.glow = []; this.mv = mv; this.on = on; this.f = f; this.mask = this.stamps = null; this.pen = [ctx.lineJoin, ctx.lineCap]; this.tags = cast ? cast.tags : !this.o.region && !opts.labels ? null : this.landedHere() && this.tags && this.tags.places && !this.tags.held && !this.tags.late ? this.tags : this.tagsNow();
-    this.clock = now; if (cast) { this.dropTiles(); this.castThings(cast, ctx, k); } else if (this.landedOn(ctx, !hot && !this.pulse)) ; else { if (this.landedBy()) { this.dropTiles(); this.castThings({old: null, new: this.landed.pic, things: 1}, ctx, k); } else if (this.tiling()) this.onTiles(k); else { if (this.roomy(k)) { this.bed(k); this.bedAt(k); } else this.dropTiles(); this.paint(ctx); } this.keepLanded(ctx); }
+    this.clock = now; if (cast) { this.dropTiles(); this.castThings(cast, ctx, k); } else if (this.landedOn(ctx, !hot && !this.pulse) || this.onBelow(ctx, k)) ; else { if (this.landedBy()) { this.dropTiles(); this.castThings({old: null, new: this.landed.pic, things: 1}, ctx, k); } else if (this.tiling()) this.onTiles(k); else { if (this.roomy(k)) { this.bed(k); this.bedAt(k); } else this.dropTiles(); this.paint(ctx); } this.keepLanded(ctx); }
     this.spot = [this.x, this.y];
     ctx.setTransform(d, 0, 0, d, 0, 0); if (!this.dressed()) drawTags(this, ctx); this.clock = undefined;      // names on their way out over the bare map
     if (hot) drawHot(this, ctx, hot);
@@ -480,8 +488,15 @@ class View {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
     if (!l) ctx.drawImage(this.below, 0, 0); else for (const [a, b, c, d] of l) ctx.drawImage(this.below, a, b, c - a, d - b, a, b, c - a, d - b);
   }
+  /* Only in Safari (COPIES) is the window's own canvas copied from, and painted in parts while names come and go. Elsewhere what lies below the names is painted aside first and copied from there. Not where finished tiles are as quick, nor on Firefox, where copies from a canvas are what is slow: there each frame is painted as in a drag */
+  onBelow(ctx, k) {
+    const l = this.landed; if (COPIES || ICE || !l || !l.more || !this.fading || this.tiling() || !this.landedHere()) return false;
+    const c = this.below = this.below || document.createElement('canvas'), {width: W, height: H} = this.c; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } const x = c.getContext('2d', {alpha: false}); x.lineJoin = ctx.lineJoin; x.lineCap = ctx.lineCap;
+    const pic = this.landedBy(); if (!pic && this.roomy(k)) { this.bed(k); this.bedAt(k); } else this.dropTiles(); if (pic) this.castThings({old: null, new: l.pic, things: 1}, x, k); else this.paint(x);
+    const pen = [x.lineJoin, x.lineCap]; this.belowOn(ctx); [ctx.lineJoin, ctx.lineCap] = pen; this.busy = true; if (!this.coarse) l.under = {mv: this.mv, f: this.f, glow: this.glow, pen}; return true;
+  }
   keepLanded(ctx) {
-    if (!this.landed || !this.landed.more || !this.fading || this.coarse || !this.landedHere()) return; const own = !COPIES, by = own && this.landedBy(); if (own && !by && this.tiling()) return; this.busy = true;      // tiles are quick enough
+    if (ICE || !this.landed || !this.landed.more || !this.fading || this.coarse || !this.landedHere()) return; const own = !COPIES, by = own && this.landedBy(); if (own && !by && this.tiling()) return; this.busy = true;      // tiles are quick enough
     const c = this.below = this.below || document.createElement('canvas'); if (c.width !== this.c.width || c.height !== this.c.height) { c.width = this.c.width; c.height = this.c.height; }
     const to = c.getContext('2d', {alpha: false}), {glow} = this;
     if (!own) to.drawImage(this.c, 0, 0); else { this.glow = []; [to.lineJoin, to.lineCap] = [ctx.lineJoin, ctx.lineCap]; if (by) this.castThings({old: null, new: this.landed.pic, things: 1}, to, this.s * this.d); else this.paint(to); this.glow = glow; if (this.coarse) return; }
@@ -564,9 +579,12 @@ class View {
   }
   /* is there nothing to make for this piece? sheet: the pictures of the moving tiles are missing, and it needs them now */
   pieceReady(q) {
-    const {m, R, level, cx, cy} = q, c = chunks.get(chunkKey(m, level, cx, cy, !!R)); q.sheet = !!R && !chunks.has(sheetKey(m, R.K, level)) && R.turn(c && c.f || 0) !== R.turn(this.f); return !!c && !q.sheet;
+    const {m, R, level, cx, cy} = q, c = chunks.get(chunkKey(m, level, cx, cy, !!R && !ICE)); q.sheet = !!R && !chunks.has(sheetKey(m, R.K, level)) && R.turn(c && c.f || 0) !== R.turn(this.f); return !!c && !q.sheet;
   }
-  pieceOn(ctx, {m, R, level, cx, cy, at: [x0, y0, x1, y1]}) { ctx.drawImage(R ? movingChunk(m, R, level, cx, cy, this.f) : chunk(m, level, cx, cy), x0, y0, x1 - x0, y1 - y0); }
+  pieceOn(ctx, q) {
+    const {m, R, level, cx, cy, at: [x0, y0, x1, y1]} = q; ctx.drawImage(R && !ICE ? movingChunk(m, R, level, cx, cy, this.f) : chunk(m, level, cx, cy), x0, y0, x1 - x0, y1 - y0);
+    if (R && ICE) { if (q.sheet) tileSheet(m, R.K, level); movesOn(ctx, q, this.f); }      // a picture cannot change: what moves is laid on the still one. The sheet also where nothing of this piece moves: pieceReady() waits for it, and the map would never come to rest
+  }
   /* the same part of the map out of a canvas that is there: itself as it stood still, the scale before, one closer, the picture of all maps. Gives whether there was one */
   standIn(ctx, {m, level, cx, cy, at: [x0, y0, x1, y1]}) {
     const span = CHUNK << level, w = Math.min(span, m.pw - cx * span), h = Math.min(span, m.ph - cy * span), on = ctx.imageSmoothingEnabled, here = (l, x, y) => chunks.get(chunkKey(m, l, x, y)) || chunks.get(chunkKey(m, l, x, y, true));
@@ -669,7 +687,7 @@ class View {
     return this.making = {key, c, hold: this.hold, next: () => {
       if (!work) { v.ground1(ctx, -edge, -edge); work = regionWork(v, ctx); if (opts.inside) drawRooms(v, ctx); return true; }
       if (!work.next().done) return true;
-      c.glow = v.glow.map(([x, y, r]) => [x * this.d - edge, y * this.d - edge, r]).filter(([x, y]) => x >= 0 && y >= 0 && x < TILE && y < TILE); this.making = null; chunks.set(key, c); chunkPx += TILE * TILE; return false;
+      const t = frozen(c); t.glow = v.glow.map(([x, y, r]) => [x * this.d - edge, y * this.d - edge, r]).filter(([x, y]) => x >= 0 && y >= 0 && x < TILE && y < TILE); this.making = null; chunks.set(key, t); chunkPx += TILE * TILE; return false;
     }};
   }
   /* this view, but showing only w x h canvas pixels from x, y on, and an edge around them for what reaches in from outside */
@@ -728,7 +746,7 @@ class View {
     const left = x0 - (dx > 0 ? 0 : room), right = x1 + (dx < 0 ? 0 : room), top = y0 - (dy > 0 ? 0 : room), bottom = y1 + (dy < 0 ? 0 : room);
     for (const m of this.maps) {
       const ox = this.o.region ? m.rx : 0, oy = this.o.region ? m.ry : 0; if (ox > right || oy > bottom || ox + m.pw < left || oy + m.ph < top) continue;
-      const R = mv && motion(m, level), own = !!R; if (R && sheets && !chunks.has(sheetKey(m, R.K, level))) l.push([-1e9, () => tileSheet(m, R.K, level)]);
+      const R = mv && motion(m, level), own = !!R && !ICE; if (R && sheets && !chunks.has(sheetKey(m, R.K, level))) l.push([-1e9, () => tileSheet(m, R.K, level)]);
       for (let cy = Math.max(0, Math.floor((top - oy) / span)); cy * span < Math.min(m.ph, bottom - oy); cy++)
         for (let cx = Math.max(0, Math.floor((left - ox) / span)); cx * span < Math.min(m.pw, right - ox); cx++) {
           const a = ox + cx * span, b = oy + cy * span;

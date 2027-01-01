@@ -29,9 +29,9 @@ function spriteOf(kind, m) {
   else if (scheme === 'gbc' && FILE[G.game] !== 'y') ink = ['#ffffff', isRed() ? '#7bff31' : G.game === 'yellow-jp' ? '#ffff00' : '#ff8484', '#000000'];      // the Game Boy Color's own colors for people and things
   else { const p = G.palettes[scheme][palKey(m)]; ink = [p[0], p[1], p[3]].map(h => '#' + h); }
   const id = kind + ink.join(); let c = sprites.get(id); if (c) return c;
-  c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'), d = bytes(G.spr[kind]);
+  const g = easel(16, 16, true), d = bytes(G.spr[kind]);
   for (let i = 0; i < 256; i++) { const q = d[i >> 2] >> 6 - (i & 3) * 2 & 3; if (q) { g.fillStyle = ink[q - 1]; g.fillRect(i & 15, i >> 4, 1, 1); } }
-  sprites.set(id, c); return c;
+  c = frozen(g.canvas); sprites.set(id, c); return c;
 }
 /* what lies on a map is drawn in every frame of a gesture: the picture is looked up once for a map and its colors */
 function picOf(kind, m) { const l = m.pics && m.pics.s === scheme ? m.pics : (m.pics = {s: scheme}); return l[kind] || (l[kind] = spriteOf(kind, m)); }

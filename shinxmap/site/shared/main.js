@@ -497,7 +497,7 @@ function lastGame() {
   return mine.includes(opts.pick[l]) ? opts.pick[l] : mine[0] || GAMES[0];
 }
 shinxApp.state = () => G && {g: G.game, r: region.view(), maps: cur ? [...stack, snapshot()] : [], team: teamAt, tick: byTick, day: today};      // for the reload into a new version (pwa.js)
-const ready = setVersion(lastGame()); ready.then(landed);
+const ready = setVersion(lastGame());
 if (shinxPass.waiting()) ready.then(() => shinxPass.take()).then(l => { if (l.length) takeFiles(l); });      // chosen on the front page
 /* for the tests: the moving tiles stop at frame n, 0 is the still picture; null: they go on. They are no part of `idle` below, since they never end and no drawing waits for them */
 function hold(n) { beats.held = n; for (const v of [region, local]) if (n && v.mv && v.flows()) v.tick(0); else v.dirty(true); }

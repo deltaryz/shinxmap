@@ -2,9 +2,11 @@
    These files are plain scripts that share one global scope and load in this order: store, data, view, anim, draw, sprites, info, mech, nav, options, import, export, report, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
-const VERSION = '2.19.82', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.19.86', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
-const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? Math.min(28e6, Math.max(14e6, 5 * screen.width * screen.height * devicePixelRatio ** 2)) : 64e6;   // five screens full: 56 MB of canvases on an iPhone 12 mini, 77 on an iPad, 112 at the most; 256 on a computer. With less the map in view is thrown out and made anew in every frame
+/* Firefox sends a canvas that is copied from to the graphics chip again at every copy, changed or not (bugzilla 2097484): half the time of a frame. A picture made with transferToImageBitmap() stays there. So on Firefox, and only there, what is finished is kept as such a picture: easel(), frozen() and giveBack() in view.js */
+const ICE = /Gecko\/\d/.test(navigator.userAgent) && typeof OffscreenCanvas === 'function' && !!OffscreenCanvas.prototype.transferToImageBitmap;
+const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? Math.min(28e6, Math.max(14e6, 5 * screen.width * screen.height * devicePixelRatio ** 2)) : ICE ? Math.min(64e6, Math.max(32e6, 5 * screen.width * screen.height * devicePixelRatio ** 2)) : 64e6;   // five screens full: 56 MB of canvases on an iPhone 12 mini, 77 on an iPad, 112 at the most; 256 on a computer, there 128 in Firefox, which has each picture twice, in main memory and on the chip (more only where five screens are more). With less the map in view is thrown out and made anew in every frame
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KIND = {warp: '#ffd23f', lift: '#ffd23f', script: '#ffd23f', edge: '#ff5fa2', hole: '#ff5fa2'};

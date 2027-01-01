@@ -52,7 +52,7 @@ async function page() {
     const seen = [], m = save(g, {got: all, bag: all}); for (const gone of [false, true]) {      // one save, before and after
       if (gone) { m.d.set([0, 255], (m.l.jp ? AT.jp : AT.int).bag); F.sign(m.d, m.l); }
       const sum = P.evaluate(([d, g]) => { imp = {saves: shinxSave.read(new Uint8Array(d), '').saves}; choose(0); if (!imp.g) { imp.g = g; summary(); } return $('imp').querySelector('.quick').textContent; }, [[...m.d], g]);
-      P.evaluate(() => { applyImport(false); }); for (let i = 0; i < 400 && !P.evaluate(g => G.game === g && !$('imp').hidden && /imported/.test($('impTitle').textContent), g); i++) await new Promise(f => setTimeout(f, 25));
+      P.evaluate(() => { applyImport(false); }); for (let i = 0; i < 400 && !P.evaluate(g => G.game === g && $('imp').hidden && checks().has('sav'), g); i++) await new Promise(f => setTimeout(f, 25));
       seen.push({sum, four: P.evaluate(g => fourHtml(four(g, checks())).replace(/<[^>]*>/g, ''), g), done: P.evaluate(() => { closeImport(); return [...checks()].filter(k => /FOSSIL_ROOM/.test(k)); })});
     }
     const [a, b] = seen; ok(/\d+\/\d+ Items/.test(a.sum) && a.sum === b.sum && a.sum === a.four && b.sum === b.four, `${g}: the summary shows the numbers the page has after it, the same with the fossils in the bag and handed over`, [a.sum, b.sum, b.four]); ok(!a.done.length && same(b.done, all.map(key)), `${g}: rows ticked on the page`, b.done);

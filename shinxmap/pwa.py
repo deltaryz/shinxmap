@@ -13,8 +13,9 @@ KINDS = ('html', 'js', 'css', 'json', 'gz', 'png', 'woff2')      # a file the ho
 PAGES = ('index.html', 'gen1/index.html', 'gen2/index.html', 'gen3/frlg/index.html')      # these have to be of one version
 
 
-def worker(site, version):
-    files = {p.relative_to(site).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in site.rglob('*') if p.is_file()}
+def worker(site, version, new={}):
+    """new: {path: bytes} that are not written yet"""
+    files = {p.relative_to(site).as_posix(): hashlib.sha256(new.get(p) or p.read_bytes()).hexdigest() for p in site.rglob('*') if p.is_file()}
     files = {f: files[f] for f in sorted(files) if not OUT.fullmatch(f) and f.rsplit('.', 1)[-1] in KINDS}; listing = '\n'.join(f"  '{f}': '{h}'," for f, h in files.items())
     text = (HERE / 'sw.template.js').read_text()
     for k, v in (('@VERSION@', version), ('@BUILD@', hashlib.sha256(listing.encode()).hexdigest()[:12]), ('@FILES@', listing)):
