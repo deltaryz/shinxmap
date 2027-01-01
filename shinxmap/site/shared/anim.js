@@ -143,6 +143,7 @@ Object.assign(View.prototype, {
   },
   patch(f, k) {
     const {ctx, c, d, x, y} = this, level = levelOf(k), z = Math.round(k * 2 ** level), wet = [], {width: W, height: H} = c, hot = this.hover || this.press; [this.x, this.y] = this.spot;
+    if (!this.stamps && this.hold && this.hold.mv && this.tiling()) { const l = this.tilesIn(0, 0, 0, 0); if (!lacking(l)) this.stamps = l; }      // they have been made since the last whole frame
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false;
     for (const [m, R] of this.on) this.eachChunk(m, k, level, (cx, cy, x0, y0) => changes(m, R, level, cx, cy, this.f, f, (S, sx, sy, w, h, X, Y) => {
       const l = [S, sx, sy, w, h, x0 + X * z, y0 + Y * z, w * z, h * z]; if (l[5] >= W || l[6] >= H || l[5] + l[7] <= 0 || l[6] + l[8] <= 0) return;

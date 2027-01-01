@@ -77,16 +77,20 @@ function drawFocus(v, ctx, now, keep) {
   if (keep) keep();
   drawRing(v, ctx, now); ctx.restore();
 }
+/* the blurred shadow of a line 3 wide around a circle: soft is the sigma, half of a shadowBlur */
+function ringShade(ctx, x, y, R, soft, dark) {
+  const s = Math.hypot(soft, .87), out = R + 3 * s, from = Math.max(0, R - 3 * s), g = ctx.createRadialGradient(x, y, from, x, y, out), top = dark * 3 / (s * 2.5066);
+  for (let i = 0; i <= 12; i++) { const q = from + (out - from) * i / 12, n = (q - R) / s; g.addColorStop(i / 12, `rgba(0,0,0,${(i % 12 ? top * Math.exp(-n * n / 2) : 0).toFixed(4)})`); }
+  ctx.fillStyle = g; ctx.fillRect(x - out, y - out, 2 * out, 2 * out);
+}
 function drawRing(v, ctx, now) {
   const o = v.pulse.m; if (o) return outline(ctx, [[(o.rx - v.x) * v.s, (o.ry - v.y) * v.s, o.pw * v.s, o.ph * v.s]], '#ffd23f', 3, true);      // a map as a whole: a line around it instead of a ring
   const [r, grow] = focusRing(v), elapsed = now - v.pulse.t, x = (v.pulse.x - v.x) * v.s, y = (v.pulse.y - v.y) * v.s;
   ctx.save();
-  // Same two shadow layers as --drop in app.css (canvas shadows use backing pixels).
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
-  const p = calm.matches ? 0 : elapsed / 800 % 1;
-  ctx.beginPath(); ctx.arc(x, y, r + p * grow, 0, Math.PI * 2);
-  ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowOffsetY = 6 * v.d; ctx.shadowBlur = 18 * v.d; ctx.stroke();
-  ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowOffsetY = 2 * v.d; ctx.shadowBlur = 4 * v.d; ctx.stroke();
+  const p = calm.matches ? 0 : elapsed / 800 % 1, R = r + p * grow;
+  // the two shadows of --drop in app.css, as gradients: shadowBlur on a canvas that is not empty pushes what lies there aside by a pixel or two, right of the middle (Chromium 156 with its GPU, delta; seen on an RX 6800 XT)
+  ringShade(ctx, x, y + 6, R, 9, .55); ringShade(ctx, x, y + 2, R, 2, .4);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.stroke(); ctx.stroke();
   ctx.restore();
 }
 
@@ -338,9 +342,8 @@ function wordsSteady(v) {
     for (let i = 0; i < r.exits.length; i++) {
       const e = r.exits[i], q = e.of, {a, b} = q, x0 = a[0] + dx, y0 = a[1] + dy, x1 = a[2] + dx, y1 = a[3] + dy, mx = q.mx + dx, my = q.my + dy, hx = (b[2] - b[0]) / 2, hy = (b[3] - b[1]) / 2;
       if (q.far ? Math.max(x1, mx + hx) > 0 && Math.max(y1, my + hy) > 0 && Math.min(x0, mx - hx) < w && Math.min(y0, my - hy) < h : x1 > 0 && y1 > 0 && x0 < w && y0 < h) { const A = e.a, B = e.b; A[0] = x0; A[1] = y0; A[2] = x1; A[3] = y1; B[0] = mx - hx; B[1] = my - hy; B[2] = mx + hx; B[3] = my + hy; e.X = q.X + dx; e.Y = q.Y + dy; e.mx = mx; e.my = my; exits[ne++] = e; }
-      else if (slate.on && x1 > -INKNEAR && y1 > -INKNEAR && x0 < w + INKNEAR && y0 < h + INKNEAR && !inkHas(q)) inkWant(q, e.px);
     }
-    for (let i = 0; i < r.things.length; i++) { const e = r.things[i], q = e.of, x = q.x + dx, y = q.y + dy; if (x + q.w / 2 > 0 && y + q.h / 2 > 0 && x - q.w / 2 < w && y - q.h / 2 < h) { e.x = x; e.y = y; e.at[0] = q.at[0] + dx; e.at[1] = q.at[1] + dy; things[nt++] = e; } else if (slate.on && x + q.w / 2 > -INKNEAR && y + q.h / 2 > -INKNEAR && x - q.w / 2 < w + INKNEAR && y - q.h / 2 < h + INKNEAR && !inkHas(q)) inkWant(q, e.px); }
+    for (let i = 0; i < r.things.length; i++) { const e = r.things[i], q = e.of, x = q.x + dx, y = q.y + dy; if (x + q.w / 2 > 0 && y + q.h / 2 > 0 && x - q.w / 2 < w && y - q.h / 2 < h) { e.x = x; e.y = y; e.at[0] = q.at[0] + dx; e.at[1] = q.at[1] + dy; things[nt++] = e; } }
   }
   things.length = nt; exits.length = ne; return W;
 }
@@ -663,9 +666,9 @@ const sameText = (p, q) => p.text === q.text && p.count === q.count;
 const NOGO = {things: [], exits: [], places: []}, SORTS = ['things', 'exits', 'places']; let stampNr = 0;
 function fadeSteady(v, now, live) {
   const was = v.fades; if (!was || was.of !== G || was.start || was.s !== v.s || was.w !== v.w || was.h !== v.h || was.d !== v.d || v.fading || v.waits || calm.matches || v.x > was.x + was.w / was.s || was.x > v.x + v.w / v.s || v.y > was.y + was.h / was.s || was.y > v.y + v.h / v.s) return false;
-  const {by} = was, nr = ++stampNr, X = (v.x - was.x) * v.s, Y = (v.y - was.y) * v.s, go = 3 + Math.min(11, Math.hypot(v.x - was.x, v.y - was.y) * v.s); let n = 0, fresh = 0;
+  const {by} = was, nr = ++stampNr, X = (v.x - was.x) * v.s, Y = (v.y - was.y) * v.s, pan = Math.hypot(X, Y), go = 3 + Math.min(11, pan); let n = 0, fresh = 0;
   for (const kind of SORTS) for (const q of live[kind]) {
-    const e = by.get(q.key); if (e) { if (e.q !== q && (kind === 'places' ? !sameText(e.q, q) : !alongside(e.q, q, go, Infinity))) return false; e.nr = nr; n++; continue; }
+    const e = by.get(q.key); if (e) { if (e.q !== q && (kind === 'places' ? !sameText(e.q, q) : !alongside(e.q, q, go, go + pan))) return false; e.nr = nr; n++; continue; }
     /* would the frame before have shown it, had it been there? Then it fades in */
     if (kind === 'places' || ++fresh > EDGERS) return false; const a = q.a, x0 = (a ? a[0] : q.x - q.w / 2) + X, y0 = (a ? a[1] : q.y - q.h / 2) + Y, x1 = (a ? a[2] : q.x + q.w / 2) + X, y1 = (a ? a[3] : q.y + q.h / 2) + Y; if (x1 > 1 && y1 > 1 && x0 < v.w - 1 && y0 < v.h - 1) return false;
   }
@@ -685,6 +688,7 @@ function fadeNames(v, ctx, now, live, top) {
   const world = !!v.o.region, of = world ? G : v.maps, start = !was || was.of !== of || was.start || !world && (was.w !== v.w || was.h !== v.h || was.d !== v.d), jump = !start && (v.x > was.x + was.w / was.s || was.x > v.x + v.w / v.s || v.y > was.y + was.h / was.s || was.y > v.y + v.h / v.s), own = Object.hasOwn(v, 'fades'), by = own && was && was.spare || new Map(), step = start ? 0 : Math.max(0, now - was.t) / FADE, first = 16 / FADE;      // the first frame already shows something. Two maps take turns; a view made out of this one (castFrom()) leaves its alone
   by.clear(); const inside = ([x0, y0, x1, y1], w, air) => x1 > air && y1 > air && x0 < w.w - air && y0 < w.h - air, put = (q, x, y, w, s) => nameMoved(q, (x - w.x) * w.s, (y - w.y) * w.s, s, w.s), again = q => placeName(v, ctx, q.m, 0, top, true, q.full, q);      // jump: nothing of what the window showed is there any more
   const go = start ? 0 : 3 + Math.min(11, v.s === was.s ? Math.hypot(v.x - was.x, v.y - was.y) * v.s : Math.abs(Math.log(v.s / was.s)) * 150);
+  const along = start ? 0 : go + Math.hypot(v.x - was.x, v.y - was.y) * v.s + Math.abs(Math.log(v.s / was.s)) * 400;      // how far what a name lies against can have taken it along in this frame: further only where that is another name that has jumped, and then it changes over like that one
   const aged = (key, l, by) => l.map(o => ({q: Object.assign(o.q, {key, fade: o.a * by}), a: o.a * by})).filter(o => o.a > .001);
   const place0 = (kind, q) => { const [a, b] = kind === 'places' ? [0, 0] : anchorOf(q); return [v.x + a / v.s, v.y + b / v.s]; }, inner = (kind, q) => kind === 'places' ? !jump : inside(nameBox(put(q, ...place0(kind, q), was, v.s)), was, 1);      // would the frame before have shown it, had it been there?
   const fresh = world && !start ? lists.flatMap(([kind, l]) => l.filter(q => !was.by.has(q.key)).map(q => [q, inner(kind, q)])) : [], wait = queued(v, fresh.filter(q => q[1]).map(q => q[0]), fresh.filter(q => !q[1]).map(q => q[0]), now); v.waits = wait.size ? new Set([...wait].map(q => q.key)) : null;
@@ -694,7 +698,7 @@ function fadeNames(v, ctx, now, live, top) {
     const place = kind === 'places', [x, y] = place0(kind, q); let from = e ? e.a : 0, add = step, old = [];
     if (e) {
       /* those of the frame before, where they are now: one that is only written in another size stays with the new one */
-      const same = place ? sameText : sameName, here = (p, far = 0, most = go) => place ? again(p) : alongside(p, q, far, most) ? nameIn(q, p.px) : put(p, x, y, v, was.s); old = e.old.map(o => ({q: here(o.q), a: o.a})); const p = here(e.q, go, Infinity);
+      const same = place ? sameText : sameName, here = (p, far = 0, most = go) => place ? again(p) : alongside(p, q, far, most) ? nameIn(q, p.px) : put(p, x, y, v, was.s); old = e.old.map(o => ({q: here(o.q), a: o.a})); const p = here(e.q, go, along);
       if (!same(p, q)) { old.push({q: p, a: e.a}); const i = old.findIndex(o => same(o.q, q)); if (i < 0) { from = 0; add = first; } else [{a: from}] = old.splice(i, 1); }
     }
     q.fade = start ? 1 : e ? Math.min(1, from + add) : inner(kind, q) ? first : 1;
@@ -750,51 +754,6 @@ function drawPlace(ctx, l) {
   }
   ctx.globalAlpha = 1;
 }
-/* The names while a finger moves the map, or it glides: a picture of each, copied from a few small canvases. Writing one had the browser set its letters anew in every frame. A name keeps its part of a pixel all the way (onGrid()), so the copy falls on whole pixels and is the same letters; at rest, where something fades, and with a mouse they are written as ever.
-   INKS pages of INKW x INKH canvas pixels, 256 KB each, 3 MB together and never more: made when first needed, filled from left to right in rows; when none is left the one seen longest ago is emptied. Small ones, because a browser may copy a whole canvas once more after each change to it. A slot is a number, all about it is in the arrays; `nr` tells whether it is still the name's own: 0 for an empty one, -1 on a name without a picture */
-const INKW = 512, INKH = 128, INKS = 12, INKMOST = 64, INKAIR = 2, INKNEAR = 96, INKWANTS = 48, INKN = INKS * INKMOST;
-const slate = {on: false, turn: null, d: 0, G: null, page: -1, x: 0, y: 0, high: 0, frame: 0, last: 0, wants: 0, turnNr: 1, ctx: new Array(INKS).fill(null), faint: new Array(INKS).fill(null), want: new Array(INKWANTS).fill(null), wantPx: new Float64Array(INKWANTS), seen: new Int32Array(INKS).fill(-1), count: new Int32Array(INKS), nr: new Int32Array(INKN), sx: new Int16Array(INKN), sy: new Int16Array(INKN), sw: new Int16Array(INKN), sh: new Int16Array(INKN), fx: new Float64Array(INKN), fy: new Float64Array(INKN)};
-const inkHas = o => o.ink !== undefined && slate.nr[o.ink] === o.inkNr;
-/* o: what the name is of, which stays the same object in all frames */
-function inkWant(o, px) { if (slate.wants === INKWANTS || o.inkAsked === slate.turnNr) return; o.inkAsked = slate.turnNr; slate.want[slate.wants] = o; slate.wantPx[slate.wants++] = px; }
-function inkReset(v) { slate.turn = v.turnOf; slate.d = v.d; slate.G = G; slate.page = -1; slate.seen.fill(-1); slate.nr.fill(0); slate.want.fill(null); slate.wants = 0; slate.turnNr++; }
-/* room for w x h canvas pixels: the slot, -1 where there is none now */
-function inkRoom(w, h) {
-  const I = slate; if (w > INKW || h > INKH) return -1; if (I.page >= 0 && I.x + w > INKW) { I.x = 0; I.y += I.high; I.high = 0; }
-  if (I.page < 0 || I.y + h > INKH || I.count[I.page] === INKMOST) {
-    let p = -1; for (let i = 0; i < INKS; i++) if (i !== I.page && (p < 0 || I.seen[i] < I.seen[p])) p = i; if (I.seen[p] >= 0 && I.seen[p] > I.frame - 2) return -1;      // all of them are in the window: then the rest is written
-    if (!I.ctx[p]) { const c = document.createElement('canvas'); c.width = INKW; c.height = INKH; const x = I.ctx[p] = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; I.faint[p] = faintOn(x); }
-    else { I.ctx[p].setTransform(1, 0, 0, 1, 0, 0); I.ctx[p].clearRect(0, 0, INKW, INKH); } for (let i = p * INKMOST, n = i + INKMOST; i < n; i++) I.nr[i] = 0; I.count[p] = I.x = I.y = I.high = 0; I.page = p; I.seen[p] = I.frame;
-  }
-  const n = I.page * INKMOST + I.count[I.page]++; I.sx[n] = I.x; I.sy[n] = I.y; I.sw[n] = w; I.sh[n] = h; I.x += w; I.high = Math.max(I.high, h); I.nr[n] = ++I.last; return n;
-}
-/* between two frames: the pictures asked for, until the time is over */
-function inkWork(until) {
-  const I = slate; for (let i = 0; i < I.wants; i++) {
-    const o = I.want[i]; if (i && performance.now() > until) break; if (inkHas(o)) continue;
-    const {d} = I, px = I.wantPx[i], place = o.row, q = place ? place[0] : o, a = q.a, w = a ? a[2] - a[0] : q.w, h = a ? a[3] - a[1] : q.h, x = (a ? a[0] : (place ? q.cx : q.x) - w / 2) * d, y = (a ? a[1] : (place ? q.cy : q.y) - h / 2) * d, X = Math.floor(x + .002), Y = Math.floor(y + .002);
-    const n = inkRoom(Math.ceil(x - X + w * d) + 2 * INKAIR, Math.ceil(y - Y + h * d) + 2 * INKAIR); if (n < 0) break;
-    const p = n / INKMOST | 0, c = I.ctx[p]; c.setTransform(d, 0, 0, d, I.sx[n] + INKAIR - X, I.sy[n] + INKAIR - Y); I.fx[n] = x - X; I.fy[n] = y - Y;
-    if (place) drawPlace(c, place); else if (a) inkExit(c, o, px); else { c.font = font(px, 600); drawThingName(c, o, I.faint[p]); } o.ink = n; o.inkNr = I.nr[n];
-  }
-  I.want.fill(null); I.wants = 0; I.turnNr++;
-}
-/* the picture of o with its corner at x, y in canvas pixels; false: there is none that fits. The canvas has to count in its own pixels */
-function inkPut(ctx, o, x, y) {
-  const I = slate, n = o.ink; if (n === undefined || I.nr[n] !== o.inkNr) return false; const X = x - I.fx[n], Y = y - I.fy[n], tx = Math.round(X), ty = Math.round(Y); if (Math.abs(X - tx) > .004 || Math.abs(Y - ty) > .004) return false;
-  const p = n / INKMOST | 0, w = I.sw[n], h = I.sh[n]; I.seen[p] = I.frame; ctx.drawImage(I.ctx[p].canvas, I.sx[n], I.sy[n], w, h, tx - INKAIR, ty - INKAIR, w, h); return true;
-}
-/* all names of a frame but those on their way out; those on their way in are written. places: them, or rows as drawPlace() takes them (that of a place half out of the window goes by half pixels: two pictures), in the same order as drawWords() and drawPlace() write them. own: does the canvas count in its own pixels just now? */
-function stamped(v, ctx, words, places, gone = NOGO) {
-  const {things, exits} = words;
-  if (mouse.matches || !v.stirs) return false; const I = slate, {d} = v; if (I.turn !== v.turnOf || I.d !== d || I.G !== G) inkReset(v); I.on = true; I.frame++; const faint = v.faint || (v.faint = faintOn(v.ctx)); let own = false;
-  drawGoing(ctx, words, gone, faint); farThings(ctx, things, faint); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
-  for (let i = 0; i < things.length; i++) { const q = things[i], o = q.of, all = q.fade === 1; if (all && !own) { ctx.setTransform(1, 0, 0, 1, 0, 0); own = true; } if (all) { if (inkPut(ctx, o, (q.x - q.w / 2) * d, (q.y - q.h / 2) * d)) continue; inkWant(o, q.px); } if (own) { ctx.setTransform(d, 0, 0, d, 0, 0); own = false; } ctx.font = font(q.px, 600); drawThingName(ctx, q, faint); }
-  if (own) { ctx.setTransform(d, 0, 0, d, 0, 0); own = false; } farExits(ctx, exits); ctx.globalAlpha = 1;      // the lines leave theirs behind
-  for (let i = 0; i < exits.length; i++) { const q = exits[i], o = q.of, all = q.fade === 1; if (all && !own) { ctx.setTransform(1, 0, 0, 1, 0, 0); own = true; } if (all) { if (inkPut(ctx, o, q.a[0] * d, q.a[1] * d)) continue; inkWant(o, q.px); } if (own) { ctx.setTransform(d, 0, 0, d, 0, 0); own = false; } inkExit(ctx, q, q.px); }
-  for (let i = 0; i < places.length; i++) { const l = places[i], q = l.row ? l : l[0]; if (q !== l && (l.length > 1 || q.fade !== 1 || !q.row)) { if (own) { ctx.setTransform(d, 0, 0, d, 0, 0); own = false; } drawPlace(ctx, l); continue; } if (!own) { ctx.setTransform(1, 0, 0, 1, 0, 0); own = true; } const two = q.two || (q.two = [{row: q.row, ink: 0, inkNr: -1}, {row: q.row, ink: 0, inkNr: -1}]), X = (q.cx - q.w / 2) * d, Y = (q.cy - q.h / 2) * d; if (inkPut(ctx, two[0], X, Y) || inkPut(ctx, two[1], X, Y)) continue; const o = two[q.next ^= 1]; o.inkNr = -1; inkWant(o, q.px); ctx.setTransform(d, 0, 0, d, 0, 0); own = false; drawPlace(ctx, q.row); }
-  if (own) ctx.setTransform(d, 0, 0, d, 0, 0); return true;
-}
 function drawNames(v, ctx, now) {
   const s = v.s, box = m => [(m.rx - v.x) * s, (m.ry - v.y) * s, m.pw * s, m.ph * s], top = v.pad()[0]; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const {tags} = v, landed = v.landedHere() ? v.landed : null, held = !!tags && tags.held, steady = !landed && opts.names && steadyOn(v, now), places = steady ? placesSteady(v, ctx, top) : landed ? landed.places : !opts.names ? [] : held ? heldPlaces(v, ctx, top) : placeNames(v, ctx, 0, top);
@@ -802,7 +761,7 @@ function drawNames(v, ctx, now) {
   const words = landed || slideNames(v, steady ? wordsSteady(v) : wordsHere(v), places, top, now !== undefined);      // in every frame: where the names of places are just now
   for (const q of places) q.key = q.m; const live = v.shownNow || (v.shownNow = {things: null, exits: null, places: null}); live.things = words.things; live.exits = words.exits; live.places = places; const gone = fadeNames(v, ctx, now, live, top);
   if (steady && gone === NOGO) {                            // the frame of a drag: all are whole, in their place, and none goes
-    if (!stamped(v, ctx, words, places)) { drawWords(ctx, words, NOGO, v.faint || (v.faint = faintOn(v.ctx))); for (const q of places) drawPlace(ctx, q.row); } ctx.globalAlpha = 1; if (opts.on && opts.spot) drawSaved(v, ctx, box); v.landed = null; return;
+    drawWords(ctx, words, NOGO, v.faint || (v.faint = faintOn(v.ctx))); for (const q of places) drawPlace(ctx, q.row); ctx.globalAlpha = 1; if (opts.on && opts.spot) drawSaved(v, ctx, box); v.landed = null; return;
   }
   const here = l => l.filter(q => !q.wait);
   const alive = new Set(places.map(q => q.key)), fall = new Map(); for (const q of gone.places) fall.set(q.key, [...(fall.get(q.key) || []), q]);
@@ -812,7 +771,6 @@ function drawNames(v, ctx, now) {
     for (const l of rows) if (!on || on.has(l)) drawPlace(ctx, l); ctx.globalAlpha = 1; if (!on || on.has('saved')) drawSaved(v, ctx, box);
   };
   if (now === undefined) return write(null);
-  if (steady && stamped(v, ctx, {things, exits}, rows, gone)) { ctx.globalAlpha = 1; drawSaved(v, ctx, box); v.landed = null; return; }
   const under = landed && landed.under; if (!under) write(null); else {
     const l = nameUnits(v, gone, things, exits, rows), had = landed.shown; let on = null; if (landed.part && had && l) { on = changedUnits(l, had); if (!on) v.belowOn(ctx); else { v.belowOn(ctx, on.boxes); } ctx.setTransform(v.d, 0, 0, v.d, 0, 0); }
     if (!on || on.units.size) write(on && on.units); landed.shown = l && landed.laid && !v.hover && !v.press && !v.pulse ? new Map(l.map(q => [q.id, q])) : null;
@@ -1178,7 +1136,7 @@ function drawInsets(v, ctx, box) {
    goes at the latest between 2 and 4 times its size, or dots would swell to blurred blots.
    The last frame takes the names as they were placed and paints the things as ever: nothing in it can differ from the same view at rest. A finger or the wheel ends the flight (stop()), and the next frame places everything for where the view is then.
    v.cast: {a: its flight, f: this view where it ends, from: the names of the start, to: those of the end, null until they are placed, old, new: the pictures, tags, turn, G, w, h, d, last: what the last frame showed, at: where} */
-const CAST = {far: 4, near: 1.5, brim: .1, most: 8e6, ms: 5}, eased = (far, near, r) => r <= near ? 1 : clamp(Math.log(far / r) / Math.log(far / near), 0, 1), least2 = (a, b) => a + clamp(b - a, -1, .34);
+const CAST = {far: 4, near: 1.5, brim: .1, most: 8e6, keep: 8e6, ms: 5}, eased = (far, near, r) => r <= near ? 1 : clamp(Math.log(far / r) / Math.log(far / near), 0, 1), least2 = (a, b) => a + clamp(b - a, -1, .34);
 Object.assign(View.prototype, {
   /* this view at the end of a flight, as center() will leave it */
   landing([x, y, s, fit]) {
@@ -1281,10 +1239,10 @@ Object.assign(View.prototype, {
     if (c.new && !c.new.work) ['lineJoin', 'lineCap'].forEach((n, i) => { if (c.new.ctx[n] !== c.new.pen[i]) this.ctx[n] = c.new.ctx[n]; });      // the pen as painting there leaves it: corners of the next outlines depend on it
     for (const q of [c.old, c.new]) if (q && !q.veil && !this.castKeep(q)) this.castDrop(q); return flat;
   },
-  /* Finished pictures of the overworld stay for the next flight, four at most: the one where the last flight ended is the start of the next. They are good until something changes (dirty()) */
+  /* Finished pictures of the overworld stay for the next flight, four at most, and no more than CAST.keep pixels of them but for the newest two: on an iPad four would take 77 MB: the one where the last flight ended is the start of the next. They are good until something changes (dirty()) */
   castDrop(q) { for (const x of [q.ctx, q.signs]) if (x) x.canvas.width = x.canvas.height = 0; },
   castSound(q) { return !!q.pen && q.turn === this.turnOf && q.G === G && q.W === this.c.width && q.H === this.c.height; },
-  castKeep(q) { if (!this.o.region || q.work || !this.castSound(q)) return false; this.pics = [q, ...(this.pics || []).filter(p => p !== q)]; for (const p of this.pics.splice(4)) this.castDrop(p); return true; },
+  castKeep(q) { if (!this.o.region || q.work || !this.castSound(q)) return false; this.pics = [q, ...(this.pics || []).filter(p => p !== q)]; let n = 0, px = 0; for (const p of this.pics) { px += p.w * p.h; if (n < 2 || n < 4 && px <= CAST.keep) n++; } for (const p of this.pics.splice(n)) this.castDrop(p); return true; },
   /* how far such a picture reaches over the window of this view on the side where it is least, as a part of the window; below 0: it does not cover it */
   castRoom(q, v) { const k = v.s * this.d, x = (v.x - q.x) * k, y = (v.y - q.y) * k; return !this.castSound(q) || Math.abs(q.k / k - 1) > 1e-6 ? -1 : Math.min(x / q.W, y / q.H, (q.w - q.W - x) / q.W, (q.h - q.H - y) / q.H); },
   castKept(v) { const q = this.o.region && (this.pics || []).find(q => !q.work && this.castRoom(q, v) > -.002); if (!q) return null; this.pics = this.pics.filter(p => p !== q); q.brim = Math.max(0, this.castRoom(q, v)); return q; },

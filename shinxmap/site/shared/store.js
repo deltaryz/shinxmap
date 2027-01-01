@@ -2,7 +2,7 @@
    These files are plain scripts that share one global scope and load in this order: store, data, view, anim, draw, sprites, info, mech, nav, options, import, export, report, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
-const VERSION = '2.19.78', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.19.82', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
 const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? Math.min(28e6, Math.max(14e6, 5 * screen.width * screen.height * devicePixelRatio ** 2)) : 64e6;   // five screens full: 56 MB of canvases on an iPhone 12 mini, 77 on an iPad, 112 at the most; 256 on a computer. With less the map in view is thrown out and made anew in every frame
 const calm = matchMedia('(prefers-reduced-motion: reduce)');

@@ -101,7 +101,7 @@ function putPics(l, r, k, wait = false) {                   // wait: this frame 
 }
 /* ---------- in the completion pane (comp.js) ----------
    Always PANE real pixels for one of a picture, whatever the screen (delta). The empty slots are written with the rows, so nothing moves later. A picture is put in while its row is within a screenful of the window, the nearest first, 4 ms or PANEFUL of them a frame (each is decoded when it is painted), and taken out when it is farther away */
-const PANE = 1, PANEFUL = 5, paneRatio = () => (window.devicePixelRatio || 1) * pageZoom(), inPane = e => !!e.closest('#comp'), near = new Set(); let paneLater = 0, paneSize = '';
+const PANE = 1, PANEFUL = 5, paneRatio = fullRatio, inPane = e => !!e.closest('#comp'), near = new Set(); let paneLater = 0, paneSize = '';
 const unitOf = e => inPane(e) ? PANE / paneRatio() : (e.picStep || picStep(realRatio())) / realRatio();      // CSS pixels for one of the picture's
 /* before the rows are written: their height depends on it */
 function sizePane() { const s = FRAME * PANE / paneRatio() + 'px'; if (s !== paneSize) $('comp').style.setProperty('--sp', paneSize = s); }

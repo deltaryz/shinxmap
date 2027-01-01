@@ -1,4 +1,4 @@
-# shinxmap 2.19.78
+# shinxmap 2.19.82
 
 Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver (Japanese and US) and Crystal (US). A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -15,7 +15,7 @@ Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver 
 |---|---|
 | `site/index.html` | front page: pick a game or a save file |
 | `site/gen1/`, `site/gen2/` | one page per generation: `index.html`, `data/*.json`, their gzip copies `*.json.gz` (what the page loads; the plain ones are the fallback) and `textfont.png` (the game's letters, made by `title_font.py`) |
-| `site/gen3/frlg/` | FireRed and LeafGreen, all maps with their exits, moving tiles and the second state of 44 maps and nothing else yet, on no menu and not in the offline store: `index.html`, `frlg.js` (what differs from the shared scripts) and `data/frlg.json` (`frlg_build.py`) |
+| `site/gen3/frlg/` | FireRed and LeafGreen with a button for each, all maps with their exits, moving tiles and the second state of 44 maps and nothing else yet, on no menu and not in the offline store: `index.html`, `frlg.js` (what differs from the shared scripts) and `data/frlg.json` (`frlg_build.py`) |
 | `site/gen1/data/tips.json`, `site/gen2/data/tips.json` | one line on every item and move, for the tooltip. Loaded when a mouse or the Tab key is first used, or a finger while "Show descriptive tooltips" is on |
 | `site/gen1/data/rg.json`, `bj.json`, `yj.json`, `site/gen2/data/gsj.json`, `cj.json`, `site/shared/jp.json` | the Japanese games: only what differs from `rb.json`, `y.json`, `gs.json`, `c.json`, `saves.json`, `comp.json` and `tips.json`. Written by `jp.py`, put together by `change()` in `data.js` |
 | `site/gen1/data/spr-rb.json`, `spr-rg.json`, `spr-y.json`, `site/gen2/data/spr-g.json`, `spr-s.json`, `spr-c.json` | the front pictures of the Pokemon and their colors in battle, one file per set. Only that of the open game is loaded. Written by `sprites_build.py` |
@@ -176,7 +176,10 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/arranged.js same webkit phone red      # names of the overworld from the file against the page's own arranging: missing, elsewhere, over each other, every map and step. `cost`: ms a frame before and after; `node GAME RATIO`: without a browser, needs @napi-rs/canvas; 1.1 is a browser at 110%, 1.125 an iPhone at 75%
     node tests/drawcost.js webkit phone red           # where the time of a frame goes, draw() part by part, while dragging and zooming. A report. `node phone red`: without a browser
     node tests/still.js node phone red [OLD_SITE]  # while names come and go only what changes is painted, and it is the same picture. Games of gen 1 and 2
-    node tests/stamps.js node phone red    # in a drag and a glide names are copied from small pictures, and at 1:1 markers and lines come out of tiles: the same picture as painted. Also webkit
+    node tests/tiles.js node phone red     # in a drag and a glide markers and lines come out of tiles, or a picture that stands in for them: the same as painted. Also webkit, and `ipad` for `phone`
+    node tests/ipadzoom.js node            # page zoom and narrow windows on an iPad, by measured numbers; a Mac and an iPhone. Also webkit
+    node tests/density.js node phone       # an open map always has the screen's full resolution. Also ipad, desktop, webkit
+    node tests/ipad.js node gold           # the same on a large screen: no frame paints the whole map, and at rest all tiles are made. Also webkit, then nearly alone on the machine
     node tests/once.js node phone red [OLD_SITE]   # a flight to a known scale (buttons, a jump) places names and things once; the last frame is the picture at rest; what comes in between. A table of the cost, with OLD_SITE before and after. Also webkit, chromium (SLOWER=4), desktop
     node tests/early.js [SITE]            # nothing the browser may call between two scripts reads a variable of a later one. No browser, seconds
     node tests/ripple.js node red         # the loading screen, tilesets ahead of time, a map that opens in pieces. No browser, alone on the machine, or its times mean nothing

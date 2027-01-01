@@ -1,5 +1,5 @@
 // The maps rest only on whole steps: canvas pixels per map pixel are 1/16, 1/8, 1/4, 1/2, 1, 2, 3 ... Pinch, wheel, trackpad, buttons, fit, rotation, on both maps.
-// On screens with devicePixelRatio >= 2 one canvas pixel is exactly 2x2 screen pixels, or 1x1 with "Use retina resolution" on.
+// On screens with devicePixelRatio >= 2 one canvas pixel is exactly 2x2 screen pixels, or 1x1 with "Use retina resolution" on. An open map always has one canvas pixel for each of the screen's.
 // usage: zoom.js webkit|chromium phone|desktop gen1|gen2 [devicePixelRatio] [hd]
 const L = require('./lib.js'), {ok} = L, [, , eng, form, gen, ratio, hd] = process.argv, phone = form === 'phone', dpr = +(ratio || (phone ? 3 : 1)), den = dpr >= 2 && !hd ? dpr / 2 : dpr;
 (async () => {
@@ -55,7 +55,7 @@ const L = require('./lib.js'), {ok} = L, [, , eng, form, gen, ratio, hd] = proce
   for (const c of gen === 'gen1' ? ['Viridian Forest', 'Mart'] : ['Ilex Forest', 'Mart']) {   // a big map and a small one
     await p.evaluate(c => { const m = kanto.game.list.find(m => m.n === c) || kanto.game.list.find(m => m.n.endsWith(c)); kanto.open(m.id); }, c); await wait(700);
     const open = await p.evaluate(() => kanto.current && kanto.current.n); ok(!!open, 'map open', open); if (!open) continue;
-    await dense('local', den); await map('local'); await buttons('local', q('local')); await turn('local');
+    await dense('local', dpr); await map('local'); await buttons('local', q('local')); await turn('local');
     await p.evaluate(() => { document.querySelector('#close').click(); }); await wait(700);
   }
   ok(!s.errors.length, 'no script errors', s.errors.slice(0, 3)); await s.end();

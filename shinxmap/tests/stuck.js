@@ -35,7 +35,7 @@ const places = gen === 'gen2' ? ['Goldenrod City', 'Route 35'] : ['Celadon City'
   const press = async id => { await js(id => { $(id).click(); }, id); await settled(); }, shut = async () => { await js(() => { if (!$('imp').hidden) closeImport(); if (!$('chooser').hidden) closeChooser(); if (level === 3) closePane(); else if (level) closeMenu(); }); await settled(); };
   const show = async n => { await js(n => { openMap(G.list.find(m => m.n === n).id, null, false); }, n); await settled(); };
   if (PANE) await js(async () => { setOpt({on: true}); await loadInfo(); });
-  const middle = async w => { await js(w => { const v = T.v = window.T.v = w ? local : region, k = (w ? 2 : 1) / v.d; v.easing = v.anim = null; v.center(v.X0 + v.W / 2, v.Y0 + v.H / 2, k); T.taps = 0; }, w); await tick(3); };
+  const middle = async w => { await js(w => { const v = T.v = window.T.v = w ? local : region, k = (w ? 2 : 1) / region.d; v.easing = v.anim = null; v.center(v.X0 + v.W / 2, v.Y0 + v.H / 2, k); T.taps = 0; }, w); await tick(3); };
   const act = async (e) => { if (typeof e === 'number') return tick(e); await js(e => { e[0] === 'touch' ? T.touch(T.v, e[1], e[2].map(q => [q[0], q[1], q[2] && document.querySelector('#regionZoom ' + q[2])])) : T.p(T.v, ...e); }, e); };
   /* real gestures, a line for every event */
   const film = {}; if (node) for (const w of [0, 1]) { if (w) await show(places[0]); for (const [what, l] of Object.entries(REAL)) { await middle(w); const log = film[(w ? 'open map, ' : 'overworld, ') + what] = []; for (const e of l) { await act(e); log.push(await js(() => T.see(T.v))); } } }
@@ -64,7 +64,8 @@ const places = gen === 'gen2' ? ['Goldenrod City', 'Route 35'] : ['Celadon City'
     if (c.go) { await c.go(w); await sleep(20); await tick(2); no(await js(() => !T.v.pts.size), 'still held'); no(await js(() => !T.v.anim), 'it glides'); }
     await shut(); await tick(20); if (!w) await js(() => { if (cur) closeSheet(); }); await settled();
     if (c.go) no(await js(() => T.step(T.v)), 'between two steps'); no(await js(() => T.taps) === 0, 'a tap');
-    const was = await (c.go ? js(() => { T.v.center(T.v.X0 + T.v.W / 2, T.v.Y0 + T.v.H / 2, (T.v === local ? 2 : 1) / T.v.d); return T.see(T.v); }) : js(() => T.see(T.v)));
+    const was = await (c.go ? js(() => { T.v.center(T.v.X0 + T.v.W / 2, T.v.Y0 + T.v.H / 2, (T.v === local ? 2 : 1) / region.d);      // as large on the screen whatever the density: a map that fits has nowhere to go
+    return T.see(T.v); }) : js(() => T.see(T.v)));
     await act(f('down', 3, 100, 400, !!c.first)); if (c.list) await act(['touch', 'start', [[100, 400]]]); await tick(20); const from = await js(() => T.see(T.v)); await act(f('move', 3, 120, 385)); await act(f('move', 3, 140, 370)); await tick(1); const to = await js(() => T.see(T.v));
     no(to[3] === 1, 'fingers: ' + to[3]); no(to[2] === from[2] && await js(() => T.step(T.v)), 'it zooms'); no(Math.hypot((from[0] - to[0]) * to[2] - 40, (from[1] - to[1]) * to[2] + 30) < 2, 'it does not follow'); await act(f('up', 3, 140, 370)); await tick(2);
     await middle(w); await act(f('down', 4, 180, 300, true)); await act(f('up', 4, 180, 300, true)); no(await js(() => T.taps) === 1, 'the next tap is lost');

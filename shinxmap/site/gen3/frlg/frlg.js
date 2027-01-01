@@ -6,7 +6,7 @@
 'use strict';
 /* ---------- the data. One tile of the map (CELL) is one block of the ROM: 2 x 2 tiles of 8 x 8, twice, the upper layer over the lower ---------- */
 for (const g of Object.keys(SAVES)) delete SAVES[g];
-SAVES.firered = 'FireRed'; FILE.firered = 'frlg';           // the one game of this page, for main.js
+for (const [g, n] of [['firered', 'FireRed'], ['leafgreen', 'LeafGreen']]) { SAVES[g] = n; FILE[g] = 'frlg'; }      // the two games of this page, for main.js. Every map, block and exit is the same in both (pokefirered has nothing else under LEAFGREEN in data/maps but the prizes of Celadon City): one file, one set of map objects, one set of looks
 const words = s => { const b = bytes(s), out = new Uint16Array(b.length >> 1); for (let i = 0; i < out.length; i++) out[i] = b[i * 2] | b[i * 2 + 1] << 8; return out; };
 /* what else the shared scripts expect of a map. None of it is known yet */
 const bare = () => ({tr: [], td: [], pm: [], sh: [], vi: [], hi: [], xt: [], xk: [], vk: [], hk: [], lk: [], ev: [], ob: [], sv: [], pr: [], pi: [], rp: [], mi: {}, cd: {}, e: {}});
@@ -179,7 +179,7 @@ function twoLooks(m) {
 let atStart = null;                                            // while the data is read
 /* the other look, on both canvases. Only what shows this map is made again: its own pieces when they are next drawn, its place on the small pictures of the whole overworld at once */
 function changeLook(m, i) {
-  const old = chunkKey(m, '', '', '').slice(0, -2); wear(m, i); G.lines = G.near = null; for (const q of G.between.get(m.id) || []) cuts.delete(q);
+  const old = chunkKey(m, '', '', '').slice(0, -2); wear(m, i); for (const g of Object.values(games)) g.lines = g.near = null; for (const q of G.between.get(m.id) || []) cuts.delete(q);
   for (const [k, c] of chunks) {
     if (k.startsWith(old) || !region.inside && !m.out && k.startsWith('world|')) { chunkPx -= c.width * c.height; c.width = c.height = 0; chunks.delete(k); }
     else if (k.startsWith('world|') && m.rx !== undefined) {
@@ -255,8 +255,8 @@ const find = findOnRegion; findOnRegion = () => {
 const OFF = {on: false, hide: false, hb: false, roam: false, spot: false, all: false}, MINE = ['layers', 'lines', 'labels', 'names', 'rooms', 'vig', 'world', 'details', 'loop', 'hd', 'small'], read = readOpts, write = put, json = readJson;
 readOpts = () => ({...read(), ...OFF}); opts = readOpts(); layersTo = on => ({layers: on});      // `all` would ask for finished tiles, which know no GBA blocks
 put = (k, v) => { if (k === OPTS) { const now = JSON.parse(v); v = JSON.stringify({...plainObj(parse(OPTS, q => q && typeof q === 'object')), ...Object.fromEntries(MINE.map(q => [q, now[q]]))}); } return write(k, v); };
-store.get = () => null; store.set = () => {};               // one game, one set of colors: nothing to remember
+const VER = 'shinxmap.v1.ver.frlg'; store.get = k => k === 'ver' ? parse(VER, q => q in SAVES) : null; store.set = (k, v) => { if (k === 'ver') put(VER, JSON.stringify(v)); };      // one set of colors: only which game it was
 renderOpts = () => { $('optBody').innerHTML = [sw('oVig', opts.vig, 'Selection vignette'), dense() && sw('oHd', opts.hd, 'Use retina resolution'), !mouse.matches && sw('oSmall', opts.small, 'Small buttons'), animOpts()].filter(Boolean).join(''); };
-readJson = (path, ...a) => path === 'data/tips.json' ? Promise.resolve({}) : json(path, ...a);      // no items, no lines about them
+readJson = (path, ...a) => path === 'data/tips.json' ? Promise.resolve({}) : path !== 'data/names-frlg.json' ? json(path, ...a) : json(path, ...a).then(q => (q.games.leafgreen ||= q.games.firered, q));      // no items, no lines about them. The names stand in the same places in both games
 takeFiles = () => {}; shinxPass.waiting = () => false;      // no saves
 })();
