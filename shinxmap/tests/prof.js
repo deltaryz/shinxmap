@@ -3,18 +3,19 @@
 //   ENGINE  chromium | webkit | node (the same page and the same gestures in jsdom, with real canvases of @napi-rs/canvas: no layout, no painting, no compositor)
 //   DEVICE  phone (500 x 839 CSS px, dpr 3, iPhone at 75% page zoom) | desktop (1280 x 800 at 110% browser zoom)
 //   GAME    red | crystal | any other one
-//   GROUPS  load,switch,drag,zoom,sheet,panes,export,rest (some of them with commas, or all)
+//   GROUPS  load,switch,drag,zoom,sheet,panes,export,rest (some of them with commas, or all); names: a zoom in over the step where the names of exits come, at the busiest towns, each on a page opened for it, as the first time after loading, and `names go`: out again over that step (not in all). In its notes: how many names came, or began to go, in the worst frame, over how many frames, and how many frames painted only what had changed
+//           pan: one finger over a busy town where the names of exits and the completion numbers show (tracker on, a third ticked), at .5 and 1 canvas pixels a map pixel, slow and fast: `first time`, `back`, `again`, and `glide`, a flick and what follows, there and back (not in all). Every frame notes what came and went in it; ../scratch_mock/pan/compare.js lists the longest with their causes
 //   MODE    time   what every function takes, in every frame: the scripts are served with a stopwatch around their functions. The only one WebKit has
 //           trace  Chromium's own record of an untouched page: script by sampling, style, layout, painting, raster, garbage collection, decoding. In Node the sampling profiler and the collector
 //           count  how often each function, loop body and branch ran (V8, exact), and the calls to the canvas. The times of this run mean nothing
 //           alloc  bytes made by each function (sampled every 8 KB, also what was thrown away)
-//   OPTS='{"loop":true}'  options stored before the start; TAG=name goes into the name of the file
+//   OPTS='{"loop":true}'  options stored before the start; TAG=name goes into the name of the file; ONLY='names go': only the phases with this in their name (a pattern)
 //   SLOWER  4 or 6: the processor that much slower, Chromium only
 // node tests/prof.js list [webkit|chromium|node]    the commands of a whole run, in order, one a line
 // Writes one JSON into OUT (default ../scratch_mock/prof/out). Needs playwright for the browsers; for node jsdom and @napi-rs/canvas on NODE_PATH. SITE=folder: another build. NET=100,8: every answer of the server 100 ms late and 8 Mbit/s (load only, default 0). HEADED=1: a window
 const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto'), http = require('http');
 const [ENG, DEV = 'phone', GAME = 'red', GROUPS = 'all', MODE = 'time', SLOWER = '1'] = process.argv.slice(2), SITE = path.resolve(process.env.SITE || path.join(__dirname, '../site')), OUT = path.resolve(process.env.OUT || path.join(__dirname, '../../scratch_mock/prof/out'));
-const phone = DEV === 'phone', gen = /gold|silver|crystal/.test(GAME) ? 'gen2' : 'gen1', ALL = ['load', 'switch', 'drag', 'zoom', 'sheet', 'panes', 'export', 'rest'], groups = GROUPS === 'all' ? ALL : GROUPS.split(','), sleep = t => new Promise(f => setTimeout(f, t)), SKIA = 'Skia carries out the drawing';
+const phone = DEV === 'phone', gen = /gold|silver|crystal/.test(GAME) ? 'gen2' : 'gen1', ALL = ['load', 'switch', 'drag', 'zoom', 'sheet', 'panes', 'export', 'rest', 'names', 'pan'], groups = GROUPS === 'all' ? ALL.filter(g => g !== 'names' && g !== 'pan') : GROUPS.split(','), sleep = t => new Promise(f => setTimeout(f, t)), SKIA = 'Skia carries out the drawing';
 const SIZE = phone ? {W: 500, H: 839, dpr: 3, sw: 375, sh: 812} : {W: 1164, H: 727, dpr: 1.1, sw: 1164, sh: 727}, UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 
 /* ---------- reading the scripts: which function a place in a file belongs to, and where its loops are ---------- */
@@ -85,7 +86,8 @@ function PROBE(MODE) {
   const NOTES = {
     tile: (i, j) => chunks.has(tileKey(i, j)) ? '' : 'new tile', chunk: (m, l, x, y, own) => chunks.has(chunkKey(m, l, x, y, own)) ? '' : 'new chunk', world: (l, inn) => chunks.has(worldKey(l, inn)) ? '' : 'new world canvas',
     blockPixels: (ts, pal, l) => G.tilesets[ts].lv[scheme + pal + l] ? '' : 'first shrink of a tileset', shades: (t, l) => t.sh && t.sh[l] ? '' : 'first count of a tileset\'s shades', tilePixels: t => t.px ? '' : 'tileset unpacked', tileSheet: (m, K, l) => chunks.has(sheetKey(m, K, l)) ? '' : 'new sheet of moving tiles',
-    paint: function (c, ox) { return this.o.region && !ox && this.tiling() ? 'whole view painted below 12 px a tile' : ''; }, trimChunks: () => chunkPx > CACHE_PX ? 'canvases dropped, store full' : '', prepare: () => 'prepare', renderInfo: () => 'text of a map written', placePics: () => 'pictures placed', drawPic: () => 'new picture',
+    tagsOf: (m, s) => { const b = tagStore2.get(m.m), t = b && b.get(s); return t ? '' : 'names of a map arranged'; }, movingChunk: (m, R, l, x, y, f) => { const c = chunks.get(chunkKey(m, l, x, y, true)); return c && (c.f || 0) !== f ? 'moving tiles of a piece painted' : ''; }, inkWork: () => 'pictures of names made', inkReset: () => 'pictures of names dropped',
+    paint: function (c, ox) { return this.o.region && !ox && this.tiling() ? 'whole view painted, tiles not ready' : ''; }, trimChunks: () => chunkPx > CACHE_PX ? 'canvases dropped, store full' : '', prepare: () => 'prepare', renderInfo: () => 'text of a map written', placePics: () => 'pictures placed', drawPic: () => 'new picture',
   };
   P.file = (file, set, fns) => { P.files[file] = {a: now()}; if (MODE !== 'time') return; turn(); top.push(`first run of a script (${file})`); for (const n in set) if (typeof fns[n] === 'function' && !fns[n].timed) set[n](wrap(fns[n], `${n} (${file})`, NOTES[n])); };
   P.fileEnd = file => { P.files[file].b = now(); turn(); top.pop(); };
@@ -139,10 +141,30 @@ function HANDS() {
   };
 }
 
-/* ---------- what is done: [group, phase, function in the page, its argument, prepare: a step before that is not measured] ---------- */
+/* the group `names`: from one step below the one where the names of exits come, over it; `names go`: from that step out again. rested: 2.5 s there first, so that what is prepared at rest is there; or at once; or once more on the same page */
+const NAMES = ['Goldenrod City', 'Saffron City', 'Celadon City', 'Cerulean City'].filter(n => gen === 'gen2' || n[0] !== 'G').flatMap(n => [false, true].flatMap(goes => ['button', 'pinch', 'wheel'].flatMap(way => [[true, 'first time, rested'], [false, 'first time, at once'], [null, 'again']].map(([rested, said]) => ['names', `${goes ? 'names go' : 'exits come in'}, ${way}, ${said}`, async ([, way, , goes]) => {
+  /* what the last frame showed: name -> is it still whole, or not on its way out yet? The same for a build that lets all go at once */
+  const names = () => { const c = region.cast, m = new Map(); if (c && c.last) { for (const q of Object.values(c.last.gone).flat()) m.set(q.key, q.stay ? 1 : q.fade); for (const q of Object.values(c.last.live).flat()) m.set(q.key, 1); } else if (region.fades) for (const [k, e] of region.fades.by) m.set(k, e.out ? e.a : 1); return m; };
+  let had = names(), most = 0, went = 0, last = 0, first = 0, nr = 0, part = 0; __prof.watch = () => { nr++; const l = names(); let n = 0, g = 0; for (const k of l.keys()) if (!had.has(k)) n++; for (const [k, a] of had) if (a === 1 && l.has(k) && l.get(k) < 1) g++; if (n || g) { last = nr; first = first || nr; } most = Math.max(most, n); went = Math.max(went, g); had = l; if (region.landed && region.landed.part) part++; };
+  if (way === 'button') await H.button(region, goes ? 'out' : 'in'); else if (way === 'pinch') await (goes ? H.pinch(region, 212, 100, 14) : H.pinch(region, 100, 212, 14)); else await H.wheel(region, goes ? 120 : -120); await H.raf(); __prof.watch = null;
+  Object.assign(__prof.notes, {'new names in the worst frame': most, 'names that begin to go in the worst frame': went, 'frames from the first name to the last': last - first + 1, 'frames that painted only what had changed': part}); __prof.notes[`pixels a tile: ${(region.s * 16).toFixed(1)}`] = 1;
+}, [n, way, rested, goes], async ([n, , rested, goes]) => { const l = []; for (let k = 1 / 16; k <= 4; k = stepUp(k)) l.push(k); const at = l.find(k => k / region.d * 16 >= SHOW.exits); H.jump(G.list.find(m => m.out && m.n === n), goes ? at : stepDown(at)); if (rested === false) { await H.raf(); await H.raf(); } else await H.calm(2500); }, rested !== null]))));
+
+/* the group `pan`. What the frame before has shown against the one before that goes into the notes of that frame */
+const PAN = [[.5, 'step below 1:1'], [1, '1:1']].flatMap(([k, at]) => [['slow', -3, -2, 110], ['fast', -15, -9, 60]].flatMap(([how, dx, dy, n], i) => [['pan, first time', 1], ['pan, back', -1], ['pan, again', 1], ['glide', -1], ['glide', 1]].filter(q => i || q[0] !== 'glide').map(([what, way], nr) => ['pan', `${what}, ${how}, ${at}`, async ([, , , dx, dy, n, glide]) => {
+  const v = region, seen = () => { const m = new Map(); if (v.fades) for (const [k, e] of v.fades.by) if (!e.out) m.set(k, e.kind === 'places' ? e.q.text + '|' + (e.q.count || '') : ''); return m; }, size = () => v.g2 && !v.g2.canvas.hidden ? v.g2.canvas.width + 'x' + v.g2.canvas.height : ''; let had = seen(), glow = size(), most = 0;
+  const look = () => { const f = __prof.frames[__prof.frames.length - 1]; if (!f) return; const now = seen(), g = size(), add = (k, n) => { if (n) { f.notes[k] = (f.notes[k] || 0) + n; __prof.notes[k] = (__prof.notes[k] || 0) + n; } }; let come = 0, go = 0, places = 0, numbers = 0; for (const [k, t] of now) { const o = had.get(k); if (o === undefined) t ? places++ : come++; else if (o !== t) numbers++; } for (const [k, t] of had) if (!now.has(k)) t ? places++ : go++; add('names that came', come); add('names that went', go); add('names of places with their numbers that came or went', places); add('numbers that changed', numbers); if (g !== glow) add('red glow in another size', 1); had = now; glow = g; most = Math.max(most, chunkPx); };
+  __prof.watch = look; const finger = (t, x, y) => { const b = v.c.getBoundingClientRect(); v.c.dispatchEvent(new PointerEvent(t, {bubbles: true, cancelable: true, pointerId: 50, pointerType: 'touch', isPrimary: true, button: 0, clientX: b.left + x, clientY: b.top + y})); };
+  let left = glide ? 7 : n; while (left > 0) { let x = v.w / 2 - dx * 11, y = v.h / 2 - dy * 11; finger('pointerdown', x, y); const m = Math.min(left, 22); for (let i = 0; i < m; i++) { await H.raf(); finger('pointermove', x += dx, y += dy); } left -= m; finger(glide ? 'pointerup' : 'pointercancel', x, y); }
+  if (glide) { await H.raf(); for (let i = 0; i < 240 && v.anim; i++) await H.raf(); } await H.raf(); look(); __prof.watch = null; __prof.notes['MB of map pictures at the most'] = Math.round(most * 4 / 1e5) / 10;
+}, [k, nr, gen === 'gen2' ? 'Goldenrod City' : 'Saffron City', dx * way, dy * way, n, what === 'glide'], async ([k, nr, town]) => {
+  if (!nr) { if (!opts.on) { writeSave(G.game, new Set(G.list.flatMap(m => [...things(m), ...fights(m), ...mine(m)]).filter((q, i) => i % 3 === 0).flat())); setOpt({on: true}); } const m = G.list.find(m => m.out && m.n === town); H.jump(m, k); await H.calm(2500); } else await H.calm(900);
+}, !nr])));
+
+/* ---------- what is done: [group, phase, function in the page, its argument, prepare: a step before that is not measured, fresh: on a page opened for it] ---------- */
 const other = {red: ['yellow', 'blue'], crystal: ['gold', 'silver']}[GAME] || (gen === 'gen1' ? ['red', 'yellow'] : ['crystal', 'gold']);
 const to = g => g.replace('-jp', '');
-const STEPS = [
+const STEPS = [...NAMES, ...PAN,
   ['switch', 'switch game, first time', async v => { document.querySelector(`#ver [data-v=${v}]`).click(); const a = performance.now(); while (G.game !== v && performance.now() - a < 9000) await H.raf(); await H.calm(600); closeBubble(); }, to(other[0])],
   ['switch', 'switch game, first time', async v => { document.querySelector(`#ver [data-v=${v}]`).click(); const a = performance.now(); while (G.game !== v && performance.now() - a < 9000) await H.raf(); await H.calm(600); closeBubble(); }, to(other[1])],
   ...[0, 1, 0, 1].map(i => ['switch', 'switch game, again', async v => { document.querySelector(`#ver [data-v=${v}]`).click(); await H.calm(300); closeBubble(); }, to(other[i])]),
@@ -300,9 +322,9 @@ async function run() {
     r.steps = await p.evaluate(() => { const paint = {}; for (const e of performance.getEntriesByType('paint')) paint[e.name] = Math.round(e.startTime); return {paint, usable: __prof.usable, idle: __prof.idle, files: __prof.files, resources: performance.getEntriesByType('resource').map(e => [e.name.split('?')[0].replace(/^.*\/shinxmap\//, ''), Math.round(e.startTime), Math.round(e.responseEnd), e.decodedBodySize || 0])}; });
     if (ENG === 'node' && r.at) { r.steps.usable -= r.at; r.steps.idle -= r.at; } if (MODE === 'trace' && ENG === 'chromium') { const [q] = traced((await B.traceStop()).map(e => /^p[se]:/.test(e.name) ? {...e, name: e.name.slice(0, 3) + name} : e)); out.push({...q, steps: r.steps}); } else out.push(r); await p.end();
   }
-  const steps = STEPS.filter(s => groups.includes(s[0])); if (steps.length) {
-    const p = await B.open(ready); if (MODE === 'trace' && ENG === 'chromium') await B.traceStart(p.page);
-    const plain = []; for (const [, name, f, arg, first] of steps) { const a = typeof arg === 'function' ? arg() : arg; if (first) await p.evaluate(first, a); if (name.includes('palette') && await p.evaluate(p => document.querySelector(`#pal [data-v=${p}]`).disabled, a)) continue; plain.push(await measured(p, name, () => p.evaluate(`async a => { await H.raf(); await (${f})(a); }`, a))); }      // inside of a frame, as a tap would be
+  const steps = STEPS.filter(s => groups.includes(s[0]) && (!process.env.ONLY || new RegExp(process.env.ONLY).test(s[1]))); if (steps.length) {
+    let p = await B.open(ready); if (MODE === 'trace' && ENG === 'chromium') await B.traceStart(p.page);
+    const plain = []; for (const [, name, f, arg, first, fresh] of steps) { if (fresh && plain.length) { if (MODE === 'trace' && ENG === 'chromium') out.push(...traced(await B.traceStop())); await p.end(); p = await B.open(ready); if (MODE === 'trace' && ENG === 'chromium') await B.traceStart(p.page); } const a = typeof arg === 'function' ? arg() : arg; if (first) await p.evaluate(first, a); if (name.includes('palette') && await p.evaluate(p => document.querySelector(`#pal [data-v=${p}]`).disabled, a)) continue; plain.push(await measured(p, name, () => p.evaluate(`async a => { await H.raf(); await (${f})(a); }`, a))); }      // inside of a frame, as a tap would be
     if (MODE === 'trace' && ENG === 'chromium') out.push(...traced(await B.traceStop())); else out.push(...plain); await p.end();
   }
   await B.end(); let rev = ''; try { rev = require('child_process').execSync('git rev-parse --short HEAD', {cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore']}).toString().trim(); } catch (e) { /* no git there */ }

@@ -13,6 +13,7 @@ function stage(site, gen, g, D, mouse) {
   for (const n of ['region', 'local']) { const v = run(n); v.ctx = v.c.getContext('2d'); v.ctx.setTransform = () => {}; v.o = {...v.o, hidden: null, pad: null, moved: null, over: null, tap() {}, miss() {}}; v.pts = new Map(); }
   if (run('local').o.floats) run('local').o.floats = v => { let x = v.w - 8; return [...v.locked() ? [] : [134], run('wordy')(v.maps[0]) ? 90 : 46].map(n => { const b = [x - n, v.h - 54, x, v.h - 8]; x -= n + 8; return b; }); };      // the row of buttons where app.css has it
   if (typeof run('drawTags') === 'function') P.things = function (ctx) { if (!this.o.region && this.tags) run('drawTags')(this, ctx, () => {}); };
+  run(`if (typeof stamped === 'function') stamped = () => false`);      // names are seen here by what is written; that the copied ones are the same: stamps.js
   run(`(${rules})()`); const page = p.box({});
   /* the next frame, each ms later: what seen() gives, with the milliseconds it took; null where nothing was drawn */
   const frame = (v, slow = 1, each = 1000 / 60) => {
@@ -24,6 +25,7 @@ function stage(site, gen, g, D, mouse) {
 const touch = (v, now, t, id, x, y) => v[t]({pointerId: id, pointerType: 'touch', button: 0, offsetX: x, offsetY: y, timeStamp: now, preventDefault() {}});
 const place = (st, which, m, W, H, k) => { const {run, p} = st, v = run(which), inside = which === 'local'; if (inside) { p.box({mapNow: m}); run('cur = mapNow'); Object.assign(v, {maps: [m], marks: m.m.filter(q => q.c.length), X0: 0, Y0: 0, W: m.pw, H: m.ph}); } else run('cur = null'); v.w = 0; v.tags = v.fades = v.slides = null; v.resize(W, H); v.stop(); v.easing = null; v.pts.clear(); v.center((inside ? 0 : m.rx) + m.pw / 2, (inside ? 0 : m.ry) + m.ph / 2, k / v.d); while (st.frame(v) || v.q) ; return v; };
 const add = (all, tag, r) => { for (const q of r.bad) all.bad.push([tag, ...q]); all.wrong += r.wrong; for (const k of ['followed', 'faded', 'changed', 'crossed', 'slid', 'hidden', 'frames']) all[k] = (all[k] || 0) + r[k]; all.far = Math.max(all.far || 0, r.far); return r; }, none = () => ({bad: [], wrong: 0}), show = l => l.wrong ? [l.wrong, ...l.bad.slice(0, 8)] : undefined;
+exports.stage = stage; exports.touch = touch;
 exports.zoom = async (old, one) => {
   const site = old && old !== '-' ? old : NEW, rows = [];
   for (const [gen, games] of Object.entries(GAMES)) for (const g of one ? games.filter(q => q === one) : [games[gen === 'gen2' ? 2 : 0]]) for (const [win, W, H, D, mouse] of [['phone', 375, 629, 3, false], ['desktop', 1280, 800, 1, true]]) {
@@ -40,7 +42,7 @@ exports.zoom = async (old, one) => {
         while (v.q) film.push(frame(v)); row.zooms++; if (slow === 1 && !still) for (const f of film.slice(1)) times.push(f.ms);
         const r = add(still ? calm : all, tag, Judge(v, film, {calm: still})), rest0 = Math.max(1, r.settled), end = film[film.length - 1], live = f => new Map(Object.entries(f.names).flatMap(([k, l]) => l.filter(q => q.live).map(q => [k, q])));
         /* what will be there in the end is there as soon as its kind is, but for what a step on the way has no room for */
-        if (!inside && !still) for (const [key, q] of live(end)) if (q.kind !== 'places' && film[0].s * 16 < BORDER[q.kind] / LATE) for (const f of film.slice(1, rest0)) { const x = ((q.tile[0] / end.s + end.x) - f.x) * f.s, y = ((q.tile[1] / end.s + end.y) - f.y) * f.s; if (f.s * 16 > BORDER[q.kind] * LATE && x > 40 && x < W - 40 && y > 60 && y < H - 60) { due++; if (f.names[key] && f.names[key].some(q => q.live)) there++; } }
+        if (!inside && !still) for (const [key, q] of live(end)) if (q.kind !== 'places' && film[0].s * 16 < BORDER[q.kind] / LATE) for (const f of film.slice(1, rest0)) { const x = ((q.tile[0] / end.s + end.x) - f.x) * f.s, y = ((q.tile[1] / end.s + end.y) - f.y) * f.s; if (f.s * 16 > BORDER[q.kind] * LATE && x > 40 && x < W - 40 && y > 60 && y < H - 60) { due++; if (f.wait.has(key) || f.names[key] && f.names[key].some(q => q.live)) there++; } }
         /* arranged at the last step at once: no name takes another place once the scale has settled, but where the slow machine had nothing prepared */
         /* late: what a frame may spend on arranging ran out. On a slow machine that takes a few frames more, with a crossfade */
         let late = 0; for (let i = rest0 + 2; i < film.length; i++) { if (film[i - 1].late && i < rest0 + 8) continue; const a = live(film[i - 1]), b = live(film[i]); if (film[i].x !== film[i - 1].x || film[i].y !== film[i - 1].y) continue; for (const [k, q] of b) if (q.kind !== 'places' && a.has(k) && !q.slid && !a.get(k).slid && Math.hypot(q.box[0] - a.get(k).box[0], q.box[1] - a.get(k).box[1]) > 1) late = i; } if (late && slow === 1) last.push([tag, 'still arranged at frame', late, 'settled at', rest0]);

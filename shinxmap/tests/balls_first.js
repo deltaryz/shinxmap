@@ -3,8 +3,9 @@
 //   balls_first.js node      the same steps on jsdom (NODE_PATH as for dom.js), the heights of the rows made up: 52 px, with balls 71
 const fs = require('fs'), path = require('path'), {ok, done} = require('./lib_ok.js'), SITE = process.env.SITE || path.join(__dirname, '../site'), [eng = 'webkit', dev = 'phone'] = process.argv.slice(2), sleep = t => new Promise(f => setTimeout(f, t));
 const FILES = ['balls.js', 'balls.json', 'balls.png'], MAPS = {gen1: ['#route-12', 'Route 12'], gen2: ['#route-38', 'Route 38']}, nameOf = u => new URL(u, 'http://x/').pathname.split('/').pop();
-/* in the page before its scripts: every state of the text, by when it was written, and every line of the loading screen */
+/* in the page before its scripts: every state of the text, by when it was written, and every line of the loading screen, with none of them "Reticulating splines…" */
 const watch = () => {
+  Math.random = () => .5;
   const s = window.seen = {rows: [], lines: [], t0: performance.now(), up: 0}, now = () => Math.round(performance.now() - s.t0);
   const start = () => {
     const box = document.getElementById('info'), st = document.getElementById('status'), look = () => { const n = box.querySelectorAll('.mon').length, b = box.querySelectorAll('.mon.bl').length, l = s.rows[s.rows.length - 1]; if (n && (!l || l.n !== n || l.b !== b)) s.rows.push({t: now(), n, b}); };

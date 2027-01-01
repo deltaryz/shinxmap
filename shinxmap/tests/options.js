@@ -44,6 +44,7 @@ async function browser() {
   for (const [gen, games] of [['gen1', ['red']], ['gen2', ['gold', 'crystal']], ['gen3/frlg', ['firered']]]) {
     const s = await L.start(eng, phone, 3, gen + '/index.html', 2), p = s.page, tip = () => p.evaluate(() => { const t = $('tip'), r = t.getBoundingClientRect(); return t.hidden ? null : {text: t.textContent, x: r.left, y: r.top, r: r.right, b: r.bottom, w: innerWidth, h: innerHeight}; }), box = id => p.locator(`.sw:has(#${id})`).boundingBox(), into = async id => { await p.evaluate(id => $(id).closest('.sw').scrollIntoView({block: 'center'}), id); await p.sleep(150); return box(id); }, on = id => p.evaluate(id => $(id).checked, id);
     const fits = t => t.x >= 0 && t.y >= 0 && t.r <= t.w && t.b <= t.h, clear = (t, b) => t.b <= b.y + 1 || t.y >= b.y + b.height - 1, poke = b => p.touchscreen.tap(b.x + 60, b.y + b.height / 2), press = q => phone ? p.tap(q) : p.click(q);
+    const offBox = t => p.evaluate(t => { const e = $('oId'); if (!e) return true; const r = e.getBoundingClientRect(); return t.b <= r.top + 1 || t.y >= r.bottom - 1; }, t);      // the Trainer ID box stays free (delta)
     for (const g of games) {
       if (g !== 'firered') { await p.evaluate(g => { setVersion(g); }, g); await p.waitForFunction(g => kanto.game.game === g, g); await p.evaluate(() => { setOpt({tenths: true}); }); } await p.waitForTimeout(400);
       await press('#menuBtn'); await p.waitForTimeout(300); await press('#optBtn'); await p.waitForTimeout(300); if (!phone) await p.mouse.move(1, 1);
@@ -52,10 +53,10 @@ async function browser() {
       for (const [id, line] of await p.evaluate(() => [...$('optBody').querySelectorAll('.sw[data-line]')].map(e => [e.querySelector('input').id, e.dataset.line]))) {
         const b = await into(id), was = await on(id);
         if (phone) {
-          await poke(b); await p.sleep(200); const t = await tip(), now = await on(id), c = await box(id); if (id === 'oLoop') await s.shot(name + '_tip'); ok(now === !was && t && t.text === line && fits(t) && clear(t, c), `${g} ${id}: one tap switches and shows the text, off the switch and inside the window`, {t, c, was, now});
+          await poke(b); await p.sleep(200); const t = await tip(), now = await on(id), c = await box(id); if (id === 'oLoop') await s.shot(name + '_tip'); ok(now === !was && t && t.text === line && fits(t) && clear(t, c) && await offBox(t), `${g} ${id}: one tap switches and shows the text, off the switch and inside the window`, {t, c, was, now});
           if (id === 'oTree') await p.evaluate(() => document.activeElement.blur()); await poke(await into(id)); await p.sleep(200); ok(await on(id) === was, '  the next tap switches back'); const e = await into('oWorld'); await poke(e); await p.sleep(150); ok(!await tip(), '  gone with a tap elsewhere'); await poke(e); await p.sleep(100);
         } else {
-          await p.mouse.move(b.x + 60, b.y + b.height / 2, {steps: 3}); await p.sleep(100); const t = await tip(); if (id === 'oLoop') await s.shot(name + '_tip'); ok(t && t.text === line && fits(t) && clear(t, b), `${g} ${id}: the text under a mouse, off the switch and inside the window`, {t, b});
+          await p.mouse.move(b.x + 60, b.y + b.height / 2, {steps: 3}); await p.sleep(100); const t = await tip(); if (id === 'oLoop') await s.shot(name + '_tip'); ok(t && t.text === line && fits(t) && clear(t, b) && await offBox(t), `${g} ${id}: the text under a mouse, off the switch and inside the window`, {t, b});
           await p.mouse.click(b.x + 60, b.y + b.height / 2); await p.sleep(100); ok(await on(id) === !was, '  a click switches'); { const c = await box(id); await p.mouse.click(c.x + 60, c.y + c.height / 2); } await p.mouse.move(1, 1); await p.sleep(100); ok(!await tip() && await on(id) === was, '  and back; gone with the mouse');
         }
       }

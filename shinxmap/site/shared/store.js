@@ -2,9 +2,9 @@
    These files are plain scripts that share one global scope and load in this order: store, data, view, anim, draw, sprites, info, mech, nav, options, import, export, report, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
-const VERSION = '2.19.67', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.19.78', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
-const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? 14e6 : 64e6;   // 56 MB of canvases for iPhone Safari, 256 MB on a computer: rebuilding them while panning is slow
+const CELL = 16, CHUNK = 512, CACHE_PX = matchMedia('(pointer:coarse)').matches ? Math.min(28e6, Math.max(14e6, 5 * screen.width * screen.height * devicePixelRatio ** 2)) : 64e6;   // five screens full: 56 MB of canvases on an iPhone 12 mini, 77 on an iPad, 112 at the most; 256 on a computer. With less the map in view is thrown out and made anew in every frame
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KIND = {warp: '#ffd23f', lift: '#ffd23f', script: '#ffd23f', edge: '#ff5fa2', hole: '#ff5fa2'};
@@ -49,7 +49,7 @@ const done = {};                                            // game -> Set of ke
 let opts = readOpts();
 const mouse = matchMedia('(hover:hover) and (pointer:fine)');      // the buttons are low already
 const touchy = () => !mouse.matches || navigator.maxTouchPoints > 0 || matchMedia('(any-pointer:coarse)').matches;      // a finger can come, also beside a mouse
-const soft = () => !mouse.matches && !calm.matches;         // on a screen for fingers a map that opens gets its pictures and names in a short ripple
+const soft = () => !mouse.matches && !calm.matches;         // on a screen for fingers the pictures in the text of a map that opens come in a short ripple
 const sizes = () => document.documentElement.classList.toggle('low', opts.small && !mouse.matches); sizes();
 function readSave(g) { fate = null; const v = parse(SAVE + g, v => v && Array.isArray(v.k)); return done[g] = v ? new Set(v.k.filter(k => typeof k === 'string' && KEY.test(k))) : broken && done[g] || new Set(); }
 const writeSave = (g, set) => { fate = null; done[g] = set; return put(SAVE + g, JSON.stringify({k: [...set].sort()})); };

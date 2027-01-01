@@ -92,11 +92,16 @@ function land(q) {                                          // show what an entr
   }
   if (q && q.menu === 3) { if (opts.on) showPane(); } else if (q && q.menu) showMenu(q.menu === 2 ? 2 : 1);
 }
+/* Closing the list, the options or the completion pane goes a step back, so its entry lies ahead from then on, and Safari's swipe from the right edge goes there: the list opened by itself while a map was dragged from the edge (delta). Forward never opens one of them again. A map ahead does open.
+   n: how many steps it went. Back to where it came from, where nothing has changed; or, from further away, to the entry under the menu */
+function passBy(q, n) { const back = Math.min(n, q.menu === 2 ? 2 : 1); if (back < n) land({...q, menu: 0}); leave(back); }
 addEventListener('popstate', () => {
   if (!G) return;                                           // setVersion reads the entry when the data is there
-  const q = here(); depth = q ? q.d : 0; over = q ? q.over : 0;
-  if (leaving) settle();
-  else if (q && depth && q.c !== null && !byName(q.c)) history.back();   // a map only the other version has
+  const q = here(), was = depth; depth = q ? q.d : 0; over = q ? q.over : 0;
+  if (leaving) return settle();                             // our own step back, a finger may be on the map again already
+  lift();
+  if (q && depth && q.c !== null && !byName(q.c)) history.back();   // a map only the other version has
+  else if (q && q.menu && depth > was && !level) passBy(q, depth - was);
   else land(q);
 });
 addEventListener('pageshow', () => { leaving = false; });
@@ -145,9 +150,9 @@ function show(id, arrive, saved, spot) {
   $('title').textContent = m.n; $('png').classList.remove('failed');
   const e = entrance(m); $('where').textContent = whereIs(id, e); $('find').hidden = !e && !region.maps.includes(m);
   backLabel();
-  local.stop(); local.pts.clear(); local.hover = local.press = local.pulse = null;
+  local.stop(); local.forget(); local.hover = local.press = local.pulse = null;
   local.t0 = performance.now(); local.f = 0;                 // its tiles begin to move from the still picture, as on entering it in the game
-  onlyMap = false; local.wash = null; picsWash = +soft(); local.picked = null; local.maps = [m]; local.marks = m.m.filter(k => k.c.length); local.W = m.pw; local.H = m.ph;
+  onlyMap = false; picsWash = +soft(); local.picked = null; local.maps = [m]; local.marks = m.m.filter(k => k.c.length); local.W = m.pw; local.H = m.ph;
   labelBtns(); freeze(); brief = soft() && !wide.matches && !(saved && saved.top); const early = brief; if (early) { $('body').scrollTop = 0; layoutPane(); slotSizes(); } renderInfo(m); brief = false; if (!early) layoutPane();      // early: on a phone the sizes do not depend on the text, so they are read before it is there
   if (saved && saved.v) local.center(...saved.v);
   else {
@@ -156,7 +161,6 @@ function show(id, arrive, saved, spot) {
     local.center(p[0], p[1], s);
     if (at) local.pulse = {x: p[0], y: p[1], t: performance.now()};
   }
-  if (soft() && opts.labels) { const [x, y] = arrive && arrive[1] !== null ? [(arrive[1] + .5) * CELL, (arrive[2] + .5) * CELL] : spot || local.mid(); local.wash = {x, y, t: 0}; }
   if (early) placePics(); else { $('body').scrollTop = 0; scroller().scrollTop = saved && saved.top || 0; }
   if (first || document.activeElement === document.body) $('title').focus({preventScroll: true});
 }

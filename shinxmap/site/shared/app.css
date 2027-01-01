@@ -1,7 +1,7 @@
 /* shinxmap: all three pages. Order: base, bar, region, open map, its data, checkboxes, dialogs, menu, options, import, front page, screens.
    Anything that floats over the map gets --drop. Sizes of 44px are finger targets, keep them on phones. */
-@font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:400 700;font-display:swap}
-@font-face{font-family:Grotesk;src:url(fonts/grotesk.woff2) format("woff2");font-weight:500 700;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:400 700;font-display:block}
+@font-face{font-family:Grotesk;src:url(fonts/grotesk.woff2) format("woff2");font-weight:500 700;font-display:block}
 :root{
   --bg:#1b1026;--panel:#2a1640;--line:#4a2e6b;--toast:#403252;--edge:#68557f;--text:#f3eaff;--muted:#b9a3d6;--yellow:#ffd23f;--pink:#ff5fa2;--lime:#b6f23c;--warn:#ffb38a;--veil:rgba(12,6,18,.72);
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
@@ -555,8 +555,8 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #optBody h4{margin:14px 0 2px;font-size:15px}
 .group{padding-top:24px;border-top:1px solid var(--line)}
 .group h3{font-size:16px}
-.sw{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;font-weight:600;cursor:pointer;border-top:1px solid var(--line)}
-.sub .sw,.group .sw,#optBody>:is(.sw,.group):first-child{border-top:0}
+.sw{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;font-weight:600;cursor:pointer}
+#optBody>.group:first-child{border-top:0}
 .sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .sw i{flex:none;width:38px;height:16px;margin:0 4px;border-radius:8px;background-color:var(--line);box-shadow:var(--sink);position:relative}
 .sw i::after{content:'';position:absolute;left:-3px;top:-4px;width:24px;height:24px;border-radius:50%;background-color:var(--muted);background-image:var(--up);box-shadow:var(--lift);transition:transform .15s}
@@ -588,7 +588,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 .wGo{color:#ff8a8a}
 
 /* ---- front page. The Shinx is one more letter, as tall as h and p together; --s: size of one pixel of the title art, 1/64 of the width of the buttons, so the logo has the same proportions on every screen ---- */
-.land{position:static;height:auto;min-height:100%;overflow:auto}
+.land{position:static;height:auto;min-height:100%;overflow:auto;overscroll-behavior:none}
 /* two faint diagonal grids that drift against each other without end: each layer moved by exactly two tiles, so the start of the next round cannot be seen.
    The 5px keep them from ever lying on each other: whenever the lines of one direction meet, those of the other are half a tile apart (delta) */
 body.land::before,body.land::after{content:"";position:fixed;z-index:0;inset:-80px -40px;pointer-events:none;background:linear-gradient(45deg,transparent calc(50% - .6px),#4a2e6b20 calc(50% - .6px) calc(50% + .6px),transparent calc(50% + .6px)) 0 0/40px 40px,linear-gradient(-45deg,transparent calc(50% - .6px),#4a2e6b20 calc(50% - .6px) calc(50% + .6px),transparent calc(50% + .6px)) 0 0/40px 40px;animation:drift 24s linear infinite}

@@ -1,7 +1,7 @@
 /* shinxmap: keeps one whole version of the site in this browser. Written by pwa.py from sw.template.js, do not edit.
    A version is stored under a name of its own and only used once every file has arrived with the right checksum, so a broken or mixed download never replaces one that works. shared/pwa.js decides when a new version takes over. */
 'use strict';
-const VERSION = '2.19.67', BUILD = '5745632ba741';
+const VERSION = '2.19.78', BUILD = '6ed3d356c2c1';
 const PAGES = ['index.html', 'gen1/index.html', 'gen2/index.html'], PATIENCE = 3000;      // ms a page may take before the stored one is shown
 const FILES = {
   'gen1/data/bj.json': 'bf1358acdfa76c61f7866a54939aa76febf0d6a5e88f2075c138636e67eb6857',
@@ -28,7 +28,7 @@ const FILES = {
   'gen1/data/y.json.gz': 'bd49ebfe87366ff85b770b09fc2ea53fff903fb63bbe936f0cc13cc9704f7fd1',
   'gen1/data/yj.json': '2d50bb6bf794c190104cfc0a912c68b58f80223625010c38e146dfaa07d094b0',
   'gen1/data/yj.json.gz': 'fe8d57780d9870c9c3465c4a0373c4d163e12396550e93eb28ccc47f8e0b8630',
-  'gen1/index.html': '6ee88b05401d725ae889b05bb592ccad88ce3fee64669ed05c291b4040dd75c4',
+  'gen1/index.html': '5daade1f1d5918c5aa961af8a0f5656aa496d3bdc97716b1533593b748e0e5f5',
   'gen1/textfont-jp.png': '30f9a19256bef4d21277cff40d066f0107c613c12a9aa2739905706955189948',
   'gen1/textfont.png': 'cbf06268b45c35c10821820e043da5843e784d67adcc78a91fe6dabfa944428d',
   'gen2/data/ani-c.json': '9f33ac7f3ba7cbc5da985c6d4861b98b97a8b0445d12bdbe55bb7fded62693e2',
@@ -55,13 +55,13 @@ const FILES = {
   'gen2/data/spr-s.json.gz': 'eed9c03c4f79b3baa87259b0b60c57da536911b9a3fedf7c47d48b2d2842c38d',
   'gen2/data/tips.json': '43dd441278a78c6d44fb13686f5cfdb650ea0637d15e176a9b88ebbeb501e657',
   'gen2/data/tips.json.gz': '1b26eff64cf9c56fcd82782b913aeae65fce81578899a4b1650271f6f8b4249e',
-  'gen2/index.html': '03be790a92400b6158ba59321aefbcc25943d27d42956da98f150973c4b90a73',
+  'gen2/index.html': '19cd620830ec279ac4f534711e88951a3751b890d692e0f1ede198a93e890513',
   'gen2/textfont-jp.png': '4d171a263aa70fc8f9ad4575bb81ae492cc757d0548d2e51d8e07214c000c46f',
   'gen2/textfont.png': '094f5d6cb33f0ea1dc32b9775da90195be3978ea40a13d096ede6b02bf11ebe0',
-  'index.html': '8666c5c46cbac0507ce3d1250b49d9c523a89efb7c96742a1f3f5af84217620c',
+  'index.html': '82aba5f43fe2f5926e699e439659383c774efcd1af35561cfb2c050c0c0e2370',
   'manifest.json': 'd6bad71d0150dad29e5322c050e0ba8edc25fc75d4cf1a249db6bd7fc656cb20',
   'shared/anim.js': '7ea1f6433c5abed2c27c114f6c58fb4812a28114053ec090d3bc5c5e631d75a2',
-  'shared/app.css': '55156921ad21e8489b0a717cbc3f52f6b8ad199177299593939899dde0240398',
+  'shared/app.css': '6a1c235574abe6f93fe6476501a72d4836c6518cdf46e7130666827140d66051',
   'shared/balls.js': '2aad8cfb7398cdc40915b627bc3dc716537a15bf9d282e2696adc6d7f3dc9b97',
   'shared/balls.json': 'b4a29c4b66c8eae4a936726c9b2b429623d1a22f991871097548b9f1febf92f6',
   'shared/balls.json.gz': '1b85591ef46dcf75a2b26525c162dd8f910fe489a57b6431d9e4e0764d6e3448',
@@ -71,7 +71,7 @@ const FILES = {
   'shared/comp.json.gz': '168976d425de080833329266569c85790f6e2c9d70c117d7a654c29cf9665e29',
   'shared/credit.png': 'dabc64e205845e54b0710d8ef414284911fe10ab4f4bc52639a61fa5f9295aec',
   'shared/data.js': '1a7d9865be0ffeea705d0d5242c32b773dc192ea61d164e35069250b4a8bc87f',
-  'shared/draw.js': 'a960dc6b725bdab1a8a394521de5bd363c087dcf7c31ac5155b0fb06d4b74fea',
+  'shared/draw.js': '096c88b87bf7832b3710438593ad05d54e32008af3f18f5b6246863a6bd8d5d6',
   'shared/export.js': '830bf878f8bc13442985d5ce9c2f0225e254ac62bcb762b6e0fee8a511ea3f05',
   'shared/favicon-16.png': '036bbfc78ba1f86bd0c7719fb30ea8ab16841726fb2a868c1c31b5079b6ebf9d',
   'shared/favicon-32.png': 'a84e71ca47dea229931a4e9d12139e8b39916ac030232b7f08f6b32d879a1aba',
@@ -86,11 +86,11 @@ const FILES = {
   'shared/info.js': '63bde7777312ae7ae0e29b192c2959129a7c858efd82ef510e8f7c0e3b020eae',
   'shared/jp.json': '4c70b0b511bbf8788157f3f503719195b2005840d4c083dfbafd8453b46f6806',
   'shared/jp.json.gz': '67bdde5be046d76b0ef7115172511c7bb78d33930556f057a8dbf95d059d3f8d',
-  'shared/main.js': '958fa518501cfa8a59e8ec37f0577f704edf75f229c882b669c3f5a5083af81c',
+  'shared/main.js': '54957cc3e717bec106a47a0600e7f8c2dab05afb5bc201e433866f95af587336',
   'shared/mascot-4x.png': '5815616141c6c1566e7ffd6de3ab581adc04d2be2488e3a112a0f736bfc923ea',
   'shared/mech.js': '9f1d0405feb3df478a936efb5dab600ff42973647f22b51fc7db2a194ff00223',
   'shared/moves.js': '0a01b2b8f4388692b27ea74c8338be081a518b4e90d0f593d635021f2ef46fa4',
-  'shared/nav.js': '0869140225acb974047f5784a38ffdefa4636b3f96790531a97788b5bdbda6a6',
+  'shared/nav.js': '23903f974c71a8dcf6fe70734177230ad3d5a36ba8a5797a322e2bcc0f9322b1',
   'shared/options.js': 'f34b251e12a9a07884ba691a9c78c059a6ef7e865d8a7a3b1d3c0acfa4fca680',
   'shared/pass.js': 'c0b70618d3d09e80043415ac520e2ac59f73c86c9eb8a3d6029a02729a5817ef',
   'shared/pwa.js': 'bfc522e2ebe9bb592c9fe10abcaf84f0a6e6f19c2c2b863eef54e72196bfa3fe',
@@ -99,12 +99,12 @@ const FILES = {
   'shared/saves.json': 'c89968c7cb1f3ff3a711fd312221d1d367c61dbd391dda51734559986af24b21',
   'shared/saves.json.gz': '077c07a3b965dec0ef5df2e8cae7a7869e0e5afde2d36050f7e792fb81244ee7',
   'shared/sprites.js': '900f81e529315bcd79f4e1596bba22c3a14807eff84a091334b55ac6a6bc0d25',
-  'shared/store.js': 'fa0de27c08328b8decc8a78a3eb765409a5694b41d62fb6161c14081720cbaf4',
+  'shared/store.js': 'd69b0e00a4b1eda20ec46febcea97244e495c0192491a5816b7993bd3e660b9c',
   'shared/suicune-icon-2-4x.png': '60fbc7cc7eaf726a97df500fbdbdb28409db062f448ef3fe94deccd23d57d974',
   'shared/suicune-icon-4x.png': '3c27fbff844a60bc98a797bc06ef72b3cddad453b22f99395c514d1b2c873b35',
   'shared/title-20x.png': '3603136b0bf12886bb7cf04e797e331cb5edbbf44a787741c59c07838afc60e8',
   'shared/types.png': '088ac681d8711fb73e6270a159094562d2f060f69da8d25360e311170c2c9238',
-  'shared/view.js': '44c5d868041430d4cfb159b0f052046950c4ec03335d1dc142428a19092ee591',
+  'shared/view.js': '55daa5583c96b3c224c3e4d71476aa850dcb0307886936b89ab3f19b43563d3c',
 };
 const ROOT = new URL('./', location.href).pathname, MINE = `shinxmap ${ROOT} `, STORE = MINE + VERSION + ' ' + BUILD;      // other sites may live on the same host
 const TYPES = {html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', gz: 'application/gzip', png: 'image/png', woff2: 'font/woff2'};

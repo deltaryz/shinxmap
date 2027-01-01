@@ -28,6 +28,16 @@ In git: `shinxmap/`, `mascot/`, `old-renderer/`, `agents/`. The others exist onl
 - `pokemon_*.gb`, `pokered/`, `pokeyellow/`, `pokered_ref/`, `gsc/`, `shinxmap/sym/`: ROMs, disassemblies and symbol files the data comes from.
 - `saves_ref/`, `saves_web/`: private. Nothing from them (trainer names, IDs, file names, contents) goes into the site, tests, README, screenshots or reports.
 
+## How to write code here (delta, 2026-12-31, standing for every task)
+delta: "Despite the frontend being modern html css js, you need to bring a different mentality and ethos and architecture, one that is more in line with low level ASM or C programming. Design everything as if every byte is precious, every CPU cycle is precious. Use the wisdom and lessons that were essential in 80s and 90s programming."
+delta, 20:00 PST the same evening: “code like you’re making a rust compiler for the amiga 500 that british teenagers will input by hand from a magazine”
+- Code that runs per frame, per pointer move or per label allocates nothing: no new arrays, objects, closures, strings or canvases. Fixed buffers and typed arrays, an index instead of an object, slots that get reused.
+- Work out once, look up after: tables, atlases, prepared pictures. Draw only what changed.
+- Every cache has a fixed size and a known cost in bytes. An iPhone 12 mini has to hold all of it.
+- Spread unavoidable work over frames; nothing heavy starts in the frame that answers a finger.
+- Downloads count too: no libraries, no unused bytes in code or data.
+- Tiny gains are welcome, but never at the price of a wrong picture, jitter, throttled row animations or a changed feel. Correct first, and say in one line why a trick is there.
+
 ## Who does what
 - Workers build and test. Only Wendy publishes, from `../sites/shinxmap/`.
 - Small tweaks are made by Wendy, in the source and the published copy at once. A running task gets them as a correction.

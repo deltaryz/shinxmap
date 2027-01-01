@@ -1,4 +1,4 @@
-# shinxmap 2.19.67
+# shinxmap 2.19.78
 
 Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver (Japanese and US) and Crystal (US). A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
@@ -175,6 +175,8 @@ How much to run: "Test budget" in `../AGENTS.md`. Playwright has to be on NODE_P
     node tests/over.js webkit phone       # a save of the other generation imported on an open page: the right page opens with it
     node tests/arranged.js same webkit phone red      # names of the overworld from the file against the page's own arranging: missing, elsewhere, over each other, every map and step. `cost`: ms a frame before and after; `node GAME RATIO`: without a browser, needs @napi-rs/canvas; 1.1 is a browser at 110%, 1.125 an iPhone at 75%
     node tests/drawcost.js webkit phone red           # where the time of a frame goes, draw() part by part, while dragging and zooming. A report. `node phone red`: without a browser
+    node tests/still.js node phone red [OLD_SITE]  # while names come and go only what changes is painted, and it is the same picture. Games of gen 1 and 2
+    node tests/stamps.js node phone red    # in a drag and a glide names are copied from small pictures, and at 1:1 markers and lines come out of tiles: the same picture as painted. Also webkit
     node tests/once.js node phone red [OLD_SITE]   # a flight to a known scale (buttons, a jump) places names and things once; the last frame is the picture at rest; what comes in between. A table of the cost, with OLD_SITE before and after. Also webkit, chromium (SLOWER=4), desktop
     node tests/early.js [SITE]            # nothing the browser may call between two scripts reads a variable of a later one. No browser, seconds
     node tests/ripple.js node red         # the loading screen, tilesets ahead of time, a map that opens in pieces. No browser, alone on the machine, or its times mean nothing

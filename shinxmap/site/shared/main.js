@@ -147,9 +147,11 @@ function nameAt(t) {
   const l = b.querySelectorAll('x-name'); return l.length === 1 ? l[0] : null;
 }
 const textOf = n => n.dataset.line || lineOf(n.dataset.tip || n.textContent);      // data-line: a switch of the options with its own text (SAYS in options.js), which waits for no file
+/* a switch with a box below it (Trainer ID): the bubble keeps clear of both (delta) */
+const lowOf = n => { const b = n.nextElementSibling; return (b && b.matches('.sub') ? b : n).getBoundingClientRect().bottom; };
 function placeLine() {
   const n = upFor, text = n && n.isConnected && textOf(n); if (!text) return tell(null);
-  const b = n.closest('button'), r = (b && b.querySelectorAll('x-name').length === 1 ? b : n).getBoundingClientRect(); showTip(text, r.left, r.bottom + 6, r.top - 6);
+  const b = n.closest('button'), r = (b && b.querySelectorAll('x-name').length === 1 ? b : n).getBoundingClientRect(); showTip(text, r.left, (n.dataset.line ? lowOf(n) : r.bottom) + 6, r.top - 6);
 }
 function tell(n) {
   if (n) letGo(); if (n === upFor) return; if (upFor) $('tip').hidden = true;
@@ -227,7 +229,7 @@ function placeHeld(late) {
   const h = held, text = wordsOf(h); if (!text) { if (late) return; letGo(); if (h.el && h.el.matches('button')) h.el.click(); return; }
   h.up = true; if (h.box) h.box.classList.add('tipped'); if (h.hit && local.hover !== h.hit) { local.hover = h.hit; local.dirty(true); }
   const tip = $('tip'), of = e => e.getBoundingClientRect(); tip.classList.add('line'); tip.replaceChildren(text); tip.hidden = false; tip.style.left = tip.style.top = 0;
-  const c = CELL * local.s, on = h.at && of(local.c), x0 = on && on.left + (h.at[0] * CELL - local.x) * local.s, y0 = on && on.top + (h.at[1] * CELL - local.y) * local.s, {left, right} = on ? {left: x0, right: x0 + c} : of(h.n || h.el), {top, bottom} = on ? {top: y0, bottom: y0 + c} : of(h.el), rows = h.pane ? [] : [...document.querySelectorAll('#mapRow .zoom')].map(of).filter(r => r.width);
+  const c = CELL * local.s, on = h.at && of(local.c), x0 = on && on.left + (h.at[0] * CELL - local.x) * local.s, y0 = on && on.top + (h.at[1] * CELL - local.y) * local.s, {left, right} = on ? {left: x0, right: x0 + c} : of(h.n || h.el), {top, bottom} = on ? {top: y0, bottom: y0 + c} : {top: of(h.el).top, bottom: h.pane ? lowOf(h.el) : of(h.el).bottom}, rows = h.pane ? [] : [...document.querySelectorAll('#mapRow .zoom')].map(of).filter(r => r.width);
   const [x, y] = clearSpot(tip.offsetWidth, tip.offsetHeight, {left, right, top, bottom}, h.y, of(h.pane || scroller()).top, rows); tip.style.left = x + 'px'; tip.style.top = y + 'px';
 }
 /* where a bubble of this size goes: above the thing and the fingertip; below both where that would leave the text's window or lie on the buttons over the map */
@@ -311,14 +313,18 @@ function sectionAt() {
   return s ? [s.dataset.s, y - offsetIn(s)] : null;
 }
 function toSection(at) { const s = at && $('info').querySelector(`section[data-s="${at[0]}"]`); if (s) scroller().scrollTop = Math.round(offsetIn(s) + Math.min(at[1], s.offsetHeight)); }
-/* the loading screen: a bar, and below it what is being done right now (delta: every line of it, however fast they go by). It is written when the work stops to breathe anyway, into one text node in a box of fixed size, so no other part of the page is laid out for it. What a screen reader says is one line for all of it */
+/* the loading screen: a bar, and below it what is being done right now (delta: every line of it, however fast they go by). It is written when the work stops to breathe anyway, into one text node in a box of fixed size, so no other part of the page is laid out for it. What a screen reader says is one line for all of it.
+   One line in ten says SPLINES instead (delta). That is rolled once for each thing it does (rolled), so a file that counts its KB does not flicker. What went wrong is never written here. The first line of all stands in the page, and is rolled there */
+const SPLINES = 'Reticulating splines…';
 const loader = {
   on: false,
   show() {
-    this.part = this.full = this.files = 0; this.text = ''; telling = (line, part) => this.say(line, part); if (this.on) return; const s = $('status'); this.on = true;      // the first one is in the page from the start
+    this.part = this.full = this.files = 0; this.text = ''; this.rolled = new Map(); telling = (line, part) => this.say(line, part); if (this.on) return; const s = $('status'); this.on = true;      // the first one is in the page from the start
     if (!s.querySelector('.load')) s.innerHTML = '<span class="sr">Loading the map</span><div class="load" aria-hidden="true"><div><i></i></div><p>\u00a0</p></div>'; [this.bar, this.line] = [s.querySelector('.load i'), s.querySelector('.load p').firstChild];
   },
-  say(line, part = 0) { if (line !== this.text) this.line.data = this.text = line; this.part = Math.max(this.part, part);
+  say(line, part = 0) {
+    if (line !== this.text) { this.text = line; const what = line.replace(/, \d+( of \d+)? KB$/, ''); if (!this.rolled.has(what)) this.rolled.set(what, Math.random() < .1); this.line.data = this.rolled.get(what) ? SPLINES : line; }
+    this.part = Math.max(this.part, part);
     const full = this.part * (1 - .03 * this.files) + .03 * (this.files && this.files - ballsLeft.size); if (full > this.full) this.bar.style.transform = `scaleX(${(this.full = full).toFixed(3)})`;      // files: those of the catch rates, when the page waits for them
   },
   end() { this.on = false; telling = null; $('status').textContent = ''; },
@@ -454,6 +460,17 @@ const relayout = () => {
   }
   wasWide = wide.matches;
   region.resize($('region').clientWidth, $('region').clientHeight); if (cur) { const p = local.view(); layoutPane(); local.center(...p); } };
+/* No finger stays down for ever: Safari does not always tell when one leaves, after a change of apps or when its own swipe from the edge takes over. All are forgotten when the page goes, comes back or loses the window, with a step in the history (nav.js) and when something comes over a map; and whenever the browser's list of touches is shorter than ours. Before renew() below, which waits for a finger to leave */
+function lift() { region.forget(); local.forget(); fingers.clear(); }
+for (const t of ['pagehide', 'pageshow', 'blur']) addEventListener(t, lift);
+document.addEventListener('visibilitychange', () => { if (document.hidden) lift(); });
+{ const covers = new MutationObserver(l => { if (l.some(q => !q.target.hidden || q.target === $('sheet'))) lift(); }); for (const id of ['sheet', 'menu', 'comp', 'chooser', 'shot', 'imp']) covers.observe($(id), {attributes: true, attributeFilter: ['hidden']}); }
+for (const t of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) addEventListener(t, e => {
+  const l = e.touches, n = l ? fingers.size - l.length : 0; if (!l || region.pts.size + local.pts.size + fingers.size === 0) return;
+  const gone = [region, local].map(v => [v, v.strays(l)]), rows = n > 0 ? [...fingers].slice(0, n) : []; if (!rows.length && !gone.some(q => q[1].length)) return;
+  const go = () => { for (const [v, q] of gone) v.forget(q); for (const id of rows) fingers.delete(id); };
+  t === 'touchstart' ? go() : setTimeout(go);               // the pointerup of a tap may still be on its way
+}, {capture: true, passive: true});
 /* Coming back to Safari on an iPhone from another app left a black line across the overworld that no drawing removed (delta). So its layers and its canvas are made anew then, all before the next frame.
    After the phone slept, once is too early: the line came after it. So again a moment later, but never under a finger */
 let anew = [];
@@ -467,8 +484,8 @@ document.addEventListener('visibilitychange', wake); addEventListener('pageshow'
 /* moving tiles stop while nobody can see them, and go on from where the clock is by then */
 document.addEventListener('visibilitychange', () => { region.beat(); local.beat(); }); calm.addEventListener('change', () => { region.dirty(); local.dirty(); });
 new IntersectionObserver(l => { local.off = !l[l.length - 1].isIntersecting; local.beat(); }).observe($('mapCanvas'));
-new ResizeObserver(relayout).observe($('region')); addEventListener('orientationchange', relayout);
-if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 12px Grotesk'), document.fonts.load('400 12px Inter')]).then(() => { widths.clear(); region.dirty(); local.dirty(); }, () => {});
+new ResizeObserver(() => { relayout(); region.refill(); if (cur) local.refill(); }).observe($('region')); addEventListener('orientationchange', relayout);
+if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 12px Grotesk'), document.fonts.load('400 12px Inter')]).then(() => { widths.clear(); inked.clear(); region.dirty(); local.dirty(); }, () => {});
 
 liked = ['gray', 'green', 'sgb', 'gbc'].includes(store.get('pal')) ? store.get('pal') : GEN2 ? 'gbc' : 'sgb';
 setScheme(liked, true);

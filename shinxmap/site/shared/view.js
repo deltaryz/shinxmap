@@ -59,7 +59,7 @@ function plant(m, level, x0, y0, w, h, dst = sketch.px, row = CHUNK, from = 0, o
 const chunks = new Map();
 let chunkPx = 0;
 const sketch = {img: new ImageData(CHUNK, CHUNK)}; sketch.px = new Uint32Array(sketch.img.data.buffer);      // every chunk is put together here
-const TILE = 256, tileKey = (i, j) => `tile|${i}|${j}`;                  // see View.tile()
+const TILE = 256, tileKey = (i, j) => `tile|${i}|${j}`, lacking = l => { let n = 0; for (const q of l) if (!chunks.has(q[2])) n++; return n; };                  // see View.tile()
 const levelOf = k => clamp(Math.round(-Math.log2(k)), 0, 4);
 const chunkKey = (m, level, cx, cy, own) => `${G.key}|${scheme}|${palKey(m)}|${m.id}|${level}|${cx}|${cy}${own ? '|moving' : ''}`;
 function chunk(m, level, cx, cy, own = false) {              // own: the one movingChunk() in anim.js goes on painting on. It starts out as the still one
@@ -112,7 +112,16 @@ function lay(m, level, ox, oy) {
   }
   if (GEN2) plant(m, level, 0, 0, m.pw, m.ph, dst, 0, 0, [ox, oy]);
 }
+/* canvases of tiles that are of no use any more, for the next ones: making one and giving its memory back costs more than wiping it. 24 at the most, 6 MB, and they count as part of the store. Where there are `most` tiles already, or `need` and the store is full, the one used longest ago is taken. need: as many as lie in and around the window. It was 48 for all, fewer than an iPad shows: each new tile took one that was still in view, and the whole map was painted in every frame (delta, 15 a second) */
+const spares = [];
+function spare(c) { if (spares.length < 24) { spares.push(c); return true; } return false; }
+function newTile(most, need) {
+  let c = spares.pop(); if (c) chunkPx -= TILE * TILE;
+  else { let n = 0, old = null; for (const k of chunks.keys()) if (k.startsWith('tile|')) { old = old || k; n++; } if (n >= most || n >= need && chunkPx > CACHE_PX - 2 * TILE * TILE) { c = chunks.get(old); chunks.delete(old); chunkPx -= TILE * TILE; } }
+  if (!c) c = document.createElement('canvas'); c.width = c.height = TILE; c.glow = null; return c;      // the same size again wipes it and sets its context back
+}
 function trimChunks() {                                     // after a frame, drop least recently used canvases
+  while (chunkPx > CACHE_PX && spares.length) { const c = spares.pop(); chunkPx -= TILE * TILE; c.width = c.height = 0; }
   for (const [k, c] of chunks) {
     if (chunkPx <= CACHE_PX) break;
     chunkPx -= c.width * c.height; c.width = c.height = 0; chunks.delete(k);
@@ -153,7 +162,9 @@ function glowDot() {
   x.fillStyle = g; x.fillRect(0, 0, 120, 120); return c;
 }
 /* how many canvas pixels make a whole number of CSS pixels: 3 at a density of 1.5. Browsers only place an element exactly on such a spot. 0: none */
-const ROUGH = 6;
+const ROUGH = 6, PIECES = 6;
+/* What a new canvas costs a phone, in ms as far as WebKit's profile shows it: making it, its pixels, the first copy from it. By its size, as no clock of ours sees most of that. A frame on the move makes pieces for BITE of these and PIECES at most, one always; what is made between two frames (View.ahead()) the same */
+const BITE = 7, dear = (n, px) => n * 1.2 + px * 5 / (CHUNK * CHUNK), madeSince = ([n, px]) => dear(Math.max(0, chunks.size - n), Math.max(0, chunkPx - px)), storeNow = () => [chunks.size, chunkPx];
 /* WebKit pays for a canvas once more when it is first copied from, by its size: 5 ms for a chunk and 20 for a window where no graphics chip helps. warm() has that happen between two frames, or in one of its own, and not when a frame needs it. Any change to the canvas afterwards and it is paid again */
 const COPIES = /^Apple/.test(navigator.vendor || ''), speck = {x: null, n: 0};
 function warm(c) { if (!COPIES || !c || !c.width) return; const x = speck.x = speck.x || document.createElement('canvas').getContext('2d'); if (speck.n++ % 16 === 0) x.canvas.width = x.canvas.height = 1; x.drawImage(c, 0, 0, 1, 1, 0, 0, 1, 1); }
@@ -170,7 +181,7 @@ class View {
     this.slack = null; this.kept = 0;                       // see stay()
     this.fitted = false;                                    // after the Fit button: the exact scale at which everything fits, the one rest between two steps
     this.X0 = this.Y0 = 0; this.W = this.H = 1; this.pts = new Map(); this.hover = null; this.press = null; this.v = null; this.time = 0; this.drawn = null; this.hold = null; this.stale = false;
-    this.t0 = performance.now(); this.f = 0; this.mv = false; this.on = []; this.off = false;      // moving tiles (anim.js): since when, the frame on screen, are there any, the maps with some, out of sight
+    this.t0 = performance.now(); this.nr = 0; this.f = 0; this.mv = false; this.on = []; this.off = false;      // moving tiles (anim.js): since when, the frame on screen, are there any, the maps with some, out of sight
     canvas.addEventListener('pointerdown', e => this.down(e));
     canvas.addEventListener('pointermove', e => this.move(e));
     for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, e => this.up(e, t));
@@ -190,7 +201,7 @@ class View {
     const d = density();
     if (!w || !h) return;
     if (w !== this.w || h !== this.h || d !== this.d) {
-      this.w = w; this.h = h; this.d = d;
+      this.w = w; this.h = h; this.d = d; this.bare = true;      // the new size empties the canvas: refill()
       this.c.width = Math.ceil(w * d - .01); this.c.height = Math.ceil(h * d - .01);
       this.c.style.width = this.c.width / d + 'px'; this.c.style.height = this.c.height / d + 'px';   // exact, or some pixels come out wider than others
     }
@@ -228,7 +239,7 @@ class View {
     if (k) { k.s = this.s < this.floor() ? this.s : Infinity; if (k.s === Infinity && !k.x && !k.y) this.slack = null; }
     this.o.moved && this.o.moved(this);
   }
-  center(x, y, s, fit = false) { this.easing = null; this.dropTiles(); this.fitted = fit; this.place(x, y, fit ? this.fitScale() : this.snapped(s)); }
+  center(x, y, s, fit = false) { this.easing = this.grain = null; this.dropTiles(); this.fitted = fit; this.place(x, y, fit ? this.fitScale() : this.snapped(s)); }
   place(x, y, s) {                                          // may be between two steps, for animations only
     const [t, r, b, l] = this.pad(); this.s = clamp(s, ...this.limits());
     this.x = x - (l + (this.w - l - r) / 2) / this.s; this.y = y - (t + (this.h - t - b) / 2) / this.s;
@@ -281,9 +292,10 @@ class View {
   /* gestures: one finger pans, two pinch, a still short press is a tap */
   down(e) {
     if (e.pointerType === 'mouse' && e.button) return;
+    this.forget([...this.pts].filter(([id, p]) => id === e.pointerId || e.isPrimary && p.type === e.pointerType));      // the first finger on the screen: whatever else is still here has left it
     const gliding = this.stop();
     try { this.c.setPointerCapture(e.pointerId); } catch (err) { /* synthetic event */ }
-    const p = {x: e.offsetX, y: e.offsetY, sx: e.offsetX, sy: e.offsetY};
+    const p = {x: e.offsetX, y: e.offsetY, sx: e.offsetX, sy: e.offsetY, cx: e.clientX, cy: e.clientY, type: e.pointerType};
     if (!this.pts.size) { this.g = {t: e.timeStamp, tap: !gliding, touch: e.pointerType !== 'mouse'}; this.v = null; }
     else this.g.tap = false;
     this.pts.set(e.pointerId, p);
@@ -291,12 +303,13 @@ class View {
     this.setHover(null);
   }
   move(e) {
+    if (e.pointerType === 'mouse' && e.isTrusted && !e.buttons) this.forget();      // its button went up where nobody heard it
     const p = this.pts.get(e.pointerId);
     if (!p) { if (e.pointerType === 'mouse' && !madeUp(e)) { letGo(); this.setHover(this.pick(e.offsetX, e.offsetY, false), e); } return; }
     const all = [...this.pts.values()], two = all.length > 1 && all.slice(0, 2);
     const before = two && [(two[0].x + two[1].x) / 2, (two[0].y + two[1].y) / 2, Math.hypot(two[0].x - two[1].x, two[0].y - two[1].y)];
     const dx = e.offsetX - p.x, dy = e.offsetY - p.y, {x, y, press} = this;
-    p.x = e.offsetX; p.y = e.offsetY;
+    p.x = e.offsetX; p.y = e.offsetY; p.cx = e.clientX; p.cy = e.clientY;
     if (this.g.tap && Math.hypot(p.x - p.sx, p.y - p.sy) > (this.g.touch ? 9 : 4)) { this.g.tap = false; this.press = null; }
     if (two) {
       const mx = (two[0].x + two[1].x) / 2, my = (two[0].y + two[1].y) / 2, dist = Math.hypot(two[0].x - two[1].x, two[0].y - two[1].y);
@@ -309,6 +322,13 @@ class View {
       this.c.style.cursor = 'grabbing';
     }
     if (this.x !== x || this.y !== y || this.press !== press) this.dirty(true);      // at the edge nothing moves
+  }
+  /* Safari can swallow the end of a touch (delta: "it seems to think I always have one finger down somewhere"). These fingers, [id, p] of pts, go as with a pointercancel: no tap, no fling, a pinch settles on its step. When: down(), and lift() in main.js */
+  forget(l = [...this.pts]) { for (const [id, p] of l) if (this.pts.get(id) === p) this.up({pointerId: id}, 'pointercancel'); }
+  /* the fingers here that the browser's own list of touches does not have: as many as are too many, those furthest from any touch */
+  strays(touches) {
+    const l = [...this.pts].filter(([, p]) => p.type === 'touch'), on = [...touches].filter(t => t.target === this.c), n = l.length - on.length; if (n <= 0 || !on.length) return n > 0 ? l : [];
+    const far = ([, p]) => Math.min(...on.map(t => Math.hypot(t.clientX - p.cx, t.clientY - p.cy))); return l.sort((a, b) => far(b) - far(a)).slice(0, n);
   }
   up(e, type) {
     if (!this.pts.has(e.pointerId)) return;
@@ -396,8 +416,10 @@ class View {
   /* ask for a frame. moved: the picture is the same, only seen from another place; anything else also throws away the finished tiles */
   dirty(moved = false) {
     if (!moved) { this.stale = true; this.turnOf = (this.turnOf || 0) + 1; }
-    if (!this.q) { this.q = true; requestAnimationFrame(now => this.frame(now)); }
+    if (!this.q) { this.q = true; this.rq = requestAnimationFrame(now => this.frame(now)); }
   }
+  /* A window that changes its size tells us after the frame's drawing and before it is shown. Left to the next frame, the empty canvas would be seen in between, in every step: black flashes as long as somebody drags the edge (delta) */
+  refill() { if (this.bare) { cancelAnimationFrame(this.rq); this.frame(performance.now()); } }
   /* a glide, flight or zoom takes its next position inside the frame that shows it. `q` is still set then, so moving asks for no second frame */
   frame(now) {
     this.time = now; for (const run of [this.anim, this.easing]) if (run) run.go(now);
@@ -407,17 +429,16 @@ class View {
   /* step: only the moving tiles have changed */
   draw(now, step = false) {
     if (!G || !this.w || !this.maps.length || (this.o.hidden && this.o.hidden())) return;
-    if (!this.dressed()) this.pulse = this.hover = this.press = null;
-    const {ctx, d, x, y} = this, k = this.s * d, level = levelOf(k), hot = this.hover || this.press;
+    const stirs = !!(this.pts.size || this.anim || this.easing); this.nr++; this.bare = false; this.began = performance.now(); this.settling = !stirs && (this.stirs || this.coarse); this.stirs = stirs; if (!this.dressed()) this.pulse = this.hover = this.press = null;
+    const {ctx, d, x, y} = this, k = this.s * d, level = levelOf(k), hot = this.hover || this.press; if (this.pts.size > 1 || this.easing || this.anim && this.anim.to && this.anim.s !== this.anim.from.s) this.grain = null; else this.onGrid(k);
     const mv = this.moving(), on = mv ? this.inSight(k, level) : [], f = mv && this.flows() ? beats.at(this, now) : this.f, turned = mv !== this.mv || on.some(([, R]) => R.turn(f) !== R.turn(this.f));
-    const cast = this.castNow(now), box = cast || this.stale || this.wash ? null : focusBox(this, now), at = box && [this.pulse.t, ...box, k, hot && hot.key].join(), ring = box && at === this.ring;      // the frame before showed the same, but for the ring
+    const cast = this.castNow(now), box = cast || this.stale ? null : focusBox(this, now), at = box && [this.pulse.t, ...box, k, hot && hot.key].join(), ring = box && at === this.ring;      // the frame before showed the same, but for the ring
     if (ring && this.still && !turned && !this.fading && !(this.tags && this.tags.late)) {
       const {c, at} = this.still; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, box[0], box[1]); ctx.setTransform(d, 0, 0, d, 0, 0);
       [this.x, this.y] = at; drawRing(this, ctx, now); this.x = x; this.y = y; this.dirty(true); return this.ahead(level, k);      // the ring first: building waits until it is over
     }
-    this.ring = at; this.still = null; this.coarse = false; this.glow = []; this.mv = mv; this.on = on; this.f = f; this.mask = this.stamps = null; this.pen = [ctx.lineJoin, ctx.lineCap]; this.tags = cast ? cast.tags : this.o.region || opts.labels ? this.tagsNow() : null;
-    this.clock = now; if (cast) { this.dropTiles(); this.castThings(cast, ctx, k); } else if (this.tiling()) this.onTiles(k);
-    else { this.dropTiles(); this.paint(ctx); }
+    this.ring = at; this.still = null; this.coarse = this.busy = false; this.glow = []; this.mv = mv; this.on = on; this.f = f; this.mask = this.stamps = null; this.pen = [ctx.lineJoin, ctx.lineCap]; this.tags = cast ? cast.tags : !this.o.region && !opts.labels ? null : this.landedHere() && this.tags && this.tags.places && !this.tags.held && !this.tags.late ? this.tags : this.tagsNow();
+    this.clock = now; if (cast) { this.dropTiles(); this.castThings(cast, ctx, k); } else if (this.landedOn(ctx, !hot && !this.pulse)) ; else { if (this.landedBy()) { this.dropTiles(); this.castThings({old: null, new: this.landed.pic, things: 1}, ctx, k); } else if (this.tiling()) this.onTiles(k); else { if (this.roomy(k)) { this.bed(k); this.bedAt(k); } else this.dropTiles(); this.paint(ctx); } this.keepLanded(ctx); }
     this.spot = [this.x, this.y];
     ctx.setTransform(d, 0, 0, d, 0, 0); if (!this.dressed()) drawTags(this, ctx); this.clock = undefined;      // names on their way out over the bare map
     if (hot) drawHot(this, ctx, hot);
@@ -427,7 +448,31 @@ class View {
     this.drawGlow(); if (this.o.over) this.o.over(this);
     this.x = x; this.y = y;                                 // onTiles() may have moved them by less than a pixel
     trimChunks();
-    if (!step) this.ahead(level, k); if (mv) this.beat(); if (this.fading || this.wash || this.coarse || this.tags && this.tags.late) this.dirty(true);      // names on their way in or out; those still missing, some in every frame
+    if (!step) this.ahead(level, k); if (mv) this.beat(); if (this.fading || this.coarse || this.tags && this.tags.late || this.landed) this.dirty(true);      // names on their way in or out; those still missing, some in every frame
+  }
+  /* While the scale stays the same, and no zoom is on, the whole picture moves by whole canvas pixels: the ground did so always, but what is counted from its corner, the names of places and what lies beside them, went by parts of a pixel, and shook against it in nearly every frame of a drag (delta: "jittery while panning around"). So the part of a pixel by which the corner is off stays what it was when the view came to this scale, as under finished tiles (onTiles()); draw() puts x and y back afterwards. Never half a pixel exactly: there the sums of a map near by and one far off round to different sides, in every frame anew */
+  onGrid(k) {
+    const px = this.x * k, py = this.y * k, part = n => { n -= Math.floor(n); return Math.abs(n - .5) < 1e-6 ? .5 - 1e-7 : n; }; let g = this.grain;
+    if (!g || g.k !== k || g.maps !== this.maps) g = this.grain = {k, maps: this.maps, x: part(px), y: part(py)};
+    this.x = (Math.round(-g.x) - Math.round(-px) + g.x) / k; this.y = (Math.round(-g.y) - Math.round(-py) + g.y) / k;
+  }
+  /* After a flight some names still come in, a few a frame. Nothing else changes until they are there: the names stay as they were placed for its end (v.landed: {things, exits, places, at: that view, more: are some still to come or go, or pieces of the map?}), and all below them is put down once, with the picture the flight has made of its end (pic), and copied from then on.
+     The same when a pinch, the wheel or a drag has come to rest while names still come or go (drawNames()). In the frames after that only those names are painted that change, and what they touch (drawNames() again): shown says what is on the canvas, part that it still is.
+     Such a copy is for the way only: in WebKit it is not the same to the last pixel as what was painted. The frame after the copy lays all of it down and writes every name once more (laid), or boxes of the copy would stand beside what was painted. And when the last name is there one more frame paints everything as ever, with the names still as they were placed (drawNames()), and that one stays */
+  landedHere() { const l = this.landed; return !!l && l.at.turn === this.turnOf && l.at.G === G && l.at.maps === this.maps && l.at.w === this.w && l.at.h === this.h && l.at.d === this.d && Math.abs(l.at.s / this.s - 1) < 1e-9 && Math.hypot(l.at.x - this.x, l.at.y - this.y) * this.s < 1e-3; }
+  landedBy() { const l = this.landed, q = l && l.more && l.pic; return !!q && this.landedHere() && q.c.width > 1 && this.castRoom(q, this) > -.002; }
+  landedOn(ctx, plain) {                                    // plain: nothing else lies over the names
+    const l = this.landedHere() ? this.landed : null, u = l && l.under; if (!u || this.coarse || u.mv !== this.mv || this.mv && u.f !== this.f && this.on.some(([, R]) => R.turn(u.f) !== R.turn(this.f))) { if (l) { l.shown = null; l.laid = false; } return false; }
+    l.laid = true; l.part = plain && !!l.shown; if (!l.part) { l.shown = null; this.belowOn(ctx); } this.glow = u.glow; [ctx.lineJoin, ctx.lineCap] = u.pen; return true;
+  }
+  /* what lies below the names, in the whole window or in these boxes of it, [x0, y0, x1, y1] in canvas pixels */
+  belowOn(ctx, l = null) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
+    if (!l) ctx.drawImage(this.below, 0, 0); else for (const [a, b, c, d] of l) ctx.drawImage(this.below, a, b, c - a, d - b, a, b, c - a, d - b);
+  }
+  keepLanded(ctx) {
+    if (!this.landed || !this.landed.more || !this.fading || this.coarse || !this.landedHere()) return; this.busy = true; const c = this.below = this.below || document.createElement('canvas'); if (c.width !== this.c.width || c.height !== this.c.height) { c.width = this.c.width; c.height = this.c.height; }
+    c.getContext('2d', {alpha: false}).drawImage(this.c, 0, 0); this.landed.under = {mv: this.mv, f: this.f, glow: this.glow, pen: [ctx.lineJoin, ctx.lineCap]};
   }
   copy(x0, y0, x1, y1) {                                    // a part of the canvas as it is now, on a canvas kept for this
     const c = this.spare = this.spare || document.createElement('canvas'); c.width = x1 - x0; c.height = y1 - y0;
@@ -435,12 +480,13 @@ class View {
   }
   /* the map and what stands on it, without names. ox, oy: where the view's corner is on this canvas. lid: a finished layer instead of painting what stands on it */
   paint(ctx, ox = 0, oy = 0, lid = null) {
-    const k = this.s * this.d;
-    ctx.setTransform(1, 0, 0, 1, ox, oy);
-    if (ox && this.mv) ; else if (ox && this.exact(k)) this.slab(ctx, k, -ox); else { if (!this.o.region) drawPaper(this, ctx); else if (!ox) this.sky(ctx);
-    this.ground(ctx, k, levelOf(k)); }
-    ctx.setTransform(this.d, 0, 0, this.d, ox, oy);
+    this.ground1(ctx, ox, oy);
     if (lid) { if (opts.inside && this.o.region) drawRooms(this, ctx); lid(ctx); ctx.setTransform(this.d, 0, 0, this.d, 0, 0); } else if (this.dressed()) { this.hurry = !ox && this.o.region ? ROUGH : 0; this.spent = 0; this.things(ctx); this.hurry = 0; }      // see drawDots()
+  }
+  ground1(ctx, ox, oy) {                                    // what paint() begins with
+    const k = this.s * this.d; ctx.setTransform(1, 0, 0, 1, ox, oy);
+    if (ox && this.mv) ; else if (ox && this.exact(k)) this.slab(ctx, k, -ox); else { if (!this.o.region) drawPaper(this, ctx); else if (!ox) this.sky(ctx); this.ground(ctx, k, levelOf(k)); }
+    ctx.setTransform(this.d, 0, 0, this.d, ox, oy);
   }
   tagsNow() { return heldTags(this, !!(this.pts.size || this.anim || this.easing)); }      // the names on the maps (draw.js)
   /* the names for the steps next to this one, while nothing else is to do: some milliseconds each, once */
@@ -449,7 +495,9 @@ class View {
     if (!this.o.region) return !opts.labels ? [] : [...l.map(s => () => { if (cur !== m || this.pts.size) return true; const t = tagsOf(m, s, this.turnOf, null, performance.now() + 3); return !!t && t.turn === this.turnOf; }), () => { if (cur === m && !this.pts.size) plainTags(m, this.turnOf, 0); }];
     if (!opts.names || !layered()) return []; const [x, y] = this.mid(), near = s => this.maps.filter(q => Math.abs(q.rx + q.pw / 2 - x) < this.w / 2 / s + q.pw / 2 && Math.abs(q.ry + q.ph / 2 - y) < this.h / 2 / s + q.ph / 2);
     const all = []; for (let n = floorStep(lo * this.d); n <= hi * this.d + 1e-6 && all.length < 12; n = stepsBy(n)[0]) if (n / this.d * CELL >= SHOW.exits) all.push(n / this.d);      // for every level what the names of places take: a pinch may run through all of them
-    return [...whole(k) ? [[this.s, near(this.s / 1.5)]] : [], ...l.map(s => [s, near(s)])].filter(q => q[0] * CELL >= SHOW.exits).flatMap(([s, maps]) => maps.map(q => () => { if (this.pts.size) return true; const t = tagsOf(q, s, this.turnOf, placesTaken(this, s)(q), performance.now() + 3); return !!t && t.turn === this.turnOf; })).concat(this.maps.map(q => () => { if (this.pts.size) return true; plainTags(q, this.turnOf, LESS); return true; }), all.map(s => () => { if (!this.pts.size) placesTaken(this, s); return true; }));      // here a little further out too, for the next drag. Then plain places for all, for a zoom that is faster (someplace())
+    /* from further out also the step where the names of exits come, whatever is between: the first zoom there may be a fast one. Then the letters of all these names (inkSome()) */
+    const first = all[0], off = q => Math.hypot(q.rx + q.pw / 2 - x, q.ry + q.ph / 2 - y), steps = [...whole(k) ? [[this.s, near(this.s / 1.5)]] : [], ...l.map(s => [s, near(s)]), ...first > this.s && !l.includes(first) ? [[first, near(first / 1.5).sort((a, b) => off(a) - off(b))]] : []].filter(q => q[0] * CELL >= SHOW.exits), ink = ([s, maps]) => { let t = null; return () => this.pts.size ? true : inkSome(t ||= maps.flatMap(m => inksOf(m, s)), this.d); };
+    return steps.flatMap(([s, maps]) => maps.map(q => () => { if (this.pts.size) return true; const t = tagsOf(q, s, this.turnOf, placesTaken(this, s)(q), performance.now() + 3); return !!t && t.turn === this.turnOf; })).concat(steps.map(ink), this.maps.map(q => () => { if (this.pts.size) return true; plainTags(q, this.turnOf, LESS); return true; }), all.map(s => () => { if (!this.pts.size) placesTaken(this, s); return true; }));      // here a little further out too, for the next drag. Then plain places for all, for a zoom that is faster (someplace())
   }
   dressed() { return this.o.region || !onlyMap; }          // is there more to show than the picture of the map?
   things(ctx) { if (this.o.region) return drawRegionThings(this, ctx); drawLoops(this, ctx); drawMapOverlay(this, ctx); }
@@ -462,9 +510,9 @@ class View {
   }
   /* what the maps cover of the window, [x0, y0, x1, y1] in canvas pixels, from left to right: sky() leaves out what is covered over the whole height of a stripe. Not finer than that, many small pieces cost more than they save. Only at a zoom step, where the edges of the maps are exactly those of ground(). One pixel less on each side */
   covers(w, h) {
-    const k = this.s * this.d, l = []; if (G.between || !whole(k)) return l; const deep = levelOf(k) > 2;
-    for (const m of this.maps) { if (deep && !m.out) continue; const x0 = Math.round((m.rx - this.x) * k), y0 = Math.round((m.ry - this.y) * k), x1 = Math.round((m.rx + m.pw - this.x) * k), y1 = Math.round((m.ry + m.ph - this.y) * k); if (x0 < w && y0 < h && x1 > 0 && y1 > 0) l.push([x0 > 0 ? x0 + 1 : 0, y0 > 0 ? y0 + 1 : 0, x1 < w ? x1 - 1 : w, y1 < h ? y1 - 1 : h]); }
-    return l.length > 40 ? [] : l.sort((a, b) => a[0] - b[0]);
+    const k = this.s * this.d, l = this.cover || (this.cover = []), pool = this.covered8 || (this.covered8 = []); let n = 0; l.length = 0; if (G.between || !whole(k)) return l; const deep = levelOf(k) > 2;
+    for (const m of this.maps) { if (deep && !m.out) continue; const x0 = Math.round((m.rx - this.x) * k), y0 = Math.round((m.ry - this.y) * k), x1 = Math.round((m.rx + m.pw - this.x) * k), y1 = Math.round((m.ry + m.ph - this.y) * k); if (x0 < w && y0 < h && x1 > 0 && y1 > 0) { const q = pool[n] || (pool[n] = [0, 0, 0, 0]); q[0] = x0 > 0 ? x0 + 1 : 0; q[1] = y0 > 0 ? y0 + 1 : 0; q[2] = x1 < w ? x1 - 1 : w; q[3] = y1 < h ? y1 - 1 : h; l[n++] = q; } }
+    if (n > 40) l.length = 0; return l.sort((a, b) => a[0] - b[0]);
   }
   /* one canvas pixel is one pixel of the shrunk map */
   exact(k) { return k <= 1 && whole(k); }
@@ -476,11 +524,8 @@ class View {
   }
   ground(ctx, k, level) {
     const {s} = this, span = CHUNK << level;
-    /* on the move a frame makes new chunks for ROUGH ms. Where more are missing (the first frames after a jump) the smallest picture of all maps, if it is there, stands in for a frame or two, as when a photo gets sharp */
-    const t0 = this.o.region && level < 3 && (this.pts.size || this.anim || this.easing) ? performance.now() : 0, spare = (m, cx, cy, x0, y0, x1, y1) => {
-      const L = [3, 4].find(n => chunks.has(worldKey(n, !m.out))); if (!L) return false; const c = chunks.get(worldKey(L, !m.out)), X = (m.rx - (m.out ? 0 : region.X0) + cx * span) >> L, Y = (m.ry - (m.out ? 0 : region.Y0) + cy * span) >> L, on = ctx.imageSmoothingEnabled;
-      ctx.imageSmoothingEnabled = true; ctx.drawImage(c, X, Y, Math.min(span, m.pw - cx * span) >> L, Math.min(span, m.ph - cy * span) >> L, x0, y0, x1 - x0, y1 - y0); ctx.imageSmoothingEnabled = on; return this.coarse = true;
-    };
+    /* on the move, and until all are there in the frames right after it (settling), a frame makes only a few new pieces (BITE, PIECES, ROUGH ms of the script), the nearest to the middle of the window first (delta: they should not all come at once). For the others the same place stands in from the scale before, which hardly shows, or from the smallest picture of all maps, if it is there */
+    const t0 = this.o.region && level < 3 && (this.pts.size || this.anim || this.easing || this.settling) ? performance.now() : 0, todo = [];
     ctx.imageSmoothingEnabled = !whole(k);                  // only on the way from one step to the next
     const all = this.o.region && level > 2 && world(level, false);
     if (all && this.inside) { const c = world(level, true), x = Math.round((this.X0 - this.x) * k), y = Math.round((this.Y0 - this.y) * k); ctx.drawImage(c, x, y, Math.round((this.X0 + this.W - this.x) * k) - x, Math.round((this.Y0 + this.H - this.y) * k) - y); }
@@ -492,9 +537,37 @@ class View {
           // worked out from the place on the overworld, a whole number: two maps side by side get the very same edge, with no gap and no line between them
           const x0 = Math.round((X + cx * span - this.x) * k), y0 = Math.round((Y + cy * span - this.y) * k);
           const x1 = Math.round((X + Math.min(m.pw, (cx + 1) * span) - this.x) * k), y1 = Math.round((Y + Math.min(m.ph, (cy + 1) * span) - this.y) * k);
-          if (all) ctx.drawImage(all, X >> level, Y >> level, m.pw >> level, m.ph >> level, x0, y0, x1 - x0, y1 - y0); else if (t0 && !chunks.has(chunkKey(m, level, cx, cy, !!R)) && performance.now() - t0 > ROUGH && spare(m, cx, cy, x0, y0, x1, y1)) ; else ctx.drawImage(R ? movingChunk(m, R, level, cx, cy, this.f) : chunk(m, level, cx, cy), x0, y0, x1 - x0, y1 - y0);
+          if (all) ctx.drawImage(all, X >> level, Y >> level, m.pw >> level, m.ph >> level, x0, y0, x1 - x0, y1 - y0);
+          else { const q = {m, R, level, cx, cy, at: [x0, y0, x1, y1]}; if (t0 && !this.pieceReady(q)) todo.push(q); else this.pieceOn(ctx, q); }
         }
     }
+    if (!todo.length) return; const {width: W, height: H} = this.c, mid = (a, b, n) => (Math.max(a, 0) + Math.min(b, n)) / 2 - n / 2, was = storeNow(); let made = 0;
+    for (const q of todo) { const [x0, y0, x1, y1] = q.at; q.far = Math.hypot(mid(x0, x1, W), mid(y0, y1, H)); q.cost = dear(1, (Math.min(span, q.m.pw - q.cx * span) >> level) * (Math.min(span, q.m.ph - q.cy * span) >> level)) + (q.sheet ? dear(1, CHUNK * CHUNK) : 0); }
+    for (const q of todo.sort((a, b) => a.far - b.far)) {
+      const full = made && (made >= PIECES || madeSince(was) + q.cost > BITE || performance.now() - t0 > ROUGH); if (full && this.standIn(ctx, q)) { this.coarse = true; continue; }
+      made++; this.pieceOn(ctx, q);
+    }
+    if (made) this.busy = true;
+  }
+  /* is there nothing to make for this piece? sheet: the pictures of the moving tiles are missing, and it needs them now */
+  pieceReady(q) {
+    const {m, R, level, cx, cy} = q, c = chunks.get(chunkKey(m, level, cx, cy, !!R)); q.sheet = !!R && !chunks.has(sheetKey(m, R.K, level)) && R.turn(c && c.f || 0) !== R.turn(this.f); return !!c && !q.sheet;
+  }
+  pieceOn(ctx, {m, R, level, cx, cy, at: [x0, y0, x1, y1]}) { ctx.drawImage(R ? movingChunk(m, R, level, cx, cy, this.f) : chunk(m, level, cx, cy), x0, y0, x1 - x0, y1 - y0); }
+  /* the same part of the map out of a canvas that is there: itself as it stood still, the scale before, one closer, the picture of all maps. Gives whether there was one */
+  standIn(ctx, {m, level, cx, cy, at: [x0, y0, x1, y1]}) {
+    const span = CHUNK << level, w = Math.min(span, m.pw - cx * span), h = Math.min(span, m.ph - cy * span), on = ctx.imageSmoothingEnabled, here = (l, x, y) => chunks.get(chunkKey(m, l, x, y)) || chunks.get(chunkKey(m, l, x, y, true));
+    const lay = (c, x, y, W, H, a = x0, b = y0, e = x1, f = y1) => ctx.drawImage(c, x, y, W, H, a, b, e - a, f - b); ctx.imageSmoothingEnabled = true;
+    try {
+      const same = here(level, cx, cy); if (same) { lay(same, 0, 0, w >> level, h >> level); return true; }
+      for (const l of [level + 1, level + 2]) { const n = l - level, c = l < 4 && here(l, cx >> n, cy >> n); if (c) { lay(c, (cx * span >> l) % CHUNK, (cy * span >> l) % CHUNK, w >> l, h >> l); return true; } }
+      if (level) {
+        const half = span / 2, l = []; for (let j = 0; j * half < h; j++) for (let i = 0; i * half < w; i++) l.push([here(level - 1, cx * 2 + i, cy * 2 + j), i * half, j * half]);
+        if (l.every(q => q[0])) { const X = n => x0 + Math.round((x1 - x0) * n / w), Y = n => y0 + Math.round((y1 - y0) * n / h); for (const [c, i, j] of l) { const W = Math.min(half, w - i), H = Math.min(half, h - j); lay(c, 0, 0, W >> level - 1, H >> level - 1, X(i), Y(j), X(i + W), Y(j + H)); } return true; }
+      }
+      const L = [3, 4].find(n => chunks.has(worldKey(n, !m.out))); if (!L) return false; const X = m.rx - (m.out ? 0 : region.X0) + cx * span, Y = m.ry - (m.out ? 0 : region.Y0) + cy * span;
+      lay(chunks.get(worldKey(L, !m.out)), X >> L, Y >> L, w >> L, h >> L); return true;
+    } finally { ctx.imageSmoothingEnabled = on; }
   }
   /* go(cx, cy, x, y) for each chunk of a map in the window; x, y: where it starts on the canvas, as in ground() */
   eachChunk(m, k, level, go) {
@@ -508,33 +581,37 @@ class View {
      are kept together in tiles of TILE x TILE canvas pixels (none where there is only background), in the same store and under the same limit as the chunks. Names and glow are drawn over them.
      `hold` is what the tiles were made for: the scale, and the part of a pixel by which the view's corner is off (x, y). It stays the same during a pan, or no
      tile would fit twice: the map moves by whole pixels anyway, and so everything on it moves along with it. center() and a new scale start over.
-     From 12 px a tile on there is little in the window: no tiles there. */
-  tiling() { return this.o.region && opts.all && CELL * this.s < 12; }
+     From 12 px a tile on there is little in the window, and all is painted at rest. But in a drag that little was made anew in every frame, two thirds of the garbage of a frame: while a finger moves the map, or it glides, what stands on the ground comes out of tiles there too (bed()); they are made while it rests, and hold no ground. */
+  tiling() { return this.o.region && opts.all && CELL * this.s < 12 || this.stirs && this.roomy(this.s * this.d); }
+  roomy(k) { return this.o.region && opts.all && !mouse.matches && !!this.grain && whole(k) && CELL * this.s >= 12 && CELL * this.s < 24; }
+  /* what the tiles are made for, now. Gives false where they have to be made anew */
+  bed(k) {
+    let h = this.hold; const over = this.mv || CELL * this.s >= 12; if (h && h.k === k && !this.stale && h.mv === over) return true;
+    const px = this.x * k, py = this.y * k, at = h && h.k === k ? [h.x, h.y] : [px - Math.floor(px), py - Math.floor(py)];
+    this.dropTiles(); this.hold = {k, x: at[0], y: at[1], X: 0, Y: 0, mv: over, fresh: true, used: new Map()}; return false;      // mv: over moving tiles the ground is painted in every frame, and the finished tiles hold only what lies on it
+  }
+  /* whole pixels from the overworld's corner to the window's, so that the map lies exactly where it would without tiles */
+  bedAt(k) { const h = this.hold; h.X = Math.round(-h.x) - Math.round(-this.x * k); h.Y = Math.round(-h.y) - Math.round(-this.y * k); }
   dropTiles() {
     this.stale = false; if (!this.hold) return;
-    for (const [key, c] of chunks) if (key.startsWith('tile|')) { chunkPx -= c.width * c.height; chunks.delete(key); binned.push(c); }
+    for (const [key, c] of chunks) if (key.startsWith('tile|')) { chunks.delete(key); if (!spare(c)) { chunkPx -= TILE * TILE; binned.push(c); } }
     this.hold = null; if (binned.length && !binLater) binLater = setTimeout(emptyBin, 30);
   }
   onTiles(k) {
-    const {ctx, c, stale} = this, px = this.x * k, py = this.y * k; let h = this.hold;
-    if (!h || h.k !== k || stale || h.mv !== this.mv) {
-      const at = h && h.k === k ? [h.x, h.y] : [px - Math.floor(px), py - Math.floor(py)];
-      this.dropTiles(); h = this.hold = {k, x: at[0], y: at[1], mv: this.mv, fresh: true, used: new Map()};      // mv: over moving tiles the ground is painted in every frame, and the finished tiles hold only what lies on it
-    }
-    // whole pixels from the overworld's corner to the window's, so that the map lies exactly where it would without tiles
-    const X = h.X = Math.round(-h.x) - Math.round(-px), Y = h.Y = Math.round(-h.y) - Math.round(-py); this.x = (X + h.x) / k; this.y = (Y + h.y) / k;
+    const {ctx, c} = this; this.bed(k); this.bedAt(k); const h = this.hold, {X, Y} = h; this.x = (X + h.x) / k; this.y = (Y + h.y) / k;
     const fresh = h.fresh, l = fresh ? null : this.tilesIn(0, 0, 0, 0); h.fresh = false;
-    if (fresh || l.filter(q => !chunks.has(tileKey(...q))).length > 3) return this.paint(ctx);      // while zooming, and until ahead() has made them
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; this.sky(ctx); if (this.mv) { this.ground(ctx, k, levelOf(k)); this.stamps = l; }
-    for (const [i, j] of l) {
-      const t = this.tile(i, j), x = i * TILE - X, y = j * TILE - Y; ctx.drawImage(t, x, y);
+    if (fresh || lacking(l) > (CELL * this.s < 12 ? 3 : 0)) return this.paint(ctx);      // while zooming, and until ahead() has made them
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; this.sky(ctx); if (h.mv) { this.ground(ctx, k, levelOf(k)); ctx.imageSmoothingEnabled = false; if (this.mv) this.stamps = l; }
+    for (const [i, j, key] of l) {
+      const t = this.tile(i, j, key), x = i * TILE - X, y = j * TILE - Y; ctx.drawImage(t, x, y);
       for (const [a, b, r] of t.glow) if (a + x > -CELL * k && b + y > -CELL * k && a + x < c.width + CELL * k && b + y < c.height + CELL * k) this.glow.push([(a + x) / this.d, (b + y) / this.d, r]);
     }
   }
   /* the tiles under the window, and under so many canvas pixels more on each side, without empty ones */
   tilesIn(left, top, right, bottom) {
-    const {X, Y} = this.hold, l = [];
-    for (let j = Math.floor((Y - top) / TILE); j * TILE < Y + this.c.height + bottom; j++) for (let i = Math.floor((X - left) / TILE); i * TILE < X + this.c.width + right; i++) if (this.inUse(i, j)) l.push([i, j]);
+    const h = this.hold, {X, Y} = h, i0 = Math.floor((X - left) / TILE), j0 = Math.floor((Y - top) / TILE), i1 = Math.ceil((X + this.c.width + right) / TILE), j1 = Math.ceil((Y + this.c.height + bottom) / TILE), own = !left && !top && !right && !bottom, n = h.near; if (own && n && n.i0 === i0 && n.j0 === j0 && n.i1 === i1 && n.j1 === j1) return n.l;      // in a drag mostly the same as in the frame before
+    const l = []; if (own) h.near = {i0, j0, i1, j1, l};
+    for (let j = Math.floor((Y - top) / TILE); j * TILE < Y + this.c.height + bottom; j++) for (let i = Math.floor((X - left) / TILE); i * TILE < X + this.c.width + right; i++) if (this.inUse(i, j)) l.push([i, j, tileKey(i, j)]);
     return l;
   }
   /* is there a map near this tile, a frame, or a line? */
@@ -544,37 +621,52 @@ class View {
     const yes = this.maps.some(m => meets(m.rx, m.ry, m.rx + m.pw, m.ry + m.ph)) || (opts.inside ? G.frames.some(([x, y, w, h]) => meets(x, y, x + w, y + h)) || linesOf().some(l => crosses(l, v.x, v.y, X, Y)) : tiesOf().some(l => crosses(l, v.x, v.y, X, Y)));
     used.set(key, yes); return yes;
   }
-  tile(i, j) {
-    const key = tileKey(i, j); let c = chunks.get(key);
+  tile(i, j, key = tileKey(i, j)) {
+    const c = chunks.get(key);
     if (c) { chunks.delete(key); chunks.set(key, c); return c; }
-    c = document.createElement('canvas'); c.width = c.height = TILE; chunks.set(key, c); chunkPx += TILE * TILE;
-    const ctx = c.getContext('2d'), {v, edge} = this.part(i * TILE, j * TILE, TILE, TILE); ctx.lineJoin = this.ctx.lineJoin; ctx.lineCap = this.ctx.lineCap;
-    v.paint(ctx, -edge, -edge);
-    c.glow = v.glow.map(([x, y, r]) => [x * this.d - edge, y * this.d - edge, r]).filter(([x, y]) => x >= 0 && y >= 0 && x < TILE && y < TILE);
-    return c;
+    for (const work = this.tileStep(i, j, key); work.next();) ; return chunks.get(key);
+  }
+  /* a tile in pieces, for ahead(): the picture of the maps first, then map by map what stands on them. One whole tile took 2 frames' time, always when something new was about to come in (delta: hitches "when things appear"). next() gives whether there is more to do; the one tile under way is kept, and a frame that needs it right now ends it */
+  tileStep(i, j, key = tileKey(i, j)) {
+    const had = this.making; if (had && had.key === key && had.hold === this.hold) return had; if (had) { if (spare(had.c)) chunkPx += TILE * TILE; else had.c.width = had.c.height = 0; }      // one that was begun and is not wanted any more
+    const need = (Math.ceil(this.c.width / TILE) + 2) * (Math.ceil(this.c.height / TILE) + 2), c = newTile(this.hold.mv ? Math.max(64, need + 8) : Infinity, Math.max(48, need));
+    const ctx = c.getContext('2d'), {v, edge} = this.part(i * TILE, j * TILE, TILE, TILE); ctx.lineJoin = this.ctx.lineJoin; ctx.lineCap = this.ctx.lineCap; let work = null;
+    return this.making = {key, c, hold: this.hold, next: () => {
+      if (!work) { v.ground1(ctx, -edge, -edge); work = regionWork(v, ctx); if (opts.inside) drawRooms(v, ctx); return true; }
+      if (!work.next().done) return true;
+      c.glow = v.glow.map(([x, y, r]) => [x * this.d - edge, y * this.d - edge, r]).filter(([x, y]) => x >= 0 && y >= 0 && x < TILE && y < TILE); this.making = null; chunks.set(key, c); chunkPx += TILE * TILE; return false;
+    }};
   }
   /* this view, but showing only w x h canvas pixels from x, y on, and an edge around them for what reaches in from outside */
   part(x, y, w, h) {
     const {d, hold} = this, edge = Math.ceil(48 * d), far = this.far();      // of the window, not of the part
-    return {edge, v: Object.assign(Object.create(this), {far: () => far, x: (x - edge + hold.x) / hold.k, y: (y - edge + hold.y) / hold.k, w: (w + 2 * edge) / d, h: (h + 2 * edge) / d, glow: []})};
+    return {edge, v: Object.assign(Object.create(this), {far: () => far, mv: hold.mv, x: (x - edge + hold.x) / hold.k, y: (y - edge + hold.y) / hold.k, w: (w + 2 * edge) / d, h: (h + 2 * edge) / d, glow: []})};
   }
   /* Build what the next frames will need between frames, nearest first, so that it does not hold them up: outside the window on the side a moving map
      is heading for; during a zoom the chunks of the step it is heading for; at rest all round, then the steps above and below.
      Each list is made once per frame, so a full cache cannot keep this going. */
   ahead(level, k) {
     const {x, y, drawn: was, hold} = this, game = G, zooms = was && was.k !== k, moves = was && !zooms && (was.x !== x || was.y !== y);
-    this.drawn = {x, y, k}; clearTimeout(this.later);
-    const near = (dx, dy) => hold ? this.missingTiles(CHUNK / 2, dx, dy) : this.missing(level, CHUNK / 2 / k, dx, dy);
+    this.drawn = {x, y, k}; clearTimeout(this.later); if (this.coarse) return;      // the next frame goes on with what it lacks itself
+    const names = (dx, dy) => this.namesAhead(dx, dy), near = (dx, dy) => hold ? [...hold.mv && (dx || dy) ? this.missing(level, CHUNK / 2 / k, dx, dy) : [], ...this.missingTiles(CHUNK / 2, dx, dy)] : this.missing(level, CHUNK / 2 / k, dx, dy);
+    const bite = moves ? clamp(Math.hypot(x - was.x, y - was.y) * k * .2, 3, 9) : 3;      // ms: the faster the map goes, the more comes in with every frame. What is not ready in time costs the frame itself a whole painting, twice as much
     const after = (wait, list, next) => { this.later = setTimeout(() => {
       let l; const build = () => {
         if (G !== game || this.hold !== hold || this.stale || this.o.hidden && this.o.hidden()) return;
-        l = l || list(); const t = performance.now(); while (l.length && performance.now() - t < 3) { const r = l[0](); if (r === false) continue; l.shift(); if (r && r.getContext) warm(r); }      // false: not finished yet
-        trimChunks(); if (l.length) this.later = setTimeout(build, 8); else if (next) next();
+        l = l || list(); const t = performance.now(), was = storeNow(); while (l.length && performance.now() - t < bite && madeSince(was) < BITE / 2) { const r = l[0](); if (r === false) continue; if (r === 0) break; l.shift(); if (r && r.getContext) warm(r); }      // false: not finished yet; 0: nor is it, and enough for now
+        const dear = madeSince(was) > 1; trimChunks(); if (l.length) this.later = setTimeout(build, dear ? 16 : 8); else if (next) next();
       };
       build();
     }, wait); };
-    const rest = () => after(150, () => [...near(0, 0), ...(hold ? this.missing(level, CHUNK / 2 / k, 0, 0) : []), ...this.nextStep(k, true), ...this.nextStep(k, false), ...this.nextNames(k), ...this.otherColors(level)], () => after(500, () => this.nextPictures ? this.nextPictures(k) : []));
-    moves ? after(0, () => near(x - was.x, y - was.y), rest) : zooms ? after(0, () => this.nextStep(k, k > was.k), rest) : rest();
+    const rest = () => after(150, () => [...near(0, 0), ...(hold ? this.missing(level, CHUNK / 2 / k, 0, 0) : []), ...this.nextStep(k, true), ...this.nextStep(k, false), ...this.nextNames(k), ...this.nextSheets(k), ...this.otherColors(level)], () => after(500, () => this.nextPictures ? this.nextPictures(k) : []));
+    moves ? after(0, () => { if (slate.wants) inkWork(performance.now() + 2); return [...names(x - was.x, y - was.y), ...near(x - was.x, y - was.y)]; }, rest) : zooms ? after(0, () => this.nextStep(k, k > was.k, false), rest) : rest();
+  }
+  /* while the map moves: the names of the maps that come in next, arranged between the frames, up to 24 frames before they are seen (half a window at least). Until now the frame in which a map came in did that itself, up to five maps in one */
+  namesAhead(dx, dy) {
+    if (!this.o.region || !opts.names || !layered() || CELL * this.s < SHOW.exits) return []; const s = stepAt(this.s, this.d), w = this.w / this.s, h = this.h / this.s, X = dx ? Math.sign(dx) * Math.max(w / 2, Math.min(w * 1.5, Math.abs(dx) * 24)) : 0, Y = dy ? Math.sign(dy) * Math.max(h / 2, Math.min(h * 1.5, Math.abs(dy) * 24)) : 0, l = [];
+    const x0 = this.x + Math.min(0, X), y0 = this.y + Math.min(0, Y), x1 = this.x + w + Math.max(0, X), y1 = this.y + h + Math.max(0, Y), mx = this.x + w / 2, my = this.y + h / 2;
+    for (const m of this.maps) if (m.rx <= x1 && m.ry <= y1 && m.rx + m.pw >= x0 && m.ry + m.ph >= y0) { const by = tagStore2.get(m.m), t = by && by.get(s); if (!t || t.turn !== this.turnOf) l.push([Math.max(Math.abs(m.rx + m.pw / 2 - mx) - (w + m.pw) / 2, Math.abs(m.ry + m.ph / 2 - my) - (h + m.ph) / 2), m]); }
+    return l.sort((a, b) => a[0] - b[0]).map(([, m]) => () => { const t = tagsOf(m, s, this.turnOf, placesTaken(this, s)(m), performance.now() + 2); return t && t.turn === this.turnOf ? true : 0; });
   }
   /* the tiles of the maps in the window in the other palettes, for a tap on one of those */
   otherColors(level) {
@@ -584,18 +676,24 @@ class View {
   /* this view around the same middle at another scale */
   at(s) { const [x, y] = this.mid(), [t, r, b, l] = this.pad(); return Object.assign(Object.create(this), {s, x: x - (l + (this.w - l - r) / 2) / s, y: y - (t + (this.h - t - b) / 2) / s}); }
   /* the chunks a zoom from here needs next. Zooming in, they are first drawn at 1.41 times this scale (see levelOf), out, at the next step seen whole */
-  nextStep(k, closer) {
+  nextStep(k, closer, sheets = true) {
     const to = closer ? k * 1.415 : Math.max(stepDown(k), this.floor() * this.d);
-    return this.missing.call(this.at(to / this.d), levelOf(to), 0, 0, 0);
+    return this.missing.call(this.at(to / this.d), levelOf(to), 0, 0, 0, sheets);
+  }
+  /* the sheets of moving tiles of the maps in the window, for 1:1, from as far out as their names come: at rest only. In the middle of a zoom they were the dearest thing of the very frame in which the names begin */
+  nextSheets(k) {
+    if (!this.o.region || !opts.world || calm.matches || beats.held === 0 || k >= 1 || k < .25) return []; const [x, y] = this.mid(), had = new Set(), l = [];
+    for (const m of this.maps.filter(m => inWindow(this, m)).sort((a, b) => Math.hypot(a.rx + a.pw / 2 - x, a.ry + a.ph / 2 - y) - Math.hypot(b.rx + b.pw / 2 - x, b.ry + b.ph / 2 - y))) l.push(() => { const R = had.size < 8 && motion(m, 0), key = R && sheetKey(m, R.K, 0); if (!R || had.has(key) || (had.add(key), chunks.has(key))) return true; return tileSheet(m, R.K, 0); });
+    return l;
   }
   /* chunks not built yet within `room` map pixels of the window, leaving out the side that dx, dy move away from */
-  missing(level, room, dx, dy) {
+  missing(level, room, dx, dy, sheets = true) {
     if (this.o.region && level > 2) return (this.inside ? [false, true] : [false]).filter(q => !chunks.has(worldKey(level, q))).map(q => () => world(level, q));
     const span = CHUNK << level, x0 = this.x, y0 = this.y, x1 = x0 + this.w / this.s, y1 = y0 + this.h / this.s, l = [], mv = this.moving();
     const left = x0 - (dx > 0 ? 0 : room), right = x1 + (dx < 0 ? 0 : room), top = y0 - (dy > 0 ? 0 : room), bottom = y1 + (dy < 0 ? 0 : room);
     for (const m of this.maps) {
       const ox = this.o.region ? m.rx : 0, oy = this.o.region ? m.ry : 0; if (ox > right || oy > bottom || ox + m.pw < left || oy + m.ph < top) continue;
-      const R = mv && motion(m, level), own = !!R; if (R && !chunks.has(sheetKey(m, R.K, level))) l.push([-1e9, () => tileSheet(m, R.K, level)]);
+      const R = mv && motion(m, level), own = !!R; if (R && sheets && !chunks.has(sheetKey(m, R.K, level))) l.push([-1e9, () => tileSheet(m, R.K, level)]);
       for (let cy = Math.max(0, Math.floor((top - oy) / span)); cy * span < Math.min(m.ph, bottom - oy); cy++)
         for (let cx = Math.max(0, Math.floor((left - ox) / span)); cx * span < Math.min(m.pw, right - ox); cx++) {
           const a = ox + cx * span, b = oy + cy * span;
@@ -607,7 +705,7 @@ class View {
   /* the same for tiles: those under the window first */
   missingTiles(room, dx, dy) {
     const near = this.tilesIn(0, 0, 0, 0), far = this.tilesIn(dx > 0 ? 0 : room, dy > 0 ? 0 : room, dx < 0 ? 0 : room, dy < 0 ? 0 : room).filter(([i, j]) => !near.some(q => q[0] === i && q[1] === j));
-    return [...near, ...far].filter(q => !chunks.has(tileKey(...q))).map(q => () => this.tile(...q));
+    return [...near, ...far].filter(q => !chunks.has(q[2])).map(q => () => !chunks.has(q[2]) && this.tileStep(...q).next() ? false : chunks.get(q[2]) || true);
   }
   /* The red glow behind missable signs has its own canvas on top. It is painted only when the map is; the throbbing is a CSS animation of that
      canvas's opacity, so a map at rest costs no drawing. The sign's own shape is cut out of the glow. The canvas is only as large as the signs need,
@@ -630,7 +728,8 @@ class View {
       const z = this.s / was.s, off = [this.x, this.y]; let n = 0; const fits = q => { for (; n < was.l.length; n++) { const p = was.l[n]; if (Math.hypot((p[0] - off[0]) * this.s - q[0], (p[1] - off[1]) * this.s - q[1]) < 2.5 && Math.abs(p[2] * z / q[2] - 1) < .25) { n++; return true; } } return false; };
       if (z < 1.25 && z > .8 && glow.every(fits)) { e.style.transform = `translate(${(was.x * z - X) / d}px,${(was.y * z - Y) / d}px) scale(${z})`; return; }
     }
-    const [x0, w] = fit(c.width, 0), [y0, h] = fit(c.height, 1); e.hidden = false; this.glowAt = free ? {s: this.s, d, x: x0 + X, y: y0 + Y, has: new Set(glow.map(key)), l: glow.map(q => [this.x + q[0] / this.s, this.y + q[1] / this.s, q[2]])} : null;
+    let [x0, w] = fit(c.width, 0), [y0, h] = fit(c.height, 1); if (free) { if (e.width > w && e.width <= w * 2) w = e.width; if (e.height > h && e.height <= h * 2) h = e.height; }      // on the move no smaller canvas is made when a sign has gone
+    e.hidden = false; this.glowAt = free ? {s: this.s, d, x: x0 + X, y: y0 + Y, has: new Set(glow.map(key)), l: glow.map(q => [this.x + q[0] / this.s, this.y + q[1] / this.s, q[2]])} : null;
     if (e.width !== w || e.height !== h) { e.width = w; e.height = h; }
     e.style.width = w / d + 'px'; e.style.height = h / d + 'px'; e.style.left = c.offsetLeft + 'px'; e.style.top = c.offsetTop + 'px'; e.style.transform = `translate(${Math.round(x0 / d)}px,${Math.round(y0 / d)}px)`;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
