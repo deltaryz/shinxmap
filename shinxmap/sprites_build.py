@@ -135,18 +135,24 @@ OWN = ('Jynx',)      # the Japanese Crystal: no PNG to lay it beside
 FILES2 = {'spr-g': ('gold', 'gold-jp'), 'spr-s': ('silver', 'silver-jp'), 'spr-c': ('crystal', 'crystal-jp')}
 
 
+def symbols(v):
+    """offset in the ROM of every label in switchable banks. gen 2; also for report_build.py"""
+    sym = SRC / f'pokesilver-symbols/poke{v[:-3]}11.sym' if v in ('gold-jp', 'silver-jp') else HERE / f'sym/{v}.sym.gz'; S = {}
+    for l in (gzip.open(sym, 'rt') if sym.suffix == '.gz' else open(sym)):
+        h = re.match(r'(\w{2,3}):([4-7]\w{3}) (\w+)$', l)
+        if h: S[h[3]] = off(int(h[1], 16), int(h[2], 16))
+    return S
+
+
 def gen2(ver, base=None):
     name, j = ver.split('-')[0], ver.endswith('-jp'); crystal = name == 'crystal'; cj = ver == 'crystal-jp'
     if j: _, file, r = jp2.VERS[ver]; p = SRC / 'roms' / ('crystal-jp.gbc' if cj else f'{file}-jp-1{r}.gbc')
     else: p = ROOT / f'gsc/pokemon_{ver}.gbc'
-    rom = p.read_bytes(); sym = SRC / f'pokesilver-symbols/poke{name}11.sym' if j and not cj else HERE / f'sym/{ver}.sym.gz'; src = ROOT / ('gsc/pokecrystal' if crystal else 'jp_src/pokesilver' if j else 'gsc/pokegold')
+    rom = p.read_bytes(); src = ROOT / ('gsc/pokecrystal' if crystal else 'jp_src/pokesilver' if j else 'gsc/pokegold')
     if cj: from crystal_sym import SHA as sha
     else: sha = SHA1[ver] if not j else re.search(rf'^(\w{{40}}) \*?poke{name}11\.gbc$', (src / 'roms.sha1').read_text(), re.M)[1]
     assert hashlib.sha1(rom).hexdigest() == sha, ver
-    S = {}
-    for l in (gzip.open(sym, 'rt') if sym.suffix == '.gz' else open(sym)):
-        h = re.match(r'(\w{2,3}):([4-7]\w{3}) (\w+)$', l)
-        if h: S[h[3]] = off(int(h[1], 16), int(h[2], 16))
+    S = symbols(ver)
     if cj:                                                   # no symbols for these three: the palettes are found as they are in the US game, the tables of pictures lie in the same places. Every picture is compared below
         t = next(int(l[:2], 16) * 0x4000 + int(l[3:7], 16) - 0x4000 for l in gzip.open(HERE / 'sym/crystal.sym.gz', 'rt') if l.endswith(' PokemonPalettes\n')); b = (ROOT / 'gsc/pokemon_crystal.gbc').read_bytes()[t:t + 100 * 8]; assert rom.count(b) == 1; S['PokemonPalettes'] = rom.index(b)      # a hundred of them: Jynx has other colors in Japan
         S['PokemonPicPointers'], S['UnownPicPointers'] = 0x48 * 0x4000, 0x49 * 0x4000

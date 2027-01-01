@@ -157,9 +157,7 @@ function tell(n) {
   if (n) letGo(); if (n === upFor) return; if (upFor) $('tip').hidden = true;
   upFor = n; if (n) n.dataset.line || linesUp() ? placeLine() : askLines().then(() => { if (upFor === n) placeLine(); });
 }
-/* WebKit moves a made-up mouse to where a finger was, at the tap or whenever the page changes later: a mouse on such a spot is none, over the maps too (View.move()): one that has slid under it would keep a tile lit, or take a bubble away.
-   Not only the last spot: a tap on a map makes no mouse (its touchend is prevented, view.js), so WebKit's stays where the last tap in the text was. Where no mouse can be, every one is made up. A real button pressed forgets them all.
-   And wherever WebKit's stands, it stands still: after a finger the first spot where a mouse turns up (resting) counts for nothing until it is seen at another one. A real one is there with its next movement */
+/* WebKit moves a made-up mouse to where a finger was, at the tap or whenever the page changes later: a mouse on such a spot is none, over the maps too (View.move()). All spots count, not only the last; a real button pressed forgets them. After a finger the first spot where a mouse turns up (resting) counts for nothing until it is seen at another one. notes/details.md, "A mouse that is none" */
 let lastTouch = null, resting = null, mouseMoves = false; const touchedAt = [], anyMouse = matchMedia('(any-hover:hover)'), madeUp = e => {
   const by = q => Math.hypot(e.clientX - q[0], e.clientY - q[1]) < 2; if (!lastTouch) return false; if (!anyMouse.matches || touchedAt.some(by)) return true;
   if (!mouseMoves) { if (!resting) resting = [e.clientX, e.clientY]; if (by(resting)) return true; mouseMoves = true; } return false;
@@ -453,6 +451,16 @@ function flash(e) {
   const at = a => ({backgroundColor: `rgba(92,58,132,${a})`, boxShadow: `0 0 0 10px rgba(92,58,132,${a})`, borderRadius: '2px'});
   lit = e.animate([at(0), {...at(1), offset: .3}, at(0)], {duration: 900, easing: 'ease-in-out'});
 }
+/* Safari ends :active when the finger leaves and sends the click frames later: in between a button was dark before it came on (delta). So .held keeps it lit until the click has done its work, or for a moment where none follows */
+let litBtn = null, litEnd = 0;
+function unlight() { clearTimeout(litEnd); if (litBtn) litBtn.classList.remove('held'); litBtn = null; }
+addEventListener('pointerdown', e => { unlight(); if (e.pointerType === 'mouse') return; litBtn = e.target.closest('#menuBtn,#compBtn,#roamBtn,#close,.zoom button,.seg button'); if (litBtn) litBtn.classList.add('held'); }, true);
+addEventListener('pointerup', () => { if (litBtn) litEnd = setTimeout(unlight, 150); }, true); addEventListener('pointercancel', unlight, true); addEventListener('click', unlight);
+/* without a mouse a tap lights the rows that one would light (app.css), at once, and it fades the same way (delta). On the click and not under the finger, or every scroll would begin with it. One frame later: a switch may have written the options again by then */
+addEventListener('click', e => {
+  let r = calm.matches || matchMedia('(hover:hover)').matches ? null : e.target.closest('.mon,.shop li,#comp li:not(.one),#optBody .sw'); if (!r) return; const id = e.target.id;
+  requestAnimationFrame(() => { if (!r.isConnected) r = id && $(id) && $(id).closest('.sw'); if (r) { const on = 'rgba(255,255,255,.11)'; r.animate([{backgroundColor: on}, {backgroundColor: on, offset: .2}, {backgroundColor: getComputedStyle(r).backgroundColor}], 380); } });
+});
 const relayout = () => {
   if (cur && wasWide !== wide.matches) {                    // the data moves to the other scroller, the map gets a new frame
     wasWide = wide.matches; const top = wasWide ? Math.max(0, $('body').scrollTop - $('pane').offsetHeight) : $('info').scrollTop && $('info').scrollTop + $('mapCanvas').offsetHeight;

@@ -1,8 +1,7 @@
 // While a finger moves the overworld, or it glides, what stands on the maps comes out of finished tiles, and where one is missing out of a picture of them all (fill() in view.js). Each such frame has to be the same picture as painted whole: thin lines and the borders of markers may have softer or harder edges (audit-2.md), so a small part of the color values may be off by more than 3. The red glow has to have the same spots.
 // node tests/tiles.js ENGINE DEVICE GAME     ENGINE: node (jsdom and @napi-rs/canvas on NODE_PATH) | webkit | chromium   DEVICE: phone | ipad   GAME: of gen 1 or 2
-const {ok, done} = require('./lib_ok.js'), [eng = 'node', dev = 'phone', game = 'red'] = process.argv.slice(2);
-function kit(node) {
-  { let t = performance.now(), said = 0, l = [], id = 0; const real = window.requestAnimationFrame.bind(window), go = () => { t += 1000 / 60; said = 0; const now = l; l = []; for (const [, f] of now) f(t); }; performance.now = () => t + Math.min(15, said += .002); window.requestAnimationFrame = f => { if (!l.length) (node ? f => setTimeout(f, 4) : real)(go); l.push([++id, f]); return id; }; window.cancelAnimationFrame = n => { l = l.filter(q => q[0] !== n); }; }
+const {ok, done, openPage, steady} = require('./lib_ok.js'), [eng = 'node', dev = 'phone', game = 'red'] = process.argv.slice(2);
+function kit() {
   const T = window.T = {n: null}, v = region, raf = () => new Promise(f => requestAnimationFrame(f)), get = () => v.ctx.getImageData(0, 0, v.c.width, v.c.height);
   { const f = View.prototype.onTiles; View.prototype.onTiles = function (k) {
     const n = T.n; f.call(this, k); if (!n || this !== v || !this.stirs || !this.grain) return; const h = this.hold, l = this.tilesIn(0, 0, 0, 0), gone = l.filter(q => !chunks.has(q[2])), bare = gone.some(q => !this.stoodIn || !this.stoodIn(q, k)), kind = bare ? 'bare' : gone.length ? 'stood' : 'tiled'; n[kind]++; if (bare || this.coarse || n[kind] % n.each !== 1) return;      // coarse: pieces of the map itself are still to come
@@ -17,7 +16,7 @@ function kit(node) {
   };
 }
 (async () => {
-  const argv = process.argv; process.argv = [argv[0], 'prof.js', eng, dev, game, 'zoom', 'plain', '1']; const P = require('./prof.js'), B = await (eng === 'node' ? P.node() : P.browser()), p = await B.open(async () => {}); process.argv = argv; await p.evaluate(kit, eng === 'node');
+  const {B, p} = await openPage(eng, dev, game); await p.evaluate(steady, eng === 'node' ? 4 : 0); await p.evaluate(kit);
   if (dev === 'ipad') await p.evaluate(() => { setOpt({hd: true}); region.resize(region.w, region.h); }); let stood = 0;
   for (const town of ['Saffron City', 'Cerulean City'].map(t => /gold|silver|crystal/.test(game) ? t.replace('Saffron', 'Goldenrod') : t)) for (const k of dev === 'ipad' ? [.5, 1, 2] : [.5, 1]) for (const [how, dx, dy, n] of [['slow', -2.6, -1.9, 60], ['fast', 14.3, 9.2, 24]]) for (const rested of [true, false]) {
     const r = await p.evaluate(a => T.go(a), [town, k, dx, dy, n, 4, rested]); stood += r.stood; ok(r.tiled + r.stood > r.bare && r.off.tiled < .003 && r.off.stood < .004 && !r.glow, `${game}, ${town} at ${k}, ${how}, ${rested ? 'rested' : 'at once'}: ${r.tiled} frames out of tiles, ${r.stood} with the picture that stands in, ${r.bare} with a strip still bare: the same as painted, but for soft edges (${(r.off.tiled * 100).toFixed(3)} and ${(r.off.stood * 100).toFixed(3)} % of the color values)`, r); }

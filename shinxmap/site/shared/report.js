@@ -62,7 +62,6 @@ function titleBox(ctx, name, font, kana) {
 /* one of the team, 960 wide, in the look of the page's buttons (delta): what stands out is raised, what holds something is sunk */
 const TALL = 320;
 const blend = (a, b, t) => '#' + [1, 3, 5].map(i => { const p = parseInt(a.slice(i, i + 2), 16); return Math.round(p + (parseInt(b.slice(i, i + 2), 16) - p) * t).toString(16).padStart(2, '0'); }).join('');
-const fade = (ctx, y, h, stops) => { const g = ctx.createLinearGradient(0, y, 0, y + h); for (const [at, c] of stops) g.addColorStop(at, c); return g; };
 const cast = (ctx, blur, y) => { ctx.shadowColor = blur ? 'rgba(0,0,0,.8)' : 'transparent'; ctx.shadowBlur = blur; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = y; };
 /* a plate that stands out, and a hollow */
 function plate(ctx, x, y, w, h, col) { cast(ctx, 3, 2); box(ctx, x, y, w, h, 4, col); cast(ctx, 0, 0); box(ctx, x, y, w, h, 4, fade(ctx, y, h, [[0, 'rgba(255,255,255,.2)'], [.5, 'rgba(255,255,255,.03)'], [1, 'rgba(0,0,0,.25)']])); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + 4, y, w - 8, 1); }
@@ -91,6 +90,18 @@ function teamCard(ctx, m, x0, y0, T, top) {
   });
   if (five) { const y = at(0); hollow(ctx, M, y, R - M, h, 4); const n = say('Item', M + 16, y + base, 16, INK.dim, 600); say(m.item, M + n + 28, y + base, 18, INK.text, 700, 'l', R - M - n - 40); }
 }
+/* where the five columns of the boxes begin, the same for every box of the image (delta): from the first picture to the edge as far as from the last letter to the other, the middle column in the middle, the two between halfway.
+   A row's picture stands around 44, its text begins at 84. l, r: the first and the last pixel of a column, both from where it begins */
+function columns(ctx, boxes, T) {
+  const l = [44, 44, 44, 44, 44], r = [84, 84, 84, 84, 84], wide = (t, px, w, max) => writeAt(ctx, t, 0, 0, px, null, w, 'l', max);
+  for (const b of boxes) for (const [i, m] of b.l.entries()) {
+    const k = i % 5, c = facePic(m, T); if (c) l[k] = Math.min(l[k], Math.round(44 - c.width / 2) + firstInk(c));
+    r[k] = Math.max(r[k], 84 + (m.egg ? wide(m.name, 20, 600) : Math.max(wide(m.nick, 20, 600, 264) + (m.shiny ? 21 : 0), wide(m.name, 17) + 10 + wide('L' + m.lv, 17), m.item ? wide(m.item, 15) : 0)));
+  }
+  const x = [16 - l[0], 0, (SHEET - l[2] - r[2]) / 2, 0, SHEET - 16 - r[4]]; for (const k of [1, 3]) x[k] = (x[k - 1] + r[k - 1] + x[k + 1] + l[k + 1] - l[k] - r[k]) / 2; return x.map(Math.round);
+}
+/* how many columns of a picture are empty before its first pixel */
+function firstInk(c) { const {data, width: w, height: h} = c.getContext('2d').getImageData(0, 0, c.width, c.height); for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (data[(y * w + x) * 4 + 3]) return x; return 0; }
 /* everything, from top to bottom. Returns the height; paint false: only that */
 function drawReport(...a) { for (const work = reportWork(...a);;) { const q = work.next(); if (q.done) return q.value; } }
 /* yields after every few things it has painted: paced() in export.js */
@@ -109,18 +120,19 @@ function* reportWork(ctx, r, T, {font, kana, logo}, paint) {
     if (paint) { bandAt(ctx, y, 'Party', `${team.length} of 6`); for (const [i, m] of team.entries()) { yield; const x = i % 2 * 960, y0 = y + 44 + (i >> 1) * TALL; teamCard(ctx, m, x, y0, T, top); ctx.fillStyle = INK.line; if (i % 2) ctx.fillRect(959, y0, 1, TALL); } }
     y += 44 + Math.ceil(team.length / 2) * TALL;
   }
+  const left = paint && columns(ctx, boxes, T);
   for (const b of boxes) {
     const plain = !b.name || /^(BOX|ボックス)\s*\d+$/i.test(b.name.normalize('NFKC')); if (paint) bandAt(ctx, y, 'Box ' + b.i, `${plain ? '' : b.name + ' \u00b7 '}${b.l.length} of ${r.z}`); y += 54;
-    for (let i = 0; i < b.l.length; i += 6) {
-      const row = b.l.slice(i, i + 6), high = row.some(m => m.item) ? 86 : 66; if (paint && i % 12 === 0) { ctx.fillStyle = '#19191d'; ctx.fillRect(8, y, SHEET - 16, high); }
+    for (let i = 0; i < b.l.length; i += 5) {      // five in a row (delta): a full box of 20 or 30 leaves no gap
+      const row = b.l.slice(i, i + 5), high = row.some(m => m.item) ? 86 : 66; if (paint && i % 10 === 0) { ctx.fillStyle = '#19191d'; ctx.fillRect(8, y, SHEET - 16, high); }
       if (paint) for (const [k, m] of row.entries()) {
-        yield; const x = k * 320, X = x + 84; stick(ctx, facePic(m, T), x + 44, y + high / 2, 1); if (m.egg) { writeAt(ctx, m.name, X, y + high / 2 + 7, 20, INK.name, 600); continue; }
-        const at = y + (m.item ? 0 : (high - 66) / 2), w = writeAt(ctx, m.nick, X, at + 29, 20, INK.name, 600, 'l', 200); if (m.shiny) starAt(ctx, X + w + 14, at + 22, 7);
+        yield; const x = left[k], X = x + 84; stick(ctx, facePic(m, T), x + 44, y + high / 2, 1); if (m.egg) { writeAt(ctx, m.name, X, y + high / 2 + 7, 20, INK.name, 600); continue; }
+        const at = y + (m.item ? 0 : (high - 66) / 2), w = writeAt(ctx, m.nick, X, at + 29, 20, INK.name, 600, 'l', 264); if (m.shiny) starAt(ctx, X + w + 14, at + 22, 7);
         const s = writeAt(ctx, m.name, X, at + 52, 17, INK.text); writeAt(ctx, 'L' + m.lv, X + s + 10, at + 52, 17, INK.lv); if (m.item) writeAt(ctx, m.item, X, at + 74, 15, INK.dim);
       }
       y += high;
     }
-    y += 14;
+    y += 10;      // as much as above the rows (delta)
   }
   return y;
 }
@@ -131,10 +143,10 @@ async function reportCanvas() {
   const c = document.createElement('canvas'); c.width = c.height = 1; const ctx = c.getContext('2d', {alpha: false, willReadFrequently: true});
   await paced(function* () { const H = drawReport(ctx, r, T, {}, false); yield; c.width = SHEET; c.height = H; ctx.fillStyle = INK.back; ctx.fillRect(0, 0, SHEET, H); yield; yield* reportWork(ctx, r, T, {font, kana, logo}, true); }(), ctx); return c;
 }
-/* a browser that runs out of room gives an empty canvas or no file: then once more */
+/* the file, or once more: sound() in export.js */
 async function reportFile() {
   const name = `shinxmap-${G.game.replace(/^green$/, 'green-jp')}-save.png`;
-  for (let i = 0; i < 2; i++) { const c = await reportCanvas(); try { const px = c.getContext('2d').getImageData(SHEET >> 1, 1, 1, 1).data, blob = px[0] > 200 && await pngOf(c); if (blob && blob.size > 1000) return {blob, name}; } finally { c.width = c.height = 0; } drawnPics.clear(); }
+  for (let i = 0; i < 2; i++) { const c = await reportCanvas(); try { const blob = await sound(c, SHEET >> 1); if (blob) return {blob, name}; } finally { c.width = c.height = 0; } drawnPics.clear(); }
   throw new Error('no image');
 }
 /* from renderPane(): there only with something to draw */

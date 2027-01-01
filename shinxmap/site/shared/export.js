@@ -1,4 +1,4 @@
-/* shinxmap, 12 of 15: "Export PNG", an open map as one image, laid out like the tool this site grew out of (../area_overview.py): title bar in the
+/* shinxmap, 12 of 15: "Export PNG", an open map as one image, laid out like the tool this site grew out of: title bar in the
    game's font, the map with everything on it, then a grid of its data. It shows the map, never the player: no ticks, no Trainer ID, no saved position. */
 'use strict';
 /* the looks of everything below the map. The page's own colors are in use; `plain` is the look up to 2.8.3, kept on purpose and not reachable from the page (delta): INK = LOOKS.plain */
@@ -9,9 +9,10 @@ const LOOKS = {
 };
 LOOKS.black = {...LOOKS.purple, line: '#38383f', bar: '#222226', back: '#0f0f12', edge: '#000', tile: '#0d0d0f'};      // the one in use (delta); the page stays purple
 let INK = LOOKS.black;
+const fade = (ctx, y, h, stops) => { const g = ctx.createLinearGradient(0, y, 0, y + h); for (const [at, c] of stops) g.addColorStop(at, c); return g; };
 /* a raised bar as on the page: --up over its color, a light top edge, a dark line and a soft shadow below it */
 function raised(ctx, x, y, w, h, col, drop) {
-  const fill = (y, h, stops) => { const g = ctx.createLinearGradient(0, y, 0, y + h); for (const [at, c] of stops) g.addColorStop(at, c); ctx.fillStyle = g; ctx.fillRect(x, y, w, h); };
+  const fill = (y, h, stops) => { ctx.fillStyle = fade(ctx, y, h, stops); ctx.fillRect(x, y, w, h); };
   ctx.fillStyle = col; ctx.fillRect(x, y, w, h); if (!INK.shade) return; fill(y, h, [[0, 'rgba(255,255,255,.13)'], [.55, 'rgba(255,255,255,.03)'], [1, 'rgba(0,0,0,.12)']]);
   ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(x, y, w, 1); fill(y + h, drop, [[0, 'rgba(8,3,14,.5)'], [.35, 'rgba(8,3,14,.24)'], [.7, 'rgba(8,3,14,.07)'], [1, 'rgba(8,3,14,0)']]);
 }
@@ -254,11 +255,13 @@ function* exportWork(m, area, c, ctx, img, q) {
   ctx.fillStyle = INK.edge; ctx.fillRect(0, p.bar - LID, mw, LID); if (p.side) ctx.fillRect(mw, 0, RIM, H);      // the same dark line between title and map, and between them and the grid beside them (delta)
   return {c, plan: p};
 }
-/* the finished file. A browser that runs out of room gives an empty canvas or no file: then again, smaller */
+/* the file of an image whose pixel x in the second row is light; null from a browser that ran out of room: it gives an empty canvas or no file */
+async function sound(c, x) { const blob = c.getContext('2d').getImageData(x, 1, 1, 1).data[0] > 200 && await pngOf(c); return blob && blob.size > 1000 ? blob : null; }
+/* the finished file, or once more and smaller */
 async function exportFile(m) {
   let area = matchMedia('(pointer:coarse)').matches ? 9e6 : 16e6; const name = `shinxmap-${G.game.replace(/^green$/, 'green-jp')}-${slug(m)}.png`;
   for (let i = 0; i < 4; i++, area /= 2) {
-    let r = null; try { r = await exportCanvas(m, area); const {c} = r, px = c.getContext('2d').getImageData(r.plan.mw >> 1, 1, 1, 1).data, blob = px[0] > 200 && await pngOf(c); if (blob && blob.size > 1000) return {blob, plan: r.plan, name}; }
+    let r = null; try { r = await exportCanvas(m, area); const blob = await sound(r.c, r.plan.mw >> 1); if (blob) return {blob, plan: r.plan, name}; }
     catch (e) { if (e.message === 'font') throw e; } finally { if (r) r.c.width = r.c.height = 0; }
   }
   throw new Error('no image');

@@ -141,7 +141,6 @@ body.open #roam{display:none}
 #head{position:relative;z-index:2;border-bottom-color:transparent}
 #head::after{content:'';position:absolute;left:0;right:0;top:100%;height:29px;box-sizing:border-box;border-top:1px solid var(--line);pointer-events:none;background:linear-gradient(rgba(8,3,14,.62),rgba(8,3,14,.3) 35%,rgba(8,3,14,.09) 70%,rgba(8,3,14,0)) padding-box}
 #close{border-top:1px solid transparent;color:#fff;background-color:#a82a35;background-image:var(--up);box-shadow:var(--lift);background-clip:padding-box}      /* red (delta). The top row of the buttons beside it is as dark as the bar, so this one leaves it out */
-#close:active{background-image:var(--in);box-shadow:var(--sink)}
 #back[disabled]{opacity:.28;cursor:default}
 #names{flex:1;min-width:0}
 #title{font-size:19px;line-height:1.15;text-wrap:balance}
@@ -458,7 +457,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 :is(#search,#cFind){flex:1;min-width:0;height:44px;margin:0;padding:0 12px;font:400 var(--box,16px)/1.2 Inter,-apple-system,system-ui,sans-serif;color:var(--text);background-color:var(--bg);border:1px solid var(--line);border-radius:var(--r);-webkit-appearance:none;appearance:none;outline-offset:0}
 :is(#search,#cFind)::placeholder{color:var(--muted);opacity:1}
 #track{flex:1;min-height:44px;margin-right:8px;padding:0 2px;border:0}
-#menu #search{flex:none;margin:8px 12px 0}
+#menu #search{flex:none;margin:8px 12px 0;outline-offset:-2px}      /* its ring lies inside, so that the gap above stays as wide as the one between the buttons (delta) */
 #optBtn,#home{flex:none;display:flex;align-items:center;gap:10px;min-height:48px;margin:8px 12px 0;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background-color:var(--bg);font-weight:600}
 #home{color:inherit;text-decoration:none}
 #list{flex:1;min-height:0;margin-top:10px;border-top:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--sb) + 20px)}
@@ -508,7 +507,7 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #comp section>div:not(:empty){padding-bottom:14px}
 #comp li{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-height:44px;padding-right:8px;font-size:14px}
 #comp li:nth-child(odd){background-color:rgba(255,255,255,.045)}
-:is(.mon,.shop li,#comp li){transition:background-color .3s}
+:is(.mon,.shop li,#comp li,#optBody .sw){transition:background-color .3s}
 #comp li>.ck:first-child{width:38px;justify-content:center;margin-right:-10px}
 #comp li>.ck:not(:first-child){font-size:13px;color:var(--muted)}
 #comp li>:is(button,p){flex:1;min-width:0;min-height:44px;padding:4px 0;display:flex;flex-direction:column;justify-content:center;text-align:left;font-weight:600}
@@ -552,11 +551,14 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 #optView h2{flex:1;font-size:19px}
 #version{padding-right:6px;font-size:13px;color:var(--muted);opacity:.6;font-variant-numeric:tabular-nums}
 #optBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 14px calc(var(--sb) + 24px)}
+#optBody>.group{margin:0 -8px;padding-left:8px;padding-right:8px}      /* its line as wide as what lights up under a mouse (delta) */
+#optBody>.group>h3{opacity:.6}      /* the names of the groups step back behind what one can switch (delta) */
 #optBody h4{margin:14px 0 2px;font-size:15px}
 .group{padding-top:24px;border-top:1px solid var(--line)}
 .group h3{font-size:16px}
 .sw{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;font-weight:600;cursor:pointer}
 #optBody>.group:first-child{border-top:0}
+#optBody .sw{margin:0 -8px;padding:0 8px}      /* what lights up under a mouse reaches a little past the words */
 .sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .sw i{flex:none;width:38px;height:16px;margin:0 4px;border-radius:8px;background-color:var(--line);box-shadow:var(--sink);position:relative}
 .sw i::after{content:'';position:absolute;left:-3px;top:-4px;width:24px;height:24px;border-radius:50%;background-color:var(--muted);background-image:var(--up);box-shadow:var(--lift);transition:transform .15s}
@@ -583,6 +585,9 @@ body.drag::after{content:'Drop a save file';position:fixed;inset:12px;z-index:60
 .wipe>b{font-weight:600;color:var(--yellow)}
 #optBody .wipe dl{margin:2px 0 10px}
 .wipe>b+.quick{margin-top:6px}
+.wipe>.quick{grid-template-columns:repeat(6,1fr);gap:8px 0;text-align:center}      /* five side by side ran out of the box: seen, caught, and below them items, trainers, events (delta) */
+.wipe>.quick>div{grid-area:2/auto/auto/span 2} .wipe>.quick>:is(:nth-child(3),:nth-child(4)){padding:4px 0} .wipe>.quick>:nth-child(3){grid-area:1/2/auto/span 2} .wipe>.quick>:nth-child(4){grid-area:1/4/auto/span 2}
+.wipe>.quick>:not(:nth-child(3),:nth-child(4)){font-size:10px} .wipe>.quick>:not(:nth-child(3),:nth-child(4)) b{font-size:12px}      /* 2 smaller than seen and caught (delta) */
 .wipe details[open]{padding-bottom:12px}
 .wipe summary{display:flex;align-items:center;min-height:44px;color:var(--muted);font-size:14px;cursor:pointer}
 .wGo{color:#ff8a8a}
@@ -636,7 +641,10 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
 .ck input{box-shadow:var(--sink)}
 .ck input:checked{background-image:var(--up);box-shadow:var(--lift)}
 /* pressed */
-:is(#menuBtn,.zoom button,.seg button):active{background-image:var(--in)}
+/* while a finger or the mouse holds it (delta), on or off, hovered or not: the squares beside the map white, the rest in the color it has when on, a game in its own, and brighter while held. .held: main.js */
+body :is(#regionZoom,.zoom) button:is(:active,.held):enabled{background-color:#fff;background-image:none;color:var(--bg)}
+body :is(#menuBtn,#compBtn,#roamBtn,#close,.seg button):is(:active,.held):enabled{background-color:var(--yellow);background-image:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.4)),var(--up);color:var(--bg)}
+body #ver button:is(:active,.held):enabled{background-color:var(--cart)}
 :is(#find,#png,#rep,#optBtn,#home,.toc button,.ways button,#chooserList button,.acts button,.saves button,#prog button,.row button,#bGo,.items button,.shop header button,.tr header button,.fly button):active:enabled{background-image:var(--in);box-shadow:var(--sink)}
 
 /* ---- mouse ---- */
@@ -645,6 +653,7 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
   .days span{height:30px;font-size:13px}
   /* and every other button of the texts and windows. Not those over the maps: zoom, layers, roamers */
   .items button,.shop header button,.ways button,.fly button,#chooserList button,#chooserCancel,.acts button,.saves button,#prog button,#optBody .row button,#optBody .file,#bGo,#optBtn,#home,#comp .on button,#cAgain,#status button{height:auto;min-height:30px;padding:3px 10px;font-size:13px}
+  #optBtn,#home{min-height:33px}
   .wText,#oId{min-height:30px;padding:3px 10px}
   .it .ck,.tr header .ck,.tr .again .ck,.hf>.ck{min-height:30px}
   .hf{--h:30px}
@@ -652,7 +661,7 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
 }
 @media (hover:hover){
   .seg button:hover:not([aria-pressed=true]),.icon:hover:not([disabled]),.zoom button:hover{background-color:var(--line);color:var(--text)}
-  :is(.mon,.shop li,#comp li:not(.one)):hover{background-color:rgba(255,255,255,.11);transition-duration:0s}      /* lit at once, fades out (delta) */
+  :is(.mon,.shop li,#comp li:not(.one),#optBody .sw):hover{background-color:rgba(255,255,255,.11);transition-duration:0s}      /* lit at once, fades out (delta) */
   #menuBtn:hover,#list button:hover,.game a:hover,.game .file:hover{background-color:var(--line)}
   #find:hover,#png:hover,#rep:hover,.ways button:hover,#chooserList button:hover,.toc button:hover,#optBtn:hover,#home:hover,#prog button:hover,#optBody .row button:hover:enabled,.acts button:hover:enabled,.saves button:hover{border-color:var(--yellow)}
   .tr header:has(button:hover) b{text-decoration:underline;text-underline-offset:3px}
@@ -689,7 +698,7 @@ body.land{display:flex;flex-direction:column;background-image:linear-gradient(va
   #head{padding:7px 14px}
   #head .icon{width:30px;height:30px}
   #head .icon svg{width:18px;height:18px}
-  #head #close:hover{color:#fff;background-color:#c93643}
+  #head #close:hover:not(:active){color:#fff;background-color:#c93643}
   #find,#png,#rep{height:30px}
   #hTrack{display:flex;flex:none;min-height:30px;margin-right:6px;border:0;font-size:13px}
   #names{display:flex;flex-wrap:wrap;align-items:center}

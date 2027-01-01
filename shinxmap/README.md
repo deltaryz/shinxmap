@@ -1,9 +1,9 @@
-# shinxmap 2.19.86
+# shinxmap 2.19.97
 
-Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold and Silver (Japanese and US) and Crystal (US). A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
+Interactive map reference for Pokemon Red, Green, Blue, Yellow, Gold, Silver and Crystal (Japanese and US), with a page for FireRed and LeafGreen that is not linked yet. A static site: plain HTML, CSS and JavaScript, no framework, no build step for the page, no external requests, no ROM. Publish `site/` as it is.
 
 - Rules for working here, design rules and the test budget: `../AGENTS.md`.
-- Data formats, storage keys and the game rules behind each mark: `notes/details.md`.
+- Data formats, storage keys and the game rules behind each mark: `notes/details.md`. How the map is drawn and the traps of the browsers: `notes/drawing.md`. FireRed and LeafGreen: `notes/frlg.md`. What was tried or replaced: `notes/history.md`.
 - Every correctness check, every error found and its fix, what each test guards, what is not checked: `notes/checks.md`. New checks and errors go in there too.
 - What the ROM audit found and what it left to decide: `notes/audit-2.4.34.md`. The second one, against running ROMs, saves and guides: `notes/audit-2.md`; its sources: `notes/sources.md`.
 - Every event with its map, text and flag: `notes/events.md`. Their signs, and those of locks, obstacles and services, on real maps: `notes/mechanics_png/`.

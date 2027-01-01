@@ -6,7 +6,7 @@
 
 Names: frlg_maps.py. Exits: frlg_exits.py. Maps with two states: frlg_states.py. Places of the interiors: frlg_place.py, frlg_places.json.
 
-The format is in notes/details.md, "FireRed and LeafGreen". The ROM never goes into the site. Drawing: site/gen3/frlg/frlg.js, proof: tests/gen3_pixels.js"""
+The format is in notes/frlg.md. The ROM never goes into the site. Drawing: site/gen3/frlg/frlg.js, proof: tests/gen3_pixels.js"""
 import base64, gzip, json, struct, sys
 from pathlib import Path
 

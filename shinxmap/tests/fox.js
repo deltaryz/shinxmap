@@ -1,6 +1,6 @@
 // Firefox keeps what is finished as pictures (ICE in store.js), every other browser as canvases. Here without one: tests/fox.js node desktop|phone GAME, jsdom and @napi-rs/canvas on NODE_PATH, GECKO=1 in prof.js for the one that says it is Firefox. How fast it is: foxtime.js
 // The same drag, wheel and button in both: at every step the same pixels, in a drag and in a zoom nothing is copied from a canvas, no more pictures than the store knows of, and those thrown away are given back at once.
-const path = require('path'), zlib = require('zlib'), open = b => zlib.gunzipSync(b).toString(), {ok, done} = require('./lib_ok.js'), [eng = 'node', dev = 'desktop', game = 'crystal'] = process.argv.slice(2);
+const path = require('path'), zlib = require('zlib'), open = b => zlib.gunzipSync(b).toString(), {ok, done, openPage} = require('./lib_ok.js'), [eng = 'node', dev = 'desktop', game = 'crystal'] = process.argv.slice(2);
 function kit() {
   /* a clock of its own, 1/60 s a frame, so that both see the same frames, and from the same time: a place that differs in the last digit can lie on the other side of half a pixel */
   let t = 1e6, said = 0, l = [], id = 0; const go = () => { t += 1000 / 60; said = 0; const now = l; l = []; for (const [, f] of now) f(t); }; performance.now = () => t + Math.min(15, said += .002); window.requestAnimationFrame = f => { if (!l.length) setTimeout(go, 1); l.push([++id, f]); return id; }; window.cancelAnimationFrame = n => { l = l.filter(q => q[0] !== n); };
@@ -24,7 +24,7 @@ function kit() {
   T.trim = () => { while (chunks.size) { const [k, c] = chunks.entries().next().value; chunkPx -= c.width * c.height; giveBack(c); chunks.delete(k); } for (const q of region.pics || []) region.castDrop(q); region.pics = []; emptyBin(); while (binned.length) emptyBin(); return [window.__ice && window.__ice.live, chunkPx]; };
 }
 async function one(gecko) {
-  if (gecko) process.env.GECKO = '1'; else delete process.env.GECKO; process.env.CHROME = '1'; const argv = process.argv; process.argv = [argv[0], 'prof.js', 'node', dev, game, 'zoom', 'plain', '1']; const file = require.resolve('./prof.js'); delete require.cache[file]; const B = await require(file).node(), p = await B.open(async () => {}); process.argv = argv;
+  if (gecko) process.env.GECKO = '1'; else delete process.env.GECKO; process.env.CHROME = '1'; const {B, p} = await openPage('node', dev, game);
   let keep; await p.evaluate(`() => { (${kit})(); }`); const r = await p.evaluate(() => T.run()); r.keep = []; for (let i = 0; i < r.kept; i++) { const q = await p.evaluate(i => { const [what, w, h, d] = T.keep[i]; T.keep[i] = null; return [what, w, new TextDecoder('latin1').decode(d)]; }, i); q[2] = zlib.gzipSync(q[2], {level: 1}); r.keep.push(q); } r.left = await p.evaluate(() => T.trim()); r.errors = B.errors.slice(0, 4); await p.end(); return r;
 }
 (async () => {

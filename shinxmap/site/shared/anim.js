@@ -42,7 +42,9 @@ function kindsOf(m, size) {
   }
   return all[key] = {n, size, list, of};
 }
-/* where they are on a map: rectangles of one kind, [kind, x, y, w, h] in cells, by square of 512 map pixels. turn: goes up with every frame in which something on this map changes; next: how many frames until then */
+/* what motion() gives. squares: where the moving pieces are; turn(f): a number that goes up with every frame in which something on this map changes; next(f): how many frames until then */
+const rhythm = (K, squares, turn) => { const {n} = K; return {K, squares, turn: f => turn[round(n, f)], next: f => { for (let d = 1; d <= n; d++) if (turn[round(n, f + d)] !== turn[round(n, f)]) return d; return Infinity; }}; };
+/* where they are on a map: rectangles of one kind, [kind, x, y, w, h] in cells, by square of 512 map pixels */
 function motion(m, level) {
   const K = kindsOf(m, level > 3 ? 2 : 1); if (!K) return null; let all = rectMap.get(m.blk); if (!all) rectMap.set(m.blk, all = new Map());      // by the blocks: the two games of a file share them
   if (all.has(K)) return all.get(K);
@@ -56,13 +58,13 @@ function motion(m, level) {
     const at = (y / S | 0) * 1024 + (x / S | 0); if (!squares.has(at)) squares.set(at, []); squares.get(at).push([k, x, y, w, h]); used.add(k);
   }
   const turn = new Uint16Array(2 * n); for (let f = 1; f < 2 * n; f++) turn[f] = turn[f - 1] + ([...used].some(k => list[k].at[f] !== list[k].at[f - 1]) ? 1 : 0);
-  const R = used.size ? {K, squares, turn: f => turn[round(n, f)], next: f => { for (let d = 1; d <= n; d++) if (turn[round(n, f + d)] !== turn[round(n, f)]) return d; return Infinity; }} : null;
+  const R = used.size ? rhythm(K, squares, turn) : null;
   all.set(K, R); return R;
 }
 /* every picture of every kind in the colors of this map, repeated over the largest piece there is, so that one copy fills it. Kept with the chunks */
 const sheetKey = (m, K, level) => `sheet|${G.key}|${m.t}|${scheme}|${palKey(m)}|${K.size}|${level}`;
 function tileSheet(m, K, level) {
-  const key = sheetKey(m, K, level); let c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); return c; }
+  const key = sheetKey(m, K, level); let c = inStore(key); if (c) return c;
   const px = 8 * K.size >> level, wide = 512, at = [], ink = inks(palKey(m)), mask = ink.length - 1, f = 1 << level, half = f * f >> 1; let x = 0, y = 0, tall = 0;
   for (const q of K.list) { const s = q.max * px; at.push(q.pictures.map(() => { if (x + s > wide) { x = 0; y += tall; tall = 0; } const p = [x, y]; x += s; tall = Math.max(tall, s); return p; })); }
   const ctx = easel(wide, y + tall), img = ctx.createImageData(wide, y + tall), dst = new Uint32Array(img.data.buffer), side = 8 * K.size, one = new Uint32Array(px * px);

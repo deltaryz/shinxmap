@@ -1,4 +1,4 @@
-// Arranges the names of exits on the overworld beforehand: site/<gen>/data/names-*.json, read by arrangedExits() and arrangedPlaces() in draw.js. The page's own code does it (tests/page.js), with real letters (Skia), so the file holds what the page would find by itself with nothing ticked, or something with more names.
+// Arranges the names of exits on the overworld beforehand: site/<gen>/data/names-*.json, read by nudgeWork() and placesTaken() in draw.js. The page's own code does it (tests/page.js), with real letters (Skia), so the file holds what the page would find by itself with nothing ticked, or something with more names.
 // Run it again after a change to map data, names, fonts, interiors, or to thingNames(), exitWork(), roomyWork(), placeNames() and the sizes in draw.js: the page checks for itself only that no name covers anything (nudgeWork()), but an exit that is new in the list of a map would shift the others' numbers.
 //
 //     NODE_PATH=../.tools/canvas/node_modules node names_build.js [JOBS]        all games; JOBS at a time, 6 if left out. Then pack.py, pwa.py

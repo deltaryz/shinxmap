@@ -2,7 +2,7 @@
 // node tests/once.js ENGINE DEVICE GAME [OLD_SITE]     ENGINE: chromium | webkit | node (jsdom and @napi-rs/canvas on NODE_PATH, no browser)   DEVICE: phone | desktop   OLD_SITE: a build from before, for the numbers beside it
 // In Node a frame is the script and the drawing of Skia without a graphics chip, on this machine: good for before and after, not for a phone. In a browser: late = more than 25 ms after the one before
 // SLOWER=4: a slower processor (chromium). SHOTS=folder: frames on the way (node). ONLY=numbers: only the measuring, ONLY=pictures: all but that
-const path = require('path'), fs = require('fs'), {spawnSync} = require('child_process'), {ok, done} = require('./lib_ok.js');
+const path = require('path'), fs = require('fs'), {spawnSync} = require('child_process'), {ok, done, openPage} = require('./lib_ok.js');
 const [eng = 'node', dev = 'phone', game = 'red', old] = process.argv.slice(2), here = path.resolve(process.env.SITE || path.join(__dirname, '../site')), slower = process.env.SLOWER || '1';
 
 function kit(steady) {
@@ -27,7 +27,7 @@ function kit(steady) {
   Q.open = async () => { openMap(Q.town(0).id, null, true); await Q.calm(500); local.center(cur.pw / 2, cur.ph / 2, 1 / local.d); await Q.calm(700); };
 }
 async function page(site, steady = eng === 'node' && 'node') {
-  process.env.SITE = site; const argv = process.argv; process.argv = [argv[0], 'prof.js', eng, dev, game, 'zoom', 'plain', slower]; const file = require.resolve('./prof.js'); delete require.cache[file]; const P = require(file), B = await (eng === 'node' ? P.node() : P.browser()), p = await B.open(async () => {}); process.argv = argv;
+  const {B, p} = await openPage(eng, dev, game, {site, slower});
   const run = (f, a) => p.evaluate(f, a); await run(kit, steady); await run(() => { kanto.hold(0); }); return {run, end: async () => { await p.end?.(); await B.end?.(); }};
 }
 const mid = l => l.slice().sort((a, b) => a - b)[l.length >> 1] || 0;

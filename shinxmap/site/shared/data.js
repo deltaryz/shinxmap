@@ -114,7 +114,7 @@ const fileOf = f => {
   }
   return files[f];
 };
-/* where the names of exits stand on the overworld, worked out beforehand (names_build.js, arrangedExits() in draw.js). Nothing waits for it: until it is there, or without it, the page works them all out itself */
+/* where the names of exits stand on the overworld, worked out beforehand (names_build.js, nudgeWork() in draw.js). Nothing waits for it: until it is there, or without it, the page works them all out itself */
 const arranged = {};
 function askArranged(game) {
   const f = BASE[FILE[game]] || FILE[game]; if (!arranged[f]) { arranged[f] = readJson(`data/names-${f}.json`, undefined, undefined, true); arranged[f].catch(() => { arranged[f] = null; }); }

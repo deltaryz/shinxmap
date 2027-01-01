@@ -13,6 +13,7 @@ const {start, ok, done} = require('./lib');
       for (const id of ids) { document.getElementById('menuBtn').click(); document.querySelector(`#list [data-map="${id}"]`).click(); if (kanto.current !== kanto.game.maps[id] || !document.getElementById('menu').hidden) bad.push(id); } return bad; });
     ok(!bad.length, v + ': every row opens its map', bad); await tap('#close'); await wait(100);
   }
+  if (eng === 'webkit') await new Promise(f => setTimeout(f, 31000));      // it takes 100 entries in 30 seconds, and the loop above used them up
   await tap('#ver [data-v=red]'); await p.waitForFunction(() => kanto.game.game === 'red'); await wait(150);
   await tap('#menuBtn'); await wait(200); await s.shot(tag);
   await p.fill('#search', 'mt moon'); const mm = await rows(); ok(mm.includes('Mt Moon 1F') && mm.length < 10, 'filter "mt moon"', mm); await s.shot(tag + '_filter');

@@ -16,11 +16,13 @@ function framesOf(i) {
   const box = [size, size, 0, 0]; for (const px of all) for (let k = 0; k < px.length; k++) if (px[k]) { const x = k % size, y = (k - x) / size; box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x + 1); box[3] = Math.max(box[3], y + 1); }
   if (known.size > 60) { if (!looping()) known.clear(); else while (known.size > MANY) known.delete(known.keys().next().value); } known.set(id, q = {e, all, size, box}); return q;
 }
+/* the picture of frame f of a play, 1 and up, in its colors */
+function frameOf(p, f) { const {e, all, size} = p.of, c = drawPic([size, size, all[f], e.h && e.h[f], e.k && e.k[f], e.m && e.m[f]], p.ink); return p.name === 'unown' ? rim(c) : c; }
 /* the frame f of a play, drawn when it first comes */
 function show(p, f, again) {
-  if (p.now === f && !again) return; p.now = f; const {e, all, size, box} = p.of, un = p.name === 'unown', g = p.c.getContext('2d'); g.clearRect(0, 0, p.c.width, p.c.height);
+  if (p.now === f && !again) return; p.now = f; const {e, box} = p.of, g = p.c.getContext('2d'); g.clearRect(0, 0, p.c.width, p.c.height);
   if (!f) { g.drawImage(p.e.firstChild.pic, e.at[0] - box[0], e.at[1] - box[1]); return; }
-  let c = p.pics[f]; if (!c) { c = drawPic([size, size, all[f], e.h && e.h[f], e.k && e.k[f], e.m && e.m[f]], p.ink); p.pics[f] = c = un ? rim(c) : c; } g.drawImage(c, -box[0], -box[1]);
+  g.drawImage(p.pics[f] || (p.pics[f] = frameOf(p, f)), -box[0], -box[1]);
 }
 /* onto its slot: beside the picture as it was placed there, so on whole real pixels too */
 function lay(p) {
@@ -58,12 +60,8 @@ function follow(pane) {
     const ink = inkNow(p.name); if (ink.join() !== p.ink.join()) { p.ink = ink; p.pics = []; } lay(p); show(p, p.now, true);
   }
 }
-/* ---------- "Continuous animations" (delta): all of them, without end and without a pause ----------
-   One clock for all, that of the page: a picture has no time of its own. So the same Pokemon are in step, and one that comes back into the window, or whose row was written again, goes on where it would be.
-   Only slots in the window or up to AHEAD outside of it play (an IntersectionObserver for the text and one for the pane). A frame looks up who is due, and changes those only.
-   No canvas is ever shown: on iOS 17 one without a filter stayed empty (delta), and a filter on each costs too much. All frames of a picture lie side by side in one image, their shadows in another, both the background of an <x-ani>, like the shadow of a still picture. A frame is a place in it.
-   The images are made before a picture starts, BUDGET ms a frame and only in spin(), however often tend() is called in between, and decoded: until then the still one stands there. No limit on how many play.
-   Nothing runs while the page is hidden, for a map or pane that is closed, or for what lies under an open drawer */
+/* ---------- "Continuous animations" (delta): all of them, without end and without a pause ---------- notes/details.md, "Continuous sprite animations"
+   One clock for all, that of the page; only slots in the window or up to AHEAD outside play; images are made BUDGET ms a frame, in spin() only. No canvas is ever shown: on iOS 17 one without a filter stayed empty. */
 const AHEAD = '30%', BUDGET = 3, MANY = 130, loops = new Map(), eyes = [null, null]; let spinning = 0, waits = false, share = 0, stale = true, at0 = 0;      // loops: slot -> its play. eyes: of the text, of the pane. waits: some are not ready. stale: who lies under a drawer has to be looked up, last done at level at0. share: until when images may be made in this frame, 0 outside of spin(). MANY: Pokemon whose frames are kept
 const open = pane => pane ? level === 3 : !!cur;
 function shut(pane) { const q = eyes[+pane]; if (q) q.io.disconnect(); eyes[+pane] = null; }
@@ -76,10 +74,10 @@ function eyeOf(pane) {
 }
 /* the images with all frames, for the colors of now and u CSS pixels to one of the picture's; kept with the frames. One empty pixel at each side of a frame, so none shines into the next. true: there; null: being decoded; false: this frame of the screen has done its share */
 function strip(p, spent) {
-  const {e, all, size, box} = p.of, drawn = p.of.drawn ||= new Map(), id = p.ink.join() + '|' + p.u.toFixed(4); if (drawn.size > 6 && !drawn.has(id)) drawn.clear();
+  const {e, all, box} = p.of, drawn = p.of.drawn ||= new Map(), id = p.ink.join() + '|' + p.u.toFixed(4); if (drawn.size > 6 && !drawn.has(id)) drawn.clear();
   let q = drawn.get(id); if (!q) { const edge = p.name === 'unown' ? 2 : 0, w = box[2] - box[0] + edge, h = box[3] - box[1] + edge, m = Math.ceil(3 / p.u), c = document.createElement('canvas'), d = document.createElement('canvas'); c.width = all.length * (w + 2); c.height = h; d.width = all.length * (w + 2 * m + 2); d.height = h + 2 * m; drawn.set(id, q = {w, h, m, c, d, n: 0, there: null}); }
   p.q = q; while (q.n < all.length) {
-    if (spent()) return false; const f = q.n++, c = f ? drawPic([size, size, all[f], e.h && e.h[f], e.k && e.k[f], e.m && e.m[f]], p.ink) : p.still, r = f && p.name === 'unown' ? rim(c) : c, x = (f ? 0 : e.at[0]) - box[0], y = (f ? 0 : e.at[1]) - box[1];
+    if (spent()) return false; const f = q.n++, r = f ? frameOf(p, f) : p.still, x = (f ? 0 : e.at[0]) - box[0], y = (f ? 0 : e.at[1]) - box[1];
     for (const [to, pic, W] of [[q.c, r, q.w + 2], [q.d, shadeOf(r, p.u).c, q.w + 2 * q.m + 2]]) { const g = to.getContext('2d'); g.save(); g.beginPath(); g.rect(f * W + 1, 0, W - 2, to.height); g.clip(); g.drawImage(pic, f * W + 1 + x, y); g.restore(); }
   }
   if (q.c) {

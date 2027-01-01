@@ -2,7 +2,7 @@
 // node tests/jitter.js all [GAME]                         no browser: every game, overworld and open map, slow and fast drags over the edges of the window and back. No name shakes against the map, no half faded one jumps, letters are never on the edge between two pixels, a frame drawn again is the same, it comes to rest; and after a flight names and things are not placed and painted again while the last names come in, on a slow machine
 // node tests/jitter.js ENGINE DEVICE GAME                 ENGINE: node (jsdom and @napi-rs/canvas on NODE_PATH) | webkit | chromium. Real letters: every name that stays at its tile has the very same pixels in every frame of a drag
 // SITE=folder: another build. 2.19.68 fails both parts. MAPS=n: only every n-th map of the overworld (all: 40)
-const path = require('path'), {ok, done} = require('./lib_ok.js'), a = process.argv.slice(2), here = path.resolve(process.env.SITE || path.join(__dirname, '../site'));
+const path = require('path'), {ok, done, openPage} = require('./lib_ok.js'), a = process.argv.slice(2), here = path.resolve(process.env.SITE || path.join(__dirname, '../site'));
 
 function all(one) {
   const {GAMES} = require('./loops.js'), {stage, touch} = require('./loops_zoom.js'), W = 500, H = 839, each = +process.env.MAPS || 40;
@@ -74,7 +74,7 @@ function kit() {
   };
 }
 async function real([eng, dev, game]) {
-  process.env.SITE = here; const argv = process.argv; process.argv = [argv[0], 'prof.js', eng, dev, game, 'zoom', 'plain', '1']; const P = require('./prof.js'), B = await (eng === 'node' ? P.node() : P.browser()), p = await B.open(async () => {}); process.argv = argv; await p.evaluate(kit); await p.evaluate(() => { kanto.hold(0); });
+  const {B, p} = await openPage(eng, dev, game, {site: here}); await p.evaluate(kit); await p.evaluate(() => { kanto.hold(0); });
   const gen2 = /gold|silver|crystal/.test(game), maps = gen2 ? [['Radio Tower 2F', 'Goldenrod City'], ['Goldenrod City', 'Ecruteak City']] : [['Celadon City', 'Pokémon Mansion 1F'], ['Celadon City', 'Saffron City']]; for (const open of [false, true]) for (const m of maps[+open]) { const r = []; for (const k of open ? [3, 4, 5] : [1, 2, 3]) r.push([k, await p.evaluate(a => T.go(a), [m, k, open])]); const bad = r.filter(([, q]) => !q || q.bad.length || q.rest || q.frames < 20); ok(!bad.length && r.reduce((s, [, q]) => s + q.names, 0) > 2, `${eng} ${dev} ${game}, ${open ? 'open map' : 'overworld'}, ${m}: ${r.reduce((s, [, q]) => s + (q ? q.names : 0), 0)} names keep their pixels while the map is dragged, nothing drawn at rest`, bad.length ? bad.map(([k, q]) => [k, q && {...q, bad: [q.bad.length, ...q.bad.slice(0, 5)]}]) : undefined); }
   ok(!B.errors.length, '  no script errors', B.errors.length ? B.errors.slice(0, 3) : undefined); await p.end?.(); await Promise.race([B.end?.(), new Promise(f => setTimeout(f, 3000))]);
 }

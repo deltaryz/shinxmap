@@ -188,10 +188,12 @@ const exitText = k => { const l = [...new Set(names(k))]; if (l.length < 2) retu
 /* the middle of a name of width w at x, kept on a map of width W. At the side of the map it ends in one line with the frame b of its exit, which is one pixel out there (delta) */
 const brimmed = (x, w, W, b) => x < w / 2 + .01 ? w / 2 + Math.min(0, b[0]) : x > W - w / 2 - .01 ? W - w / 2 + Math.max(0, b[2] - W) : x;
 function exitPlaces(...a) { const work = exitWork(...a); for (;;) { const q = work.next(); if (q.done) return q.value; } }
+/* the tiles of a map no name of an exit may cover: people, items, trees, gifts, healers. at(x, y): the box of a tile */
+const solidsOf = (m, at) => [...entries(m).map(q => at(q.x, q.y)), ...[...m.vi, ...m.hi].map(i => at(i[0], i[1])), ...m.xt.map(i => at(i[1], i[2])), ...(m.hl || []).map(q => at(...q))];
 function* exitWork(v, ctx, more = [], spare = false) {      // stops after every name, so that a map with many can be spread over some frames
   const m = v.maps[0], c = CELL * v.s, px = wordSize(c, v.less), h = px + 5, out = [], icon = new Map(v.marks.map(k => { const [x, y] = v.markPos(k), l = [0, 1].map(i => k.c.map(q => q[i])), b = [Math.min(...l[0]) * c - 1, Math.min(...l[1]) * c - 1, (Math.max(...l[0]) + 1) * c + 1, (Math.max(...l[1]) + 1) * c + 1]; return [k, k.c.length < 5 ? b : [x - c / 2 - 1, y - c / 2 - 1, x + c / 2 + 1, y + c / 2 + 1]]; }));      // with the frame drawMarker() puts around the tiles
-  const at = (x, y) => [x * c, y * c, (x + 1) * c, (y + 1) * c], full = [...v.used.map(([x, y, w, high]) => { const t = (high || (w === c ? c : h)) / 2; return [x - w / 2, y - t, x + w / 2, y + t]; }), ...entries(m).map(q => at(q.x, q.y)), ...[...m.vi, ...m.hi].map(i => at(i[0], i[1])), ...m.xt.map(i => at(i[1], i[2])), ...(m.hl || []).map(q => at(...q)), ...more, ...icon.values()];
-  const over = (a, b, air = 1) => { const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]) + air, h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]) + air; return w > .01 && h > .01 ? w * h : 0; }, gap = (a, b) => Math.hypot(Math.max(0, a[0] - b[2], b[0] - a[2]), Math.max(0, a[1] - b[3], b[1] - a[3]));
+  const at = (x, y) => [x * c, y * c, (x + 1) * c, (y + 1) * c], full = [...v.used.map(([x, y, w, high]) => { const t = (high || (w === c ? c : h)) / 2; return [x - w / 2, y - t, x + w / 2, y + t]; }), ...solidsOf(m, at), ...more, ...icon.values()];
+  const over = (a, b, air = 1) => { const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]) + air, h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]) + air; return w > .01 && h > .01 ? w * h : 0; };
   ctx.font = font(px, 600); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const wide = t => ctx.measureText(t).width + 8, exits = new Set(icon.values()); let last;
   /* every place a name could have, the best first: the same in every round, so found once. was: what it hits of all that does not move, added up when first asked for.
      First only those at the exit; the others cost 2c and more (the last argument of put) and are looked at when none of those is both free and cheaper */
@@ -202,7 +204,7 @@ function* exitWork(v, ctx, more = [], spare = false) {      // stops after every
     for (const [i, l] of forms.entries()) {
       const w = Math.max(...l.map(wide)), t = (l.length * px + 5 + (l.length - 1) * 2) / 2; if (w > v.w && i < forms.length - 1) continue;
       let nr = 0; const one = {l, t, still: null}, box = [Infinity, Infinity, -Infinity, -Infinity], half = (b[3] - b[1]) / 2, slide = Math.max(0, half - t), by = full.slice(0, fixed), put = (to, one, box, nr, x, y, more) => {
-        const X = v.brim ? brimmed(x, w, v.w, b) : clamp(x, w / 2, v.w - w / 2), Y = clamp(y, t, v.h - t), a = [X - w / 2, Y - t, X + w / 2, Y + t]; to.push({one, X, Y, a, nr: i * 1e3 + nr, cost: gap(a, b) + Math.abs(X - mx) * .15 + i * c * .4 + more, was: -1}); for (const n of [0, 1]) { box[n] = Math.min(box[n], a[n]); box[n + 2] = Math.max(box[n + 2], a[n + 2]); }
+        const X = v.brim ? brimmed(x, w, v.w, b) : clamp(x, w / 2, v.w - w / 2), Y = clamp(y, t, v.h - t), a = [X - w / 2, Y - t, X + w / 2, Y + t]; to.push({one, X, Y, a, nr: i * 1e3 + nr, cost: apart(a, b) + Math.abs(X - mx) * .15 + i * c * .4 + more, was: -1}); for (const n of [0, 1]) { box[n] = Math.min(box[n], a[n]); box[n + 2] = Math.max(box[n + 2], a[n + 2]); }
       };
       for (const y of [b[1] - t, b[3] + t]) if (y >= t && y <= v.h - t) for (let q = -12; q <= 12; q++) put(near, one, box, nr++, mx + q / 12 * (w / 2 + (b[2] - b[0]) / 2 - c / 2), y, 0);
       for (const x of [b[0] - w / 2, b[2] + w / 2]) if (x >= w / 2 && x <= v.w - w / 2) for (const q of [0, -1, 1]) put(near, one, box, nr++, x, my + q * slide, Math.abs(q));
@@ -222,7 +224,7 @@ function* exitWork(v, ctx, more = [], spare = false) {      // stops after every
       }
       if (best && !best.hit) break;
     }
-    if (spare && (!best || best.hit)) { lost++; continue; } full.push(best.a); out.push({...best, k, px, mx: (b[0] + b[2]) / 2, my: (b[1] + b[3]) / 2, b, off: gap(best.a, b), far: gap(best.a, b) > .01});
+    if (spare && (!best || best.hit)) { lost++; continue; } full.push(best.a); out.push({...best, k, px, mx: (b[0] + b[2]) / 2, my: (b[1] + b[3]) / 2, b, off: apart(best.a, b), far: apart(best.a, b) > .01});
   } const l = out.splice(0); full.length = fixed; return [l, l.reduce((s, q) => s + q.hit * 99 + q.off, lost * 1e4)]; };
   const mine = new Set(v.loops.flatMap(l => l.both ? [l.k, l.to] : [l.k])); let order = v.marks.filter(k => !mine.has(k)); if (spare) { const free = q => { if (q.was < 0) q.was = add(0, q.a, q.one.still); return !q.was; }; const l = []; for (const k of order) { yield; ctx.font = font(px, 600); let any = ways(k, false).some(free); if (!any) { yield; ctx.font = font(px, 600); any = ways(k, true).some(free); } if (any) l.push(k); } order = l; } let best1 = yield* round(order); for (let i = 0; i < (spare ? 4 : 12) && best1[1] > .01; i++) { const now = (i ? last : best1)[0], bad = [...(spare ? order.filter(k => !now.some(q => q.k === k)) : []), ...now.filter(q => q.off > .01 || q.hit).map(q => q.k)]; order = [...bad, ...order.filter(k => !bad.includes(k))]; last = yield* round(order); if (last[1] < best1[1]) best1 = last; }
   return best1[0].sort((a, b) => v.marks.indexOf(a.k) - v.marks.indexOf(b.k));
@@ -234,16 +236,16 @@ function inkExit(ctx, q, px) { const {a, l} = q; ctx.font = font(px, 600); ctx.g
 function drawExitNames(ctx, list) {
   if (!list.length) return; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; farExits(ctx, list); for (let i = 0; i < list.length; i++) inkExit(ctx, list[i], list[0].px);
 }
-/* All names of the open map (delta: one button for them all). Their places are found once per zoom step, for the whole map and not for the window, and kept: while a finger moves they only move along.
+/* All names of the open map, or of one map of the overworld. Found once per zoom step for the whole map, not for the window, so a drag only moves them.
    {m: the list of exits they are of, s: the scale, things, exits}, places counted from the corner of the map. turn: changes when anything on the map may have changed; as long as nothing else is taken the exits' names stay where they are.
-   The overworld has them too, each inside its own map, so that no two maps can get in each other's way and each is worked out by itself. place: what the names of the places take of this map, [x, y, width, height] each: they go first. until: when to stop; then what there was before comes back, or nothing, and the next call goes on */
+   place: what the names of the places take of this map, [x, y, width, height] each: they go first. until: when to stop; then what there was before comes back, or nothing, and the next call goes on */
 /* the exits' names of a map that names of places lie on, the first n of v.used: one that finds no room because of those gets the place it would have without them, and slideNames() moves it out of their way */
 function* roomyWork(v, ctx, more, n) {
   const l = yield* exitWork(v, ctx, more, 'some'), has = new Set(l.map(q => q.k)), mine = new Set(v.loops.flatMap(q => q.both ? [q.k, q.to] : [q.k])), left = v.marks.filter(k => !has.has(k) && !mine.has(k)); if (!left.length) return l;
   const b = v.marks.filter(k => has.has(k)).map(k => markBox(k, 0, 0, v.s)), w = Object.assign(Object.create(v), {marks: left, used: v.used.slice(n)});
   return [...l, ...yield* exitWork(w, ctx, [...more, ...b, ...l.map(q => q.a)], 'some')];
 }
-/* Arranged beforehand (names_build.js; delta: what can be baked should be, the page only moves what does not fit): what roomyWork() finds for the overworld with nothing ticked, for every map at the zoom steps of common screens. It does not depend on the window. Kept are choices only, which exit, where its lines break, the number of its place around the exit; the positions come from the letters as this browser measures them.
+/* Arranged beforehand (names_build.js): what roomyWork() finds for the overworld with nothing ticked, at the steps of common screens. Choices only, positions come from the letters as this browser measures them. notes/drawing.md, "Arranged beforehand"
    G.arranged (askArranged()): c: pixels a tile, of: map -> its row in `runs`: for each of c the number of a column in `text`, 0: none, -1 - n and a number: n times. A column: the maps whose names of places lie on this one ('' its own, '-' none), '|', three characters an exit. null: not there. For another scale the nearest one */
 const spotNr = q => { const n = q.charCodeAt(0); return n > 160 ? n - 70 : n > 92 ? n - 36 : n - 35; };
 function columnOf(m, c) {
@@ -260,10 +262,10 @@ function spotAt(nr, b, w, t, c, W, H) {
   const [x, y] = nr < 50 ? [mx + (nr % 25 - 12) / 12 * (w / 2 + (b[2] - b[0]) / 2 - c / 2), nr < 25 ? b[1] - t : b[3] + t] : nr < 56 ? [nr < 53 ? b[0] - w / 2 : b[2] + w / 2, my + side * Math.max(0, half - t)] : [mx + dx * c / 2, my + dy * c / 4 + Math.sign(dy) * (half + t + 2 - c / 4)];
   return [brimmed(x, w, W, b), clamp(y, t, H - t)];
 }
-/* The names of a map from there. Those that would cover something now (another scale, other letters, a thing that is shown elsewhere, the mark of a save) are arranged anew between the others, and so are those left out for want of room when there may be more of it: something is hidden or not there with the tracker on (setMode()), a sign or a name of a place is gone (with its count it can be too wide for its map), or the scale is another. If one still has no place, the page arranges the whole map by itself, and that counts if it has more names: none is missing that it would have found (delta). Names of places are no obstacle here, slideNames() moves what they come over. n: how many of v.used those are */
+/* The names of a map from there. Those that would cover something now, and those left out when there may be more room, are arranged anew; if one still has no place, the whole map is. None may be missing that the page would have found (delta). Names of places are no obstacle here, slideNames() moves what they come over. n: how many of v.used those are */
 function* nudgeWork(v, ctx, more, n, {who, codes, same}) {
   const m = v.maps[0], c = CELL * v.s, px = wordSize(c, v.less), h = px + 5, box = k => markBox(k, 0, 0, v.s), at = (x, y) => [x * c, y * c, (x + 1) * c, (y + 1) * c], out = [], known = new Map(), left = [], pressed = [], marks = new Set(v.marks), mine = new Set(v.loops.flatMap(q => q.both ? [q.k, q.to] : [q.k])), used = v.used.slice(n);
-  const boxOf = ([x, y, w, high]) => { const t = (high || (w === c ? c : h)) / 2; return [x - w / 2, y - t, x + w / 2, y + t]; }, places = opts.on ? v.used.slice(0, n).map(boxOf) : [], full = [...used.map(boxOf), ...entries(m).map(q => at(q.x, q.y)), ...[...m.vi, ...m.hi].map(i => at(i[0], i[1])), ...m.xt.map(i => at(i[1], i[2])), ...(m.hl || []).map(q => at(...q)), ...more], icons = v.marks.map(box);
+  const boxOf = ([x, y, w, high]) => { const t = (high || (w === c ? c : h)) / 2; return [x - w / 2, y - t, x + w / 2, y + t]; }, places = opts.on ? v.used.slice(0, n).map(boxOf) : [], full = [...used.map(boxOf), ...solidsOf(m, at), ...more], icons = v.marks.map(box);
   for (let i = 0; i < codes.length; i += 3) {
     const k = m.m[spotNr(codes[i])], breaks = spotNr(codes[i + 1]), l = []; if (!marks.has(k)) continue; known.set(k, 1); exitText(k).split(' ').forEach((t, n) => { if (!n || breaks >> n - 1 & 1) l.push(t); else l[l.length - 1] += ' ' + t; });
     const b = box(k), w = Math.max(...l.map(t => wordWide(ctx, t, px) + 8)), t = (l.length * px + 5 + (l.length - 1) * 2) / 2, [X, Y] = spotAt(spotNr(codes[i + 2]), b, w, t, c, v.w, v.h), a = [X - w / 2, Y - t, X + w / 2, Y + t];
@@ -380,7 +382,7 @@ function regionTags(v, most = Infinity) {
   }
   return {by, late};
 }
-/* While the scale changes, on the overworld and on an open map. What is shown follows the scale of every frame (delta): each kind of name comes and goes where SHOW or OPEN says, a name of a place with the room its map has. Where the names are is what was arranged for a level, a zoom step: when the zoom comes to another one they take the places, lines and size of that level right then (delta), map by map as soon as they are worked out, and stay at their tiles in between. Those that come between two levels take a place worked out before (someplace()), one over another if need be. So at the end of a zoom there is nothing left to change.
+/* While the scale changes, on both maps: which kinds are shown follows every frame, where the names are follows the zoom step (level). notes/drawing.md, "While the scale changes"
    v.tags is what regionTags() gives, with s, x, y, w, h: the view it was made for; m: the open map, by its list of exits; places: what drawNames() showed then. From the first frame of a zoom on, held: that is over; level: the step whose size and places the names have; on: which kinds are shown; from: map -> kind -> the names it is taken from; fit: map -> the names it was given last as a whole; full, names, out, outAt: the same for the places */
 const DEBOUNCE = 1.05;
 const heading = v => v.easing ? v.easing.s : v.anim && v.anim.s || (v.pts.size > 1 ? null : v.s);      // the scale a zoom ends at; null: fingers hold it
@@ -516,9 +518,8 @@ function heldPlaces(v, ctx, top) {
 }
 /* first the names of all else on the maps (regionTags()), but for those a name of a place comes over: that moves along the edge of the window when only a part of its map is there. The names of the places are there without everything else too, with their counts while progress is tracked (delta). Then where the save was made */
 const sources = (on, from) => { const l = new Map(); for (const k in from) if (on[k]) l.set(from[k], (l.get(from[k]) || new Set()).add(k)); return l; };      // kind -> names, turned round: names -> which kinds of them
-/* A name of an exit or a thing that the name of a place comes over slides out of its way (delta): up, down, left or right, whichever is nearest, and is left out only where there is no room within SLIDE pixels. A smaller name in its way there is pushed on once in the same direction, or passed. It keeps its lines and size and gets a line to its tiles when it ends up away from them.
-   In every frame anew, from where it would be without. v.slides: key -> {way, off} of the frame before: the way it went is kept as long as it works, and a little further than a new one could go, so that nothing flips to and fro. keep: remember this frame.
-   q.slid: how far it moved; q.stop: what it lies against, and on which side: while that is the same it moves along with it, fadeNames() changes over from one to another */
+/* A name that the name of a place comes over slides out of its way, or is left out where there is no room within SLIDE pixels. In every frame anew, from where it would be without. notes/drawing.md, "Sliding"
+   v.slides: key -> {way, off} of the frame before, so that nothing flips to and fro. keep: remember this frame. q.slid: how far it moved; q.stop: what it lies against, and on which side: while that is the same it moves along with it, fadeNames() changes over from one to another */
 const SLIDE = 56, WAYS = [[0, -1], [0, 1], [-1, 0], [1, 0]], hits = (a, b, air = 1) => a[0] < b[2] + air - .01 && b[0] < a[2] + air - .01 && a[1] < b[3] + air - .01 && b[1] < a[3] + air - .01, movedBox = (a, [x, y], n) => [a[0] + x * n, a[1] + y * n, a[2] + x * n, a[3] + y * n], pastBox = (a, b, [x, y]) => (x ? x < 0 ? a[2] - b[0] : b[2] - a[0] : y < 0 ? a[3] - b[1] : b[3] - a[1]) + 1;      // pastBox: how far a has to go that way to lie beside b
 const apart = (a, b) => Math.hypot(Math.max(0, a[0] - b[2], b[0] - a[2]), Math.max(0, a[1] - b[3], b[1] - a[3]));
 const markBox = (k, x, y, s) => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [a, b] of k.c) { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, a); y1 = Math.max(y1, b); } const c = CELL * s, mx = (x0 + x1 + 1) / 2 * c + x, my = (y0 + y1 + 1) / 2 * c + y; return k.c.length < 5 ? [x0 * c + x - 1, y0 * c + y - 1, (x1 + 1) * c + x + 1, (y1 + 1) * c + y + 1] : [mx - c / 2 - 1, my - c / 2 - 1, mx + c / 2 + 1, my + c / 2 + 1]; };      // the frame of an exit in the window
@@ -585,10 +586,8 @@ function slideNames(v, words, places, top, keep) {
   return words;
 }
 const tilesOf = (q, c) => q.b || [q.at[0] - c / 2, q.at[1] - c / 2, q.at[0] + c / 2, q.at[1] + c / 2];
-/* The buttons that float over an open map (delta): a name that would lie under them moves to the nearest free place beside them, so that it can be read and tapped although what it is of cannot be seen. It keeps its lines and size and gets the line to its tiles that every name away from them has.
-   v.o.floats: their boxes in the window (nav.js), what lies between them is free. In every frame anew from where the name would be without them, only for the few they touch; the others stay, and are not covered, nor is a tile with something on it. Sums only, nothing is measured.
-   A place is a side of something in either direction (or the name's own, 'n'): a button, a tile, another name, the edge of the window. So it moves along with what it lies against, and the name glides out from under a button as the map moves. v.slides: key -> {x, y: those sides, off: how far}, of the frame before: a place is kept as long as it is free,
-   unless another is DODGE_KEEP pixels nearer, and it may be a little further away (DODGE_MOST) than a new one (DODGE_FAR); one that has moved far goes back only when its own is well clear of the buttons. So nothing flips to and fro. fadeNames() changes over from one place to another. keep: remember this frame */
+/* A name that would lie under the buttons over an open map moves to the nearest free place beside them, in every frame anew, only the few they touch. notes/drawing.md, "Names beside the buttons"
+   v.o.floats: the boxes of the buttons in the window (nav.js). v.slides: key -> {x, y: the sides it lies against, off: how far}, of the frame before, or names would flip to and fro. keep: remember this frame */
 const DODGE_KEEP = 45, DODGE_AIR = 6, DODGE_FAR = 170, DODGE_MOST = 230, keyNrs = new WeakMap(); let keyNr = 0;
 const keyIs = key => { if (typeof key === 'string') return key; let n = keyNrs.get(key); if (!n) keyNrs.set(key, n = ++keyNr); return 'e' + n; };
 /* the tiles of a map with something on them, in map pixels; with those of its exits as they are marked */
@@ -623,9 +622,8 @@ function dodge(v, words, keep, home = []) {      // home: names that are in thei
   }
   for (const go of moves) go(); if (keep) v.slides = {of: v.maps, by}; return words;
 }
-/* What comes and goes on the overworld and on an open map does so in FADE milliseconds (delta), from the opacity it has. Not what the window's edge uncovers or covers, but for the names of places, which come and go whole there; not what only moves or changes its size, nothing until the first arrangement of this game or this open map is complete, nor when the window of an open map changes, and nothing with reduced motion.
-   A name that is arranged anew, with another place, other lines, another box or another size, changes over from the old one to the new in the same time (delta): the old ones are in `old`, [{q, a}], and all opacities of a name together stay what they were. Arranged once more meanwhile it goes on from all that is visible, and back to an old one from the opacity that has. So does the name of a place that is written differently, short or in full or with another count (delta); its size and place are always those of this frame.
-   live: {things, exits, places} of this frame, each with a key that stays the same; they get their opacity, fade, here. Gives those that are on their way out and the old ones, where they are now. v.fades: the frame before, {by: key -> {a: opacity, out, kind, q, x, y: its place on the map, old}}; v.fading: is another frame needed?
+/* What comes, goes or is arranged anew does so in FADE ms, from the opacity it has. When not: notes/drawing.md, "Fades"
+   live: {things, exits, places} of this frame, each with a key that stays the same; they get their opacity, fade, here. Gives those on their way out and the old ones, where they are now. v.fades: the frame before, {by: key -> {a: opacity, out, kind, q, x, y: its place on the map, old: [{q, a}] it changes over from}}; v.fading: is another frame needed?
    now: missing where a part of the same frame is painted once more (over() in anim.js) */
 /* The ripple: names of the overworld that come, or go, in a zoom do so one after the other, from the middle of the window outwards.
    RIPPLE: ms from the first one's beginning until the last is there, or gone, however many there are and at any frame rate (delta: "approximately the same amount of time to complete no matter how many labels there are"; 650 is what Viridian City took when that was said). All else follows from it. To try another: ?ripple=400 in the address */
@@ -649,7 +647,7 @@ const allGo = (v, last) => (last || !!v.haze) && CELL * (heading(v) ?? v.s * DEB
 /* They are written once more, on a canvas of their own as large as they need, and from then on that is laid over the map, scaled with it and paler in every frame: one copy instead of some ninety names, half the time in all and no heap of names that run into each other. v.haze: {c, k, x, y, w, h: as for castLay(), t: since when, a: how opaque now}. Given back after FADE ms. None of the other canvases will do, they are all without transparency or still wanted. l: {things, exits, places} as they are in this frame */
 function hazeOf(v, now, l) {
   let a = Infinity, b = Infinity, e = -Infinity, f = -Infinity; const far = q => { a = Math.min(a, q[0]); b = Math.min(b, q[1]); e = Math.max(e, q[2]); f = Math.max(f, q[3]); }, {d, ctx} = v, k = v.s * d;
-  for (const q of l.things) { far(nameBox(q)); if (q.far) far(q.tile); } for (const q of l.exits) { far(q.a); if (q.far) far(q.b); } for (const q of l.places) far([q.cx - q.w / 2, q.cy - q.h / 2, q.cx + q.w / 2, q.cy + q.h / 2]);
+  for (const q of l.things) { far(nameBox(q)); if (q.far) far(q.tile); } for (const q of l.exits) { far(q.a); if (q.far) far(q.b); } for (const q of l.places) far(placeBox(q));
   const X = Math.floor(a * d) - 4, Y = Math.floor(b * d) - 4, w = Math.ceil(e * d) + 4 - X, h = Math.ceil(f * d) + 4 - Y, x = easel(w, h, true);
   x.lineJoin = ctx.lineJoin; x.lineCap = ctx.lineCap; x.textAlign = 'center'; x.textBaseline = 'middle'; x.setTransform(d, 0, 0, d, -X, -Y); drawWords(x, l, NOGO, faintOn(x)); for (const q of l.places) drawPlace(x, [q]);
   v.haze = {c: frozen(x.canvas), G, k, x: v.x + X / k, y: v.y + Y / k, w, h, t: now, a: 1}; return hazy(v, now);
@@ -658,7 +656,7 @@ function hazeOf(v, now, l) {
 function hazy(v, now) { const q = v.haze; if (!q) return false; q.a = 1 - (now - q.t + 16) / FADE; if (q.a > .004 && q.G === G) return true; bin(q.c); v.haze = null; return false; }
 function layHaze(v, ctx) { if (!v.haze) return; v.castLay(ctx, v.haze, v.s * v.d, v.haze.a); ctx.setTransform(v.d, 0, 0, v.d, 0, 0); }
 const staying = (v, l, now) => { const some = l.filter(q => v.s > q[2] * HEAP); return new Set(fromMid(v, some, q => q[1]).slice(rippled(v, 'goes', some.length, now)).map(q => q[0])); };
-const anchorOf = q => q.at || [q.mx, q.my], nameBox = q => q.a || [q.x - q.w / 2, q.y - q.h / 2, q.x + q.w / 2, q.y + q.h / 2];
+const placeBox = q => [q.cx - q.w / 2, q.cy - q.h / 2, q.cx + q.w / 2, q.cy + q.h / 2], anchorOf = q => q.at || [q.mx, q.my], nameBox = q => q.a || [q.x - q.w / 2, q.y - q.h / 2, q.x + q.w / 2, q.y + q.h / 2];
 /* the name q of a view at scale s in one at scale S, where the middle of its tiles is at x, y: as tagsHere() moves them */
 function nameMoved(q, x, y, s, S) {
   const f = S / s, [mx, my] = anchorOf(q), [x0, y0, x1, y1] = nameBox(q), w = (x1 - x0) / 2, h = (y1 - y0) / 2, rim = q.a ? 1 : 0, [hx, hy] = q.a ? [(q.b[2] - q.b[0]) / 2, (q.b[3] - q.b[1]) / 2] : [CELL * s / 2, CELL * s / 2], HX = (hx - rim) * f + rim, HY = (hy - rim) * f + rim;
@@ -677,8 +675,10 @@ const alongside = (p, q, go, most) => { if (p.of !== q.of) return false; const a
 const sameText = (p, q) => p.text === q.text && p.count === q.count;
 /* The same for a frame of a drag in which no name fades: what comes does so over the edge of the window, whole, and what goes has left it. Then the list of the frame before stays, and only these few change in it. Gives false when there is more to it, and for a name right on the edge, where rounding decides; until then nothing has been changed that fadeNames() would not do too */
 const NOGO = {things: [], exits: [], places: []}, SORTS = ['things', 'exits', 'places']; let stampNr = 0;
+/* do two views show nothing of the same place? */
+const elsewhere = (v, was) => v.x > was.x + was.w / was.s || was.x > v.x + v.w / v.s || v.y > was.y + was.h / was.s || was.y > v.y + v.h / v.s;
 function fadeSteady(v, now, live) {
-  const was = v.fades; if (!was || was.of !== G || was.start || was.s !== v.s || was.w !== v.w || was.h !== v.h || was.d !== v.d || v.fading || v.waits || calm.matches || v.x > was.x + was.w / was.s || was.x > v.x + v.w / v.s || v.y > was.y + was.h / was.s || was.y > v.y + v.h / v.s) return false;
+  const was = v.fades; if (!was || was.of !== G || was.start || was.s !== v.s || was.w !== v.w || was.h !== v.h || was.d !== v.d || v.fading || v.waits || calm.matches || elsewhere(v, was)) return false;
   const {by} = was, nr = ++stampNr, X = (v.x - was.x) * v.s, Y = (v.y - was.y) * v.s, pan = Math.hypot(X, Y), go = 3 + Math.min(11, pan); let n = 0, fresh = 0;
   for (const kind of SORTS) for (const q of live[kind]) {
     const e = by.get(q.key); if (e) { if (e.q !== q && (kind === 'places' ? !sameText(e.q, q) : !alongside(e.q, q, go, go + pan))) return false; e.nr = nr; n++; continue; }
@@ -698,7 +698,7 @@ function fadeNames(v, ctx, now, live, top) {
   const was = v.fades, gone = {things: [], exits: [], places: []}, lists = Object.entries(live);
   if (now === undefined) { if (was) { for (const [, l] of lists) for (const q of l) { q.wait = !!v.waits && v.waits.has(q.key); q.fade = q.wait ? 0 : (was.by.get(q.key) || {a: 1}).a; } for (const e of was.by.values()) { for (const o of e.old) gone[e.kind].push(o.q); if (e.out || e.stay) gone[e.kind].push(e.q); } } return gone; }
   if (calm.matches) { hazy(v, Infinity); v.fades = v.waits = null; v.fading = false; return gone; }
-  const world = !!v.o.region, of = world ? G : v.maps, start = !was || was.of !== of || was.start || !world && (was.w !== v.w || was.h !== v.h || was.d !== v.d), jump = !start && (v.x > was.x + was.w / was.s || was.x > v.x + v.w / v.s || v.y > was.y + was.h / was.s || was.y > v.y + v.h / v.s), own = Object.hasOwn(v, 'fades'), by = own && was && was.spare || new Map(), step = start ? 0 : Math.max(0, now - was.t) / FADE, first = 16 / FADE;      // the first frame already shows something. Two maps take turns; a view made out of this one (castFrom()) leaves its alone
+  const world = !!v.o.region, of = world ? G : v.maps, start = !was || was.of !== of || was.start || !world && (was.w !== v.w || was.h !== v.h || was.d !== v.d), jump = !start && elsewhere(v, was), own = Object.hasOwn(v, 'fades'), by = own && was && was.spare || new Map(), step = start ? 0 : Math.max(0, now - was.t) / FADE, first = 16 / FADE;      // the first frame already shows something. Two maps take turns; a view made out of this one (castFrom()) leaves its alone
   by.clear(); const inside = ([x0, y0, x1, y1], w, air) => x1 > air && y1 > air && x0 < w.w - air && y0 < w.h - air, put = (q, x, y, w, s) => nameMoved(q, (x - w.x) * w.s, (y - w.y) * w.s, s, w.s), again = q => placeName(v, ctx, q.m, 0, top, true, q.full, q);      // jump: nothing of what the window showed is there any more
   const go = start ? 0 : 3 + Math.min(11, v.s === was.s ? Math.hypot(v.x - was.x, v.y - was.y) * v.s : Math.abs(Math.log(v.s / was.s)) * 150);
   const along = start ? 0 : go + Math.hypot(v.x - was.x, v.y - was.y) * v.s + Math.abs(Math.log(v.s / was.s)) * 400;      // how far what a name lies against can have taken it along in this frame: further only where that is another name that has jumped, and then it changes over like that one
@@ -718,7 +718,7 @@ function fadeNames(v, ctx, now, live, top) {
     old = q.fade < 1 ? aged(q.key, old, (1 - q.fade) / (1 - from)) : []; for (const o of old) gone[kind].push(o.q); by.set(q.key, {a: q.fade, out: false, kind, q, x, y, old});
   }
   const going = []; if (!start) was.by.forEach((e, key) => { if (by.has(key)) return;
-    const place = e.kind === 'places', here = q => place ? again(q) : put(q, e.x, e.y, v, was.s), q = here(e.q); if (place && jump) return; const seen = q => inside(place ? [q.cx - q.w / 2, q.cy - q.h / 2, q.cx + q.w / 2, q.cy + q.h / 2] : nameBox(q), v, 0), olds = e.old.map(o => ({q: here(o.q), a: o.a})); if (!seen(q) && !olds.some(o => seen(o.q))) return;      // one it changes over from may still be in the window
+    const place = e.kind === 'places', here = q => place ? again(q) : put(q, e.x, e.y, v, was.s), q = here(e.q); if (place && jump) return; const seen = q => inside(place ? placeBox(q) : nameBox(q), v, 0), olds = e.old.map(o => ({q: here(o.q), a: o.a})); if (!seen(q) && !olds.some(o => seen(o.q))) return;      // one it changes over from may still be in the window
     going.push({key, e, q, olds});
   });
   const haze = world && hazy(v, now), all1 = world && allGo(v, going.some(o => !o.e.out && o.e.kind !== 'places')); if (all1 && !haze) { const l = {things: [], exits: [], places: []}; let n = 0; for (const o of going) { const {e, q, olds} = o; if (e.out) { going[n++] = o; continue; } for (const o of olds) l[e.kind].push(Object.assign(o.q, {fade: o.a})); l[e.kind].push(Object.assign(q, {fade: e.a})); } if (n < going.length) hazeOf(v, now, l); going.length = n; }      // those already on their way out go on by themselves
@@ -800,7 +800,7 @@ function nameUnits(v, gone, things, exits, rows) {
   };
   const word = (to, q) => put(to + keyIs(q.key), q, q.far ? [nameBox(q), q.tile || q.b, ...q.b ? [q.b] : []] : [nameBox(q)], [q.fade ?? 1, ...nameBox(q)].join());
   for (const q of [...gone.things, ...gone.exits]) word('-', q); for (const q of [...things, ...exits]) word('+', q);
-  for (const r of rows) put('p' + r[0].m.id, r, r.map(q => [q.cx - q.w / 2, q.cy - q.h / 2, q.cx + q.w / 2, q.cy + q.h / 2]), r.map(q => [q.text, q.count, q.fade ?? 1, q.cx, q.cy, q.w].join()).join('|'));
+  for (const r of rows) put('p' + r[0].m.id, r, r.map(q => placeBox(q)), r.map(q => [q.text, q.count, q.fade ?? 1, q.cx, q.cy, q.w].join()).join('|'));
   const me = savedAt(); if (me) { const x = (me[0].rx + (me[1] + .5) * CELL - v.x) * v.s, y = (me[0].ry + (me[2] + .5) * CELL - v.y) * v.s; put('saved', 'saved', [[x - 70, y - 50, x + 70, y + 20]], ''); }
   return l;
 }
@@ -871,19 +871,22 @@ function thingAt(v, px, py, reach) {
     };
     for (const q of entries(m)) at(q.x, q.y, q.k || q.el, q.label, undefined, undefined, q.b);
     for (const k of m.m) if (k.c.length && !v.near(k)) for (const c of k.c) at(c[0], c[1], 'exit' + m.m.indexOf(k), markLabel(k), undefined, k);
-    m.vi.forEach((i, n) => at(i[0], i[1], m.vk[n], itemName(i[2]), itemName(i[2])));
-    m.hi.forEach((i, n) => at(i[0], i[1], m.hk[n], hiddenLabel(m.hk[n], itemName(i[2])), itemName(i[2])));
-    m.xt.forEach((i, n) => at(i[1], i[2], m.xk[n], itemName(i[3]), itemName(i[3])));
+    eachItem(m, at);
   }
   return hit;
 }
 
+/* f(x, y, key, label, name) for every item, hidden item and gift of a map */
+function eachItem(m, f) {
+  m.vi.forEach((i, n) => f(i[0], i[1], m.vk[n], itemName(i[2]), itemName(i[2])));
+  m.hi.forEach((i, n) => f(i[0], i[1], m.hk[n], hiddenLabel(m.hk[n], itemName(i[2])), itemName(i[2])));
+  m.xt.forEach((i, n) => f(i[1], i[2], m.xk[n], itemName(i[3]), itemName(i[3])));
+}
 /* everything on these tiles of an open map: [label, name of the item] */
 function partsAt(m, cells) {
   const on = (x, y) => cells.some(c => c[0] === x && c[1] === y), out = [], add = (x, y, k, label, name) => { if (on(x, y) && !hidden(k)) out.push([label, name]); };
   for (const q of entries(m)) add(q.x, q.y, q.k, q.label);
-  m.vi.forEach((i, n) => add(i[0], i[1], m.vk[n], itemName(i[2]), itemName(i[2]))); m.hi.forEach((i, n) => add(i[0], i[1], m.hk[n], hiddenLabel(m.hk[n], itemName(i[2])), itemName(i[2])));
-  m.xt.forEach((i, n) => add(i[1], i[2], m.xk[n], itemName(i[3]), itemName(i[3])));
+  eachItem(m, add);
   return out;
 }
 /* the item square of an open map under the mouse */
@@ -1049,13 +1052,14 @@ function drawRoam(ctx, box) {
 
 /* ---------- the interiors around the outdoor maps, and the lines from each warp to where it leads ---------- */
 const LINK = {faint: 'rgba(217,198,245,.3)', lit: '#ffd23f'};
+const exitOn = (q, x, y) => q.k !== 'edge' && q.c.some(c => c[0] === x && c[1] === y);      // an exit with a mark on this tile
 /* [x, y, x, y, mark, mark or undefined], in map pixels: one line for the way there and back. A fall ends on a tile without a mark */
 function linesOf() {
   if (G.lines) return G.lines; const seen = new Set(), l = G.lines = [];
   const mid = (m, c) => [m.rx + (c.reduce((a, q) => a + q[0], 0) / c.length + .5) * CELL, m.ry + (c.reduce((a, q) => a + q[1], 0) / c.length + .5) * CELL];
   for (const m of G.list) if (m.rx !== undefined) for (const k of m.m) if (k.k !== 'edge' && k.c.length) for (const [id, x, y] of k.d) {
     const o = G.maps[id]; if (o === m || o.rx === undefined || x === null || x === undefined) continue;
-    const at = o.m.filter(q => q.k !== 'edge' && q.c.some(c => c[0] === x && c[1] === y)), back = at.find(q => q.d.some(d => d[0] === m.id)) || at[0];
+    const at = o.m.filter(q => exitOn(q, x, y)), back = at.find(q => q.d.some(d => d[0] === m.id)) || at[0];
     const key = [`${m.id}.${m.m.indexOf(k)}`, back ? `${id}.${o.m.indexOf(back)}` : `${id}:${x},${y}`].sort().join(); if (seen.has(key)) continue; seen.add(key);
     l.push([...mid(m, k.c), ...mid(o, back ? back.c : [[x, y]]), k, back]);
   }
@@ -1066,7 +1070,7 @@ function selfLines(m) {
   if (m.self) return m.self; const l = m.self = [], mid = c => [0, 1].map(i => (c.reduce((a, q) => a + q[i], 0) / c.length + .5) * CELL);
   for (const k of m.m) if (k.k !== 'edge' && k.c.length) for (const [id, x, y] of k.d) {
     if (id !== m.id || x === null || x === undefined) continue;
-    const to = m.m.find(q => q !== k && q.k !== 'edge' && q.c.some(c => c[0] === x && c[1] === y)); if (l.some(q => q[4] === to && q[5] === k)) continue;
+    const to = m.m.find(q => q !== k && exitOn(q, x, y)); if (l.some(q => q[4] === to && q[5] === k)) continue;
     l.push([...mid(k.c), ...mid(to ? to.c : [[x, y]]), k, to]);
   }
   return l;
@@ -1120,7 +1124,7 @@ function tiesOf() {
         const next = [];
         for (const [to, x, y] of now) {
           const o = G.maps[to]; if (!o || seen.has(to)) continue;
-          if (o.out) { const door = to in G.inset ? null : o.m.find(q => q.k !== 'edge' && q.c.some(c => c[0] === x && c[1] === y)); if (door) { best = n; l.push([n, ...put(m, k), ...put(o, door), k, door]); } continue; }
+          if (o.out) { const door = to in G.inset ? null : o.m.find(q => exitOn(q, x, y)); if (door) { best = n; l.push([n, ...put(m, k), ...put(o, door), k, door]); } continue; }
           seen.add(to); for (const q of o.m) next.push(...q.d);
         }
         now = next;
@@ -1143,13 +1147,8 @@ function drawInsets(v, ctx, box) {
   ctx.restore();
 }
 
-/* ---------- a flight to another scale: everything is placed once (delta) ----------
-   The buttons (whole map, + and -), the keys and a jump to a map know from the start where they end. The names and what stands on the maps are worked out there and then for that end, once, and until it is reached they are only moved: no names, dots or
-   frames for the scales on the way, which nobody sees for longer than two frames. Pinch, wheel and what they settle to stay as they are (heldTags()), and so does a flight that does not change the scale.
-   Names keep their size on the screen and stay at their place on the map. One that is there before and after goes from its old place to the new one, the others change over. Close together at first (zooming in) they come only when there is room; zooming out
-   they come at once and the old ones, which run into each other, go before the scale is half. Things are two pictures, of the start and of the end, stretched; the one of the end comes in when it is less than 4 times too large or small and is alone from 1.5 on; the one of the start
-   goes at the latest between 2 and 4 times its size, or dots would swell to blurred blots.
-   The last frame takes the names as they were placed and paints the things as ever: nothing in it can differ from the same view at rest. A finger or the wheel ends the flight (stop()), and the next frame places everything for where the view is then.
+/* ---------- a flight to another scale: everything is placed once (delta) ---------- notes/drawing.md, "Flights"
+   Names are worked out once, for its end, and only moved on the way; things are two pictures, of the start and of the end, stretched. The last frame paints as ever, so it is the picture at rest. Not for pinch and wheel (heldTags()).
    v.cast: {a: its flight, f: this view where it ends, from: the names of the start, to: those of the end, null until they are placed, old, new: the pictures, tags, turn, G, w, h, d, last: what the last frame showed, at: where} */
 const CAST = {far: 4, near: 1.5, brim: .1, most: 8e6, keep: 8e6, ms: 5}, eased = (far, near, r) => r <= near ? 1 : clamp(Math.log(far / r) / Math.log(far / near), 0, 1), least2 = (a, b) => a + clamp(b - a, -1, .34);
 Object.assign(View.prototype, {
@@ -1188,10 +1187,10 @@ Object.assign(View.prototype, {
     const all = eased(c.far, near, r), room = c.new && c.inn ? Math.min(near, 1 + 1.9 * c.new.brim) : near; c.names = c.to ? least2(c.names, c.inn ? all : Math.max(all, clamp((now - c.t) / FADE, 0, 1))) : 0; c.things = c.new && !c.new.work && c.new.warm ? least2(c.things, eased(c.far, room, r)) : 0;
     c.gone = 1 - c.names; if (!c.inn) c.gone = Math.min(c.gone, clamp(1 - Math.log2(c.s0 / this.s), 0, 1));
   },
-  /* a see-through picture of what stands on the maps as v sees it, and brim times the window more on each side. A finished layer (onVeils()) will do. later: castPaint() goes on with it */
+  /* a see-through picture of what stands on the maps as v sees it, and brim times the window more on each side. later: castPaint() goes on with it */
   castPicture(v, brim, later = false) {
-    const {d} = this, k = v.s * d, veil = this.o.region && this.veils && this.veils.find(q => Math.abs(q.k / k - 1) < 1e-6 && this.fits.call(v, q, k)); if (veil) return {...veil, veil, brim: .1, work: null};
-    const W = this.c.width, H = this.c.height, X = Math.round(W * brim), Y = Math.round(H * brim), far = this.far(), glow = [], q = {k, x: v.x - X / k, y: v.y - Y / k, w: W + 2 * X, h: H + 2 * Y, brim, glow, veil: null, signs: null, warm: false, pen: [this.ctx.lineJoin, this.ctx.lineCap], turn: this.turnOf, G, W, H}, sheet = () => { const c = ICE ? new OffscreenCanvas(q.w, q.h) : document.createElement('canvas'); c.width = q.w; c.height = q.h; const x = c.getContext('2d', ICE ? {willReadFrequently: true} : undefined); x.lineJoin = this.ctx.lineJoin; x.lineCap = this.ctx.lineCap; x.setTransform(d, 0, 0, d, 0, 0); return x; };
+    const {d} = this, k = v.s * d;
+    const W = this.c.width, H = this.c.height, X = Math.round(W * brim), Y = Math.round(H * brim), far = this.far(), glow = [], q = {k, x: v.x - X / k, y: v.y - Y / k, w: W + 2 * X, h: H + 2 * Y, brim, glow, signs: null, warm: false, pen: [this.ctx.lineJoin, this.ctx.lineCap], turn: this.turnOf, G, W, H}, sheet = () => { const c = ICE ? new OffscreenCanvas(q.w, q.h) : document.createElement('canvas'); c.width = q.w; c.height = q.h; const x = c.getContext('2d', ICE ? {willReadFrequently: true} : undefined); x.lineJoin = this.ctx.lineJoin; x.lineCap = this.ctx.lineCap; x.setTransform(d, 0, 0, d, 0, 0); return x; };
     const see = more => Object.assign(Object.create(this), {far: () => far, x: q.x, y: q.y, s: v.s, w: q.w / d, h: q.h / d, glow, ...more}); q.ctx = sheet(); q.c = q.ctx.canvas;
     if (this.o.region) q.work = regionWork(see({}), q.ctx); else q.work = function* () {
       const tags = opts.labels ? {} : null, e = see({tags, pass: 'things'}); drawLoops(e, q.ctx); drawMapOverlay(e, q.ctx); if (signedAt(this.maps[0]).length) { yield 0; q.signs = sheet(); drawMapOverlay(see({tags, pass: 'signs'}), q.signs); }      // these lie over the names
@@ -1208,7 +1207,6 @@ Object.assign(View.prototype, {
     c.at = {x: this.x, y: this.y, s: this.s};
     this.paint(ctx, 0, 0, () => {
       if (G.between && G.between.size && (!this.o.region || layered())) { ctx.setTransform(this.d, 0, 0, this.d, 0, 0); drawBetween(this, ctx); }      // FireRed: they are part of the ground and move with it
-      for (const q of [c.old, c.new]) if (q && q.veil && this.touch) this.touch(q.veil);
       this.castBoth(ctx, c, k, false); const top = c.things > .5 ? c.new : c.old, [x, y, s] = [this.x, this.y, this.s * CELL];
       for (const [a, b, r] of top.glow) { const X = (a - x) * this.s, Y = (b - y) * this.s; if (X > -s && Y > -s && X < this.w + s && Y < this.h + s) this.glow.push([X, Y, r * k / top.k]); }
       if (!this.o.region) { ctx.setTransform(this.d, 0, 0, this.d, 0, 0); ctx.imageSmoothingEnabled = false; this.castNames(c, ctx); if (this.picked) drawPicked(this, ctx); this.castBoth(ctx, c, k, true); }
@@ -1248,14 +1246,14 @@ Object.assign(View.prototype, {
   castEnd(c, on) {
     const {f, last, at} = c, there = !on && c.done && c.names === 1 && c.turn === this.turnOf && c.G === G && c.maps === this.maps && Math.abs(f.s / this.s - 1) < 1e-9 && Math.hypot(f.x - this.x, f.y - this.y) * f.s < 1e-6 && f.w === this.w && f.h === this.h; let flat = null; this.cast = null;
     if (there && c.half && this.o.region && c.new) while (c.new.work) this.castPaint(c.new);      // it lies below the last names until all is painted at rest (landedBy()): what is missing of it is less than painting everything twice
-    if (there && !(c.half && this.o.region)) this.fades = null; if (there) { this.fading = c.half; if (this.o.region) this.landed = {...c.done, more: c.half || this.coarse, under: null, pic: c.new && !c.new.work && !c.new.veil ? c.new : null, at: {x: f.x, y: f.y, s: f.s, w: f.w, h: f.h, d: f.d, turn: this.turnOf, G, maps: this.maps}}; this.slides = f.slides; this.tags = null; }
+    if (there && !(c.half && this.o.region)) this.fades = null; if (there) { this.fading = c.half; if (this.o.region) this.landed = {...c.done, more: c.half || this.coarse, under: null, pic: c.new && !c.new.work ? c.new : null, at: {x: f.x, y: f.y, s: f.s, w: f.w, h: f.h, d: f.d, turn: this.turnOf, G, maps: this.maps}}; this.slides = f.slides; this.tags = null; }
     if (last && (!there || c.half && this.o.region)) {      // half: some names still wait or fade in, they go on from there
       const by = new Map(); for (const [l, out] of [[last.live, false], [last.gone, true]]) for (const kind in l) for (const q of l[kind]) { const [a, b] = kind === 'places' ? [0, 0] : anchorOf(q), e = by.get(q.key), n = {a: q.fade, out: out && !q.stay, stay: out && !!q.stay, from: out ? c.s0 : 0, kind, q, x: at.x + a / at.s, y: at.y + b / at.s, old: []}; if (!e) by.set(q.key, n); else if (n.a > e.a) by.set(q.key, {...n, out: false, stay: n.stay && e.out, old: [...e.old, {q: e.q, a: e.a}]}); else e.old.push({q, a: q.fade}); }
       this.fades = {of: this.o.region ? c.G : c.maps, t: this.time - 16, ...at, w: c.w, h: c.h, d: c.d, by, start: false}; if (!there) this.slides = this.landed = null;
-      if (on) { const v = Object.assign(Object.create(this), at), k = at.s * c.d, make = signs => { const e = ICE ? new OffscreenCanvas(1, 1) : document.createElement('canvas'); e.width = this.c.width; e.height = this.c.height; const x = e.getContext('2d', ICE ? {willReadFrequently: true} : undefined); v.castBoth(x, c, k, signs); return this.castIce(x); }, ctx = make(false), top = c.things > .5 ? c.new : c.old; flat = {k, x: at.x, y: at.y, w: this.c.width, h: this.c.height, brim: 0, ctx, c: ctx.canvas, signs: c.old.signs || c.new && c.new.signs ? make(true) : null, glow: top.glow.map(([x, y, r]) => [x, y, r * k / top.k]), veil: null, work: null}; }
+      if (on) { const v = Object.assign(Object.create(this), at), k = at.s * c.d, make = signs => { const e = ICE ? new OffscreenCanvas(1, 1) : document.createElement('canvas'); e.width = this.c.width; e.height = this.c.height; const x = e.getContext('2d', ICE ? {willReadFrequently: true} : undefined); v.castBoth(x, c, k, signs); return this.castIce(x); }, ctx = make(false), top = c.things > .5 ? c.new : c.old; flat = {k, x: at.x, y: at.y, w: this.c.width, h: this.c.height, brim: 0, ctx, c: ctx.canvas, signs: c.old.signs || c.new && c.new.signs ? make(true) : null, glow: top.glow.map(([x, y, r]) => [x, y, r * k / top.k]), work: null}; }
     }
     if (c.new && !c.new.work) ['lineJoin', 'lineCap'].forEach((n, i) => { if (c.new.ctx[n] !== c.new.pen[i]) this.ctx[n] = c.new.ctx[n]; });      // the pen as painting there leaves it: corners of the next outlines depend on it
-    for (const q of [c.old, c.new]) if (q && !q.veil && !this.castKeep(q)) this.castDrop(q); return flat;
+    for (const q of [c.old, c.new]) if (q && !this.castKeep(q)) this.castDrop(q); return flat;
   },
   /* Finished pictures of the overworld stay for the next flight, four at most, and no more than CAST.keep pixels of them but for the newest two: on an iPad four would take 77 MB: the one where the last flight ended is the start of the next. They are good until something changes (dirty()) */
   castDrop(q) { for (const x of [q.ctx, q.signs]) if (x) giveBack(x.canvas); },

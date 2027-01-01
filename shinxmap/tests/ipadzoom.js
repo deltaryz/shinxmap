@@ -1,10 +1,10 @@
 // Safari's page zoom on an iPad: devicePixelRatio stays 2 and the screen 820 x 1180, only the page gets wider, and a window beside another one is narrower without any zoom. Numbers of delta's iPad (iPadOS 17.5); the narrow ones of 590 are worked out. At each of them, one page after the other without a reload: the zoom, and that both canvases have as many pixels as the window really has.
 // node tests/ipadzoom.js ENGINE     ENGINE: node | webkit | chromium
-const {ok, done} = require('./lib_ok.js'), [eng = 'node'] = process.argv.slice(2), NODE = eng === 'node';
+const {ok, done, openPage} = require('./lib_ok.js'), [eng = 'node'] = process.argv.slice(2), NODE = eng === 'node';
 /* outerWidth, client width and height, zoom */
 const CASES = [[1180, 1180, 713, 1], [1180, 1388, 839, .85], [1180, 1573, 950, .75], [375, 500, 906, .75], [375, 375, 680, 1], [590, 590, 713, 1], [590, 787, 950, .75], [1180, 1180, 820, 1], [1180, 1300, 800, 1], [1180, 944, 570, 1.25], [1180, 1180, 713, 1]];
 (async () => {
-  const argv = process.argv; process.argv = [argv[0], 'prof.js', eng, 'ipad', 'crystal', 'zoom', 'plain', '1']; const P = require('./prof.js'), B = await (NODE ? P.node() : P.browser()), p = await B.open(async () => {}); process.argv = argv;
+  const {B, p} = await openPage(eng, 'ipad', 'crystal');
   const room = await p.evaluate(() => Math.min(28e6, Math.max(14e6, 5 * screen.width * screen.height * 4)));      // of the screen the page was opened on: setViewportSize() below changes `screen` too, a real one stays
   await p.evaluate(() => { kanto.hold(0); openMap(H.towns()[0].id, null, true); });
   for (const hd of [false, true]) { await p.evaluate(hd => { setOpt({hd}); relayout(); }, hd); for (const [outer, w, h, zoom] of CASES) {

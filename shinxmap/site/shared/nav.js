@@ -61,6 +61,7 @@ function write(how, menu) {
 function record(menu) {                                     // call after something new was opened
   if (leaving) return;                                      // settle() does it on arrival
   const q = here(), under = q && q.c !== null ? q.was.length : -1, old = over;
+  if (menu && COPIES) return;                               // no entry, nothing to swipe to: see backOut()
   if (menu) { depth++; if (!write('pushState', menu)) depth--; return; }
   if (q && q.menu) { over = Math.max(0, stack.length - under - 1); write('replaceState'); }        // the map takes the list's entry
   else if (depth >= DEEP) { over = Math.max(0, stack.length - under + old); write('replaceState'); }
@@ -94,13 +95,17 @@ function land(q) {                                          // show what an entr
 }
 /* Closing the list, the options or the completion pane goes a step back, so its entry lies ahead from then on, and Safari's swipe from the right edge goes there: the list opened by itself while a map was dragged from the edge (delta). Forward never opens one of them again. A map ahead does open.
    n: how many steps it went. Back to where it came from, where nothing has changed; or, from further away, to the entry under the menu */
+/* On Apple's browsers the list, the options and the completion pane have no entry at all: Safari pulls its own picture of the entry ahead in with the finger, whatever the page does afterwards, and delta wants the button to be the only way in.
+   A step back while one is open closes only that one, n steps are taken forward again */
+function backOut(n) { closeChooser(); if (level === 3) hidePane(); else hideMenu(); leaving = true; clearTimeout(late); late = setTimeout(() => { leaving = false; }, 1500); history.go(n); }
 function passBy(q, n) { const back = Math.min(n, q.menu === 2 ? 2 : 1); if (back < n) land({...q, menu: 0}); leave(back); }
 addEventListener('popstate', () => {
   if (!G) return;                                           // setVersion reads the entry when the data is there
   const q = here(), was = depth; depth = q ? q.d : 0; over = q ? q.over : 0;
   if (leaving) return settle();                             // our own step back, a finger may be on the map again already
   lift();
-  if (q && depth && q.c !== null && !byName(q.c)) history.back();   // a map only the other version has
+  if (COPIES && level && depth < was) backOut(was - depth);
+  else if (q && depth && q.c !== null && !byName(q.c)) history.back();   // a map only the other version has
   else if (q && q.menu && depth > was && !level) passBy(q, depth - was);
   else land(q);
 });
@@ -200,8 +205,10 @@ let level = 0;                                              // 0 closed, 1 list,
 function openMenu() { if (G && !level) { showMenu(1); record(1); } }
 function openOptions() { if (level === 1) { showOptions(); record(2); } }
 function showOptions() { level = 2; $('listView').hidden = true; $('optView').hidden = false; $('search').blur(); renderOpts(); $('optBody').scrollTop = 0; if (byKey) $('optBack').focus(); }
+/* the page behind a menu or the completion pane: it lies still, and nothing in it can be reached */
+function standBack() { $('tip').hidden = true; $('region').inert = $('bar').inert = true; blockSheet(); region.stop(); local.stop(); }
 function showMenu(l) {
-  $('menu').hidden = false; $('tip').hidden = true; $('region').inert = $('bar').inert = true; blockSheet(); region.stop(); local.stop();
+  $('menu').hidden = false; standBack();
   if (l === 2) return showOptions();
   level = 1; $('listView').hidden = false; $('optView').hidden = true; $('search').value = '';
   fillMenu(true); $('list').scrollTop = 0;
@@ -239,13 +246,13 @@ function hideSheet() {
   cur = null; stack = []; $('sheet').hidden = $('scrim').hidden = true; $('region').inert = !!level; closeChooser();
   document.body.classList.remove('open'); region.dirty(!(opts.on && opts.hide)); if (byKey) $('regionCanvas').focus({preventScroll: true});
 }
+/* the overworld goes to a whole map, with the ring around it */
+function flyToMap(o) { region.fly(o.rx + o.pw / 2, o.ry + o.ph / 2, clamp(Math.min(region.w * .8 / o.pw, (region.h - barH()) * .8 / o.ph), .2, 1.2)); region.pulse = {x: o.rx + o.pw / 2, y: o.ry + o.ph / 2, t: performance.now(), m: o}; }
 function findOnRegion() {
   const m = cur, e = region.maps.includes(m) ? null : entrance(m); if (!e && !region.maps.includes(m)) return; let [id, x, y] = e || [m.id];      // the map itself when it is on the overworld, otherwise its door (delta)
   closeSheet(); const o = G.maps[id];
-  if (x === undefined) {
-    region.fly(o.rx + o.pw / 2, o.ry + o.ph / 2, clamp(Math.min(region.w * .8 / o.pw, (region.h - barH()) * .8 / o.ph), .2, 1.2));
-    region.pulse = {x: o.rx + o.pw / 2, y: o.ry + o.ph / 2, t: performance.now(), m: o};
-  } else {
+  if (x === undefined) flyToMap(o);
+  else {
     region.fly(o.rx + (x + .5) * CELL, o.ry + (y + .5) * CELL, 1);
     region.pulse = {x: o.rx + (x + .5) * CELL, y: o.ry + (y + .5) * CELL, t: performance.now()};
   }

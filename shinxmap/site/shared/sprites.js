@@ -87,12 +87,13 @@ function sizeOverworld(slots, r, k) {
   const large = fit.map(([, row, h]) => row.offsetHeight <= h + 20 && row.scrollWidth <= row.clientWidth + 1);
   fit.forEach(([e, row], i) => { if (large[i]) e.picStep = 2 * k; else row.style.removeProperty('--ow-width'); });
 }
+/* the picture c into its slot, if it is not there yet. Gives the image */
+function picInto(e, c) { let i = e.firstChild; if (!i) { i = new Image(); i.alt = ''; i.decoding = 'sync'; i.draggable = false; e.append(i); } if (i.pic !== c) { i.pic = c; i.src = c.url || (c.url = c.toDataURL()); } return i; }
 function putPics(l, r, k, wait = false) {                   // wait: this frame has had its share of new ones
   const all = [], left = [], t = performance.now(); let n = 0;
   for (const e of l) {
     if (picsWash && !e.firstChild && (wait || picsWash < 6 && n >= WASH || n && performance.now() - t > 4)) { left.push(e); continue; } all.push(e);
-    const c = monPic(e.dataset.p); if (!c) continue; let i = e.firstChild; if (!i) { n++; i = new Image(); i.alt = ''; i.decoding = 'sync'; i.draggable = false; e.append(i); }
-    if (i.pic !== c) { i.pic = c; i.src = c.url || (c.url = c.toDataURL()); }
+    const c = monPic(e.dataset.p); if (!c) continue; if (!e.firstChild) n++; picInto(e, c);
   }
   sizeOverworld(all, r, k);
   for (const e of all) { const i = e.firstChild; if (!i?.pic) continue; const scale = (e.picStep || k) / r; i.style.width = i.pic.width * scale + 'px'; i.style.height = i.pic.height * scale + 'px'; }
@@ -120,7 +121,7 @@ function fillPane(anew) {                                   // anew: place all o
   const to = (from, room, n) => (Math.round((from + room / 2) * r - n * PANE / 2) / r - from) + 'px';
   for (const e of l) {
     if (n && (performance.now() - t > 4 || fresh >= PANEFUL)) { paneLater = requestAnimationFrame(() => fillPane()); break; } const q = at[n++], c = monPic(e.dataset.p); e.placed = true; if (!c) continue;
-    let i = e.firstChild; if (!i) { fresh++; i = new Image(); i.alt = ''; i.decoding = 'sync'; i.draggable = false; e.append(i); } if (i.pic !== c) { i.pic = c; i.src = c.url || (c.url = c.toDataURL()); }
+    if (!e.firstChild) fresh++; const i = picInto(e, c);
     set(i.style, 'width', c.width * PANE / r + 'px'); set(i.style, 'height', c.height * PANE / r + 'px'); set(i.style, 'left', to(q.left, q.width, c.width)); set(i.style, 'top', to(q.top + top, q.height, c.height)); putShade(e, c, PANE / r, parseFloat(i.style.left), parseFloat(i.style.top), 2 * PANE / r);
   }
   moveOn(true);

@@ -30,7 +30,7 @@ exports.pixels = async (old, all) => {
       for (const [i, m] of B.list.entries()) {
         const n = A.maps[m.id], mine = own(m).length > 0; if (!mine && !all && i % 8) continue; collect();
         if (gen !== 'gen3/frlg' && (mine || i % (all ? 6 : 24) === 0)) { const [x, y] = [await a.run('exportCanvas')(n, 9e6), await b.run('exportCanvas')(m, 9e6)]; images++; if (mine) tied++; if (x.c.width !== y.c.width || x.c.height !== y.c.height || !Buffer.from(x.c.toBuffer('image/png')).equals(Buffer.from(y.c.toBuffer('image/png')))) bad.push([m.n, 'export']); x.c.width = x.c.height = y.c.width = y.c.height = 1; collect(); }
-        for (const k of STEPS) { const at = [m.pw * .4, m.ph * .6], one = hash(a.shot(n, 375, 340, 1.5, k, ...at).c); b.run('local').tagsNow = () => undefined; const two = hash(b.shot(m, 375, 340, 1.5, k, ...at).c); delete b.run('local').tagsNow; if (mine) on += one !== two; else { bare++; if (one !== two) bad.push([m.n, k, 'open map']); } }
+        for (const k of STEPS) { const at = [m.pw * .4, m.ph * .6], [one, two] = [[a, n], [b, m]].map(([p, m]) => { const v = p.run('local'); v.tagsNow = () => undefined; const h = hash(p.shot(m, 375, 340, 1.5, k, ...at).c); delete v.tagsNow; return h; }); if (mine) on += one !== two; else { bare++; if (one !== two) bad.push([m.n, k, 'open map']); } }
       }
       ok(!bad.length && bare > 20, `${g}: ${images} exported images, ${tied} of them with such exits, are the same files as before; ${bare} views of the open map without them, but for the names, the same pixels`, bad.length ? bad.slice(0, 5) : `${on} views with them differ`);
     }

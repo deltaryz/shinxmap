@@ -1,17 +1,31 @@
 # shinxmap: notes for agents
 
-Interactive map reference and progress tracker for Pokemon Red, Blue, Yellow, Gold, Silver and Crystal. A static site, live at https://shinxmap.net. Owner: delta. Repo: https://github.com/deltaryz/shinxmap.
-This file is what the code does not tell you. The rest:
+Interactive map reference and progress tracker for the Pokemon games of Gen 1 and 2: Red, Blue, Yellow, Gold, Silver and Crystal, US and Japanese (also Green), 13 games in all. FireRed and LeafGreen have a page that is not linked yet. Live at https://shinxmap.net. Owner: delta. Repo: https://github.com/deltaryz/shinxmap.
+
+It is a static site: plain HTML, CSS and JavaScript, no framework, no library but one decompressor, no request to anywhere else, no build step for the page. All data comes out of the ROMs by Python scripts. The map is drawn on two canvases by our own code.
+
+## Start here
+1. Read "How to write code here" below. It is the point of this project, not a style guide.
+2. What you touch decides what you read:
 
 | Question | File |
 |---|---|
-| Files, script order, inputs, build and test commands, release steps | `shinxmap/README.md` |
-| Data formats, keys, storage, the game rule behind each mark and number | `shinxmap/notes/details.md` |
-| Every check, error, fix, known flaky test, and what was never checked | `shinxmap/notes/checks.md` |
+| Files, script order, ROM inputs, every build and test command | `shinxmap/README.md` |
+| Data formats, storage keys, the game rule behind each mark and number, images, the page | `shinxmap/notes/details.md`, contents at its top |
+| How a frame is drawn, zoom, names, flights, memory, **traps of the browsers** | `shinxmap/notes/drawing.md` |
+| FireRed and LeafGreen: how that page replaces shared functions, order of work, what the next step has to touch | `shinxmap/notes/frlg.md` |
+| Every check, error, fix, flaky test, and what was never checked | `shinxmap/notes/checks.md` |
+| What was tried or replaced. Look here before you bring an idea back | `shinxmap/notes/history.md` |
 | Audits against the ROMs, running games, saves and guides, with sources | `shinxmap/notes/audit-2.4.34.md`, `audit-2.md`, `sources.md` |
 | Every event with its flag; what shops, trades and missable marks rest on | `shinxmap/notes/events.md`, `evidence-2.3.0.md` |
 | Item and move lines (made by `tips.py`, do not edit there) | `shinxmap/notes/tooltips.md` |
 | Specs of the first phases. History: this file and `notes/` win when they differ | `agents/BRIEF_SHINXMAP*.md` |
+
+3. **From the ROM to the page**: `build.py` (Gen 1), `gsc_export.py` (Gen 2), `jp.py` (Japanese, stored as differences) and `frlg_build.py` read ROMs and disassemblies and write `site/*/data/*.json`; `mechanics.py`, `rules.py`, `interiors.py`, `anim.py`, `tips.py` and others add to them; `pack.py` writes the `.gz` the page loads. In the browser `load()` and `readJson()` (`data.js`) fetch it, `only()` cuts out one game, and the result is `G`. Nothing after that asks for a version.
+4. **From `G` to the screen**: `info.js` writes the text of an open map, `comp.js` the completion pane, `view.js`, `anim.js` and `draw.js` the canvases. A change calls `dirty()`; the next frame draws by the cheapest way that gives the same picture (`drawing.md`, "One frame"). What is ticked is in localStorage (`store.js`).
+5. **A change, start to end**: edit `site/shared/` (or the script behind a data file), run the two or three Node tests that guard it (README, "Tests"; `checks.md`, "Automated tests", says what each guards), bring the notes up to date in the place for that subject, add a row to `checks.md`, run `pwa.py`. Name what was not tested.
+
+To open the page without a browser, `tests/page.js` (the scripts alone), `tests/dom.js` (jsdom) and `tests/prof.js` (jsdom and a real canvas) all run in Node.
 
 ## What it does
 - Overworld of the region with every interior beside it, connections, moving tiles, four color schemes. A button each hides the interiors, the connections, the names and the signs. Roamer paths in Gen 2.
@@ -20,7 +34,8 @@ This file is what the code does not tell you. The rest:
 
 ## Folders
 In git: `shinxmap/`, `mascot/`, `old-renderer/`, `agents/`. The others exist only in the workspace; a build needs the ROMs and disassemblies listed in `shinxmap/README.md`, "Inputs for a data build".
-- `shinxmap/`: source, build scripts, tests, notes. `shinxmap/site/` is the finished build. Game data is in `site/gen1/data/` and `site/gen2/data/`, shared tables in `site/shared/saves.json` and `comp.json`. What the build found or left out: `build_report.json`, `saves_report.json`.
+- `shinxmap/`: source, build scripts, tests, notes. `shinxmap/site/` is the finished build. Game data is in `site/gen1/data/`, `site/gen2/data/` and `site/gen3/frlg/data/`, shared tables in `site/shared/saves.json` and `comp.json`. What the build found or left out: `build_report.json`, `saves_report.json`.
+- `shinxmap_frlg_plan.md`, `shinxmap_frlg_scout.md`: delta's plan and a first look at FireRed and LeafGreen, not in git. `scratch_mock/`: tools and logs of single tasks, not in git; notes name the ones worth keeping.
 - `releases/live/`: exact copy of what is published, including hotfixes newer than `shinxmap/site/`. When they differ, live wins: port it, never overwrite it.
 - `releases/<version>-site/`: snapshots. Do not edit.
 - `mascot/`: Shinx, title and icon art, made by scripts (`shinx.py`, `title.py`, `tail_favicon.py`).
@@ -36,6 +51,8 @@ delta, 20:00 PST the same evening: “code like you’re making a rust compiler 
 - Every cache has a fixed size and a known cost in bytes. An iPhone 12 mini has to hold all of it.
 - Spread unavoidable work over frames; nothing heavy starts in the frame that answers a finger.
 - Downloads count too: no libraries, no unused bytes in code or data.
+- Comments are downloaded too: one or two lines that say why, and the name of the place in `notes/` for the rest. The code says what.
+- Write a thing twice only where one copy would be slower or harder to read; loops over pixels are such a place.
 - Tiny gains are welcome, but never at the price of a wrong picture, jitter, throttled row animations or a changed feel. Correct first, and say in one line why a trick is there.
 
 ## Who does what
@@ -48,9 +65,12 @@ delta, 20:00 PST the same evening: “code like you’re making a rust compiler 
 - After any change in `site/`, run `python3 pwa.py site VERSION`: with a wrong checksum in `sw.js` no browser stores that version, so nothing works offline and no update takes over.
 
 ## Traps in the code
-- The scripts in `site/shared/` share one global scope and load in a fixed order (README). A new file needs a script tag in both `gen1/index.html` and `gen2/index.html`.
+- The scripts in `site/shared/` share one global scope and load in a fixed order (README). A new file needs a script tag in `gen1/index.html`, `gen2/index.html` and `gen3/frlg/index.html`.
+- `gen3/frlg/frlg.js` replaces shared functions **by name**: after renaming or changing one in `site/shared/`, search that file too (`notes/frlg.md`).
+- **Canvas** (`notes/drawing.md`, "Traps of the browsers"): never `shadowBlur` on a canvas that has something on it (Chromium shifts what is below); never copy the visible canvas except in Safari; in Firefox copy from an `ImageBitmap` (`frozen()`), not from a canvas; in WebKit a copy is not the same to the last pixel, so the picture at rest is always painted. Our sandbox shows none of the first three.
+- A test that reads the canvas waits until `fading`, `tags.late` and `landed` are all empty.
 - `kanto.idle` tells the tests that nothing moves: a new animation has to end in it. Moving tiles never end and are left out: the tests hold them still with `kanto.hold(0)` (`tests/lib.js`).
-- The media query for the wide layout is in `app.css` and as `wide` in `nav.js`; `drawFocus()` in `draw.js` repeats the `--drop` shadow. Change both.
+- The media query for the wide layout is in `app.css` and as `wide` in `nav.js`; `ringShade()` in `draw.js` repeats the `--drop` shadow as gradients. Change both.
 - Storage keys and the keys of checked entries are never renamed, renumbered or reused.
 - Most data files are made by scripts: change the script or its lists (`mechanics.py`, `tips.py`, `interiors.py`, `rules.py`), not the JSON. After a change by hand run `pack.py`: the page loads the `.gz` copies.
 - `rules.py` and the page can hold the same rule twice, as with the rival's starter (`WEAK` there, `playerStarter` in `info.js`). Fix both. A test can hold the same mistake: take the expected value from the game, not from the page.
@@ -93,7 +113,7 @@ delta, 20:00 PST the same evening: “code like you’re making a rust compiler 
 - Look at the screenshots, do not only take them. Say what was not tested; nothing here runs on a real iPhone.
 
 ## Later, not now
-- After 1.0: follow a running game, from an emulator on the page or a small bridge to RetroArch or mGBA. Gen 3. Do not start either without delta asking.
+- Follow a running game, from an emulator on the page or a small bridge to RetroArch or mGBA. Ruby, Sapphire and Emerald. Do not start either without delta asking. FireRed and LeafGreen are under way, step by step (`shinxmap/notes/frlg.md`), and not linked before delta says so.
 
 ## Git
 - Repo root is this folder. Author (`user.name`) is the exact model that did the work, with version (`Claude Opus 5.6`, noreply@anthropic.com); check `git config user.name` first, an older name may be left. Commits by hand are `deltaryz`. Workers commit locally only.

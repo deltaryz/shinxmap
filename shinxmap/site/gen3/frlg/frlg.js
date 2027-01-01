@@ -1,6 +1,6 @@
 /* shinxmap, FireRed and LeafGreen: loaded after the shared scripts and before main.js, by this page only. So far tiles, moving ones included, exits, and the second state of a map.
    The shared scripts draw Game Boy tiles and count, tick and import. This file puts its own functions in the place of theirs, by name: a function that is renamed in ../../shared/ has to be renamed here (tests/gen3_pixels.js finds out).
-   The page is written as a Gen 2 page (data-gen="2"): maps go by name (`c`), and towns are marked in the data. The data: frlg_build.py, notes/details.md.
+   The page is written as a Gen 2 page (data-gen="2"): maps go by name (`c`), and towns are marked in the data. The data: frlg_build.py, notes/frlg.md.
    An exit marked `far` is a ferry, or a story that takes the player far away. */
 (() => {
 'use strict';
@@ -69,13 +69,13 @@ function put2(m, level, x0, y0, w, h, dst, from, row) {
 }
 /* the same two as in view.js, with these blocks */
 chunk = (m, level, cx, cy, own = false) => {
-  const key = chunkKey(m, level, cx, cy, own) + (onRegion(m) === m && m.cut ? '|part' : ''); let c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); return c; }
+  const key = chunkKey(m, level, cx, cy, own) + (onRegion(m) === m && m.cut ? '|part' : ''); let c = inStore(key); if (c) return c;
   const size = CELL >> level, per = CHUNK / size, x0 = cx * per, y0 = cy * per, w = Math.min(per, m.w - x0), h = Math.min(per, m.h - y0);
   c = document.createElement('canvas'); c.width = w * size; c.height = h * size; put2(m, level, x0, y0, w, h, sketch.px, 0, CHUNK);
   c.getContext('2d', {alpha: false}).putImageData(sketch.img, 0, 0, 0, 0, c.width, c.height); chunks.set(key, c); chunkPx += c.width * c.height; return c;
 };
 world = (level, inn) => {
-  const key = worldKey(level, inn); let c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); return c; }
+  const key = worldKey(level, inn); let c = inStore(key); if (c) return c;
   c = document.createElement('canvas'); c.width = (inn ? region.W : G.size[0] * 32) >> level; c.height = (inn ? region.H : G.size[1] * 32) >> level;
   const ctx = c.getContext('2d'), img = ctx.createImageData(c.width, c.height), dst = new Uint32Array(img.data.buffer), x0 = inn ? region.X0 : 0, y0 = inn ? region.Y0 : 0;
   for (const m of region.maps.filter(m => inn !== m.out).sort((a, b) => a.t[0] - b.t[0] || a.t[1] - b.t[1])) put2(m, level, 0, 0, m.w, m.h, dst, (m.ry - y0 >> level) * c.width + (m.rx - x0 >> level), c.width);      // one pair of tilesets after the other
@@ -83,10 +83,8 @@ world = (level, inn) => {
   chunks.set(key, c); chunkPx += c.width * c.height; return c;
 };
 
-/* ---------- moving tiles ----------
-   anim.js does the work: when a map moves, for how long, what a step paints. Here is only what it asks for: the kinds of moving pieces, where they are, and their pictures. Now and then the game copies the next picture over a
-   few tiles (`an`), counting from the moment a map is loaded; before the first copy the tiles show their own, which is the still picture. A GBA has exactly the frame rate of a Game Boy (HZ).
-   A piece is all of a block, half of it or one tile, both layers at once: what stands in front of the water is part of the water's picture. So nothing is drawn over it later that could flicker. */
+/* ---------- moving tiles ---------- notes/frlg.md, "Moving tiles"
+   anim.js does the work; here is only what it asks for: the kinds of moving pieces, where they are, their pictures. A piece is all of a block, half of it or one tile, both layers at once, so nothing is drawn over it later that could flicker. */
 const setOff = new Map(), dived = (a, b) => b ? dived(b, a % b) : a, REACH = 8;      // REACH: so many blocks at most are painted with one copy
 const step = (a, f) => { const u = f - ((f - a.first) % a.every + a.every) % a.every; return u < 1 ? 0 : 1 + (u / a.every | 0) % a.order.length; };      // 0: not yet
 const picture = (a, s, t) => [a.pics, a.from + (a.order[s - 1] * a.count + t - a.tile) * 32];
@@ -138,7 +136,7 @@ function spread(m, K) {
     l.push([k, X, Y, q.w * w, q.h * h]); if (w > q.reach[0]) q.reach[0] = w; if (h > q.reach[1]) q.reach[1] = h;
   }
   if (!used.size) return K.spots.set(blk, null); const {n} = K, lines = [...new Set([...used].map(k => list[k].at))], turn = new Uint16Array(2 * n); for (let f = 1; f < 2 * n; f++) turn[f] = turn[f - 1] + (lines.some(l => l[f] !== l[f - 1]) ? 1 : 0);
-  K.spots.set(blk, {K, squares, turn: f => turn[round(n, f)], next: f => { for (let d = 1; d <= n; d++) if (turn[round(n, f + d)] !== turn[round(n, f)]) return d; return Infinity; }});
+  K.spots.set(blk, rhythm(K, squares, turn));
 }
 /* all pairs one by one while the overworld lies still: the first look at a new town takes some milliseconds, and a drag must not wait for them */
 const warm = () => {
@@ -148,7 +146,7 @@ const warm = () => {
 motion = (m, level) => { const K = kindsOf(m, level > 3 ? 2 : 1); return K && K.spots.get(m.blk) || null; };
 /* every picture of every kind, repeated over as much as one copy may have to fill, at this step. Kept with the chunks */
 tileSheet = (m, K, level) => {
-  const key = sheetKey(m, K, level); let c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); return c; }
+  const key = sheetKey(m, K, level); let c = inStore(key); if (c) return c;
   const {ink} = pairOf(m), px = 8 * K.size >> level, wide = 512, f = 1 << level, half = f * f >> 1, at = []; let x = 0, y = 0, tall = 0;
   const box = K.list.map(q => [q.w * q.reach[0] * px, q.h * q.reach[1] * px]); for (const k of [...box.keys()].sort((a, b) => box[b][1] - box[a][1])) at[k] = K.list[k].pictures.map(() => { const [w, h] = box[k]; if (x + w > wide) { x = 0; y += tall; tall = 0; } const p = [x, y]; x += w; tall = Math.max(tall, h); return p; });
   c = document.createElement('canvas'); c.width = wide; c.height = y + tall; const ctx = c.getContext('2d', {alpha: false}), img = ctx.createImageData(wide, c.height), dst = new Uint32Array(img.data.buffer);
@@ -195,11 +193,8 @@ const altBtn = () => { labelBtns(); $('altBox').hidden = !cur.looks; $('altBtn')
 $('altBtn').onclick = () => { const m = cur; if (!m || !m.looks) return; const i = 1 - m.look; put(PICKS, JSON.stringify({...picksNow(), [m.c]: i})); changeLook(m, i); };
 addEventListener('storage', e => { if (!G || e.key !== null && e.key !== PICKS) return; const l = picksNow(); for (const m of G.list) if (m.looks && m.look !== lookOf(m, l)) changeLook(m, lookOf(m, l)); });      // another tab
 
-/* ---------- between the layers: items and people ----------
-   G.between: the id of a map -> its sprites, each drawn over the ones before it. {x, y: its upper left corner in pixels of the map, w, h, px: Uint32Array of canvas colors, 0 where one sees through; high: nothing covers it}.
-   In the game a sprite stands behind the upper layer of a block, but for blocks of the type `covered` (1), whose two layers both lie under it. On ground of the heights 4, 6, 8, 10, 12, 13 and 14, a bridge for one, it stands in front of all: `high`.
-   The map has both layers in one picture, so what covers a sprite is cut out of the sprite. That costs one copy per sprite in the window, and moving tiles under it or in front of it cost what they cost without it.
-   After a change: region.dirty(), local.dirty() */
+/* ---------- between the layers: items and people ---------- notes/frlg.md, "Sprites between the layers"
+   G.between: the id of a map -> its sprites, each drawn over the ones before it. {x, y: its upper left corner in pixels of the map, w, h, px: Uint32Array of canvas colors, 0 where one sees through; high: nothing covers it}. What covers a sprite is cut out of the sprite. After a change: region.dirty(), local.dirty() */
 const cuts = new WeakMap();
 function cutOf(m, q, level, f) {
   const sets = setsOf(m), x0 = q.x >> 4, y0 = q.y >> 4, x1 = q.x + q.w - 1 >> 4, y1 = q.y + q.h - 1 >> 4, top = [], moves = new Set();
@@ -247,8 +242,7 @@ renderInfo = m => { if (m.out) $('find').hidden = false; };      // the whole Sa
 layoutPane = () => { if (!cur) return; strip = stripNow(); const h = $('body').clientHeight; $('mapCanvas').style.height = h + 'px'; local.resize($('pane').clientWidth, h); };
 Object.assign(local.o, {pageWheel: null, moved: v => { v.c.style.touchAction = 'none'; $('mapZoom').hidden = v.locked(); }});      // nothing to scroll past
 const find = findOnRegion; findOnRegion = () => {
-  if (!cur || !cur.part) return find(); const o = cur.part; closeSheet();
-  region.fly(o.rx + o.pw / 2, o.ry + o.ph / 2, clamp(Math.min(region.w * .8 / o.pw, (region.h - barH()) * .8 / o.ph), .2, 1.2)); region.pulse = {x: o.rx + o.pw / 2, y: o.ry + o.ph / 2, t: performance.now(), m: o}; region.dirty();
+  if (!cur || !cur.part) return find(); const o = cur.part; closeSheet(); flyToMap(o); region.dirty();
 };
 
 /* ---------- options are shared with the other pages. Here all that has no data is off, whatever it is there, and only what this page shows is ever written ---------- */

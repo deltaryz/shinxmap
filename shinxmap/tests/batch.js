@@ -2,7 +2,7 @@
 // node tests/batch.js all [GAME]                          no browser, no packages: every game, the busiest towns, every step in and out, button, wheel and pinch, prepared or not: all names have begun to come, and to go, RIPPLE ms (draw.js) after the first, less the fade, however many they are, evenly (EDGE more that the edge of the window uncovers), the nearest to the middle first, none moves or goes once the scale has settled, none on another that did not have to, at rest nothing runs
 // The pieces of the map's picture for the next scale are needed at the same step: not more than PIECES new ones in a frame either, and one alone or together no dearer than BITE (by size, as in view.js), the one where the zoom comes to rest included.
 // node tests/batch.js ENGINE DEVICE GAME [OLD_SITE]       ENGINE: node (jsdom and @napi-rs/canvas on NODE_PATH) | webkit | chromium. A fresh page for each town, real drawing: the same limit, the pixels at rest are those of the view painted anew (each name on the side of the name of a place where it slid on the way), and with OLD_SITE those of that build after the very same zooms; how many came at once there
-const path = require('path'), {ok, done} = require('./lib_ok.js'), EDGE = 6, PIECES = 6, BITE = 7, a = process.argv.slice(2), here = path.resolve(process.env.SITE || path.join(__dirname, '../site'));
+const path = require('path'), {ok, done, openPage, steady} = require('./lib_ok.js'), EDGE = 6, PIECES = 6, BITE = 7, a = process.argv.slice(2), here = path.resolve(process.env.SITE || path.join(__dirname, '../site'));
 const TOWNS = g => /gold|silver|crystal/.test(g) ? ['Goldenrod City', 'Saffron City', 'Celadon City', 'Cerulean City'] : ['Saffron City', 'Celadon City', 'Cerulean City'];
 
 /* ---------- every game, on a clock of its own ---------- */
@@ -50,11 +50,9 @@ function kit() {
     await T.calm(); const l = film, new1 = pieces, w1 = +worst.toFixed(1), s1 = soft, k = v.s * v.d, was = hash(); v.fades = v.tags = v.landed = null; v.dirty(); v.dropTiles(); v.draw(performance.now()); await T.calm(); return {worst: w1, soft: s1, share: Math.max(2, Math.ceil(l.reduce((a, b) => a + b, 0) / ((typeof RIPPLE === 'number' ? RIPPLE : 650) - 160) * 17) + 2), pieces: new1, most: Math.max(...l), all: l.reduce((a, b) => a + b, 0), frames: l.filter(n => n).length, k, at, was, fresh: hash()};
   };
 }
-/* frames by a clock of their own, 1/60 s each, so that both builds see the same ones; the time within a frame hardly goes on */
-function steady() { let t = performance.now(), said = 0, l = [], id = 0; const real = window.requestAnimationFrame.bind(window), go = () => { t += 1000 / 60; said = 0; const now = l; l = []; for (const [, f] of now) f(t); }; performance.now = () => t + Math.min(15, said += .002); window.requestAnimationFrame = f => { if (!l.length) (window.H && H.node ? f => setTimeout(f, 1) : real)(go); l.push([++id, f]); return id; }; window.cancelAnimationFrame = n => { l = l.filter(q => q[0] !== n); }; }
 async function look(site, [eng, dev, game], town) {
-  process.env.SITE = site; const argv = process.argv; process.argv = [argv[0], 'prof.js', eng, dev, game, 'zoom', 'plain', '1']; const file = require.resolve('./prof.js'); delete require.cache[file]; const P = require(file), B = await (eng === 'node' ? P.node() : P.browser()), p = await B.open(async () => {}); process.argv = argv;
-  await p.evaluate(kit); await p.evaluate(eng === 'node' ? `() => { H.node = true; (${steady})(); }` : steady); await p.evaluate(() => { kanto.hold(0); }); const out = {}; for (const way of ['button', 'pinch', 'wheel', 'fast']) out[way] = await p.evaluate(a => T.go(a), [town, way]); out.errors = B.errors.slice(0, 3); await p.end?.(); await Promise.race([B.end?.(), new Promise(f => setTimeout(f, 3000))]); return out;
+  const {B, p} = await openPage(eng, dev, game, {site});
+  await p.evaluate(kit); await p.evaluate(steady, eng === 'node' ? 1 : 0); await p.evaluate(() => { kanto.hold(0); }); const out = {}; for (const way of ['button', 'pinch', 'wheel', 'fast']) out[way] = await p.evaluate(a => T.go(a), [town, way]); out.errors = B.errors.slice(0, 3); await p.end?.(); await Promise.race([B.end?.(), new Promise(f => setTimeout(f, 3000))]); return out;
 }
 (async () => {
   if (!a.length || a[0] === 'all') { await all(a[1]); return done(); }

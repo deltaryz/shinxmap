@@ -2,7 +2,7 @@
    These files are plain scripts that share one global scope and load in this order: store, data, view, anim, draw, sprites, info, mech, nav, options, import, export, report, comp, main.
    Only main.js starts anything. Both pages (gen1/, gen2/) use all of them; <body data-gen> tells them apart. */
 'use strict';
-const VERSION = '2.19.86', GEN2 = document.body.dataset.gen === '2';
+const VERSION = '2.19.97', GEN2 = document.body.dataset.gen === '2';
 const $ = id => document.getElementById(id);
 /* Firefox sends a canvas that is copied from to the graphics chip again at every copy, changed or not (bugzilla 2097484): half the time of a frame. A picture made with transferToImageBitmap() stays there. So on Firefox, and only there, what is finished is kept as such a picture: easel(), frozen() and giveBack() in view.js */
 const ICE = /Gecko\/\d/.test(navigator.userAgent) && typeof OffscreenCanvas === 'function' && !!OffscreenCanvas.prototype.transferToImageBitmap;
@@ -18,12 +18,10 @@ const store = {
   set(k, v, gen2) { try { localStorage.setItem(store.key(k, gen2), v); } catch (e) { /* private mode */ } },
 };
 
-/* ---------- options and progress, shared by both pages ----------
-   shinxmap.v1.options       {on, hide, hb, roam, spot, world, small: low buttons on a phone, details: moving tiles on the overworld and on an open map, spr: pictures of the Pokemon in the text, loop: those with an animation (Crystal) play without end, balls: catch rates per ball, tenths: those with a decimal, tips: the bubble at the first tap of a finger in the text or on the picture of an open map, rooms: the button for the interiors, null until it is used, id: {game: trainer ID}}; merge: [games]; f: filter of the pane; until 2.3.0 also pick: {file: game}, and id by file; until 2.19.47 also full, which is ignored
-   A game without a region in its name is the US one; the Japanese ones are red-jp, green, blue-jp, yellow-jp, gold-jp, silver-jp and crystal-jp. kanto.region and gen2.region: us or jp, the one used last on that page (main.js)
-   shinxmap.v1.save.<game>   {"k": [keys]}; keys name bits of the game's own save (README), seen25 and own25 are dex numbers; sav: a save file was imported
-   shinxmap.v1.report.<game>, shinxmap.v1.report.undo: the team and boxes of that file, for the exported image (import.js)
-   shinxmap.v1.at.<game>     {p: [map, x, y], r: [[species, map]]} from that file.   shinxmap.v1.undo: what the last import changed */
+/* ---------- options and progress, shared by both pages ---------- keys and formats: notes/details.md, "Progress tracker". Never rename a key
+   All begin with shinxmap.v1. options: {on, hide, hb, roam, spot, world, small: low buttons on a phone, details: moving tiles on the overworld and on an open map, spr: pictures of the Pokemon in the text, loop: those with an animation (Crystal) play without end, balls: catch rates per ball, tenths: those with a decimal, tips: the bubble at the first tap of a finger, rooms: the interiors, null until the button is used, id: {game: trainer ID}, merge: [games], f: filter of the pane}
+   save.<game>: {"k": [keys]}, bits of the game's own save, seen25 and own25 are dex numbers, sav: a save file was imported. report.<game>: its team and boxes for the image. at.<game>: {p: [map, x, y], r: [[species, map]]} from it. undo, report.undo: what the last import changed
+   A game without a region in its name is the US one */
 const SAVES = {red: 'Red', blue: 'Blue', yellow: 'Yellow', 'red-jp': 'Red (JP)', green: 'Green (JP)', 'blue-jp': 'Blue (JP)', 'yellow-jp': 'Yellow (JP)', gold: 'Gold', silver: 'Silver', crystal: 'Crystal', 'gold-jp': 'Gold (JP)', 'silver-jp': 'Silver (JP)', 'crystal-jp': 'Crystal (JP)'};
 const FILE = {red: 'rb', blue: 'rb', yellow: 'y', 'red-jp': 'rg', green: 'rg', 'blue-jp': 'bj', 'yellow-jp': 'yj', gold: 'gs', silver: 'gs', crystal: 'c', 'gold-jp': 'gsj', 'silver-jp': 'gsj', 'crystal-jp': 'cj'};      // the data file of each game
 const BASE = {rg: 'rb', bj: 'rb', yj: 'y', gsj: 'gs', cj: 'c'};      // the Japanese files hold only what differs from these (jp.py)

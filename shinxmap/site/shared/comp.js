@@ -12,7 +12,7 @@ const filterNow = () => opts.f || (opts.hide ? 'miss' : 'all');
 
 /* ---------- opening and closing; the browser history entry has menu: 3 (nav.js) ---------- */
 function showPane() {
-  level = 3; sizePane(); $('comp').hidden = false; $('comp').classList.remove('leaving'); $('tip').hidden = true; $('region').inert = $('bar').inert = true; blockSheet(); region.stop(); local.stop();
+  level = 3; sizePane(); $('comp').hidden = false; $('comp').classList.remove('leaving'); standBack();
   snapshot0(); renderPane(paneTop); if (matchMedia('(hover:hover)').matches) $('cFind').focus({preventScroll: true}); else if (byKey) $('compClose').focus();
 }
 function hidePane() {
@@ -209,14 +209,14 @@ function renderPane(at, typed = false) {      // typed: a letter in the filter b
   $('compTitle').textContent = SAVES[g] + ' completion'; syncReport();
   if (!info) { $('cTop').textContent = ''; $('cList').innerHTML = '<p class="note" role="status">Loading</p>'; loadInfo().then(() => renderPane(paneTop), () => { if (level === 3) $('cList').innerHTML = '<p class="warn" role="alert">List did not load</p><div class="row"><button type="button" id="cAgain">Try again</button></div>'; }); return; }
   if (!sets[g] || merged().some(q => !sets[q])) snapshot0(); else reread(); rows = []; missed = new Set(fates().lost); shape = shapes();
-  const words = findNow(), cats = catsNow(), need = top + (typed ? high + LOW : 2 * high);
-  if (typed && words.length && $('cNum')) { $('cList').textContent = ''; todo = []; coming = cats.slice(); let n = 0; while (coming.length && n * LOW < need) n += bring(coming.shift()); if (!coming.length) tellHits(); pump(() => rows.length * LOW < need); if (top || $('compBody').scrollTop) $('compBody').scrollTop = top; paneReady(); return; }
+  const words = findNow(), cats = catsNow(), need = top + (typed ? high + LOW : 2 * high), fill = () => { pump(() => rows.length * LOW < need); if (top || $('compBody').scrollTop) $('compBody').scrollTop = top; paneReady(); };      // by the number of rows: asking for the height would lay out the page once more for every part
+  if (typed && words.length && $('cNum')) { $('cList').textContent = ''; todo = []; coming = cats.slice(); let n = 0; while (coming.length && n * LOW < need) n += bring(coming.shift()); if (!coming.length) tellHits(); return fill(); }
   const of = new Map(cats.map(id => [id, category(id)])), hits = new Map(cats.filter(id => words.length || unfolded.has(id)).map(id => [id, parts(of.get(id))]));
   if (!typed || !$('cNum')) $('cTop').innerHTML = `${broken ? `<p class="warn">${NOSAVE}</p>` : ''}<div class="line" role="group" aria-label="Merge"><span>Merge</span>${mates().map(q => `<label class="ck"><input type="checkbox" data-merge="${q}"${merged().includes(q) ? ' checked' : ''}${q === g ? ' disabled' : ''}><span>${shortName(q)}</span></label>`).join('')}</div>
 <div id="cNum">${numbers()}</div>${radios(' show', 'Show', 'name="cShow"', [['all', 'All'], ['miss', 'Missing'], ['have', 'Have']].map(([v, text]) => ({v, text, on: v === filterNow()})))}`;
   $('cList').innerHTML = `${cats.map(id => words.length && !hits.get(id).length ? '' : section(id, of.get(id))).join('')}`;
   todo = cats.filter(id => isOpen(id) && hits.get(id).length).flatMap(id => { const d = $('compBody').querySelector(`[data-c="${id}"] > div`); return hits.get(id).map(h => [d, h]); });
-  tellHits(); pump(() => rows.length * LOW < need); if (top || $('compBody').scrollTop) $('compBody').scrollTop = top; paneReady();      // by the number of rows: asking for the height would lay out the page once more for every part
+  tellHits(); fill();
 }
 /* what the categories need when they are unfolded or searched for the first time, 3 ms at a time while the pane is open and nobody touches it */
 let readyFor = null, readyLater = 0;

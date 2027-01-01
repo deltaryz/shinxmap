@@ -1,6 +1,13 @@
-// ok() and done() of lib.js for tests without a browser: lib.js needs Playwright
+// What tests without lib.js share (that one needs Playwright): ok() and done() as there, a page of prof.js, a clock for it
 let fails = 0;
 exports.ok = (c, m, x) => { console.log((c ? 'PASS ' : 'FAIL ') + m + (x === undefined ? '' : '  [' + (typeof x === 'string' ? x : JSON.stringify(x)) + ']')); if (!c) fails++; };
 /* in the page: the slots of the open map whose shadow (putShade() in sprites.js) does not lie under the picture they hold, or is missing */
 exports.shadesOff = () => [...document.querySelectorAll('#info .sp')].filter(e => { const i = e.firstChild; if (!i || !i.pic || !e.getBoundingClientRect().width) return false; const u = (e.picStep || picStep(realRatio())) / realRatio(), q = shadeOf(i.pic, u), px = k => parseFloat(e.style.getPropertyValue(k)), at = k => parseFloat(i.style[k]) + shadeOff(e) - q.m * u; return !(Math.abs(px('--sx') - at('left')) < .01 && Math.abs(px('--sy') - at('top')) < .01 && Math.abs(px('--sw') - q.c.width * u) < .01 && Math.abs(px('--sh') - q.c.height * u) < .01) || !/url/.test(e.style.getPropertyValue('--shade')); }).map(e => e.dataset.p);
 exports.done = () => { console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0); };
+/* in the page: frames 1/60 s apart by a clock of their own, however long one takes, and hardly any time within a frame, so that two builds see the same ones. ms: 0 in a browser, one behind each of its frames; in Node the wait between two */
+exports.steady = ms => { let t = performance.now(), said = 0, l = [], id = 0; const real = window.requestAnimationFrame.bind(window), go = () => { t += 1000 / 60; said = 0; const now = l; l = []; for (const [, f] of now) f(t); }; performance.now = () => t + Math.min(15, said += .002); window.requestAnimationFrame = f => { if (!l.length) (ms ? f => setTimeout(f, ms) : real)(go); l.push([++id, f]); return id; }; window.cancelAnimationFrame = n => { l = l.filter(q => q[0] !== n); }; };
+/* a page of prof.js with its game open, in Node or a browser: B {errors, end}, p {evaluate, end}. prof.js reads what it shall be from the command line when it loads, so it is loaded anew for each. site: another build, slower and mode as there */
+exports.openPage = async (eng, dev, game, {site, slower = '1', mode = 'plain'} = {}) => {
+  if (site) process.env.SITE = site; const argv = process.argv, file = require.resolve('./prof.js'); process.argv = [argv[0], 'prof.js', eng, dev, game, 'zoom', mode, slower]; delete require.cache[file];
+  try { const P = require(file), B = await (eng === 'node' ? P.node() : P.browser()); return {B, p: await B.open(async () => {})}; } finally { process.argv = argv; }
+};

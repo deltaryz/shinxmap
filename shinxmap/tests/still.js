@@ -3,10 +3,8 @@
 // And what one does in the middle of the ripple, a drag, a pinch, another press, must not start it anew nor leave a name out.
 // SPOIL=1: the copy of the picture below the names gets a few other pixels, as WebKit's copy of a canvas has after a pinch; not one frame may show both side by side (2.19.74 does, once in every ripple).
 // node tests/still.js ENGINE DEVICE GAME [OLD_SITE]     ONLY=word: the ways with it in their name   ENGINE: node (jsdom and @napi-rs/canvas on NODE_PATH) | webkit | chromium   DEVICE: phone | desktop   GAME: of gen 1 or 2
-const path = require('path'), {ok, done} = require('./lib_ok.js'), [eng = 'node', dev = 'phone', game = 'red', old] = process.argv.slice(2), here = path.resolve(process.env.SITE || path.join(__dirname, '../site'));
-function kit(node) {
-  /* 1/60 s for every frame, however long it takes */
-  { let t = performance.now(), said = 0, l = [], id = 0; const real = window.requestAnimationFrame.bind(window), go = () => { t += 1000 / 60; said = 0; const now = l; l = []; for (const [, f] of now) f(t); }; performance.now = () => t + Math.min(15, said += .002); window.requestAnimationFrame = f => { if (!l.length) (node ? f => setTimeout(f, 1) : real)(go); l.push([++id, f]); return id; }; window.cancelAnimationFrame = n => { l = l.filter(q => q[0] !== n); }; }
+const path = require('path'), {ok, done, openPage, steady} = require('./lib_ok.js'), [eng = 'node', dev = 'phone', game = 'red', old] = process.argv.slice(2), here = path.resolve(process.env.SITE || path.join(__dirname, '../site'));
+function kit() {
   const T = window.T = {n: null}, raf = T.raf = () => new Promise(f => requestAnimationFrame(f)), v = region, pixels = () => new Uint32Array(v.ctx.getImageData(0, 0, v.c.width, v.c.height).data.slice().buffer), unlike = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++; return n; };
   if (window.SPOIL) { const f = View.prototype.keepLanded; View.prototype.keepLanded = function (ctx) { const had = this.landed && this.landed.under; f.call(this, ctx); if (this !== v || !this.landed || this.landed.under === had || !this.landed.under) return; const x = this.below.getContext('2d'), p = x.getImageData(0, 0, this.below.width, this.below.height); for (let i = 0; i < p.data.length; i += 388) p.data[i] ^= 1; x.putImageData(p, 0, 0); }; }
   let units = null; if (typeof changedUnits === 'function') { const f = changedUnits; changedUnits = (l, had) => { const r = f(l, had); units = r && [r.units.size, l.length]; return r; }; }
@@ -30,8 +28,8 @@ function kit(node) {
   };
 }
 async function look(site, f) {
-  process.env.SITE = site; const argv = process.argv; process.argv = [argv[0], 'prof.js', eng, dev, game, 'zoom', 'plain', '1']; const file = require.resolve('./prof.js'); delete require.cache[file]; const P = require(file), B = await (eng === 'node' ? P.node() : P.browser()), p = await B.open(async () => {}); process.argv = argv;
-  if (process.env.SPOIL) await p.evaluate(() => { window.SPOIL = true; }); await p.evaluate(kit, eng === 'node'); await p.evaluate(() => { kanto.hold(0); }); const ways = (await p.evaluate(() => Object.keys(T.ways))).filter(w => w.includes(process.env.ONLY || ''));
+  const {B, p} = await openPage(eng, dev, game, {site});
+  if (process.env.SPOIL) await p.evaluate(() => { window.SPOIL = true; }); await p.evaluate(steady, eng === 'node' ? 1 : 0); await p.evaluate(kit); await p.evaluate(() => { kanto.hold(0); }); const ways = (await p.evaluate(() => Object.keys(T.ways))).filter(w => w.includes(process.env.ONLY || ''));
   for (const town of [/gold|silver|crystal/.test(game) ? 'Goldenrod City' : 'Saffron City', 'Cerulean City']) for (const way of ways) f(town + ', ' + way, await p.evaluate(a => T.go(a), [town, way]));
   const e = B.errors.slice(0, 3); await p.end?.(); await Promise.race([B.end?.(), new Promise(f => setTimeout(f, 3000))]); return e;
 }

@@ -66,6 +66,8 @@ function frozen(c) { if (!ICE) return c; const p = c.transferToImageBitmap(); c.
 /* gives the memory back at once: waiting for the collector would let it pile up */
 function giveBack(c) { if (c.close) c.close(); else c.width = c.height = 0; }
 const chunks = new Map();
+/* what is kept under this name. Whoever is asked for goes to the end: trimChunks() and newTile() take from the front, what was used longest ago */
+function inStore(key) { const c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); } return c; }
 let chunkPx = 0;
 const sketch = {img: new ImageData(CHUNK, CHUNK)}; sketch.px = new Uint32Array(sketch.img.data.buffer);      // every chunk is put together here
 /* canvas pixels of a finished tile. 48 CSS pixels more all round are painted with each and thrown away: on a large canvas of a dense screen that was two thirds of the work, so it gets tiles of four times the size (tilesFor()) */
@@ -74,8 +76,7 @@ const levelOf = k => clamp(Math.round(-Math.log2(k)), 0, 4);
 const chunkKey = (m, level, cx, cy, own) => `${G.key}|${scheme}|${palKey(m)}|${m.id}|${level}|${cx}|${cy}${own ? '|moving' : ''}`;
 function chunk(m, level, cx, cy, own = false) {              // own: the one movingChunk() in anim.js goes on painting on. It starts out as the still one
   const key = chunkKey(m, level, cx, cy, own);
-  let c = chunks.get(key);
-  if (c) { chunks.delete(key); chunks.set(key, c); return c; }
+  let c = inStore(key); if (c) return c;
   const size = 32 >> level, per = CHUNK / size, x0 = cx * per, y0 = cy * per;
   const w = Math.min(per, m.w - x0), h = Math.min(per, m.h - y0), W = w * size;
   const ctx = easel(W, h * size), dst = sketch.px, at = (bx, by) => m.blk[(y0 + by) * m.w + x0 + bx] * size * size;
@@ -97,7 +98,7 @@ function chunk(m, level, cx, cy, own = false) {              // own: the one mov
    Every map stands on a multiple of 16 map pixels, so on whole pixels here */
 const worldKey = (level, inn) => `world|${G.key}|${scheme}|${scheme === 'gbc' && isRed() || scheme === 'sgb' && G.game === 'green'}|${inn && region.d}|${level}`;
 function world(level, inn) {
-  const key = worldKey(level, inn); let c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); return c; }
+  const key = worldKey(level, inn); let c = inStore(key); if (c) return c;
   const ctx = easel((inn ? region.W : G.size[0] * 32) >> level, (inn ? region.H : G.size[1] * 32) >> level, true); c = ctx.canvas; const img = ctx.createImageData(c.width, c.height), dst = new Uint32Array(img.data.buffer), size = 32 >> level, x0 = inn ? region.X0 : 0, y0 = inn ? region.Y0 : 0;      // no background: sky() lies under it
   for (const m of region.maps) if (inn !== !!m.out) {
     const src = blockPixels(m.t, palKey(m), level), from = (m.ry - y0 >> level) * c.width + (m.rx - x0 >> level);
@@ -121,7 +122,7 @@ function lay(m, level, ox, oy) {
   }
   if (GEN2) plant(m, level, 0, 0, m.pw, m.ph, dst, 0, 0, [ox, oy]);
 }
-/* canvases of tiles that are of no use any more, for the next ones: making one and giving its memory back costs more than wiping it. 6 MB at the most, and they count as part of the store. Where there are `most` tiles already, or `need` and the store is full, the one used longest ago is taken. need: as many as lie in and around the window. It was 48 for all, fewer than an iPad shows: each new tile took one that was still in view, and the whole map was painted in every frame (delta, 15 a second) */
+/* canvases of old tiles for the next ones: making one and giving it back costs more than wiping it. 6 MB at the most, part of the store. Where there are `most` tiles already, or `need` and the store is full, the one used longest ago is taken. need: as many as lie in and around the window, never a fixed number: 48 were fewer than an iPad shows, and each new tile took one in view */
 let kiln = null;                                            // Firefox: where tiles are made, one at a time
 const spares = [], SPARE = 3 << 19, ATMOST = 1 << 22, ATLEAST = 3 << 20;      // canvas pixels
 function spare(c) { if (ICE) return false; if ((spares.length + 1) * TILE * TILE <= SPARE) { spares.push(c); return true; } return false; }
@@ -467,15 +468,14 @@ class View {
     trimChunks();
     if (!step) this.ahead(level, k); if (mv) this.beat(); if (this.fading || this.coarse || this.tags && this.tags.late || this.landed) this.dirty(true);      // names on their way in or out; those still missing, some in every frame
   }
-  /* While the scale stays the same, and no zoom is on, the whole picture moves by whole canvas pixels: the ground did so always, but what is counted from its corner, the names of places and what lies beside them, went by parts of a pixel, and shook against it in nearly every frame of a drag (delta: "jittery while panning around"). So the part of a pixel by which the corner is off stays what it was when the view came to this scale, as under finished tiles (onTiles()); draw() puts x and y back afterwards. Never half a pixel exactly: there the sums of a map near by and one far off round to different sides, in every frame anew */
+  /* A drag moves everything by whole canvas pixels: the part of a pixel by which the corner is off stays what it was when the view came to this scale, or names shake against the ground (delta). Never half a pixel exactly: the sums of a map near by and one far off round to different sides there. draw() puts x and y back afterwards */
   onGrid(k) {
     const px = this.x * k, py = this.y * k, part = n => { n -= Math.floor(n); return Math.abs(n - .5) < 1e-6 ? .5 - 1e-7 : n; }; let g = this.grain;
     if (!g || g.k !== k || g.maps !== this.maps) g = this.grain = {k, maps: this.maps, x: part(px), y: part(py)};
     this.x = (Math.round(-g.x) - Math.round(-px) + g.x) / k; this.y = (Math.round(-g.y) - Math.round(-py) + g.y) / k;
   }
-  /* After a flight some names still come in, a few a frame. Nothing else changes until they are there: the names stay as they were placed for its end (v.landed: {things, exits, places, at: that view, more: are some still to come or go, or pieces of the map?}), and all below them is put down once, with the picture the flight has made of its end (pic), and copied from then on.
-     The same when a pinch, the wheel or a drag has come to rest while names still come or go (drawNames()). In the frames after that only those names are painted that change, and what they touch (drawNames() again): shown says what is on the canvas, part that it still is.
-     Such a copy is for the way only: in WebKit it is not the same to the last pixel as what was painted. The frame after the copy lays all of it down and writes every name once more (laid), or boxes of the copy would stand beside what was painted. And when the last name is there one more frame paints everything as ever, with the names still as they were placed (drawNames()), and that one stays */
+  /* While names still come or go and nothing else changes, all below them is put down once (v.landed: {things, exits, places, at: that view, more: are some still to come or go, or pieces of the map?, pic: the flight's picture of its end}) and copied from then on; only the names that change are painted, and what they touch. shown: what is on the canvas, part: that it still is, laid: the frame was laid down from the copy as a whole.
+   The copy is for the way only, in WebKit it is not the same to the last pixel: when the last name is there one more frame paints everything, and that one stays. A test reads the canvas after that frame (v.landed is null). notes/drawing.md, "Under fading names" */
   landedHere() { const l = this.landed; return !!l && l.at.turn === this.turnOf && l.at.G === G && l.at.maps === this.maps && l.at.w === this.w && l.at.h === this.h && l.at.d === this.d && Math.abs(l.at.s / this.s - 1) < 1e-9 && Math.hypot(l.at.x - this.x, l.at.y - this.y) * this.s < 1e-3; }
   landedBy() { const l = this.landed, q = l && l.more && l.pic; return !!q && this.landedHere() && q.c.width > 1 && this.castRoom(q, this) > -.002; }
   landedOn(ctx, plain) {                                    // plain: nothing else lies over the names
@@ -607,12 +607,9 @@ class View {
       for (let cx = Math.max(0, Math.floor(-ox / span)); cx * span < m.pw && (ox + cx * span) * s < this.w; cx++) go(cx, cy, Math.round((X + cx * span - this.x) * k), Math.round((Y + cy * span - this.y) * k));
   }
 
-  /* ---------- everything on the overworld: finished tiles ----------
-     With everything shown a frame has thousands of dots and frames, and while panning they are the same as in the frame before. So map and overlay
-     are kept together in tiles of TILE x TILE canvas pixels (none where there is only background), in the same store and under the same limit as the chunks. Names and glow are drawn over them.
-     `hold` is what the tiles were made for: the scale, and the part of a pixel by which the view's corner is off (x, y). It stays the same during a pan, or no
-     tile would fit twice: the map moves by whole pixels anyway, and so everything on it moves along with it. center() and a new scale start over.
-     From 12 px a tile on there is little in the window, and all is painted at rest. But in a drag that little was made anew in every frame, two thirds of the garbage of a frame: while a finger moves the map, or it glides, what stands on the ground comes out of tiles there too (bed()); they are made while it rests, and hold no ground. */
+  /* ---------- finished tiles: the map with its dots and frames, TILE x TILE canvas pixels ---------- notes/drawing.md, "Finished tiles"
+   Made while the map rests, moved in a drag. In the store of the chunks, under its limit; none where there is only background. From 12 px a tile on they hold no ground and are for the move only (bed()).
+   `hold` is what they were made for: the scale, and the part of a pixel by which the view's corner is off (x, y). center() and a new scale start over. */
   tiling() { return this.o.region && opts.all && CELL * this.s < 12 || this.stirs && this.roomy(this.s * this.d); }
   roomy(k) { return this.o.region && opts.all && !mouse.matches && !!this.grain && whole(k) && CELL * this.s >= 12 && CELL * this.s < 24; }
   /* what the tiles are made for, now. Gives false where they have to be made anew */
@@ -641,7 +638,7 @@ class View {
       for (const [a, b, r] of t.glow) if (a + x > -CELL * k && b + y > -CELL * k && a + x < c.width + CELL * k && b + y < c.height + CELL * k) this.glow.push([(a + x) / this.d, (b + y) / this.d, r]);
     }
   }
-  /* A frame on the move in which tiles are missing (as long as it painted everything instead, a drag right after a zoom had 15 frames a second on an iPad). Where the map was in view when the move began, a picture of what stood on it is laid down (h.pic): the one the flight has left, or else painted once. What has come in since is made here for some ms (ROUGH), nearly always ahead() has done that. What is still missing shows the bare ground until a frame soon after. Gives how many are missing */
+  /* A frame on the move in which tiles are missing must not paint everything: that was 15 frames a second on an iPad. h.pic, a picture of what stood in view when the move began, is laid down, what came in since is made for ROUGH ms, the rest shows bare ground until a frame soon after. Gives how many are missing */
   fill(l, k, n) {
     if (n > 3) penAfter(this, this.ctx); const h = this.hold, t0 = performance.now(); if (!h.begun) { h.begun = true; if (n > 3) { h.pic = (this.pics || []).find(q => !q.work && this.castRoom(q, this) > -.002) || null; if (!h.pic) { h.pic = this.castPicture(this, 0); h.own = true; } } else { for (const q of l) this.tile(...q); return 0; } }
     for (const q of this.urgent(l, k)) { if (this.stoodIn(q, k)) continue; const work = this.tileStep(...q); let more = true; while (more && performance.now() - t0 < ROUGH) more = work.next(); if (more) break; n--; }
@@ -676,8 +673,7 @@ class View {
     used.set(key, yes); return yes;
   }
   tile(i, j, key = tileKey(i, j)) {
-    const c = chunks.get(key);
-    if (c) { chunks.delete(key); chunks.set(key, c); return c; }
+    const c = inStore(key); if (c) return c;
     for (const work = this.tileStep(i, j, key); work.next();) ; return chunks.get(key);
   }
   /* a tile in pieces, for ahead(): the picture of the maps first, then map by map what stands on them. One whole tile took 2 frames' time, always when something new was about to come in (delta: hitches "when things appear"). next() gives whether there is more to do; the one tile under way is kept, and a frame that needs it right now ends it */
@@ -761,10 +757,7 @@ class View {
     const k = this.s * this.d, now = this.urgent(near, k, ...more), cut = now.findIndex(q => this.stoodIn(q, k, ...more)), at = cut < 0 ? now.length : cut;      // those that soon reach beyond it first
     return [...now.slice(0, at), ...far, ...now.slice(at)].filter(q => !chunks.has(q[2])).map(q => () => !chunks.has(q[2]) && this.tileStep(...q).next() ? false : chunks.get(q[2]) || true);
   }
-  /* The red glow behind missable signs has its own canvas on top. It is painted only when the map is; the throbbing is a CSS animation of that
-     canvas's opacity, so a map at rest costs no drawing. The sign's own shape is cut out of the glow. The canvas is only as large as the signs need,
-     in steps of 128 px, and moves with them: one as large as the window doubles the time of a frame in WebKit. Not where the map's canvas ends between
-     two CSS pixels (375 px wide at a density of 1.5): browsers squeeze it by one screen pixel there, and only a canvas of the same size stays exactly on it. */
+  /* The red glow behind missable signs has its own canvas on top, painted only when the map is; it throbs by a CSS animation of the opacity. Only as large as the signs need, in steps of 128 px: as large as the window it doubles a frame in WebKit. But where the map's canvas ends between two CSS pixels (375 px at a density of 1.5) it has the window's size: browsers squeeze that by one screen pixel. */
   drawGlow() {
     let g = this.g2; const {c, d, glow} = this;
     if (!glow.length) { if (g) g.canvas.hidden = true; return; }

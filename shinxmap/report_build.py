@@ -7,7 +7,7 @@ Every table is found in each of the thirteen ROMs by its shape, and all games of
 gen1: {i: [Pokedex number by the number the game uses inside, 0: none], t: [names of types], y: [[types], by Pokedex number - 1], g: [growth], m: [[name, type, power, PP], by move - 1]}
 gen2: the same without i, and s: [gender ratio byte], o: [items by number], oc: {number: item, only in Crystal}, sh: {game: [[color 1, color 2] of a shiny one, by number]}, egg: {game: [picture, colors]} (Crystal has its own in spr-c.json), un: {game: [pictures of Unown B to Z]}. A picture is [width, height, pixels] as in sprites_build.py; a game that is missing has what the one in `like` has.
 Growth: 0 medium fast, 1 and 2 used by nobody, 3 medium slow, 4 fast, 5 slow."""
-import gzip, json, re, sys
+import json, re, sys
 
 import numpy as np
 from PIL import Image
@@ -17,7 +17,7 @@ import jp, jp2, pack
 from gen1_moves import show
 from gsc_extract import Gsc
 from gsc_rom import lz
-from sprites_build import D1, DEX, HERE, ROOT, SITE, SRC, cut, like, off, rgb, tiles, word
+from sprites_build import D1, DEX, HERE, ROOT, SITE, SRC, cut, like, off, rgb, symbols, tiles, word
 
 TYPES = {0: 'Normal', 1: 'Fighting', 2: 'Flying', 3: 'Poison', 4: 'Ground', 5: 'Rock', 7: 'Bug', 8: 'Ghost', 9: 'Steel', 20: 'Fire', 21: 'Water', 22: 'Grass', 23: 'Electric', 24: 'Psychic', 25: 'Ice', 26: 'Dragon', 27: 'Dark'}
 ORDER = list(TYPES); T = lambda b: ORDER.index(b)
@@ -57,14 +57,6 @@ def gen1():
         assert len(at) == 151; m = table(rom, 165, 6)
         out[v] = {'y': [list(dict.fromkeys(T(b) for b in rom[p + 6:p + 8])) for p in at], 'g': [rom[p + 19] for p in at], 'm': [[show(names[i]), T(rom[p + 3]), rom[p + 2], rom[p + 5]] for i in range(165) for p in (m + i * 6,)]}
     return {'i': inside, 't': list(TYPES.values()), **agree(out, 'Gen 1')}
-
-
-def symbols(v):
-    sym = SRC / f'pokesilver-symbols/poke{v[:-3]}11.sym' if v.endswith('-jp') else HERE / f'sym/{v}.sym.gz'; S = {}
-    for l in (gzip.open(sym, 'rt') if sym.suffix == '.gz' else open(sym)):
-        h = re.match(r'(\w{2,3}):([4-7]\w{3}) (\w+)$', l)
-        if h: S[h[3]] = off(int(h[1], 16), int(h[2], 16))
-    return S
 
 
 def gen2():

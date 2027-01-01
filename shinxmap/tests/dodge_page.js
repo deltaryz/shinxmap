@@ -1,6 +1,6 @@
 // On the page itself: names of an open map that would lie under its buttons lie beside them, and a tap there does what one on the exit or item would do. Every map of all games, dragging and cost without a browser: dodge.js
 // node tests/dodge_page.js webkit|chromium|node phone|desktop GAME     node: jsdom and @napi-rs/canvas on NODE_PATH, the boxes of the page as app.css has them written down here. OLD=folder: another build for the picture beside it (node). SHOTS=folder: pictures, 500 x 960 (node), else tests/shots
-const fs = require('fs'), path = require('path'), {ok, done} = require('./lib_ok.js'), [eng = 'webkit', dev = 'phone', game = 'red'] = process.argv.slice(2), phone = dev === 'phone', gen = /firered/.test(game) ? 'gen3/frlg' : /gold|silver|crystal/.test(game) ? 'gen2' : 'gen1', said = `${eng} ${dev} ${game}: `, SITE = path.resolve(process.env.SITE || path.join(__dirname, '../site'));
+const fs = require('fs'), path = require('path'), {ok, done, openPage} = require('./lib_ok.js'), [eng = 'webkit', dev = 'phone', game = 'red'] = process.argv.slice(2), phone = dev === 'phone', gen = /firered/.test(game) ? 'gen3/frlg' : /gold|silver|crystal/.test(game) ? 'gen2' : 'gen1', said = `${eng} ${dev} ${game}: `, SITE = path.resolve(process.env.SITE || path.join(__dirname, '../site'));
 
 /* node only: a window of 500 x 960, 56 for the bar, 61 for the title of the map */
 function boxes([W, H, wide]) {
@@ -44,7 +44,7 @@ async function picture(run, file, title, note) {
 }
 async function open(site) {
   if (eng !== 'node') { process.env.SITE = site; const s = await require('./lib.js').start(eng, phone && {screen: {width: 375, height: 812}, viewport: {width: 500, height: 960}}, 3, gen + '/index.html', 1, site), run = (f, a) => s.page.evaluate(`(${f})(${JSON.stringify(a ?? null)})`); if (gen !== 'gen3/frlg') { await run(g => setVersion(g), game); await s.page.waitForFunction(g => G && G.game === g, game); } return {run, page: s.page, errors: s.errors, end: s.end, tap: q => phone ? s.page.touchscreen.tap(...q) : s.page.mouse.click(...q)}; }
-  process.env.SITE = site; const argv = process.argv; process.argv = [argv[0], 'prof.js', 'node', 'phone', game, 'zoom', 'time', '1']; delete require.cache[require.resolve('./prof.js')]; const B = await require('./prof.js').node(), p = await B.open(async () => {}); process.argv = argv; const run = (f, a) => p.evaluate(f, a); await run(boxes, [500, 960]); await run(() => { kanto.hold(0); });
+  const {B, p} = await openPage('node', 'phone', game, {site, mode: 'time'}); const run = (f, a) => p.evaluate(f, a); await run(boxes, [500, 960]); await run(() => { kanto.hold(0); });
   return {run, errors: B.errors, end: async () => { await p.end(); }, tap: q => run(([x, y]) => { for (const t of ['pointerdown', 'pointerup']) local.c.dispatchEvent(new PointerEvent(t, {bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y})); }, q)};
 }
 (async () => {

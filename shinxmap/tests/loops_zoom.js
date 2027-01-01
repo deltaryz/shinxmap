@@ -13,7 +13,7 @@ function stage(site, gen, g, D, mouse) {
   for (const n of ['region', 'local']) { const v = run(n); v.ctx = v.c.getContext('2d'); v.ctx.setTransform = () => {}; v.o = {...v.o, hidden: null, pad: null, moved: null, over: null, tap() {}, miss() {}}; v.pts = new Map(); }
   if (run('local').o.floats) run('local').o.floats = v => { let x = v.w - 8; return [...v.locked() ? [] : [134], run('wordy')(v.maps[0]) ? 90 : 46].map(n => { const b = [x - n, v.h - 54, x, v.h - 8]; x -= n + 8; return b; }); };      // the row of buttons where app.css has it
   if (typeof run('drawTags') === 'function') P.things = function (ctx) { if (!this.o.region && this.tags) run('drawTags')(this, ctx, () => {}); };
-  run(`if (typeof stamped === 'function') stamped = () => false`);      // names are seen here by what is written; that the copied ones are the same: stamps.js
+  run(`if (typeof stamped === 'function') stamped = () => false`);      // names are seen here by what is written: 2.19.76 to 2.19.78 copied them while the map moved. That copied ones are the same today: tiles.js
   run(`(${rules})()`); const page = p.box({});
   /* the next frame, each ms later: what seen() gives, with the milliseconds it took; null where nothing was drawn */
   const frame = (v, slow = 1, each = 1000 / 60) => {

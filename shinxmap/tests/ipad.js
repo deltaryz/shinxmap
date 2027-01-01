@@ -1,6 +1,6 @@
 // A large touch screen: more lies in its window than on a phone (delta's iPad: 15 frames a second in 2.19.76, and again right after a zoom in 2.19.77). No frame of a drag may paint the whole map because finished tiles are missing: what stood on the map when the drag began is laid down from a picture, made once at the most, and what comes in gets its marks a few frames later at the latest. At rest every tile is made, and the picture is the one painted from nothing.
 //   node tests/ipad.js node|webkit|chromium [gold|silver|crystal|red]      SITE=folder: another build. In WebKit it needs the machine nearly to itself. A page of 1180 x 712 at 2x with "Use retina resolution": 2360 x 1424 canvas pixels
-const {ok, done} = require('./lib_ok.js'), [eng = 'webkit', game = 'gold'] = process.argv.slice(2), NODE = eng === 'node', sleep = t => new Promise(f => setTimeout(f, t));
+const {ok, done, openPage} = require('./lib_ok.js'), [eng = 'webkit', game = 'gold'] = process.argv.slice(2), NODE = eng === 'node', sleep = t => new Promise(f => setTimeout(f, t));
 function kit() {
   const v = region, n = window.T = {on: false}, raf = () => new Promise(f => requestAnimationFrame(f)), P = View.prototype, wrap = (k, f) => { const was = P[k]; P[k] = function (...a) { return n.on && this === v ? f.call(this, was, a) : was.apply(this, a); }; };
   /* a[3]: the end of a flight, where a finished picture is laid down instead */
@@ -20,7 +20,7 @@ function kit() {
 }
 (async () => {
   let p, errors, end = () => {};
-  if (NODE) { const argv = process.argv; process.argv = [argv[0], 'prof.js', 'node', 'ipad', game, 'zoom', 'plain', '1']; const B = await require('./prof.js').node(); p = await B.open(async () => {}); process.argv = argv; errors = B.errors; }
+  if (NODE) { const q = await openPage('node', 'ipad', game); p = q.p; errors = q.B.errors; }
   else { const s = await require('./lib.js').start(eng, {screen: {width: 820, height: 1180}, viewport: {width: 1180, height: 712}, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15'}, 2, (/red|blue|yellow/.test(game) ? 'gen1' : 'gen2') + '/index.html', 1, undefined, true); p = s.page; errors = s.errors; end = s.end; await p.evaluate(g => { setVersion(g); }, game); await p.waitForFunction(g => kanto.game.game === g, game); }
   await sleep(1000); await p.evaluate(() => { setOpt({hd: true}); region.resize(region.w, region.h); }); await p.evaluate(kit);
   const town = /red|blue|yellow/.test(game) ? 'Saffron City' : 'Goldenrod City', ready = async () => { const t = Date.now(); let q; do { await sleep(100); q = await p.evaluate(() => T.look()); } while ((!q.seen || q.lacking) && Date.now() - t < 12000); return {...q, 'ready after ms': Date.now() - t}; };
